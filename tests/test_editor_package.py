@@ -553,6 +553,25 @@ def test_editor_version() -> None:
     assert editor_package.editor_version("v6.2.1") == "6.2.1"
 
 
+@pytest.mark.parametrize("tag", ["6.2.0", "V6.2.0", "6.2.0.beta1", "V6.2.0.beta1"])
+def test_integration_only_spelling(tag: str) -> None:
+    """The rules on GitHub only protect tags that start with a small v."""
+    assert editor_package.release_version(tag)
+    assert editor_package.editor_version(tag) is None
+    assert not editor_package.ships_stable_extension(tag)
+    with pytest.raises(ValueError, match="Expected a stable or beta tag like v6"):
+        editor_package.paired_versions(tag)
+
+
+@pytest.mark.parametrize(
+    ("tag", "stable"),
+    [("v6.2.0", True), ("v6.2.0.beta1", False), ("v6.2.0.rc1", False)],
+)
+def test_ships_stable_extension(tag: str, *, stable: bool) -> None:
+    """Only a plain version reaches everybody."""
+    assert editor_package.ships_stable_extension(tag) is stable
+
+
 def test_editor_versions_follow_the_releases() -> None:
     """A beta replaces the release before it, and the release replaces the beta."""
     releases = [

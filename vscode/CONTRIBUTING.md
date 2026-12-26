@@ -200,7 +200,7 @@ hash of its archive from the address in `preview.sh`. Then make a preview again.
 | -------------- | ---------------------------------------------------------------------------------------------- |
 | `v6.2.0`       | Both packages on the GitHub release, the extension on the VS Code Marketplace and Open VSX too |
 | `v6.2.0.beta1` | Both packages on the GitHub release only. Mark it as a pre-release                             |
-| Any other tag  | The integration only                                                                           |
+| Any other tag  | The integration only. Also `6.2.0`, without the small `v`                                      |
 
 A `v6.2.0` marked as a pre-release stops the workflow, so nobody publishes it by
 accident. A beta gets a version the Marketplace accepts: `6.2.0.beta1` becomes
@@ -217,16 +217,69 @@ in it. The **Changelog** tab is `CHANGELOG.md`, with the version filled in under
 
 ### When a release fails halfway
 
-- Choose **Re-run failed jobs** on the same run. Do not build or sign again: that
-  gives other bytes, and what is published already has to stay the same.
+- Choose **Re-run failed jobs** on the same run, within a week. Do not build or sign
+  again: that gives other bytes, and what is published already has to stay the same.
 - A registry has that version already? With the same bytes, the retry skips the
-  upload. With other bytes, it stops. Then look at what is there first.
+  upload. With other bytes, neither registry gets the upload. Then look at what is
+  there first.
+- A registry that does not answer does not hold up the other one. So the workflow
+  cannot see other bytes there: look yourself before you try again.
 - **Report editor distribution** at the end of the run says what got where.
 
-### Access to the registries
+A release that is a draft by now, or whose tag moved, gets no more files and no
+uploads. Also not by a retry. The same goes for a `v6.2.0` that became a pre-release.
 
-The VS Code Marketplace trusts the workflow itself: `frenck/spook` and
-`release.yaml` are registered under Trusted Publishing of the publisher `frenck`.
-Open VSX needs the secret `OVSX_PAT` for the first release. Once `frenck.spook` is
-there, it can have Trusted Publishing too. Change the workflow before you remove
-the secret.
+### Before the first release
+
+The workflow trusts these settings, and cannot make them itself. In this order:
+
+1. **Protect the tags.** In the settings of the repository, add a ruleset for tags
+   like `v*`: only you create, move or delete them. Without it, anybody who can
+   write to the repository can. Leave immutable releases off: the workflow adds the
+   files after you publish, and GitHub refuses that on an immutable release.
+2. **Make the environment.** Under **Environments**, add `marketplace`, and only
+   allow tags like `v*`. Without that rule, the first release makes the environment
+   by itself, and any branch can use it.
+3. **Let the VS Code Marketplace trust the workflow.** Open the publisher `frenck`
+   on the [Marketplace](https://marketplace.visualstudio.com/manage), and create a
+   policy under **Trusted Publishing**:
+
+   | Field            | Value                             |
+   | ---------------- | --------------------------------- |
+   | Policy name      | Anything, like `Release workflow` |
+   | Repository owner | `frenck`                          |
+   | Repository       | `spook`                           |
+   | Workflow         | `release.yaml`                    |
+   | Environment      | `marketplace`                     |
+
+   A typing mistake only shows when the upload is refused. Do not leave the
+   environment empty, and remove a policy that does: the jobs that sign can ask
+   GitHub for an identity too.
+
+4. **Get a token from Open VSX.** Sign in with GitHub, link your Eclipse account and
+   sign the Publisher Agreement. Then
+   [make the token](https://github.com/eclipse-openvsx/openvsx/wiki/Publishing-Extensions).
+   Without the agreement, Open VSX refuses the upload.
+5. **Make the namespace `frenck`** with that token, with `ovsx create-namespace`. Is
+   it there already? Then check that you are a member, or the upload is refused.
+   [Claim it](https://github.com/eclipse-openvsx/openvsx/wiki/Namespace-Access) too:
+   without an owner, the extension is shown as unverified.
+6. **Add the token as the secret `OVSX_PAT`** of the repository, for Actions. A secret
+   of the environment `marketplace` does not reach this job. When it is missing or
+   expired, only the upload to Open VSX fails.
+
+Then, for every release:
+
+1. **Look at the checks of the commit you release.** **Frontend** and **Actions Lock**
+   have to be green on exactly that commit. They skip commits that touch nothing of
+   theirs, so start them by hand on `main` when they are missing. The release has
+   tests of its own, but goes on when these are red.
+2. **Publish a release on GitHub**, with a new tag. A pushed tag alone does nothing.
+3. **Read the end of the run.** It says **Distribution verified**, or **Beta verified**
+   for a beta. When it does not, see above.
+
+Make the first one a beta, like `v6.2.0.beta1`, marked as a pre-release. People can
+see it, but it skips both registries. The release gets ten files.
+
+Once `frenck.spook` is on Open VSX, it can have Trusted Publishing too. Change the
+workflow before you remove the secret.

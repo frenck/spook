@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from script import editor_package
 
@@ -17,7 +17,12 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-RELEASES = "repos/{owner}/{repo}/releases"
+REPOSITORY = "repos/{owner}/{repo}"
+RELEASES = f"{REPOSITORY}/releases"
+REGISTRIES = ("marketplace", "open-vsx")
+
+# What curl says when a download is larger than --max-filesize.
+CURL_FILE_TOO_LARGE = 63
 
 
 def assets(tag: str, folder: Path) -> dict[str, Path]:
@@ -50,15 +55,42 @@ def fingerprint(tag: str, folder: Path) -> str:
     return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
 
 
+def current_release(
+    release_id: int, tag: str, github: Callable[..., bytes]
+) -> dict[str, Any]:
+    """Return the release, unless a maintainer withdrew or changed it.
+
+    The event that started the workflow says what the release was back then,
+    also on a retry days later.
+    """
+    release = json.loads(github(f"{RELEASES}/{release_id}"))
+    if release["id"] != release_id or release["tag_name"] != tag:
+        msg = "GitHub release no longer matches this event"
+        raise ValueError(msg)
+    if release["draft"]:
+        msg = f"{tag} was withdrawn: it is a draft now"
+        raise ValueError(msg)
+    if release["prerelease"] and editor_package.ships_stable_extension(tag):
+        msg = f"{tag} is marked as a pre-release now"
+        raise ValueError(msg)
+
+    # The full ref: GitHub does not find an annotated tag by the short one.
+    commit = github(
+        f"{REPOSITORY}/commits/refs/tags/{tag}",
+        "--header",
+        "Accept: application/vnd.github.sha",
+    )
+    if commit.decode().strip() != editor_package.commit():
+        msg = f"{tag} points at another commit now"
+        raise ValueError(msg)
+    return release
+
+
 def verified(
     release_id: int, tag: str, files: dict[str, Path], github: Callable[..., bytes]
 ) -> set[str]:
     """Download and compare existing files on the release named by the event."""
-    endpoint = f"{RELEASES}/{release_id}"
-    release = json.loads(github(endpoint))
-    if release["id"] != release_id or release["tag_name"] != tag:
-        msg = "GitHub release no longer matches this event"
-        raise ValueError(msg)
+    release = current_release(release_id, tag, github)
     found: set[str] = set()
     for asset in release["assets"]:
         name = asset["name"]
@@ -84,26 +116,26 @@ def publish(
 ) -> None:
     """Check all existing assets before uploading any missing ones, then read back."""
     files = assets(tag, folder)
-    endpoint = f"{RELEASES}/{release_id}"
-
     existing = verified(release_id, tag, files, github)
-    if existing == files.keys():
-        return
     for name, path in files.items():
-        if name not in existing:
-            github(
-                f"https://uploads.github.com/{endpoint}/assets?name={name}",
-                "--method",
-                "POST",
-                "--header",
-                "Content-Type: application/octet-stream",
-                "--input",
-                str(path),
-            )
+        if name in existing:
+            continue
+        current_release(release_id, tag, github)
+        github(
+            f"https://uploads.github.com/{RELEASES}/{release_id}/assets?name={name}",
+            "--method",
+            "POST",
+            "--header",
+            "Content-Type: application/octet-stream",
+            "--input",
+            str(path),
+        )
+
     missing = files.keys() - verified(release_id, tag, files, github)
     if missing:
         msg = f"Missing published release assets: {', '.join(sorted(missing))}"
         raise ValueError(msg)
+    current_release(release_id, tag, github)
 
 
 def github_api(*arguments: str) -> bytes:
@@ -168,10 +200,14 @@ class RegistryUnavailableError(RuntimeError):
     """The public download is temporarily unavailable, not evidence of absence."""
 
 
+class RegistryConflictError(RuntimeError):
+    """A registry already has another VSIX for this version."""
+
+
 def _stable_version(registry: str, tag: str) -> str:
     """Return the version a registry gets. A beta never goes to one."""
     version = editor_package.stable_version(tag)
-    if not version or registry not in {"marketplace", "open-vsx"}:
+    if not version or registry not in REGISTRIES:
         msg = "Expected a stable tag and a supported registry"
         raise ValueError(msg)
     return version
@@ -191,6 +227,7 @@ def registry_matches(registry: str, tag: str) -> bool:
         msg = "curl is required to verify the registry package"
         raise RuntimeError(msg)
     package = editor_package.DIST / editor_package.EXTENSION
+    conflict = f"Different VSIX already published for {version} on {registry}"
     result = subprocess.run(  # noqa: S603
         [
             curl,
@@ -209,10 +246,13 @@ def registry_matches(registry: str, tag: str) -> bool:
             "\n%{num_redirects}:%{http_code}",
             url,
         ],
-        check=True,
+        check=False,
         capture_output=True,
         timeout=45,
     )
+    if result.returncode == CURL_FILE_TOO_LARGE:
+        raise RegistryConflictError(conflict)
+    result.check_returncode()
     body, separator, trailer = result.stdout.rpartition(b"\n")
     if separator and trailer == b"0:404":
         return False
@@ -225,12 +265,44 @@ def registry_matches(registry: str, tag: str) -> bool:
         msg = f"Could not check the VSIX on {registry}"
         raise RuntimeError(msg)
     if body != package.read_bytes():
-        msg = f"Different VSIX already published for {version} on {registry}"
-        raise RuntimeError(msg)
+        raise RegistryConflictError(conflict)
     return True
 
 
-def verify_registry(registry: str, tag: str) -> None:
+def check_registries(tag: str) -> dict[str, bool]:
+    """Say which registries have this VSIX, and stop when any has another one.
+
+    People would get different code under the same version, depending on where
+    their editor looks. A registry that does not answer proves nothing: it is
+    left out, and does not hold up the other one.
+    """
+    present = {}
+    for registry in REGISTRIES:
+        try:
+            present[registry] = registry_matches(registry, tag)
+        except RegistryConflictError:
+            raise
+        except (RuntimeError, subprocess.SubprocessError) as err:
+            sys.stderr.write(f"No answer from {registry}: {err}\n")
+    return present
+
+
+def already_published(
+    registry: str, release_id: int, tag: str, github: Callable[..., bytes]
+) -> bool:
+    """Say whether a registry has this VSIX, and stop when no upload may follow."""
+    present = check_registries(tag)
+    if registry not in present:
+        msg = f"Cannot upload to {registry} without knowing what is there"
+        raise RegistryUnavailableError(msg)
+    # Last, as the downloads take a while and the upload is next.
+    current_release(release_id, tag, github)
+    return present[registry]
+
+
+def verify_registry(
+    registry: str, release_id: int, tag: str, github: Callable[..., bytes]
+) -> None:
     """Allow time for indexing after a successful upload. Never retry a write."""
     version = _stable_version(registry, tag)
     client, extension = (
@@ -261,36 +333,48 @@ def verify_registry(registry: str, tag: str) -> None:
                 version,
                 metadata,
             ) and registry_matches(registry, tag):
-                return
+                break
         except lookup_errors:
             continue
-    msg = f"Could not confirm frenck.spook {version} on {registry}. Check the listing before retrying."
-    raise RuntimeError(msg)
+    else:
+        msg = f"Could not confirm frenck.spook {version} on {registry}. Check the listing before retrying."
+        raise RuntimeError(msg)
+    current_release(release_id, tag, github)
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Do one step of the release workflow."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag")
     parser.add_argument("--release-id", type=int)
-    parser.add_argument("--expected")
-    registry_args = parser.add_mutually_exclusive_group()
-    registry_args.add_argument("--verify-registry", choices=("marketplace", "open-vsx"))
-    registry_args.add_argument("--check-registry", choices=("marketplace", "open-vsx"))
+    steps = parser.add_mutually_exclusive_group()
+    steps.add_argument("--check-release", action="store_true")
+    steps.add_argument("--publish", action="store_true")
+    steps.add_argument("--check-registries", action="store_true")
+    steps.add_argument("--check-registry", choices=REGISTRIES)
+    steps.add_argument("--verify-registry", choices=REGISTRIES)
     args = parser.parse_args()
+    release = (args.release_id, args.tag)
+
+    # Also for a release of the integration alone, which has no pair to verify.
+    if args.check_release:
+        current_release(*release, github_api)
+        return
+
     editor_package.verify(args.tag)
     editor_package.verify_record(args.tag)
-    signed = fingerprint(args.tag, editor_package.DIST)
-    if args.verify_registry or args.check_registry:
-        if args.release_id is not None or args.expected is not None:
-            parser.error("Registry verification cannot publish a release")
-        if args.check_registry:
-            present = registry_matches(args.check_registry, args.tag)
-            sys.stdout.write("true\n" if present else "false\n")
-        else:
-            verify_registry(args.verify_registry, args.tag)
-    elif args.release_id is None and args.expected is None:
-        sys.stdout.write(signed + "\n")
-    elif not args.release_id or signed != args.expected:
-        parser.error("Expected the original release ID and signed files")
+    if args.publish:
+        publish(*release, editor_package.DIST, github_api)
+    elif args.check_registries:
+        check_registries(args.tag)
+    elif args.check_registry:
+        present = already_published(args.check_registry, *release, github_api)
+        sys.stdout.write("true\n" if present else "false\n")
+    elif args.verify_registry:
+        verify_registry(args.verify_registry, *release, github_api)
     else:
-        publish(args.release_id, args.tag, editor_package.DIST, github_api)
+        sys.stdout.write(fingerprint(args.tag, editor_package.DIST) + "\n")
+
+
+if __name__ == "__main__":
+    main()

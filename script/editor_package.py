@@ -87,9 +87,13 @@ def editor_version(tag: str) -> str | None:
 
     A beta of a patch release has no number left to sit on: nothing fits
     between 6.2.0 and 6.2.1.
+
+    Only a tag like v6.2.0 ships the extension, as the rules on GitHub that
+    protect releases match on that v. Under 6.2.0 or V6.2.0, the integration
+    ships alone.
     """
     version = release_version(tag)
-    if version is None:
+    if version is None or not tag.startswith("v"):
         return None
     base, _, beta = version.partition(".beta")
     if not beta:
@@ -100,6 +104,11 @@ def editor_version(tag: str) -> str | None:
     if minor:
         return f"{major}.{minor - 1}.{BETA_OFFSET + int(beta)}"
     return f"{major - 1}.{BETA_OFFSET}.{beta}" if major else None
+
+
+def ships_stable_extension(tag: str) -> bool:
+    """Say whether everybody gets the extension of this tag, and not only testers."""
+    return stable_version(tag) is not None and editor_version(tag) is not None
 
 
 def paired_versions(tag: str) -> tuple[str, str]:
@@ -660,7 +669,7 @@ if __name__ == "__main__":
         found = (
             release_version(args.classify) if editor_version(args.classify) else None
         )
-        stable = stable_version(args.classify) is not None
+        stable = ships_stable_extension(args.classify)
         sys.stdout.write(f"stable={str(stable).lower()}\n")
         sys.stdout.write(f"paired={'false' if found is None else 'true'}\n")
         sys.stdout.write(f"version={found or ''}\n")

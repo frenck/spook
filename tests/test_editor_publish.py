@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import ast
+import hashlib
 import itertools
 import json
+import os
 import subprocess
 import sys
-from unittest.mock import Mock
 from pathlib import Path
+from typing import Any
+from unittest.mock import Mock
 
 import pytest
 import yaml
@@ -19,6 +22,8 @@ from script.editor_publish import fingerprint, publish, registry_has_version
 TAG = "v6.1.1"
 RELEASE = "repos/{owner}/{repo}/releases/123"
 ASSETS = "repos/{owner}/{repo}/releases/assets/"
+COMMITS = "repos/{owner}/{repo}/commits/"
+COMMIT = "a" * 40
 UPLOAD = f"https://uploads.github.com/{RELEASE}/assets?name="
 FILES = {
     name + suffix: (name + suffix).encode() + b"\x00\xff"
@@ -48,13 +53,16 @@ OPEN_VSX = {
 PREVIEW = {"key": "Microsoft.VisualStudio.Code.PreRelease", "value": "true"}
 
 
-class Release:
+class Release:  # pylint: disable=too-many-instance-attributes
     """A release whose asset listing changes after each upload."""
 
     def __init__(self) -> None:
         """Start with an empty release."""
         self.release_id = 123
         self.tag = TAG
+        self.draft = False
+        self.prerelease = False
+        self.commit = COMMIT
         self.assets: dict[str, bytes] = {}
         self.uploads: list[str] = []
         self.downloads: list[str] = []
@@ -67,6 +75,8 @@ class Release:
             {
                 "id": self.release_id,
                 "tag_name": self.tag,
+                "draft": self.draft,
+                "prerelease": self.prerelease,
                 "assets": [
                     {
                         "id": index,
@@ -79,9 +89,15 @@ class Release:
         ).encode()
 
     def github(self, endpoint: str, *args: str) -> bytes:
-        """Serve the three expected GitHub API calls entirely in memory."""
+        """Serve the four expected GitHub API calls entirely in memory."""
         if endpoint == RELEASE:
             return self.describe()
+        if endpoint.startswith(COMMITS):
+            assert args == ("--header", "Accept: application/vnd.github.sha")
+            # GitHub answers 422 to tags/<tag>, when that tag is annotated.
+            if endpoint != f"{COMMITS}refs/tags/{self.tag}":
+                raise subprocess.CalledProcessError(1, "gh")
+            return self.commit.encode()
         if endpoint.startswith(ASSETS):
             index = int(endpoint.removeprefix(ASSETS)) - 456
             assert 0 <= index < len(self.assets)
@@ -105,8 +121,9 @@ class Release:
 
 
 @pytest.fixture(name="release")
-def fixture_release(tmp_path: Path) -> Release:
+def fixture_release(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Release:
     """Prepare distinct package, record and signature bytes."""
+    monkeypatch.setattr(editor_publish.editor_package, "commit", lambda: COMMIT)
     for name, data in FILES.items():
         (tmp_path / name).write_bytes(data)
     return Release()
@@ -177,6 +194,87 @@ def test_wrong_release(
     with pytest.raises(ValueError, match=r"\S"):
         publish(123, TAG, tmp_path, release.github)
     assert not release.uploads
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        ("draft", True, "withdrawn"),
+        ("prerelease", True, "pre-release"),
+        ("commit", "b" * 40, "another commit"),
+    ],
+)
+def test_changed_release(
+    tmp_path: Path, release: Release, field: str, value: object, reason: str
+) -> None:
+    """A release that changed after the event gets nothing, also not on a retry."""
+    release.assets["spook.zip"] = FILES["spook.zip"]
+    setattr(release, field, value)
+    with pytest.raises(ValueError, match=reason):
+        publish(123, TAG, tmp_path, release.github)
+    assert not release.uploads
+
+
+@pytest.mark.usefixtures("release")
+def test_deleted_release(tmp_path: Path) -> None:
+    """GitHub no longer knows a release or a tag that was deleted."""
+    github = Mock(side_effect=subprocess.CalledProcessError(1, "gh"))
+    with pytest.raises(subprocess.CalledProcessError):
+        publish(123, TAG, tmp_path, github)
+    github.assert_called_once_with(RELEASE)
+
+
+@pytest.mark.parametrize("prerelease", [True, False])
+def test_beta_release(release: Release, *, prerelease: bool) -> None:
+    """A beta goes to GitHub only, whether or not it is marked as a pre-release."""
+    release.tag = "v6.2.0.beta1"
+    release.prerelease = prerelease
+    assert editor_publish.current_release(123, release.tag, release.github)
+
+
+@pytest.mark.parametrize("tag", ["6.2.0", "v6.2.0.rc1", "v6.2.1.beta1"])
+def test_integration_release(release: Release, tag: str) -> None:
+    """A release of the integration alone may be a pre-release, but not withdrawn."""
+    release.tag = tag
+    release.prerelease = True
+    assert editor_publish.current_release(123, tag, release.github)
+    release.draft = True
+    with pytest.raises(ValueError, match="withdrawn"):
+        editor_publish.current_release(123, tag, release.github)
+
+
+@pytest.mark.parametrize("uploaded", range(len(FILES)))
+def test_withdrawn_while_publishing(
+    tmp_path: Path, release: Release, uploaded: int
+) -> None:
+    """Stop at the first file after a maintainer withdraws the release."""
+
+    def github(endpoint: str, *args: str) -> bytes:
+        # Without any upload yet: while it reads what is already there.
+        if endpoint.startswith(ASSETS) and not uploaded:
+            release.draft = True
+        reply = release.github(endpoint, *args)
+        if uploaded and len(release.uploads) == uploaded:
+            release.draft = True
+        return reply
+
+    release.assets["spook.zip"] = FILES["spook.zip"]
+    with pytest.raises(ValueError, match="withdrawn"):
+        publish(123, TAG, tmp_path, github)
+    assert len(release.uploads) == uploaded
+
+
+def test_withdrawn_during_readback(tmp_path: Path, release: Release) -> None:
+    """A complete release that was withdrawn meanwhile does not count as published."""
+    release.assets.update(FILES)
+
+    def github(endpoint: str, *args: str) -> bytes:
+        reply = release.github(endpoint, *args)
+        release.draft = len(release.downloads) == 2 * len(FILES)
+        return reply
+
+    with pytest.raises(ValueError, match="withdrawn"):
+        publish(123, TAG, tmp_path, github)
 
 
 def test_corrupt_upload(tmp_path: Path, release: Release) -> None:
@@ -304,7 +402,7 @@ def test_registry_matches(
     (tmp_path / "spook.vsix").write_bytes(b"package")
     monkeypatch.setattr(editor_publish.editor_package, "DIST", tmp_path)
     monkeypatch.setattr(editor_publish.shutil, "which", lambda name: f"/bin/{name}")
-    run = Mock(return_value=Mock(stdout=response))
+    run = Mock(return_value=Mock(stdout=response, returncode=0))
     monkeypatch.setattr(editor_publish.subprocess, "run", run)
     if expected is None:
         with pytest.raises(RuntimeError, match=r"\S"):
@@ -329,6 +427,114 @@ def test_registry_matches(
         )
 
 
+def curl_replies(
+    monkeypatch: pytest.MonkeyPatch,
+    folder: Path,
+    replies: dict[str, tuple[int, bytes]],
+) -> None:
+    """Answer each registry with an exit code of curl and what it printed."""
+    (folder / "spook.vsix").write_bytes(b"package")
+    monkeypatch.setattr(editor_publish.editor_package, "DIST", folder)
+    monkeypatch.setattr(editor_publish.shutil, "which", lambda name: f"/bin/{name}")
+
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
+        registry = "open-vsx" if "open-vsx.org" in command[-1] else "marketplace"
+        code, output = replies[registry]
+        return subprocess.CompletedProcess(command, code, output, b"")
+
+    monkeypatch.setattr(editor_publish.subprocess, "run", run)
+
+
+FREE = (0, b"missing\n0:404")
+SAME = (0, b"package\n0:200")
+
+
+@pytest.mark.parametrize("registry", ["marketplace", "open-vsx"])
+@pytest.mark.parametrize("conflict", [(0, b"changed\n0:200"), (63, b"")])
+def test_conflict_stops_both_registries(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    release: Release,
+    registry: str,
+    conflict: tuple[int, bytes],
+) -> None:
+    """Another VSIX on one registry, of any size, keeps the upload off both."""
+    replies = {"marketplace": FREE, "open-vsx": FREE, registry: conflict}
+    curl_replies(monkeypatch, tmp_path, replies)
+    with pytest.raises(editor_publish.RegistryConflictError, match=f"on {registry}"):
+        editor_publish.check_registries(TAG)
+    for upload in ("marketplace", "open-vsx"):
+        with pytest.raises(
+            editor_publish.RegistryConflictError, match=f"on {registry}"
+        ):
+            editor_publish.already_published(upload, 123, TAG, release.github)
+
+
+@pytest.mark.parametrize(
+    ("registry", "other"),
+    [("marketplace", "open-vsx"), ("open-vsx", "marketplace")],
+)
+@pytest.mark.parametrize(
+    "outage",
+    [(0, b"busy\n0:503"), (0, b"forbidden\n0:403"), (28, b""), (56, b"cut off\n0:404")],
+)
+def test_outage_stops_one_registry(  # noqa: PLR0913  # pylint: disable=too-many-arguments
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    release: Release,
+    *,
+    registry: str,
+    other: str,
+    outage: tuple[int, bytes],
+) -> None:
+    """A registry that does not answer only holds up its own upload."""
+    for reply, present in ((FREE, False), (SAME, True)):
+        curl_replies(monkeypatch, tmp_path, {registry: reply, other: outage})
+        assert editor_publish.check_registries(TAG) == {registry: present}
+        assert (
+            editor_publish.already_published(registry, 123, TAG, release.github)
+            is present
+        )
+        with pytest.raises(editor_publish.RegistryUnavailableError, match=other):
+            editor_publish.already_published(other, 123, TAG, release.github)
+
+
+@pytest.mark.parametrize("registry", ["marketplace", "open-vsx"])
+@pytest.mark.parametrize(
+    ("field", "value"), [("draft", True), ("prerelease", True), ("commit", "b" * 40)]
+)
+def test_changed_release_stops_registries(  # noqa: PLR0913  # pylint: disable=too-many-arguments
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    release: Release,
+    *,
+    registry: str,
+    field: str,
+    value: object,
+) -> None:
+    """A retry does not upload a release that changed since the first attempt."""
+    curl_replies(monkeypatch, tmp_path, {"marketplace": FREE, "open-vsx": FREE})
+    assert not editor_publish.already_published(registry, 123, TAG, release.github)
+    setattr(release, field, value)
+    with pytest.raises(ValueError, match=TAG):
+        editor_publish.already_published(registry, 123, TAG, release.github)
+
+
+@pytest.mark.parametrize("registry", ["marketplace", "open-vsx"])
+def test_withdrawn_during_download(
+    monkeypatch: pytest.MonkeyPatch, release: Release, registry: str
+) -> None:
+    """Look at the release after the slow downloads, right before the upload."""
+
+    def withdraw(_tag: str) -> dict[str, bool]:
+        release.draft = True
+        return {"marketplace": False, "open-vsx": False}
+
+    monkeypatch.setattr(editor_publish, "check_registries", withdraw)
+    with pytest.raises(ValueError, match="withdrawn"):
+        editor_publish.already_published(registry, 123, TAG, release.github)
+
+
 @pytest.mark.parametrize(
     ("registry", "client", "identifier", "response"),
     [
@@ -336,8 +542,10 @@ def test_registry_matches(
         ("marketplace", "vsce", "frenck.spook", MARKETPLACE),
     ],
 )
-def test_registry_indexing(
+def test_registry_indexing(  # noqa: PLR0913  # pylint: disable=too-many-arguments
     monkeypatch: pytest.MonkeyPatch,
+    release: Release,
+    *,
     registry: str,
     client: str,
     identifier: str,
@@ -357,7 +565,7 @@ def test_registry_indexing(
     monkeypatch.setattr(editor_publish.subprocess, "run", run)
     matches = Mock(return_value=True)
     monkeypatch.setattr(editor_publish, "registry_matches", matches)
-    editor_publish.verify_registry(registry, TAG)
+    editor_publish.verify_registry(registry, 123, TAG, release.github)
     matches.assert_called_once_with(registry, TAG)
     assert [item.args for item in wait.call_args_list] == [(5,), (10,), (20,)]
     assert run.call_count == wait.call_count + 1
@@ -379,12 +587,13 @@ def test_registry_indexing(
         (b"wrong package\n0:200", False),
     ],
 )
-def test_registry_readback(
+def test_registry_readback(  # noqa: PLR0913  # pylint: disable=too-many-arguments
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    release: Release,
+    *,
     registry: str,
     download: bytes,
-    *,
     retry: bool,
 ) -> None:
     """Retry temporary download failures but stop on a conflict or denial."""
@@ -396,33 +605,49 @@ def test_registry_readback(
     run = Mock(
         side_effect=[
             listing,
-            Mock(stdout=download),
+            Mock(stdout=download, returncode=0),
             listing,
-            Mock(stdout=b"package\n0:200"),
+            Mock(stdout=b"package\n0:200", returncode=0),
         ]
     )
     wait = Mock()
     monkeypatch.setattr(editor_publish.time, "sleep", wait)
     monkeypatch.setattr(editor_publish.subprocess, "run", run)
     if retry:
-        editor_publish.verify_registry(registry, TAG)
+        editor_publish.verify_registry(registry, 123, TAG, release.github)
         wait.assert_called_once_with(5)
     else:
         with pytest.raises(RuntimeError, match=r"Different VSIX|Could not check"):
-            editor_publish.verify_registry(registry, TAG)
+            editor_publish.verify_registry(registry, 123, TAG, release.github)
         wait.assert_not_called()
     assert [call.args[0][1] for call in run.call_args_list] == ["show", "--disable"] * (
         2 if retry else 1
     )
 
 
-def test_registry_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("registry", "listing"), [("marketplace", MARKETPLACE), ("open-vsx", OPEN_VSX)]
+)
+def test_listing_of_withdrawn_release(
+    monkeypatch: pytest.MonkeyPatch, release: Release, registry: str, listing: object
+) -> None:
+    """A retry cannot call a release verified that was withdrawn since the upload."""
+    reply = Mock(stdout=json.dumps(listing).encode())
+    monkeypatch.setattr(editor_publish.subprocess, "run", Mock(return_value=reply))
+    monkeypatch.setattr(editor_publish, "registry_matches", Mock(return_value=True))
+    editor_publish.verify_registry(registry, 123, TAG, release.github)
+    release.draft = True
+    with pytest.raises(ValueError, match="withdrawn"):
+        editor_publish.verify_registry(registry, 123, TAG, release.github)
+
+
+def test_registry_missing(monkeypatch: pytest.MonkeyPatch, release: Release) -> None:
     """An unavailable listing never turns into a successful verification."""
     run = Mock(side_effect=subprocess.CalledProcessError(1, "show"))
     monkeypatch.setattr(editor_publish.time, "sleep", Mock())
     monkeypatch.setattr(editor_publish.subprocess, "run", run)
     with pytest.raises(RuntimeError, match="Could not confirm"):
-        editor_publish.verify_registry("marketplace", TAG)
+        editor_publish.verify_registry("marketplace", 123, TAG, release.github)
     attempts = 6
     assert run.call_count == attempts
 
@@ -546,6 +771,39 @@ def test_release_host_matrix() -> None:
         assert f'= "${key}"' in step["run"]
 
 
+def test_pull_request_handoff() -> None:
+    """Test a pull request with the files of a release, and nothing else."""
+    workflows = Path(__file__).parents[1] / ".github/workflows"
+    pull_request, release = (
+        yaml.safe_load((workflows / name).read_text())["jobs"]
+        for name in ("frontend.yaml", "release.yaml")
+    )
+
+    def handoff(job: dict[str, Any]) -> dict[str, Any]:
+        """Return which packages a job uploads, and for how long."""
+        [packages] = [
+            step["with"]
+            for step in job["steps"]
+            if step.get("with", {}).get("name") == "packages"
+        ]
+        return packages
+
+    assert handoff(pull_request["package"]) == handoff(release["frontends"])
+    # Its own runner, that builds nothing and downloads nothing else.
+    [tests] = [
+        job for job in pull_request.values() if "activation/ci.sh" in json.dumps(job)
+    ]
+    assert tests["needs"] == "package"
+    assert [
+        step["with"]
+        for step in tests["steps"]
+        if step.get("uses", "").startswith("actions/download-artifact@")
+    ] == [{"name": "packages", "path": "vscode/dist/"}]
+    commands = "\n".join(step.get("run", "") for step in tests["steps"])
+    assert "npm run build" not in commands
+    assert "editor_package.py v" not in commands
+
+
 def test_source_archives_verified_before_signing() -> None:
     """Verify both downloaded source archives before Sigstore signs them."""
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
@@ -568,41 +826,159 @@ def test_source_archives_verified_before_signing() -> None:
 
 
 def test_registry_authentication() -> None:
-    """Only Open VSX needs a stored token for the first publication."""
+    """Each registry job can only reach its own registry."""
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
-    job = yaml.safe_load(workflow.read_text())["jobs"]["registries"]
-    assert job["permissions"] == {"contents": "read", "id-token": "write"}
-    steps = job["steps"]
-    marketplace = next(s for s in steps if "/vsce publish " in s.get("run", ""))
-    assert "--oidc --packagePath vscode/dist/spook.vsix" in marketplace["run"]
-    assert "VSCE_PAT" not in json.dumps(job)
-    [bootstrap] = [s for s in steps if "secrets." in json.dumps(s)]
-    assert "matrix.registry == 'open-vsx'" in bootstrap["if"]
-    assert bootstrap["env"] == {"OVSX_PAT": "${{ secrets.OVSX_PAT }}"}
-    assert "/ovsx publish --packagePath vscode/dist/spook.vsix" in bootstrap["run"]
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    marketplace, open_vsx = jobs["marketplace"], jobs["open-vsx"]
+    assert marketplace["permissions"] == {"contents": "read", "id-token": "write"}
+    assert open_vsx["permissions"] == {"contents": "read"}
+
+    [upload] = [s for s in marketplace["steps"] if " publish " in s.get("run", "")]
+    assert "/vsce publish --oidc --packagePath vscode/dist/spook.vsix" in upload["run"]
+    assert "secrets." not in json.dumps(marketplace)
+
+    # Only Open VSX needs a stored token, for the first publication.
+    [upload] = [s for s in open_vsx["steps"] if " publish " in s.get("run", "")]
+    assert "/ovsx publish --packagePath vscode/dist/spook.vsix" in upload["run"]
+    assert [s for s in open_vsx["steps"] if "secrets." in json.dumps(s)] == [upload]
+    assert upload["env"] == {"OVSX_PAT": "${{ secrets.OVSX_PAT }}"}
 
 
-def test_registry_upload_guard() -> None:
-    """Check existing bytes before handing a token to either publisher."""
+def test_marketplace_identity() -> None:
+    """Sigstore needs an identity too, which the Marketplace must not accept.
+
+    The Trusted Publishing policy names this environment, so its name has to
+    stay the same, and no other job can have it.
+    """
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
-    steps = yaml.safe_load(workflow.read_text())["jobs"]["registries"]["steps"]
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    environments = {
+        name: job["environment"] for name, job in jobs.items() if "environment" in job
+    }
+    assert environments == {"marketplace": "marketplace"}
+
+
+def test_publishing_jobs_verify_first() -> None:
+    """No job writes before its files are the ones that both test jobs checked."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    writes = {
+        "release": "--publish",
+        "marketplace": "/vsce publish ",
+        "open-vsx": "/ovsx publish ",
+    }
+    for name, command in writes.items():
+        assert {"frontends", "sign"} <= set(jobs[name]["needs"])
+        steps = jobs[name]["steps"]
+        verify = next(s for s in steps if "TESTED_RECORD" in s.get("env", {}))
+        write = next(s for s in steps if command in s.get("run", ""))
+        assert steps.index(verify) < steps.index(write)
+        assert "if" not in verify
+        assert not verify.get("continue-on-error")
+        assert verify["env"] == {
+            "RELEASE_TAG": "${{ github.event.release.tag_name }}",
+            "SIGNED": "${{ needs.sign.outputs.signed }}",
+            "TESTED_RECORD": "${{ needs.frontends.outputs.record }}",
+        }
+
+
+@pytest.mark.parametrize(
+    ("record", "signed", "accepted"),
+    [
+        (b"tested", "signed", True),
+        (b"replaced", "signed", False),
+        (b"tested", "other", False),
+        (b"tested", "", False),
+    ],
+)
+def test_verify_signed_assets(
+    tmp_path: Path, record: bytes, signed: str, *, accepted: bool
+) -> None:
+    """Refuse a record that changed while signing, even with a matching fingerprint."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["release"]["steps"]
+    script = next(s["run"] for s in steps if "TESTED_RECORD" in s.get("env", {}))
+    dist = tmp_path / "vscode/dist"
+    dist.mkdir(parents=True)
+    (dist / "release.json").write_bytes(record)
+    result = subprocess.run(  # noqa: S603 - Run the checked-in step with a stub publisher.
+        ["/bin/bash", "-e", "-c", "python3() { echo signed; }\n" + script],
+        cwd=tmp_path,
+        env={
+            "PATH": os.environ["PATH"],
+            "RELEASE_TAG": TAG,
+            "SIGNED": signed,
+            "TESTED_RECORD": hashlib.sha256(b"tested").hexdigest(),
+        },
+        check=False,
+    )
+    assert (result.returncode == 0) == accepted
+
+
+def test_integration_only_guard() -> None:
+    """Look at the release before Sigstore, which uploads to it by itself."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["prerelease"]["steps"]
+    guard = next(s for s in steps if "--check-release" in s.get("run", ""))
+    write = next(s for s in steps if s.get("uses", "").startswith("sigstore/"))
+    assert steps.index(guard) + 1 == steps.index(write)
+    assert "if" not in guard
+    assert not guard.get("continue-on-error")
+    assert guard["env"]["RELEASE_ID"] == "${{ github.event.release.id }}"
+
+
+def test_one_check_before_both_uploads() -> None:
+    """Runners can get different answers, so one of them decides for both uploads."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    check = jobs["check-registries"]
+    assert check["permissions"] == {"contents": "read"}
+    assert "release" in check["needs"]
+    step = check["steps"][-1]
+    assert "--check-registries" in step["run"]
+    assert not step.get("continue-on-error")
+    for registry in ("marketplace", "open-vsx"):
+        assert "check-registries" in jobs[registry]["needs"]
+        # A condition of its own could start an upload after a failed check.
+        assert "if" not in jobs[registry]
+
+
+def test_retry_window() -> None:
+    """A failed job can be tried again for a week, without building again."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    days = [
+        step["with"]["retention-days"]
+        for job in jobs.values()
+        for step in job["steps"]
+        if step.get("uses", "").startswith("actions/upload-artifact@")
+    ]
+    assert days == [7, 7]
+
+
+@pytest.mark.parametrize("job", ["marketplace", "open-vsx"])
+def test_registry_upload_guard(job: str) -> None:
+    """Check the release and both registries right before the upload."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    registry = yaml.safe_load(workflow.read_text())["jobs"][job]
+    assert registry["env"]["REGISTRY"] == job
+    steps = registry["steps"]
     existing = next(step for step in steps if step.get("id") == "existing")
-    assert "--check-registry" in existing["run"]
+    assert '--release-id "$RELEASE_ID" --check-registry "$REGISTRY"' in existing["run"]
+    assert existing["env"]["RELEASE_ID"] == "${{ github.event.release.id }}"
     assert "secrets." not in json.dumps(existing)
+    assert "if" not in existing
     assert not existing.get("continue-on-error")
-    for client in ("vsce", "ovsx"):
-        upload = next(
-            step for step in steps if f"/{client} publish " in step.get("run", "")
-        )
-        assert steps.index(existing) < steps.index(upload)
-        assert "steps.existing.outputs.present == 'false'" in upload["if"]
+    upload = steps[steps.index(existing) + 1]
+    assert " publish " in upload["run"]
+    assert upload["if"] == "steps.existing.outputs.present == 'false'"
 
 
 @pytest.mark.parametrize("reply", ["true", "false", "", "unexpected", "true\nfalse"])
 def test_registry_preflight_output(tmp_path: Path, reply: str) -> None:
     """Fail before the upload decision if the check gives an ambiguous answer."""
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
-    steps = yaml.safe_load(workflow.read_text())["jobs"]["registries"]["steps"]
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["marketplace"]["steps"]
     script = next(step["run"] for step in steps if step.get("id") == "existing")
     output = tmp_path / "output"
     result = subprocess.run(  # noqa: S603 - Run the checked-in step with a stub publisher.
@@ -629,19 +1005,21 @@ def test_registry_verification_retry() -> None:
     """A listing timeout can be retried without repeating an upload or exposing a PAT."""
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
     jobs = yaml.safe_load(workflow.read_text())["jobs"]
-    upload = jobs["registries"]
+    uploads = [jobs["marketplace"], jobs["open-vsx"]]
     verify = jobs["verify-registries"]
-    assert set(verify["needs"]) == {"registries", "sign"}
+    assert set(verify["needs"]) == {"frontends", "sign", "marketplace", "open-vsx"}
     # Even a failed upload can leave the package publicly available.
     assert verify["if"] == (
         "!cancelled() && needs.sign.result == 'success' && "
-        "(needs.registries.result == 'success' || needs.registries.result == 'failure')"
+        "needs.marketplace.result != 'skipped'"
     )
+    # So neither upload can be skipped without the other.
+    assert uploads[0]["needs"] == uploads[1]["needs"]
     assert verify["permissions"] == {"contents": "read"}
-    assert verify["strategy"] == upload["strategy"]
+    assert not verify["strategy"]["fail-fast"]
     assert set(verify["strategy"]["matrix"]["registry"]) == {"marketplace", "open-vsx"}
     assert "secrets." not in json.dumps(verify)
-    assert "--verify-registry" not in json.dumps(upload)
+    assert "--verify-registry" not in json.dumps(uploads)
     commands = [step["run"] for step in verify["steps"] if "run" in step]
     assert all(" publish " not in command for command in commands)
     check = next(
@@ -649,6 +1027,7 @@ def test_registry_verification_retry() -> None:
     )
     assert check["env"]["REGISTRY"] == "${{ matrix.registry }}"
     assert check["env"]["RELEASE_TAG"] == "${{ github.event.release.tag_name }}"
+    assert check["env"]["RELEASE_ID"] == "${{ github.event.release.id }}"
     assert not check.get("continue-on-error")
     assert any(
         'test "$actual" = "$SIGNED"' in command
@@ -661,13 +1040,26 @@ def test_registry_verification_retry() -> None:
     [
         ({}, "Distribution verified", 0),
         (
-            {"STABLE": "false", "UPLOAD": "skipped", "LISTINGS": "skipped"},
+            {
+                "STABLE": "false",
+                "MARKETPLACE": "skipped",
+                "OPEN_VSX": "skipped",
+                "LISTINGS": "skipped",
+            },
             "Beta verified",
             0,
         ),
         *[
             ({job: "failure"}, "Distribution incomplete", 1)
-            for job in ("BUILD", "EDITOR", "SIGN", "RELEASE", "UPLOAD", "LISTINGS")
+            for job in (
+                "BUILD",
+                "EDITOR",
+                "SIGN",
+                "RELEASE",
+                "MARKETPLACE",
+                "OPEN_VSX",
+                "LISTINGS",
+            )
         ],
         ({"LISTINGS": "skipped"}, "Distribution incomplete", 1),
         ({"STABLE": "false"}, "Distribution incomplete", 1),
@@ -675,7 +1067,8 @@ def test_registry_verification_retry() -> None:
             {
                 "STABLE": "false",
                 "RELEASE": "failure",
-                "UPLOAD": "skipped",
+                "MARKETPLACE": "skipped",
+                "OPEN_VSX": "skipped",
                 "LISTINGS": "skipped",
             },
             "Distribution incomplete",
@@ -702,7 +1095,8 @@ def test_distribution_report(
             "EDITOR": "success",
             "SIGN": "success",
             "RELEASE": "success",
-            "UPLOAD": "success",
+            "MARKETPLACE": "success",
+            "OPEN_VSX": "success",
             "LISTINGS": "success",
             "STABLE": "true",
             **changes,
@@ -725,7 +1119,8 @@ def test_report_inputs() -> None:
         "EDITOR": "editor",
         "SIGN": "sign",
         "RELEASE": "release",
-        "UPLOAD": "registries",
+        "MARKETPLACE": "marketplace",
+        "OPEN_VSX": "open-vsx",
         "LISTINGS": "verify-registries",
     }
     assert set(report["needs"]) == set(gates.values())
@@ -735,7 +1130,8 @@ def test_report_inputs() -> None:
     for name, job in gates.items():
         assert env[name] == "${{ needs." + job + ".result }}"
     assert env["STABLE"] == "${{ needs.frontends.outputs.stable }}"
-    assert jobs["registries"]["if"] == "needs.frontends.outputs.stable == 'true'"
+    check = jobs["check-registries"]
+    assert check["if"] == "needs.frontends.outputs.stable == 'true'"
     assert jobs["frontends"]["outputs"]["stable"] == "${{ steps.tag.outputs.stable }}"
 
 
@@ -745,7 +1141,42 @@ def test_registry_rejects_beta(registry: str) -> None:
     with pytest.raises(ValueError, match="stable tag"):
         editor_publish.registry_matches(registry, "v6.2.0.beta1")
     with pytest.raises(ValueError, match="stable tag"):
-        editor_publish.verify_registry(registry, "v6.2.0.beta1")
+        editor_publish.verify_registry(registry, 123, "v6.2.0.beta1", Mock())
+
+
+@pytest.mark.parametrize(
+    ("arguments", "called"),
+    [
+        ([], "fingerprint"),
+        (["--check-release"], "current_release"),
+        (["--publish"], "publish"),
+        (["--check-registries"], "check_registries"),
+        (["--check-registry", "open-vsx"], "already_published"),
+        (["--verify-registry", "open-vsx"], "verify_registry"),
+    ],
+)
+def test_command(
+    monkeypatch: pytest.MonkeyPatch, arguments: list[str], called: str
+) -> None:
+    """Each step verifies the pair and does one thing, without needless hashing."""
+    steps = Mock()
+    steps.fingerprint.return_value = "signed"
+    for name in (
+        "fingerprint",
+        "current_release",
+        "publish",
+        "check_registries",
+        "already_published",
+        "verify_registry",
+    ):
+        monkeypatch.setattr(editor_publish, name, getattr(steps, name))
+    for name in ("verify", "verify_record"):
+        monkeypatch.setattr(editor_publish.editor_package, name, getattr(steps, name))
+    monkeypatch.setattr(sys, "argv", ["step", TAG, "--release-id", "123", *arguments])
+    editor_publish.main()
+    # A release of the integration alone has no pair.
+    pair = [] if called == "current_release" else ["verify", "verify_record"]
+    assert [call[0] for call in steps.method_calls] == [*pair, called]
 
 
 @pytest.mark.parametrize(
@@ -757,6 +1188,10 @@ def test_registry_rejects_beta(registry: str) -> None:
         ("v6.2.0.rc1", "true", "false"),
         ("v6.2.1.beta1", "true", "false"),
         ("v6.2.0", "true", None),
+        # Only the integration, as these always did.
+        ("6.2.0", "false", "false"),
+        ("6.2.0", "true", "false"),
+        ("V6.2.0", "false", "false"),
     ],
 )
 def test_release_channel(

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -14,7 +15,14 @@ export async function managed(home, observer) {
   const { editor_version: version } = JSON.parse(
     readFileSync("dist/release.json", "utf8"),
   );
-  const contract = JSON.parse(readFileSync("dist/contract.json", "utf8"));
+  // A release tests what it ships, without the files of the build around it.
+  const contract = JSON.parse(
+    execFileSync(
+      "unzip",
+      ["-p", "dist/spook.vsix", "extension/dist/contract.json"],
+      { encoding: "utf8" },
+    ),
+  );
   let active = true;
   const remote = await connectHome(
     { home: home.url + "/", address: home.url + "/" },
