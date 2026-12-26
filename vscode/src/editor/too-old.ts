@@ -16,6 +16,7 @@ const features = {
   icon: "changing icons",
   labels: "changing labels",
   files: "opening the configuration folder",
+  logs: "opening logs",
   search: "searching your home",
   audit: "finding missing entities, devices and areas",
   dashboardLinks: "checking dashboard links",

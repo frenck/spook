@@ -11,7 +11,11 @@ import type { Away } from "../../connection/away.ts";
 import { homeName, onHomeNames } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
+import { messageOf } from "../../protocol/values.ts";
 import { sidebarVoice } from "../away-notice.ts";
+import { type HomeLog, listLogs } from "../logs/home-logs.ts";
+import { allLogsNode, homeLogNodes, noListNode } from "../logs/log-rows.ts";
 import { DiagnosticsFeed } from "./diagnostics-feed.ts";
 import {
   filtered,
@@ -60,6 +64,8 @@ export class DiagnosticsView implements Disposable {
   private readonly parents = new Map<Node, Node | undefined>();
   private expiry: ReturnType<typeof setTimeout> | undefined;
   private revealLogs = false;
+  // Which logs there are, from the first time the person opens that group.
+  private homeLogs: Promise<HomeLog[]> | undefined;
 
   constructor(followers: Followers) {
     this.followers = followers;
@@ -68,7 +74,10 @@ export class DiagnosticsView implements Disposable {
         onDidChangeTreeData: this.change.event,
         getChildren: (node) => {
           if (!node) return this.roots;
-          return this.valid(node) ? (node.rows ?? []) : [];
+          if (!this.valid(node)) return [];
+          return (
+            node.rows ?? (node.id === "allLogs" ? this.readHomeLogs(node) : [])
+          );
         },
         getParent: (node) =>
           this.valid(node) ? this.parents.get(node) : undefined,
@@ -119,6 +128,7 @@ export class DiagnosticsView implements Disposable {
   }
 
   refresh() {
+    this.homeLogs = undefined;
     return this.feed.refresh();
   }
 
@@ -134,7 +144,7 @@ export class DiagnosticsView implements Disposable {
         revision === this.feed.revision &&
         this.visible
       )
-        await this.refresh();
+        await this.feed.refresh();
     } catch (error) {
       if (remote === this.remote) this.revealLogs = false;
       throw error;
@@ -201,6 +211,7 @@ export class DiagnosticsView implements Disposable {
     this.grouping = "flat";
     this.parents.clear();
     this.feed.snapshot = undefined;
+    this.homeLogs = undefined;
     this.roots = [];
     this.describe();
     this.render();
@@ -252,6 +263,33 @@ export class DiagnosticsView implements Disposable {
       return t("Filtered: {0}", filterSummary(this.filters));
   }
 
+  // The home is only asked once. What else happens in this view makes the rows
+  // again, and a refresh by the person asks again.
+  private async readHomeLogs(group: Node): Promise<Node[]> {
+    const { remote, generation } = this;
+    if (!remote) return [];
+    const asked = (this.homeLogs ??= listLogs(remote));
+    try {
+      const logs = await asked;
+      if (!this.valid(group)) return [];
+      group.rows = homeLogNodes(logs, generation);
+      this.index(group, this.parents.get(group));
+      return group.rows;
+    } catch (error) {
+      if (this.homeLogs === asked) this.homeLogs = undefined;
+      if (!this.valid(group)) return [];
+      const reason = messageOf(error, t("Could not list the logs."));
+      const row = noListNode(reason, generation);
+      this.index(row, group);
+      return [row];
+    }
+  }
+
+  private index(node: Node, parent?: Node) {
+    this.parents.set(node, parent);
+    for (const child of node.rows ?? []) this.index(child, node);
+  }
+
   private rebuild() {
     clearTimeout(this.expiry);
     const now = Date.now();
@@ -259,12 +297,15 @@ export class DiagnosticsView implements Disposable {
     this.roots = snapshot
       ? diagnosticNodes(snapshot, { filters, grouping, generation, now })
       : [];
+    if (
+      snapshot &&
+      this.remote &&
+      can(this.remote, "editor.logs") &&
+      !filtered(filters)
+    )
+      this.roots.push(allLogsNode(generation));
     this.parents.clear();
-    const index = (node: Node, parent?: Node) => {
-      this.parents.set(node, parent);
-      for (const child of node.rows ?? []) index(child, node);
-    };
-    for (const root of this.roots) index(root);
+    for (const root of this.roots) this.index(root);
     if (filters.period && this.visible) this.redrawWhenExpired(now);
   }
 
@@ -310,6 +351,7 @@ export class DiagnosticsView implements Disposable {
   private itemOf(node: Node) {
     if (!this.valid(node)) return new TreeItem(t("Disconnected"));
     if (node.quiet) return quietItem(node);
+    if (node.item) return node.item;
     return node.row ? rowItem(node) : groupItem(node, this.filters);
   }
 }

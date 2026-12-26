@@ -90,6 +90,10 @@ function host(
     },
   };
   vscode.workspace.isTrusted = true;
+  vscode.workspace.registerTextDocumentContentProvider = () => ({
+    dispose() {},
+  });
+  vscode.workspace.onDidCloseTextDocument = () => ({ dispose() {} });
   vscode.workspace.getConfiguration = () => ({ get: () => false });
   vscode.window.createWebviewPanel = (_type: string, title: string) => {
     panel.title = title;
@@ -278,7 +282,7 @@ test("nothing is requested until the view is shown, and the tree reads well", as
     ]),
     [
       ["repairs", "Repairs", "2 · 1 ignored hidden", 2],
-      ["logs", "Recent logs", "2", 1],
+      ["logs", "Errors and Warnings", "2", 1],
     ],
   );
   const rows = h.rows(repairs).map((row) => h.describe(row));
@@ -324,7 +328,7 @@ test("spoken diagnostics include severity, integration and counts without exposi
     h.describe(node).accessibilityInformation?.label;
   const [repairs, recent] = h.roots();
   assert.equal(spoken(repairs), "Repairs, 2, 1 ignored hidden");
-  assert.equal(spoken(recent), "Recent logs, 2");
+  assert.equal(spoken(recent), "Errors and Warnings, 2");
   assert.equal(
     spoken(h.rows(repairs)[0]),
     "error, Hue bridge unreachable, hue, Fixable",
@@ -554,7 +558,7 @@ test("filters hide warnings and ignored repairs and match text", async () => {
   assert.deepEqual(summary(), ["Nothing matches", "Nothing matches"]);
   assert.deepEqual(
     h.roots().map((node) => h.describe(node).accessibilityInformation?.label),
-    ["Repairs, Nothing matches", "Recent logs, Nothing matches"],
+    ["Repairs, Nothing matches", "Errors and Warnings, Nothing matches"],
   );
   assert.equal(
     h.view.message,

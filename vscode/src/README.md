@@ -57,7 +57,7 @@ Tests follow the same paths under `test/`.
 | `explore/`, `watch/`, `esphome/`                                 | Browsing entities, following a few of them, and ESPHome firmware      |
 | `dry-run/`, `simulation/`, `run-now/`, `live/`                   | What would happen, making it happen, and how conditions are now       |
 | `runs/`, `why/`                                                  | What happened: recorded runs, the debugger, and why an entity changed |
-| `diagnostics/`, `operations/`, `cleanup/`                        | Repairs and logs, reloading and restarting, and old syntax            |
+| `diagnostics/`, `logs/`, `operations/`, `cleanup/`               | Repairs and logs, reloading and restarting, and old syntax            |
 | `inspection/`                                                    | A selection that follows between the YAML and the page of the home    |
 | `copilot/`                                                       | The tools for chat                                                    |
 | `answer/`, `practice/`                                           | A page with an answer, and a home to practice with                    |

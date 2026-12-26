@@ -141,6 +141,7 @@ async def test_compatibility(
             "editor.ignored",
             "xray.browse",
             "editor.folder",
+            "editor.logs",
             "editor.inspect",
             "script.inspect",
             "editor.preview_dashboard",

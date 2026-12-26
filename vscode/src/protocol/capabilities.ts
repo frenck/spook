@@ -35,6 +35,7 @@ export const capabilityNames = [
   "editor.helper_hints",
   "editor.ignored",
   "editor.inspect",
+  "editor.logs",
   "editor.notes",
   "editor.ownership",
   "editor.preview_dashboard",

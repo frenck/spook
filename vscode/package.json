@@ -1021,6 +1021,23 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "spook.openLog",
+        "title": "%command.spook.openLog%",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.refreshLog",
+        "title": "%command.spook.refreshLog%",
+        "category": "Spook",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "spook.loadEarlierLines",
+        "title": "%command.spook.loadEarlierLines%",
+        "category": "Spook",
+        "icon": "$(fold-up)"
+      },
+      {
         "command": "spook.refreshRecentRuns",
         "title": "%command.spook.refreshRecentRuns%",
         "category": "Spook",
@@ -1959,6 +1976,18 @@
           "when": "view.spook.diagnostics.visible && spook.connected"
         },
         {
+          "command": "spook.openLog",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.refreshLog",
+          "when": "spook.connected && resourceScheme == spook-log"
+        },
+        {
+          "command": "spook.loadEarlierLines",
+          "when": "spook.connected && resource in spook.logsWithEarlier"
+        },
+        {
           "command": "spook.refreshRecentRuns",
           "when": "view.spook.recentRuns.visible && spook.connected"
         },
@@ -2336,6 +2365,16 @@
           "command": "spook.runHistory",
           "when": "!spook.newDraft && (resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\/[^\\/]+[.]yaml$/)",
           "group": "navigation@9"
+        },
+        {
+          "command": "spook.loadEarlierLines",
+          "when": "spook.connected && resource in spook.logsWithEarlier",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spook.refreshLog",
+          "when": "spook.connected && resourceScheme == spook-log",
+          "group": "navigation@2"
         },
         {
           "command": "spook.previousRunIssue",

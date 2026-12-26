@@ -3,6 +3,7 @@ import { commands, env, type ExtensionContext, window } from "vscode";
 import type { Away } from "../../connection/away.ts";
 import type { Remote } from "../../connection/session.ts";
 import { t } from "../../i18n.ts";
+import { registerLogs } from "../logs/open-log.ts";
 import { explain } from "./chat.ts";
 import { detailPanel, type OpenDocument } from "./detail-panel.ts";
 import { DiagnosticLinks, type OpenLocation } from "./diagnostic-links.ts";
@@ -28,11 +29,15 @@ export function registerDiagnostics(
   const view = new DiagnosticsView({
     onStop: () => links.clearHint(),
     onHomeLost: () => detail.homeLost(),
-    onHomeChange: () => detail.close(),
+    onHomeChange: () => {
+      detail.close();
+      logs.clear();
+    },
     onVisible: welcomeVisible,
   });
   const links = new DiagnosticLinks(view, openLocation);
   const detail = detailPanel(view, links, openDocument);
+  const logs = registerLogs(context, view);
 
   async function refresh() {
     if (view.away) return commands.executeCommand("spook.tryAgain");

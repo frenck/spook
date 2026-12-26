@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
+import asyncio
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, override
@@ -36,6 +37,8 @@ class _Session:
 
     commands: object
     debug_stops: set[Callable[[], None]] = field(default_factory=set)
+    # A log can be large. An editor reads one at a time.
+    log_turn: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     def __call__(self) -> None:
         """Nothing else needs releasing when the connection drops this session."""

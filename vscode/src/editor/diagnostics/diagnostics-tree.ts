@@ -40,6 +40,8 @@ export type Node = {
   // Present on a group, absent on a row.
   rows?: Node[];
   row?: Row;
+  // How it looks, for what is below All Logs.
+  item?: TreeItem;
   locations?: YamlLocation[];
   summary?: string;
   label?: string;
@@ -51,7 +53,7 @@ export type Node = {
 
 const groupLabels: Record<Kind, string> = {
   repairs: "Repairs",
-  logs: "Recent logs",
+  logs: "Errors and Warnings",
 };
 const collapsibleStates: Record<Kind, TreeItemCollapsibleState> = {
   repairs: TreeItemCollapsibleState.Expanded,

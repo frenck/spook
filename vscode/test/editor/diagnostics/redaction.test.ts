@@ -227,3 +227,96 @@ test("mask relative webhooks, encoded URL parameters and complete cookie headers
     "https://x.test/help",
   );
 });
+
+// Each of these is a line as Home Assistant or an integration prints it.
+const raw = String.raw;
+
+test("a quote inside a password in JSON does not end it", () => {
+  for (const [line, expected] of [
+    [
+      raw`{"password": "winter\"newyear", "host": "x"}`,
+      raw`{"password": "[redacted]", "host": "x"}`,
+    ],
+    // Python prints bytes with one more backslash.
+    [
+      raw`on home: b'{"password": "winter\\"newyear", "host": "x"}'`,
+      raw`on home: b'{"password": "[redacted]", "host": "x"}'`,
+    ],
+    // JSON in a text of JSON.
+    [
+      raw`{"body": "{\"password\": \"winter\\\"newyear\", \"id\": 1}"}`,
+      raw`{"body": "{\"password\": \"[redacted]\", \"id\": 1}"}`,
+    ],
+    [raw`password="winter`, raw`password="[redacted]"`],
+  ])
+    assert.equal(redact(line), expected);
+});
+
+test("a wrong option does not say what somebody filled in", () => {
+  const where = "expected str @ data['password']. Got ";
+  assert.equal(redact(where + "'winter2026'"), where + redacted);
+  assert.equal(redact(where + "None"), where + "None");
+  const inCore = "expected str for dictionary value 'mqtt->password', got ";
+  assert.equal(redact(inCore + "'winter 2026'"), inCore + redacted);
+  const other = "expected int @ data['port']. Got 'high'";
+  assert.equal(redact(other), other);
+});
+
+test("a password of several words goes when its name starts the line", () => {
+  assert.equal(
+    redact("mqtt:\n  password: correct horse battery\n  port: 1883"),
+    `mqtt:\n  password: ${redacted}\n  port: 1883`,
+  );
+  assert.equal(
+    redact("- wifi_password: correct horse"),
+    `- wifi_password: ${redacted}`,
+  );
+});
+
+test("the keys of ESPHome and of a radio network are masked", () => {
+  const key = "LvAjZgj7s0q/quUTrMB9A4tcr4P+b0LEw5/Q3ymDFIg=";
+  assert.equal(redact("key: " + key), "key: " + redacted);
+  assert.equal(
+    redact(`Wrong key ${key}, sorry`),
+    `Wrong key ${redacted}, sorry`,
+  );
+  assert.equal(
+    redact('{"network_key": [1, 3, 5, 7], "channel": 15}'),
+    `{"network_key": ${redacted}, "channel": 15}`,
+  );
+  assert.equal(redact("network_key: 0x01, 0x03"), `network_key: ${redacted}`);
+});
+
+test("a code of three digits is no secret, and neither is an error", () => {
+  for (const line of [
+    "Error refreshing the token: 401",
+    "Error refreshing the token: 503, message='Unavailable'",
+    "Authorization: 401",
+    "InvalidTokenError: signature expired",
+  ])
+    assert.equal(redact(line), line);
+  assert.equal(redact("token: 4012"), `token: ${redacted}`);
+});
+
+test("a very long line takes no time", () => {
+  const long = 100_000;
+  const lines: Record<string, string> = {
+    dots: "https://x.test/" + ".".repeat(long) + "a",
+    questions: "https://x.test/" + "?".repeat(long),
+    webTokens: "eyJ-".repeat(long / 4),
+    names: "token".repeat(long / 5),
+    assignments: "token=".repeat(long / 6),
+    lists: "network_key=[".repeat(long / 13),
+    quotes: 'password="'.repeat(long / 10),
+    backslashes: raw`password=\"` + "\\".repeat(long),
+    spaces: "password" + " ".repeat(long),
+    wrongOptions: "token. got ".repeat(long / 11),
+    base64: "/+aA".repeat(long / 4),
+  };
+  for (const [name, line] of Object.entries(lines)) {
+    const start = performance.now();
+    redact(line);
+    const took = performance.now() - start;
+    assert.ok(took < 1000, `${name} took ${took} ms`);
+  }
+});

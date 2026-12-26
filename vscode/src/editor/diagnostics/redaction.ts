@@ -8,25 +8,67 @@
 export const redacted = "[redacted]";
 
 const keyWords =
-  "password|passwd|passphrase|secret|token|api[_-]?key|apikey|private[_-]?key|credentials?|cookie|signature|webhook[_-]?id";
+  "password|passwd|passphrase|secret|token|(?:api|private|network)[_-]?key|credentials?|cookie|signature|webhook[_-]?id";
+// The name of a secret, from the word that says so. What an `InvalidTokenError`
+// has to say is no secret, and often the one thing that helps.
+export const secretName =
+  "(?:(?:" +
+  keyWords +
+  ")[\\w.-]{0,128}(?![\\w.-])(?<!error|exception)|\\b(?:auth(?:orization)?|pwd|pass))";
 const queryWords =
   "pass|pwd|secret|token|key|auth|sign|code|session|cookie|credential|jwt|bearer|otp|nonce|hash";
 
 const urlPattern = /\b[a-z][a-z0-9+.-]{1,15}:\/\/[^\s"'<>`]+/gi;
-const trailingPunctuation = /[.,;:!?)\]}]+$/;
 const sensitiveQuery = new RegExp(queryWords, "i");
-const cookieHeader = /^(\s*(?:set-)?cookie:[ \t]*)[^\r\n]+/gim;
+// A cookie is several values on one line, and a log puts words in front of it.
+const cookieHeader = /(\b(?:set-)?cookie:[ \t]*)[^\r\n]+/gi;
 const authorizationPattern =
-  /\b(proxy-authorization|authorization)(["']?\s*[:=]\s*["']?)(?:(?:basic|bearer|digest|token)\s+)?[^\s"',;]+/gi;
+  /\b(proxy-authorization|authorization)(["']?\s*[:=]\s*["']?)(?!\d{3}\b)(?:(?:basic|bearer|digest|token)\s+)?[^\s"',;]+/gi;
 const bearerPattern = /\bbearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
-const webTokenPattern = /\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*/g;
+const webTokenPattern = /\beyJ[\w-]{5,4096}\.[\w-]{5,16384}\.[\w-]*/g;
+// A value in quotes goes up to the quote that closes it, or to the end of the
+// line. One after a backslash is part of it, however many there are: Python
+// writes one more for every time it prints a text.
+const quotedValue =
+  "\"(?:[^\"\\\\]|\\\\+[^\\\\])*\"|'(?:[^'\\\\]|\\\\+[^\\\\])*'|[\"'][^\\r\\n]*";
 const secretPattern = new RegExp(
-  "(?<![\\w.-])([\"']?)((?:[\\w.-]{0,128}?(?:" +
-    keyWords +
-    ")[\\w.-]{0,128})|auth(?:orization)?|pwd|pass)\\1(\\s*[:=]\\s*)" +
-    "(\\[redacted\\]|\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|[^\\s,;&)}\\]\"']+)",
+  "(?<![\\w.-])([\"']?[\\w.-]{0,128}?" +
+    secretName +
+    "\\\\*[\"']?\\s*[:=]\\s*)" +
+    "(\\[redacted\\]|\\[[^\\]]*\\]?|" +
+    quotedValue +
+    "|(?!\\\\+[\"'])[^\\s,;&)}\\]\"']+)",
   "gi",
 );
+// JSON in a text of JSON, the way many integrations log what they received.
+// It ends at a quote with as many backslashes as the first one.
+const escapedSecretPattern = new RegExp(
+  "(" +
+    secretName +
+    "\\\\+[\"']\\s{0,8}[:=]\\s{0,8})(\\\\+[\"'])(?:(?!(?<!\\\\)\\2)[^\\r\\n])+",
+  "gi",
+);
+// How YAML has it: the value is everything after the name, also with spaces.
+const secretLine = new RegExp(
+  "^([ \\t]*(?:- )?[\"']?[\\w.-]{0,128}?" +
+    secretName +
+    "[\"']?:[ \\t]+)(?![\"'[{]|(?:[|>][+-]?\\d?|\\d{3})[ \\t]*$)\\S[^\\r\\n]*",
+  "gim",
+);
+// How Home Assistant and its Supervisor say that an option is wrong, with where
+// it is and what they got: `data['password']. Got 'x'`.
+const wrongOption = new RegExp(
+  "(" +
+    secretName +
+    "[^\\s,]{0,160}[.,] got )(?!None\\b)(?:" +
+    quotedValue +
+    "|[^\\r\\n]+)",
+  "gi",
+);
+// What came back, like in `Error refreshing the token: 401`.
+const statusCode = /^\d{3}[.:]?$/;
+// The key of ESPHome and of WireGuard: 32 bytes, wherever they are.
+const base64Key = /(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{43}=(?![A-Za-z0-9+/=])/g;
 const emailPattern = /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const hexToken = /(?<![\w-])[0-9a-f]{32,}(?![\w-])/gi;
 const mixedToken =
@@ -62,7 +104,7 @@ function maskUrl(url: string) {
     )
     .replace(/\/bot\d+:[\w-]+/gi, "/bot" + redacted);
   const params = query.replace(
-    /([?&#;])([^=&#;\s]+)=([^&#;\s]*)/g,
+    /([?&#;])([^=?&#;\s]+)=([^&#;\s]*)/g,
     (whole, separator: string, key: string, value: string) =>
       // The closing bracket may have been trimmed off as punctuation.
       secretQueryKey(key) && !value.startsWith("[redacted")
@@ -72,32 +114,43 @@ function maskUrl(url: string) {
   return path + params;
 }
 
+// Where the text that leads up to a URL goes on after it. From the end back, as
+// a search from the start looks at every dot of a long line again and again.
+function endOfUrl(url: string) {
+  let end = url.length;
+  while (end && ".,;:!?)]}".includes(url[end - 1])) end--;
+  return end;
+}
+
+function maskValue(whole: string, name: string, value: string) {
+  if (value === redacted || statusCode.test(value)) return whole;
+  const wrapper = /^["']/.test(value) ? value[0] : "";
+  return name + wrapper + redacted + wrapper;
+}
+
+// The most that is looked at. What comes after it is not in the result.
+export const redactedLength = 100_000;
+
 export function redact(text: string) {
   return text
-    .slice(0, 100_000)
+    .slice(0, redactedLength)
     .replace(escapes, "")
     .replace(control, "")
     .replace(cookieHeader, "$1" + redacted)
     .replace(urlPattern, (match) => {
-      const tail = trailingPunctuation.exec(match)?.[0] ?? "";
-      return maskUrl(match.slice(0, match.length - tail.length)) + tail;
+      const end = endOfUrl(match);
+      return maskUrl(match.slice(0, end)) + match.slice(end);
     })
-    .replace(
-      authorizationPattern,
-      (_, name: string, separator: string) => name + separator + redacted,
-    )
+    .replace(secretLine, "$1" + redacted)
+    .replace(wrongOption, "$1" + redacted)
+    .replace(authorizationPattern, "$1$2" + redacted)
     .replace(bearerPattern, "Bearer " + redacted)
     .replace(webTokenPattern, redacted)
-    .replace(
-      secretPattern,
-      (whole, quote: string, key: string, separator: string, value: string) => {
-        if (value === redacted) return whole;
-        const wrapper = /^["']/.test(value) ? value[0] : "";
-        return quote + key + quote + separator + wrapper + redacted + wrapper;
-      },
-    )
+    .replace(escapedSecretPattern, "$1$2" + redacted)
+    .replace(secretPattern, maskValue)
     .replace(/(\/api\/webhook\/)[^/?#\s"'<>]+/gi, "$1" + redacted)
     .replace(emailPattern, "[email]")
+    .replace(base64Key, redacted)
     .replace(hexToken, redacted)
     .replace(mixedToken, redacted)
     .replace(homeDirectory, "$1~")

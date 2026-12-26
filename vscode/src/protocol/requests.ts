@@ -52,6 +52,8 @@ const otherRequests = new Set([
   "spook/editor/icons",
   "spook/editor/ignored",
   "spook/editor/linked_runs",
+  "spook/editor/log_list",
+  "spook/editor/log_read",
   "spook/editor/recent_runs",
   "spook/editor/run_ending",
   "spook/editor/mdi_paths",

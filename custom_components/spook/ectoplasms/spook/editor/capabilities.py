@@ -37,6 +37,8 @@ FOLDER_WRITE: Final = "spook/editor/folder_write"
 FOLDER_UPLOAD: Final = "spook/editor/folder_upload"
 FOLDER_CHANGE: Final = "spook/editor/folder_change"
 FOLDER_SEARCH: Final = "spook/editor/folder_search"
+LOG_LIST: Final = "spook/editor/log_list"
+LOG_READ: Final = "spook/editor/log_read"
 OWNERSHIP: Final = "spook/editor/ownership"
 OPEN_AUTOMATION: Final = "spook/editor/open_automation"
 CREATE_AUTOMATION: Final = "spook/editor/create_automation"
@@ -158,6 +160,7 @@ _NEEDS: Final[dict[str, tuple[str, ...]]] = {
         FOLDER_CHANGE,
         FOLDER_SEARCH,
     ),
+    "editor.logs": (LOG_LIST, LOG_READ),
     "editor.inspect": (INSPECT, POINT),
     "script.inspect": (INSPECT, POINT, OPEN_SCRIPT),
     "editor.preview_dashboard": (INSPECT, POINT, PREVIEW_SEND),
