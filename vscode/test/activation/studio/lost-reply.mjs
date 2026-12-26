@@ -29,6 +29,11 @@ export async function checkLostReply(page, home, journal, kind) {
       .filter({ hasText: "Browser smoke" })
       .first()
       .click();
+    // Until then, the text of the one before is still on the screen.
+    await page
+      .locator(".tab.active")
+      .filter({ hasText: kind.toLowerCase() + "." })
+      .waitFor();
   }
   const original = await home.read(kind);
   // Ctrl+S must stop at local parsing, even when Auto Save stages the
