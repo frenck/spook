@@ -38,7 +38,9 @@ function withScheme(input: string) {
   const plain = "http://" + input;
   try {
     const url = new URL(plain);
-    if (loopback(url) || plainLAN(url)) return plain;
+    // Tailscale Serve gives a name HTTPS, on a port that nobody has to type.
+    const served = url.hostname.endsWith(".ts.net") && !url.port;
+    if (loopback(url) || (plainLAN(url) && !served)) return plain;
   } catch {
     // Not an address in any form. The guards below say so.
   }

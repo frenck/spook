@@ -25,6 +25,12 @@ test("an address without a scheme gets the one that fits the place it names", ()
     ["homeassistant", "http://homeassistant/"],
     ["localhost:8123", "http://localhost:8123/"],
     ["[::1]:8123", "http://[::1]:8123/"],
+    ["100.101.102.103:8123", "http://100.101.102.103:8123/"],
+    ["[fd7a:115c:a1e0::1]:8123", "http://[fd7a:115c:a1e0::1]:8123/"],
+    ["homeassistant.lan:8123", "http://homeassistant.lan:8123/"],
+    // Without a port, Tailscale has it on HTTPS.
+    ["ha.tail1234.ts.net:8123", "http://ha.tail1234.ts.net:8123/"],
+    ["ha.tail1234.ts.net", "https://ha.tail1234.ts.net/"],
     ["home.example", "https://home.example/"],
     ["home.example:8123", "https://home.example:8123/"],
     // Public addresses, however local they look.
@@ -116,6 +122,7 @@ test("the web editor needs HTTPS or a loopback address, and says so", () => {
     "homeassistant.local:8123",
     "http://homeassistant:8123/lovelace/0",
     "192.168.1.10:8123",
+    "100.101.102.103:8123",
   ])
     assert.equal(
       addressProblem(address, "web"),

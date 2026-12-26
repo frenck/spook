@@ -35,6 +35,16 @@ test("plain HTTP stays on the network somebody is on", () => {
     "http://ha",
     "http://homeassistant.local",
     "http://192.168.1.10:8123",
+    "http://homeassistant.lan:8123",
+    "http://homeassistant.home",
+    "http://homeassistant.internal",
+    "http://homeassistant.home.arpa",
+    // In a VPN, like Tailscale.
+    "http://100.64.0.1:8123",
+    "http://100.127.255.254:8123",
+    "http://homeassistant.tail1234.ts.net:8123",
+    "http://[fd7a:115c:a1e0::1]:8123",
+    "http://[fe80::1]:8123",
   ]) {
     assert.equal(homeURL(address), new URL(address).href);
     // These are asked about first, unlike a loopback address.
@@ -51,6 +61,13 @@ test("plain HTTP stays on the network somebody is on", () => {
     "http://1572395022",
     "http://0x5db8d70e",
     "http://[2001:db8::1]:8123",
+    "http://[fd::1]:8123",
+    "http://100.63.255.255:8123",
+    "http://100.128.0.1:8123",
+    "http://ts.net",
+    "http://homeassistant.ts.net.example.org",
+    "http://homeassistant.lan.",
+    "http://homeassistant.arpa",
   ])
     assert.throws(() => homeURL(address), /Invalid/, address);
 });
