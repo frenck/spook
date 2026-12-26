@@ -6,15 +6,15 @@
   "name": "Daikin Madoka",
   "device": "Daikin Madoka BRC1H thermostat",
   "reviewed": {
-    "ref": "v3.15.1",
-    "manifest_sha256": "a568f83a414c444417191cf0bf85a6862d67c0201fcb5992bc5ac0bd9cb2a8f8",
+    "ref": "v3.16.2",
+    "manifest_sha256": "c2cb7486690a945d16b23250df1edd6d08fa8ead131ce4fa5436e4d518b133fd",
     "config_flow_sha256": "86facbce134670947fe3ec3156853b976a37984f9239e90ea82eda519a4aab96",
     "other_files_sha256": {
-      "const.py": "9a8034bd70194d0f6a95af4752aac20cdbd498d4d994a0d8888f62ed54362780"
+      "const.py": "ecd93037cafac8331910846d995c396415da9e36ebd85200883f444755c302de"
     },
-    "date": "2026-12-02",
+    "date": "2026-12-26",
     "by": "frenck",
-    "evidence": "manifest.json:5-10 matches the Madoka service UUID, connectable. config_flow.py:313-340 aborts on a signal weaker than -90 dBm (const.py:256) and shows the confirm form for the rest"
+    "evidence": "manifest.json:5-10 matches the Madoka service UUID, connectable. config_flow.py:313-340 aborts on a signal weaker than -90 dBm (const.py:273) and shows the confirm form for the rest"
   },
   "rules": [
     {
