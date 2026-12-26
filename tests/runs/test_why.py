@@ -12,17 +12,30 @@ import pytest
 
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook.runs import why as why_tools
+from custom_components.spook.runs import (
+    automations_in_window,
+    calls,
+    investigation,
+    words as words_module,
+)
 from custom_components.spook.ectoplasms.homeassistant.tools.why_not import (
     SpookTool as WhyNotTool,
 )
-from custom_components.spook.runs.why import (
+from custom_components.spook.runs.arguments import as_time, spoken_time
+from custom_components.spook.runs.why import Why
+from custom_components.spook.runs.why_not import (
+    CANNOT_TELL,
+    _TELLING,
+    _VERDICTS,
+    _WhyNot,
     _row_summary,
     _summary_of_rows,
     _verdict,
+)
+from custom_components.spook.runs.words import (
     describe_condition,
+    describe_reached,
     describe_trigger,
-    spoken_time,
 )
 
 if TYPE_CHECKING:
@@ -152,7 +165,7 @@ def test_a_moment_past_what_was_read_is_not_known() -> None:
     """
     start = dt_util.utc_from_timestamp(1_800_000_000)
     end = start + timedelta(hours=1)
-    history = why_tools._History(  # noqa: SLF001
+    history = automations_in_window._History(  # noqa: SLF001
         before="unavailable",
         changes=[],
         read_until=end,
@@ -204,10 +217,10 @@ def test_the_verdict_comes_from_the_finding_the_summary_tells() -> None:
     assert _row_summary(row) == "Porch when dark ran, but no."
     assert _verdict({"name": "Quiet", "findings": []}) == "cannot_tell"
 
-    verdicts = {*why_tools._VERDICTS.values(), why_tools.CANNOT_TELL}  # noqa: SLF001
+    verdicts = {*_VERDICTS.values(), CANNOT_TELL}
     for verdict in verdicts:
         assert verdict in WhyNotTool.description
-    for finding in why_tools._TELLING:  # noqa: SLF001
+    for finding in _TELLING:
         assert _verdict({"findings": [{"finding": finding}]}) in verdicts
 
 
@@ -244,7 +257,7 @@ def test_a_template_is_never_shown() -> None:
     A condition can be a bare template, and a template can open with any
     of its three markers.
     """
-    shown = why_tools.shown(
+    shown = words_module.shown(
         [
             "{{ states('sensor.secret') }}",
             {"condition": "template", "value_template": "{% if x %}secret{% endif %}"},
@@ -259,28 +272,28 @@ def test_a_template_is_never_shown() -> None:
     assert shown[3] == {"condition": "state", "entity_id": "light.porch", "state": "on"}
 
 
-def _write(to: str, seconds: int, microseconds: int = 0) -> why_tools._Change:
+def _write(to: str, seconds: int, microseconds: int = 0) -> investigation.Change:
     """Return a write of the hallway light, some seconds into the day."""
-    return why_tools._Change(  # noqa: SLF001
+    return investigation.Change(
         entity_id="light.hallway",
         to=to,
         when=dt_util.utc_from_timestamp(1_800_000_000 + seconds)
         + timedelta(microseconds=microseconds),
-        context=why_tools._Context("01KB"),  # noqa: SLF001
+        context=investigation.Context("01KB"),
     )
 
 
 def test_the_write_asked_about_is_the_one_explained(hass: HomeAssistant) -> None:
     """Test on, off, on in one context explains the last on, not the first."""
     first, off, last = _write("on", 1), _write("off", 2), _write("on", 3)
-    facts = why_tools._Facts(first.context, changes=[first, off, last])  # noqa: SLF001
+    facts = investigation.Facts(first.context, changes=[first, off, last])
 
-    assert why_tools._Why(hass)._enriched(facts, _write("on", 3)) is last  # noqa: SLF001
-    assert why_tools._Why._cause(facts, _write("on", 3)) is last  # noqa: SLF001
+    assert Why(hass)._enriched(facts, _write("on", 3)) is last  # noqa: SLF001
+    assert Why._cause(facts, _write("on", 3)) is last  # noqa: SLF001
 
     # A write the records do not hold stays as the trace told it.
     unrecorded = _write("on", 4)
-    assert why_tools._Why._cause(facts, unrecorded) is unrecorded  # noqa: SLF001
+    assert Why._cause(facts, unrecorded) is unrecorded  # noqa: SLF001
 
 
 @pytest.mark.parametrize(
@@ -310,7 +323,7 @@ def test_no_deduction_from_a_value_the_history_does_not_hold(
     trigger: dict[str, Any],
 ) -> None:
     """Test a trigger on an attribute or a rendered value is not judged by the state."""
-    reached = why_tools._reached(trigger, "Outside", "20", ["20", "21"])  # noqa: SLF001
+    reached = describe_reached(trigger, "Outside", "20", ["20", "21"])
 
     assert "deduction" not in reached
 
@@ -366,7 +379,7 @@ def test_a_template_never_ends_up_in_the_words_of_a_trigger(
     """Test what a trigger waits for, and what it deduces, never carry a template."""
     words = describe_trigger(hass, trigger)
     # Decided on the trigger as written, the way the tool decides.
-    reached = why_tools._reached(trigger, "Dark", "off", ["off"])  # noqa: SLF001
+    reached = describe_reached(trigger, "Dark", "off", ["off"])
 
     assert "hunter2" not in words
     assert "{{" not in words
@@ -381,8 +394,8 @@ def test_a_rendered_value_is_not_judged_by_the_state(hass: HomeAssistant) -> Non
     """
     start = dt_util.utc_from_timestamp(1_800_000_000)
     end = start + timedelta(hours=1)
-    why_not = why_tools._WhyNot(hass, "light.porch", start, end)  # noqa: SLF001
-    why_not.histories["sensor.outside"] = why_tools._History(  # noqa: SLF001
+    why_not = _WhyNot(hass, "light.porch", start, end)
+    why_not.histories["sensor.outside"] = automations_in_window._History(  # noqa: SLF001
         before="20",
         changes=[(start + timedelta(minutes=1), "21")],
         read_until=end,
@@ -411,13 +424,13 @@ def test_the_first_unread_moment_is_not_known() -> None:
     cutoff = start + timedelta(minutes=10)
     end = start + timedelta(hours=1)
 
-    cut = why_tools._History(  # noqa: SLF001
+    cut = automations_in_window._History(  # noqa: SLF001
         before="unavailable", changes=[], read_until=cutoff, complete=False
     )
     assert cut.state_at(cutoff - timedelta(seconds=1)) == "unavailable"
     assert cut.state_at(cutoff) is None
 
-    whole = why_tools._History(  # noqa: SLF001
+    whole = automations_in_window._History(  # noqa: SLF001
         before="on", changes=[], read_until=end, complete=True
     )
     assert whole.state_at(end) == "on"
@@ -448,7 +461,7 @@ def test_calls_that_cannot_be_told_apart_are_not_named(hass: HomeAssistant) -> N
     so neither is the call that made the change.
     """
     change = _write("on", 10)
-    run = why_tools._Run(  # noqa: SLF001
+    run = investigation.Run(
         domain="automation",
         entity_id="automation.blink",
         name="Blink",
@@ -461,7 +474,7 @@ def test_calls_that_cannot_be_told_apart_are_not_named(hass: HomeAssistant) -> N
         ],
     )
 
-    link = why_tools._Why(hass)._run_link(run, change)  # noqa: SLF001
+    link = Why(hass)._run_link(run, change)  # noqa: SLF001
 
     assert "called" not in link
     assert "at_step" not in link
@@ -476,8 +489,8 @@ def test_writes_within_a_millisecond_are_matched_exactly(hass: HomeAssistant) ->
     guessed at.
     """
     first, off, last = _write("on", 1), _write("off", 1, 300), _write("on", 1, 600)
-    facts = why_tools._Facts(first.context, changes=[first, off, last])  # noqa: SLF001
-    why = why_tools._Why(hass)  # noqa: SLF001
+    facts = investigation.Facts(first.context, changes=[first, off, last])
+    why = Why(hass)
 
     assert why._enriched(facts, _write("on", 1, 600)) is last  # noqa: SLF001
 
@@ -531,27 +544,27 @@ def test_a_device_action_is_only_named_when_known(
     One that does not call an action on its entity, like a notification to a
     phone, calls nothing on any of the device's entities.
     """
-    found = why_tools._call_of(hass, step)  # noqa: SLF001
+    found = calls.call_of(hass, step)
 
     assert (None if found is None else found[0]) == called
 
 
 def test_the_event_asked_about_is_the_one_explained() -> None:
     """Test two events of one type in a context: the one the trigger named."""
-    context = why_tools._Context("01KB")  # noqa: SLF001
+    context = investigation.Context("01KB")
     moment = dt_util.utc_from_timestamp(1_800_000_000)
     first, second = (
-        why_tools._Event("doorbell", moment + timedelta(seconds=offset), {}, context)  # noqa: SLF001
+        investigation.Event("doorbell", moment + timedelta(seconds=offset), {}, context)
         for offset in (1, 2)
     )
-    facts = why_tools._Facts(context, events=[first, second])  # noqa: SLF001
+    facts = investigation.Facts(context, events=[first, second])
 
-    hint = why_tools._Event("doorbell", second.when, {}, context)  # noqa: SLF001
-    assert why_tools._Why._cause(facts, hint) is second  # noqa: SLF001
+    hint = investigation.Event("doorbell", second.when, {}, context)
+    assert Why._cause(facts, hint) is second  # noqa: SLF001
 
     later = moment + timedelta(seconds=9)
-    unrecorded = why_tools._Event("doorbell", later, {}, context)  # noqa: SLF001
-    assert why_tools._Why._cause(facts, unrecorded) is unrecorded  # noqa: SLF001
+    unrecorded = investigation.Event("doorbell", later, {}, context)
+    assert Why._cause(facts, unrecorded) is unrecorded  # noqa: SLF001
 
 
 def test_a_trace_path_through_a_shorthand_parallel_branch() -> None:
@@ -560,7 +573,7 @@ def test_a_trace_path_through_a_shorthand_parallel_branch() -> None:
     config = {"actions": [{"parallel": [[{"delay": 0}, device_step]]}]}
 
     assert (
-        why_tools._config_at(config, "action/0/parallel/0/sequence/1")  # noqa: SLF001
+        investigation._config_at(config, "action/0/parallel/0/sequence/1")  # noqa: SLF001
         is device_step
     )
 
@@ -569,7 +582,7 @@ def test_calls_at_the_same_moment_are_not_told_apart(hass: HomeAssistant) -> Non
     """Test two calls the trace keeps at the same last moment: neither is named."""
     change = _write("on", 10)
     moment = (change.when - timedelta(seconds=2)).isoformat()
-    run = why_tools._Run(  # noqa: SLF001
+    run = investigation.Run(
         domain="automation",
         entity_id="automation.blink",
         name="Blink",
@@ -580,7 +593,7 @@ def test_calls_at_the_same_moment_are_not_told_apart(hass: HomeAssistant) -> Non
         ],
     )
 
-    link = why_tools._Why(hass)._run_link(run, change)  # noqa: SLF001
+    link = Why(hass)._run_link(run, change)  # noqa: SLF001
 
     assert "called" not in link
     assert link["calls_on_it"] == 2  # noqa: PLR2004
@@ -596,15 +609,13 @@ async def test_an_unclear_write_stays_unclear_through_the_records(
     the asked write a record of its own, which it would then match exactly.
     """
     first, off, last = _write("on", 1), _write("off", 1, 300), _write("on", 1, 600)
-    why = why_tools._Why(hass)  # noqa: SLF001
+    why = Why(hass)
     why.recorder = True
 
     async def _recorder(job: Any, *_args: Any) -> Any:
-        if job is why_tools._read_contexts:  # noqa: SLF001
+        if job is investigation.read_contexts:
             return {
-                first.context.id: why_tools._Recorded(  # noqa: SLF001
-                    changes=[first, off, last]
-                )
+                first.context.id: investigation.Recorded(changes=[first, off, last])
             }
         return None
 
@@ -613,5 +624,5 @@ async def test_an_unclear_write_stays_unclear_through_the_records(
 
     chain, _end = await why.async_follow(asked)
 
-    assert chain[0]["when"] == why_tools.as_time(asked.when)
+    assert chain[0]["when"] == as_time(asked.when)
     assert any("more than once within a millisecond" in note for note in why.notes)

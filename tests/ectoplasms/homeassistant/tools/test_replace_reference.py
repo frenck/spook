@@ -29,9 +29,16 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import dump, load_yaml
 
+from custom_components.spook.dashboards.editor import DASHBOARDS
 from custom_components.spook.usage import reference_fixing
 from custom_components.spook.usage import reference_replacing
 from custom_components.spook.usage.reference_replacing import Swap
+from custom_components.spook.writing.last_writes import LastWrite, Writer, last_write
+from custom_components.spook.writing.managed_editor import (
+    AUTOMATIONS,
+    SCENES,
+    SCRIPTS,
+)
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 from tests.repair_helpers import async_delete_entity
@@ -42,6 +49,8 @@ if TYPE_CHECKING:
     from homeassistant.auth.models import User
     from homeassistant.core import HomeAssistant
 
+    from custom_components.spook.dashboards.editor import DashboardEditor
+    from custom_components.spook.writing.managed_editor import ManagedEditor
     from tests.ectoplasms.homeassistant.tools.conftest import CallTool
 
 _NAME = "spook__replace_reference"
@@ -316,6 +325,35 @@ async def test_the_dry_run_changes_nothing(
     assert _derivative(hass).options["source"] == _OLD
     assert ar.async_get(hass).async_get_area("kitchen").temperature_entity_id == _OLD
     assert (await _dashboard(hass))["views"][0]["cards"][0]["entity"] == _OLD
+
+
+@pytest.mark.parametrize(
+    ("editor", "item"),
+    [
+        (AUTOMATIONS, "automation.too_warm"),
+        (SCRIPTS, "script.read_out"),
+        (SCENES, "scene.evening"),
+        (DASHBOARDS, "dashboard-climate"),
+    ],
+)
+async def test_vs_code_can_tell_an_agent_did_this(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    editor: ManagedEditor | DashboardEditor,
+    item: str,
+) -> None:
+    """Test each place that is changed is known to be changed by an agent."""
+    before = await editor.async_open(hass, item)
+
+    await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+    await hass.async_block_till_done()
+
+    after = await editor.async_open(hass, item)
+    assert after.revision != before.revision
+    assert last_write(hass, after.revision) == LastWrite(
+        Writer.AGENT, (before.revision,)
+    )
 
 
 async def test_confirm_swaps_every_kind_of_place(

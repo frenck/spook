@@ -1,0 +1,142 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/02.vscode-editing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/02.vscode-editing.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "eb0cdd0d02ae0c43",
+      "source": "abe13939ec6cfa7a",
+      "glossary": {
+        "automation": "automazione",
+        "scene": "scena",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "05afe5be8dcb509e",
+      "source": "b72433af4990ccf4",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "scene": "scena",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "opening-one",
+      "hash": "b38aa7ff094f27c5",
+      "source": "59fc0f4ac6656c33",
+      "glossary": {
+        "Automations": "Automazioni",
+        "Scripts": "Script",
+        "Scenes": "Scene",
+        "Dashboards": "Plance",
+        "Labels": "Etichette",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "label": "etichetta",
+        "scene": "scena",
+        "script": "script",
+        "sidebar": "barra laterale",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-and-saving",
+      "hash": "3ee5ded1472d4ca8",
+      "source": "ff4531ae6b574409",
+      "glossary": {
+        "File": "File",
+        "Save": "Salva",
+        "action": "azione",
+        "AI agent": "agente IA",
+        "area": "area",
+        "condition": "condizione",
+        "device": "dispositivo",
+        "scene": "scena",
+        "trigger": "attivazione",
+        "tools": "strumenti",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "check-before-you-save",
+      "hash": "8afb08a1c1bf8aa7",
+      "source": "6cc1c3ed8acb7592",
+      "glossary": {
+        "action": "azione",
+        "area": "area",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "helper": "aiutante",
+        "script": "script",
+        "state": "stato",
+        "template": "modello",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "new-duplicate-rename-delete",
+      "hash": "742c548288a2b2f0",
+      "source": "787414e3972e5d10",
+      "glossary": {
+        "Automations": "Automazioni",
+        "Scripts": "Script",
+        "Scenes": "Scene",
+        "Dashboards": "Plance",
+        "area": "area",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "icon": "icona",
+        "label": "etichetta",
+        "scene": "scena",
+        "script": "script",
+        "sidebar": "barra laterale",
+        "state": "stato"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-that-survive",
+      "hash": "c5a2302a6eee90a0",
+      "source": "eee2e68bea611b18",
+      "glossary": {
+        "AI agent": "agente IA",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "restart": "riavviare",
+        "scene": "scena",
+        "script": "script",
+        "sidebar": "barra laterale",
+        "tools": "strumenti",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

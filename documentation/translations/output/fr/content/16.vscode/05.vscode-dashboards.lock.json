@@ -1,0 +1,113 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/05.vscode-dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/05.vscode-dashboards.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e88e52e6a30d5ede",
+      "source": "639d421a3f1488c7",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "intro",
+      "hash": "a52a6b53df590ae6",
+      "source": "f84fe165d60385fd",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "opening-one",
+      "hash": "02f9540e699bb266",
+      "source": "258ac796c25e9796",
+      "glossary": {
+        "Dashboards": "Tableaux de bord",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "sidebar": "barre latérale",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "writing-cards",
+      "hash": "0c7ce8ec2d75ba9d",
+      "source": "64bf68f901e15692",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "icon": "icône",
+        "script": "script",
+        "state": "état",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "seeing-it",
+      "hash": "2289cfa857fd7af0",
+      "source": "bab5bfb5ad14a1da",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "editing-in-the-preview",
+      "hash": "a5b03d0b454419c9",
+      "source": "2fdd4e7793baa58a",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "the-saved-one",
+      "hash": "48911ccbdccd5bde",
+      "source": "b9e69fffba3f0a7c",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "moving-things-around",
+      "hash": "635944615dd3eacb",
+      "source": "0461c46444b20c04",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "entity": "entité"
+      },
+      "model": "manual",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "pointing-at-the-real-thing",
+      "hash": "3054f6e6f5c0642b",
+      "source": "e56556ff758c94d2",
+      "glossary": {
+        "automation": "automatisation",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

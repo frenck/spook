@@ -135,7 +135,7 @@ describe("the rules page", () => {
     expect(area.find("[data-open]").text()).toContain('{"count":2}');
     expect(area.find("[data-ignored]").text()).toContain('{"count":1}');
     expect(area.find("a").attributes("href")).toBe(
-      "https://spook.boo/automation#unknown-entity-references",
+      "https://spook.boo/automation?utm_source=spook&utm_medium=referral&utm_campaign=spook_integration#unknown-entity-references",
     );
 
     const script = wrapper.find(

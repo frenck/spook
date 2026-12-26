@@ -1,0 +1,227 @@
+import { isMap, isSeq, type YAMLMap } from "yaml";
+
+import { actionName } from "../automations/automation-rows.ts";
+import {
+  automations,
+  explicit,
+  field,
+  mode,
+} from "../automations/written-automations.ts";
+import { duration, validKeys } from "../live/state-config.ts";
+
+export const unavailable = (reason: string) => ({
+  status: "unavailable" as const,
+  reason,
+});
+export const noAutomation = unavailable(
+  "Place the cursor inside one explicit automation. Use valid YAML without aliases or blueprint expansion.",
+);
+const concurrency = {
+  single: "Ignore the new trigger while the current run is active.",
+  restart:
+    "Stop the active run and begin again. Later steps from the old run can be skipped.",
+  queued: "Queue the next run behind the current run if capacity permits.",
+  parallel: "Start an independent overlapping run if capacity permits.",
+};
+
+function seconds(value: unknown) {
+  const parsed = duration(value);
+  if (typeof parsed === "number") return parsed;
+  if (typeof parsed === "string") {
+    const [hours, minutes, seconds = 0] = parsed.split(":").map(Number);
+    return hours * 3600 + minutes * 60 + seconds;
+  }
+  if (parsed)
+    return (
+      (parsed.days ?? 0) * 86400 +
+      (parsed.hours ?? 0) * 3600 +
+      (parsed.minutes ?? 0) * 60 +
+      (parsed.seconds ?? 0) +
+      (parsed.milliseconds ?? 0) / 1000
+    );
+}
+
+export const maxScenarioSeconds = 7 * 24 * 60 * 60;
+
+// Compile once for the interactive simulation. Retain only structural timing
+// data, never the source, action arguments, identifiers or parsed YAML.
+export function scenarioModel(text: string, offset: number, domain?: string) {
+  const row = automations(text, domain).find(
+    (s) => offset >= s.start && offset <= s.end,
+  )?.row;
+  return row ? rowScenario(row) : noAutomation;
+}
+
+export function rowScenario(row: YAMLMap) {
+  if (!explicit(row)) return noAutomation;
+  const triggers = field(row, "trigger");
+  const trigger =
+    isSeq(triggers) && triggers.items.length === 1
+      ? triggers.items[0]
+      : triggers;
+  if (
+    !isMap(trigger) ||
+    trigger.has("triggers") ||
+    (trigger.has("enabled") && trigger.get("enabled") !== true) ||
+    trigger.has("trigger") === trigger.has("platform")
+  )
+    return unavailable("Select an automation with one enabled trigger.");
+  const platform = trigger.get("trigger") ?? trigger.get("platform");
+  if (typeof platform !== "string" || !platform.trim()) return noAutomation;
+  const hold = trigger.has("for") ? seconds(trigger.get("for", true)) : 0;
+  if (
+    hold === undefined ||
+    (trigger.has("for") &&
+      !["state", "numeric_state", "template"].includes(platform))
+  )
+    return unavailable(
+      "Cannot model this trigger hold. Use a static state, numeric state or template duration.",
+    );
+  const actions = field(row, "action");
+  const steps = isSeq(actions) ? actions.items : [actions];
+  if (!steps.length || steps.length > 100)
+    return unavailable("Choose an automation with 1 to 100 top-level actions.");
+  const policy = mode(row);
+  if (policy === "unknown")
+    return unavailable("Choose a supported automation mode.");
+  let durationSeconds = 0;
+  const delays: { step: number; from: number; until: number }[] = [];
+  let stoppedAt: number | undefined;
+  for (const [index, step] of steps.entries()) {
+    if (isMap(step)) {
+      if (step.has("delay") && validKeys(step, ["delay"])) {
+        const length = seconds(step.get("delay", true));
+        if (length !== undefined) {
+          delays.push({
+            step: index + 1,
+            from: durationSeconds,
+            until: durationSeconds + length,
+          });
+          durationSeconds += length;
+          continue;
+        }
+      } else if (
+        step.has("action") !== step.has("service") &&
+        actionName(step) &&
+        validKeys(step, [
+          "action",
+          "service",
+          "target",
+          "data",
+          "data_template",
+          "entity_id",
+          "response_variable",
+          "continue_on_error",
+        ])
+      )
+        continue;
+    }
+    stoppedAt = index + 1;
+    break;
+  }
+  return {
+    status: "ok",
+    hold,
+    policy,
+    durationSeconds,
+    delays,
+    stoppedAt,
+    actionCount: steps.length,
+  } as const;
+}
+
+export type ScenarioModel = Extract<
+  ReturnType<typeof rowScenario>,
+  { status: "ok" }
+>;
+export type ScenarioEvent = "restart" | "reload" | "retrigger";
+export function projectScenario(
+  model: ScenarioModel,
+  event: ScenarioEvent,
+  elapsed?: number,
+) {
+  const { hold, policy, stoppedAt, actionCount } = model;
+  const start = event === "retrigger" ? 0 : hold;
+  const time = start + model.durationSeconds;
+  const delays = model.delays.map(({ step, from, until }) => ({
+    step,
+    from: start + from,
+    until: start + until,
+  }));
+  const first = delays.find((d) => d.until > d.from);
+  const at = Math.min(
+    maxScenarioSeconds,
+    elapsed ?? (start > 0 ? start / 2 : first ? first.until / 2 : 0),
+  );
+  const delay = delays.find((d) => d.from <= at && at < d.until);
+  const summary = {
+    status: "ok" as const,
+    scope:
+      "Hypothetical only. Assumes an enabled automation, passing conditions, one initial run and successful instantaneous service calls. No state reads, templates, service calls or live execution. Exact boundary ordering may vary.",
+    event,
+    elapsedSeconds: at,
+    mode: policy,
+    origin:
+      event === "retrigger"
+        ? "First trigger fired. The second trigger fires at elapsedSeconds."
+        : "Qualifying event before any trigger hold.",
+    triggerHoldSeconds: hold,
+    // At most eight relative intervals. Do not copy action data or targets.
+    delays: delays.slice(0, 8),
+    moreDelays: delays.length > 8,
+    ...(stoppedAt && { unsupportedStep: stoppedAt }),
+  };
+  if (at < start)
+    return {
+      ...summary,
+      phase: "trigger hold" as const,
+      outcomeCode: "cancelHold" as const,
+      remainingSeconds: start - at,
+      outcome:
+        "Restart or reload cancels the pending hold. The original deadline is lost. A new qualifying event may start another hold.",
+    };
+  if (delay)
+    return {
+      ...summary,
+      phase: "delay" as const,
+      outcomeCode: event === "retrigger" ? policy : ("interrupt" as const),
+      step: delay.step,
+      remainingSeconds: delay.until - at,
+      laterActions: actionCount - delay.step,
+      ...(event === "retrigger" &&
+        !stoppedAt && {
+          firstRun: policy === "restart" ? "interrupted" : "continues",
+          // For queued and parallel runs assume capacity is available.
+          ...(policy !== "single" && {
+            secondRunIfAdmitted: {
+              startSeconds: policy === "queued" ? time : at,
+              finishSeconds: (policy === "queued" ? time : at) + time,
+            },
+          }),
+        }),
+      outcome:
+        event === "retrigger"
+          ? concurrency[policy]
+          : "The active run is interrupted. Remaining actions, including possible cleanup, do not resume automatically.",
+    };
+  if (stoppedAt)
+    return {
+      ...summary,
+      phase: "unknown" as const,
+      outcomeCode: "unsupported" as const,
+      outcome:
+        "The simulation reaches an unsupported step. The run may or may not still be active.",
+      ...(event === "retrigger" && { ifActive: concurrency[policy] }),
+    };
+  return {
+    ...summary,
+    phase: "complete" as const,
+    outcomeCode:
+      event === "retrigger" ? ("newRun" as const) : ("finished" as const),
+    completionSeconds: time,
+    outcome:
+      event === "retrigger"
+        ? "The first run has completed under these assumptions. The new trigger can start another run."
+        : "There is no pending run to interrupt under these assumptions. Startup events and device effects are outside this model.",
+  };
+}

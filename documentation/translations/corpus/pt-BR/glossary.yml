@@ -309,6 +309,14 @@ labels:
 # A label that is another word on the screen of one page, or of one section of it
 # (page#section), than the one above. What the panel or the repair shows there.
 pages:
+  16.vscode/00.vscode.md:
+    Watch: Monitoramento
+  16.vscode/03.vscode-live-values.md:
+    # A condition that fails, in the list of live checks of the extension.
+    does not pass: não atendida
+  16.vscode/12.vscode-troubleshooting.md:
+    # The page of Home Assistant, and not of somebody else's app.
+    Apps: Aplicativos
   "04.enhanced-integrations/13.homeassistant.md#unknown-helper-sources":
     Keep it, stop telling me: Mantê-lo e não me avisar mais
   "04.enhanced-integrations/13.homeassistant.md#empty-floors":
@@ -364,3 +372,8 @@ pages:
     Happiness: Happiness
   10.dashboards/12.happiness-card.md:
     Happiness: Happiness
+  16.vscode/10.vscode-config-helper.md:
+    # Config Helper has English commands. Disable is next to Extensions, which
+    # stays English on every page.
+    Disable: Disable
+    Restart Home Assistant: Restart Home Assistant

@@ -1,0 +1,97 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/08.vscode-copilot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/08.vscode-copilot.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d5a9044aee2ec3d4",
+      "source": "d7aa7fef264398c0",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "3f572b63f05b877d",
+      "source": "c4d2d88fda29ea0c",
+      "glossary": {
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "it-just-knows",
+      "hash": "e262753f8302f7db",
+      "source": "c43ae5a01cf31726",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "asking-about-what-is-in-front-of-you",
+      "hash": "665ba2a33567b9f4",
+      "source": "0764378e8a51ec8f",
+      "glossary": {
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "logs": "logboeken",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "guided-workflows",
+      "hash": "7292669223b0e7a8",
+      "source": "3264c443cf4c9b10",
+      "glossary": {
+        "alert": "alert",
+        "automation": "automatisering"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "checks-copilot-can-run",
+      "hash": "3b77a28657e83956",
+      "source": "61a1345b61ef6f17",
+      "glossary": {
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "restart": "herstarten",
+        "script": "script",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reviewing-a-suggestion",
+      "hash": "8e1cc48bda057655",
+      "source": "ff7fdd5f812273f9",
+      "glossary": {
+        "area": "ruimte",
+        "device": "apparaat"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "your-home-through-mcp",
+      "hash": "54be0053fbc48c2b",
+      "source": "c94dddff107e2569",
+      "glossary": {
+        "AI agent": "AI-agent"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

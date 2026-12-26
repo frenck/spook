@@ -1,0 +1,113 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/05.vscode-dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/05.vscode-dashboards.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c9130dc9552af56b",
+      "source": "639d421a3f1488c7",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "intro",
+      "hash": "0434f159b47bd977",
+      "source": "f84fe165d60385fd",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "opening-one",
+      "hash": "9470d322f34bca1b",
+      "source": "258ac796c25e9796",
+      "glossary": {
+        "Dashboards": "Paneles de control",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "sidebar": "panel lateral",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "writing-cards",
+      "hash": "36e7ec543cd5e3f6",
+      "source": "64bf68f901e15692",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "icon": "icono",
+        "script": "script",
+        "state": "estado",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "seeing-it",
+      "hash": "c90c3768cb7dcdbf",
+      "source": "bab5bfb5ad14a1da",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "editing-in-the-preview",
+      "hash": "0b43e146c0f8f2ae",
+      "source": "2fdd4e7793baa58a",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "the-saved-one",
+      "hash": "a76a80745b25f58e",
+      "source": "b9e69fffba3f0a7c",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "moving-things-around",
+      "hash": "449ce7d2e5fc9f12",
+      "source": "0461c46444b20c04",
+      "glossary": {
+        "action": "acción",
+        "dashboard": "panel de control",
+        "entity": "entidad"
+      },
+      "model": "manual",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "pointing-at-the-real-thing",
+      "hash": "a549cdd027789ece",
+      "source": "e56556ff758c94d2",
+      "glossary": {
+        "automation": "automatización",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

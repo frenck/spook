@@ -28,11 +28,14 @@ from jinja2 import nodes
 from homeassistant.core import State
 
 from ..templates.reading import template_tree
+from .why import why
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
 
     from homeassistant.helpers.template import Template
+
+    from .why import Why
 
 # The unknown values touched while the walk looked, if it is looking.
 _TOUCHED: ContextVar[list[Unknown] | None] = ContextVar(
@@ -67,28 +70,40 @@ class Unknown:
 
     __slots__ = ("_maybe_missing", "_read_as", "_why")
 
-    def __init__(self, read_as: str, why: str, *, maybe_missing: bool = False) -> None:
+    def __init__(
+        self, read_as: str, because: Why, *, maybe_missing: bool = False
+    ) -> None:
         """Hold what a template would read it as, and why it is not known.
 
         `maybe_missing` is for a value a real run may not set at all: then
         even whether it is defined is not known.
         """
         object.__setattr__(self, "_read_as", read_as)
-        object.__setattr__(self, "_why", why)
+        object.__setattr__(self, "_why", because)
         object.__setattr__(self, "_maybe_missing", maybe_missing)
 
     @property
-    def reason(self) -> str:
-        """Return why a step that reads it cannot be told, in words."""
-        return (
-            f"it reads {object.__getattribute__(self, '_read_as')}: "
-            f"{object.__getattribute__(self, '_why')}"
+    def reason(self) -> Why:
+        """Return why a step that reads it cannot be told."""
+        return why(
+            "reads_unknown",
+            name=object.__getattribute__(self, "_read_as"),
+            because=object.__getattribute__(self, "_why"),
         )
+
+    @property
+    def because(self) -> Why:
+        """Return why it is not known, whatever reads it."""
+        return object.__getattribute__(self, "_why")
 
     @property
     def maybe_missing(self) -> bool:
         """Return whether a real run may not set it at all."""
         return bool(object.__getattribute__(self, "_maybe_missing"))
+
+
+# What every run is given, and a dry run is not.
+NO_CONTEXT: Final = Unknown("context", why("context_of_a_run"))
 
 
 # Every way Python lets code look at a value, so no use slips by. `__class__`
@@ -175,9 +190,7 @@ class TriggerData(dict[str, Any]):
     def missing(self, key: str) -> Unknown:
         """Return what a key nobody gave reads as, and note it was asked for."""
         self.not_given.add(key)
-        return Unknown(
-            f"trigger.{key}", "the trigger data was not given, so it is not known"
-        )
+        return Unknown(f"trigger.{key}", why("trigger_data_not_given"))
 
     def __missing__(self, key: str) -> Unknown:
         """Return a key nobody gave as unknown, never as missing."""
@@ -231,7 +244,7 @@ def unknown_in(value: Any) -> Unknown | None:
 
     # Whole, the trigger holds every key nobody gave.
     if isinstance(value, TriggerData):
-        return Unknown("trigger", "only part of the trigger data is known")
+        return Unknown("trigger", why("trigger_data_partly_known"))
     return None
 
 

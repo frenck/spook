@@ -1,0 +1,82 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/10.vscode-config-helper.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/10.vscode-config-helper.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c6cb133d8b4057c6",
+      "source": "59907d14ed936ba0",
+      "glossary": {
+        "helper": "辅助元素"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "de3f91d95f6f8030",
+      "source": "19560c87a8415a3c",
+      "glossary": {
+        "helper": "辅助元素"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "what-changes",
+      "hash": "eed91d7a3b61b38d",
+      "source": "6f606c2811883437",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "the-same-under-another-name",
+      "hash": "b27d03e6f479abdb",
+      "source": "5841de6e0c4011a5",
+      "glossary": {
+        "Restart Home Assistant": "Restart Home Assistant",
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "logs": "日志",
+        "repair": "修复",
+        "restart": "重启",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "both-installed",
+      "hash": "ff33611540d740bb",
+      "source": "6189b51a1d29a862",
+      "glossary": {
+        "Problems": "问题",
+        "Disable": "Disable",
+        "Home Assistant": "Home Assistant",
+        "helper": "辅助元素"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-back",
+      "hash": "f03afb78efac1fc6",
+      "source": "240b5d64120769c8",
+      "glossary": {
+        "helper": "辅助元素"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    }
+  ]
+}

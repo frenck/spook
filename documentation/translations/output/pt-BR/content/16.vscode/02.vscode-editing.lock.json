@@ -1,0 +1,135 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/02.vscode-editing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/02.vscode-editing.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c5c2cc87b891c0b8",
+      "source": "abe13939ec6cfa7a",
+      "glossary": {
+        "automation": "automação",
+        "scene": "cena",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "492e7b4c455cefec",
+      "source": "b72433af4990ccf4",
+      "glossary": {
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "scene": "cena",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "opening-one",
+      "hash": "e9b9c543b5d756b9",
+      "source": "59fc0f4ac6656c33",
+      "glossary": {
+        "Automations": "Automações",
+        "Scripts": "Scripts",
+        "Scenes": "Cenas",
+        "Dashboards": "Dashboards",
+        "Labels": "Etiquetas",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "label": "etiqueta",
+        "scene": "cena",
+        "script": "script",
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-and-saving",
+      "hash": "bb217c848316b13f",
+      "source": "ff4531ae6b574409",
+      "glossary": {
+        "File": "Arquivo",
+        "Save": "Salvar",
+        "action": "ação",
+        "AI agent": "agente de IA",
+        "area": "área",
+        "condition": "condição",
+        "device": "dispositivo",
+        "scene": "cena",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "check-before-you-save",
+      "hash": "d089df04bf4ec995",
+      "source": "6cc1c3ed8acb7592",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
+        "script": "script",
+        "state": "estado",
+        "template": "template",
+        "by hand": "à mão"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "new-duplicate-rename-delete",
+      "hash": "c0a98c1219e2d632",
+      "source": "787414e3972e5d10",
+      "glossary": {
+        "Automations": "Automações",
+        "Scripts": "Scripts",
+        "Scenes": "Cenas",
+        "Dashboards": "Dashboards",
+        "area": "área",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "scene": "cena",
+        "script": "script",
+        "sidebar": "barra lateral",
+        "state": "estado"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-that-survive",
+      "hash": "70b3f6c07a461c02",
+      "source": "eee2e68bea611b18",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "restart": "reiniciar",
+        "scene": "cena",
+        "script": "script",
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

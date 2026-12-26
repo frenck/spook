@@ -1,0 +1,2263 @@
+{
+  "a_brightness_step": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "data": {
+          "brightness_step": 10
+        },
+        "entities": {
+          "light.lounge": {
+            "unknown": "it steps the brightness, which stops at full and at off; Spook does not judge that yet"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_brightness_that_is_none": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "data": {
+          "brightness": "x"
+        },
+        "entities": {
+          "light.lounge": {
+            "unknown": "the brightness it asks for is no number"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_choice": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "checked": [
+          {
+            "path": "action/0/choose/0/conditions/0",
+            "condition": "state",
+            "result": false,
+            "state": "on",
+            "wanted_state": "off"
+          },
+          {
+            "path": "action/0/choose/1/conditions/0",
+            "condition": "state",
+            "result": true,
+            "state": "on",
+            "wanted_state": "on"
+          }
+        ],
+        "choose": 1
+      },
+      {
+        "path": "action/0/choose/1/sequence/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "a_choice_that_reads_the_trigger": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "checked": [
+          {
+            "path": "action/0/choose/0/conditions/0",
+            "condition": "trigger",
+            "result": null,
+            "unknown": "it reads trigger: no trigger was given, so nothing says what started the run"
+          }
+        ],
+        "choose": null
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0/choose/0",
+    "why": "it reads trigger: no trigger was given, so nothing says what started the run",
+    "changes_nothing": null
+  },
+  "a_color_temperature": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "data": {
+          "color_temp_kelvin": 3000
+        },
+        "entities": {
+          "light.color": {
+            "unknown": "it asks for a color temperature, which Home Assistant turns into a color for this light"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_color_temperature_too_far": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "data": {
+          "color_temp_kelvin": 9000
+        },
+        "entities": {
+          "light.white": {
+            "unknown": "the color temperature is outside what the light reports"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_condition_after_a_change": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.toggle",
+        "entities": {
+          "light.hall": "every_run"
+        }
+      },
+      {
+        "path": "action/1",
+        "condition": "numeric_state",
+        "result": null,
+        "unknown": "Spook cannot tell what the value template of a numeric_state condition reads, and an earlier step changes the house"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/1",
+    "why": "Spook cannot tell what the value template of a numeric_state condition reads, and an earlier step changes the house",
+    "changes_nothing": null
+  },
+  "a_condition_that_draws": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "conditions": {
+      "result": null,
+      "checked": [
+        {
+          "path": "condition/0",
+          "condition": "template",
+          "result": null,
+          "unknown": "a template draws something at random"
+        }
+      ]
+    },
+    "steps": [],
+    "ends": "cannot_tell",
+    "at": "condition",
+    "why": "a template draws something at random",
+    "changes_nothing": null
+  },
+  "a_condition_that_fails": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "conditions": {
+      "result": false,
+      "checked": [
+        {
+          "path": "condition/0",
+          "condition": "state",
+          "result": false,
+          "error": "In 'state':\n  In 'state' condition: unknown entity light.gone"
+        }
+      ]
+    },
+    "steps": [],
+    "ends": "condition_failed",
+    "at": "condition",
+    "changes_nothing": true
+  },
+  "a_conversation": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "conversation_response": "unknown: it reads trigger: no trigger was given, so nothing says what started the run"
+      },
+      {
+        "path": "action/1",
+        "conversation_response": null
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": true
+  },
+  "a_delay_at_random": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "its delay is drawn at random",
+    "changes_nothing": null
+  },
+  "a_delay_by_the_trigger": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "its delay is not known: it reads trigger: no trigger was given, so nothing says what started the run",
+    "changes_nothing": null
+  },
+  "a_delay_that_is_none": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [],
+    "ends": "error",
+    "at": "action/0",
+    "error": "Its delay is no time period: offset soon should be format 'HH:MM', 'HH:MM:SS' or 'HH:MM:SS.F'",
+    "changes_nothing": true
+  },
+  "a_disabled_trigger": {
+    "ran_as": "automation draft",
+    "trigger": {
+      "id": "0",
+      "idx": "0",
+      "platform": "event"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false,
+    "notes": ["Trigger 0 is disabled: it would not start a run."]
+  },
+  "a_fan_without_modes": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "fan.turn_on",
+        "data": {
+          "preset_mode": "eco"
+        }
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "fan.bare does not report its preset modes, so whether it takes eco is not known",
+    "changes_nothing": null
+  },
+  "a_fan_without_that_mode": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "fan.turn_on",
+        "data": {
+          "preset_mode": "eco"
+        },
+        "refused_by": "fan.modes",
+        "entities": {
+          "fan.modes": "refuses"
+        }
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "eco is not a preset mode of fan.modes.",
+    "changes_nothing": true
+  },
+  "a_group": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "entities": {
+          "light.downstairs": {
+            "unknown": "light.downstairs is a group: Home Assistant hands the call on to its members, each as it is"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_key_it_does_not_take": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_number.set_value",
+        "data": "unknown: it reads trigger: no trigger was given, so nothing says what started the run",
+        "invalid": "not a valid option at 'nonsense'"
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "not a valid option at 'nonsense'",
+    "changes_nothing": null
+  },
+  "a_moment_that_is_none": {
+    "error": "to_state.last_changed is not a date and time."
+  },
+  "a_nested_sequence_that_ends": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0/sequence/0",
+        "condition": "state",
+        "result": false,
+        "state": "on",
+        "wanted_state": "off",
+        "ends": "this sequence, the run goes on after it"
+      },
+      {
+        "path": "action/1",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "a_notification_shown": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "persistent_notification.create",
+        "data": {
+          "message": "Boo",
+          "notification_id": "boo"
+        },
+        "verdict": {
+          "changes": {
+            "notification": [null, "Boo"]
+          }
+        }
+      },
+      {
+        "path": "action/1",
+        "call": "persistent_notification.create",
+        "data": "unknown: it reads trigger: no trigger was given, so nothing says what started the run",
+        "verdict": {
+          "unknown": "it replaces itself, but its data is not known: it reads trigger: no trigger was given, so nothing says what started the run"
+        }
+      },
+      {
+        "path": "action/2",
+        "call": "persistent_notification.create",
+        "data": {
+          "message": "Boo",
+          "notification_id": "boo"
+        },
+        "verdict": {
+          "unknown": "an earlier step shows it with text that is not known, so whether this text is new is not known either: it replaces itself, but its data is not known: it reads trigger: no trigger was given, so nothing says what started the run"
+        }
+      },
+      {
+        "path": "action/3",
+        "call": "persistent_notification.dismiss",
+        "data": {
+          "notification_id": "gone"
+        },
+        "verdict": "already"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_number_not_known": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_number.set_value",
+        "data": "unknown: it reads trigger: no trigger was given, so nothing says what started the run"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "whether input_number.level takes the call is not known: its data is not known: it reads trigger: no trigger was given, so nothing says what started the run",
+    "changes_nothing": null
+  },
+  "a_number_out_of_range": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_number.set_value",
+        "data": {
+          "value": 900
+        },
+        "refused_by": "input_number.level",
+        "entities": {
+          "input_number.level": "refuses"
+        }
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "900.0 is outside the range of input_number.level, 0.0 to 100.0.",
+    "changes_nothing": true
+  },
+  "a_number_that_steps": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_number.increment",
+        "entities": {
+          "input_number.level": {
+            "changes": {
+              "state": ["40.0", 41.0]
+            }
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "a_number_that_steps_far": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_number.increment",
+        "data": {
+          "cycle": true
+        },
+        "entities": {
+          "input_number.level": {
+            "unknown": "input_number.increment with an amount or cycle is not judged yet"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_number_with_an_amount": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_number.increment",
+        "data": {
+          "amount": 3
+        }
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "input_number.increment refuses an amount that is not a multiple of the step, which Spook does not judge yet",
+    "changes_nothing": null
+  },
+  "a_number_without_a_range": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "number.set_value",
+        "data": {
+          "value": 9
+        },
+        "entities": {
+          "number.bare": {
+            "unknown": "number.bare does not say its range"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_number_without_a_step": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_number.increment",
+        "entities": {
+          "input_number.bare": {
+            "unknown": "input_number.bare does not say its value, step and range"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_phone_tag": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.mobile_app_pixel",
+        "data": {
+          "message": "Boo",
+          "data": {
+            "tag": "boo"
+          }
+        },
+        "verdict": "every_run",
+        "note": "it replaces the notification with tag boo on the phone, and still alerts again: only an Android phone told alert_once does not"
+      },
+      {
+        "path": "action/1",
+        "call": "notify.mobile_app_pixel",
+        "data": {
+          "message": "clear_notification",
+          "data": {
+            "tag": "boo"
+          }
+        },
+        "verdict": {
+          "unknown": "it clears the notification with tag boo; whether the phone shows one now, Home Assistant does not know. A second run changes nothing"
+        }
+      },
+      {
+        "path": "action/2",
+        "call": "notify.mobile_app_pixel",
+        "data": {
+          "message": "Boo",
+          "data": {
+            "tag": "boo",
+            "alert_once": true
+          }
+        },
+        "verdict": {
+          "unknown": "it replaces the notification with tag boo and alerts once; whether the phone shows it now, Home Assistant does not know. A second run changes nothing"
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_scene": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/1",
+    "why": "it turns on a scene, which the dry run does not walk yet",
+    "changes_nothing": null
+  },
+  "a_script_call": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "script.turn_on",
+        "entities": {
+          "script.x": "missing"
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": true
+  },
+  "a_script_without_its_field": {
+    "ran_as": "script draft",
+    "steps": [
+      {
+        "path": "sequence/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Hall False"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false,
+    "notes": [
+      "Fields not given: level. Templates read them as undefined, like a run without them."
+    ]
+  },
+  "a_select_first": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_select.select_first",
+        "entities": {
+          "input_select.mode": "already"
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": true
+  },
+  "a_select_that_cycles": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_select.select_next",
+        "data": {
+          "cycle": true
+        },
+        "entities": {
+          "input_select.mode": "every_run"
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "a_select_that_steps": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_select.select_next",
+        "entities": {
+          "input_select.mode": {
+            "unknown": "input_select.select_next steps from where input_select.mode is, and stops at the end of its range, which Spook does not judge yet"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_select_without_options": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "select.select_first",
+        "entities": {
+          "select.bare": {
+            "unknown": "select.bare lists no options"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_setter_without_its_value": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "select.select_option",
+        "data": {
+          "x": 1
+        },
+        "refused_by": "select.mode",
+        "entities": {
+          "select.mode": "refuses"
+        }
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "None is not an option of select.mode.",
+    "changes_nothing": true
+  },
+  "a_state_of_nobody": {
+    "error": "Say which entity to_state is of, with entity_id in the trigger data."
+  },
+  "a_stop": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "stop": "Enough"
+      }
+    ],
+    "ends": "stopped",
+    "at": "action/0",
+    "stop": "Enough",
+    "changes_nothing": true
+  },
+  "a_stop_with_an_error": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "stop": "Broken"
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "Broken",
+    "changes_nothing": true
+  },
+  "a_stop_without_its_response": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "stop": "Done"
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "Response variable 'x' is not defined",
+    "changes_nothing": true
+  },
+  "a_target_drawn": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "what it aims at is not known: it is drawn at random",
+    "changes_nothing": null
+  },
+  "a_target_in_data_not_known": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "what it aims at is not known: it reads trigger: no trigger was given, so nothing says what started the run",
+    "changes_nothing": null
+  },
+  "a_target_not_known": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "what it aims at is not known: it reads trigger: no trigger was given, so nothing says what started the run",
+    "changes_nothing": null
+  },
+  "a_template_that_fails": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0"
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "Error rendering data template: ValueError: Template error: float got invalid input <value> when rendering template <template> but no default was specified",
+    "changes_nothing": true
+  },
+  "a_text": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "text.set_value",
+        "data": {
+          "value": "x"
+        }
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "text.bare may refuse this text: it says nothing of what it takes, or the text is too long, too short or off its pattern",
+    "changes_nothing": null
+  },
+  "a_text_left_alone": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_text.set_value",
+        "data": {
+          "value": "x"
+        },
+        "entities": {
+          "input_text.bare": {
+            "unknown": "input_text.bare may not take this text: it says nothing of what it takes, or the text is too long, too short or off its pattern"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_trigger_id_that_is_not_there": {
+    "error": "It has no trigger with ID window."
+  },
+  "a_trigger_that_is_not_there": {
+    "error": "It has 1 triggers, so there is no trigger 4."
+  },
+  "a_trigger_with_its_data": {
+    "ran_as": "automation draft",
+    "trigger": {
+      "id": "door",
+      "idx": "0",
+      "platform": "state",
+      "entity_id": "binary_sensor.door",
+      "to_state": "off",
+      "from_state": "on"
+    },
+    "variables": {
+      "who": "off"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "a_wait_at_random": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "timeout": 0.0,
+        "continue_on_timeout": true,
+        "unknown": "it draws something at random",
+        "true_now": null,
+        "waits": false
+      },
+      {
+        "path": "action/1",
+        "call": "notify.phone",
+        "data": "unknown: it reads wait.completed: it draws something at random",
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_wait_for_a_trigger": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "wait_for_trigger": [
+          {
+            "event_type": ["boo"],
+            "variables": {
+              "x": "{{ 1 }}"
+            },
+            "trigger": "event"
+          }
+        ],
+        "waits": true
+      },
+      {
+        "path": "action/1",
+        "call": "notify.phone",
+        "data": "unknown: it reads wait.trigger: only the wait itself tells, and it waits for something to happen",
+        "verdict": "every_run"
+      },
+      {
+        "path": "action/2",
+        "stop": "Done"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/2",
+    "why": "whether it ends with an error is not known: it reads x: a trigger of action/0 sets it, if one fires",
+    "changes_nothing": null
+  },
+  "a_wait_for_the_house": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "timeout": 5.0,
+        "continue_on_timeout": true,
+        "true_now": false,
+        "waits": true
+      },
+      {
+        "path": "action/1",
+        "call": "notify.phone",
+        "data": "unknown: it reads wait.completed: only the wait itself tells, and it waits for the house",
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "a_wait_forever": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "true_now": false,
+        "waits": true
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "it waits forever: its template is false now, and reads nothing that could make it true",
+    "changes_nothing": null
+  },
+  "a_wait_not_known_to_time_out": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "timeout": 0.0,
+        "continue_on_timeout": false,
+        "unknown": "it reads trigger: no trigger was given, so nothing says what started the run",
+        "true_now": null,
+        "waits": false
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "whether it times out is not known: it reads trigger: no trigger was given, so nothing says what started the run",
+    "changes_nothing": null
+  },
+  "a_wait_that_may_time_out": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "timeout": 5.0,
+        "continue_on_timeout": false,
+        "true_now": false,
+        "waits": true
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "it waits with a timeout, and continue_on_timeout ends the run when it times out: whether it does is not known",
+    "changes_nothing": null
+  },
+  "a_wait_that_times_out": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "timeout": 0.0,
+        "continue_on_timeout": false,
+        "true_now": false,
+        "waits": false
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "The wait timed out, and continue_on_timeout ends the run there.",
+    "changes_nothing": true
+  },
+  "again_and_again": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "repeat": "count",
+        "times": 2,
+        "walked": 2
+      },
+      {
+        "path": "action/0/repeat/sequence/0",
+        "rounds": [1],
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      },
+      {
+        "path": "action/0/repeat/sequence/0",
+        "rounds": [2],
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "already": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "data": {
+          "brightness": 153
+        },
+        "entities": {
+          "light.lounge": "already"
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": true
+  },
+  "an_action_not_known": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "which action it calls is not known: it reads trigger: no trigger was given, so nothing says what started the run",
+    "changes_nothing": null
+  },
+  "an_action_not_there": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.blink",
+        "not_found": true
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "The action light.blink does not exist.",
+    "changes_nothing": true
+  },
+  "an_action_that_never_answers": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "invalid": "it gives no response, but has a response_variable"
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "it gives no response, but has a response_variable",
+    "changes_nothing": true
+  },
+  "an_action_that_only_answers": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "answers.ask",
+        "invalid": "it only gives a response, and no response_variable takes it"
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "it only gives a response, and no response_variable takes it",
+    "changes_nothing": true
+  },
+  "an_error_passed_over": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_select.select_option",
+        "data": {
+          "option": "gone"
+        },
+        "note": "continue_on_error: an error the integration raises here is passed over. Spook cannot tell whether it would.",
+        "refused_by": "input_select.mode",
+        "entities": {
+          "input_select.mode": "refuses"
+        },
+        "error": "gone is not an option of input_select.mode.",
+        "continues": true
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": true
+  },
+  "an_event": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "it fires an event, which the dry run does not walk yet",
+    "changes_nothing": null
+  },
+  "an_option_of_nobody": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "select.select_option",
+        "data": {
+          "option": "x"
+        },
+        "entities": {
+          "select.bare": {
+            "unknown": "select.bare does not list its options"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "another_domain": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "switch.turn_on",
+        "entities": {
+          "light.lounge": {
+            "unknown": "light.lounge is no switch entity; what switch.turn_on does with it is up to the action"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "another_variable_drawn": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "variables": {
+          "dice": "unknown: it reads dice: it is drawn at random"
+        }
+      },
+      {
+        "path": "action/1",
+        "call": "notify.phone",
+        "data": "unknown: it reads dice: it is drawn at random",
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "asks_for_more": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "data": {
+          "white": true
+        },
+        "entities": {
+          "light.lounge": {
+            "unknown": "it asks for white, which Spook does not judge yet"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "assumed": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "condition": "state",
+        "result": true,
+        "state": "off",
+        "wanted_state": "off"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": true,
+    "assume": {
+      "read": ["binary_sensor.door"],
+      "not_read": []
+    },
+    "notes": []
+  },
+  "assumed_no_attributes": {
+    "error": "The attributes to assume for binary_sensor.door are no object."
+  },
+  "assumed_no_entity": {
+    "error": "door is no entity ID, like binary_sensor.kitchen_leak."
+  },
+  "assumed_no_state": {
+    "error": "Give the state to assume for binary_sensor.door the way Home Assistant writes it, like 'on' or '21.5'."
+  },
+  "assumed_nowhere": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false,
+    "assume": {
+      "read": [],
+      "not_read": [],
+      "not_found": ["binary_sensor.gone"]
+    },
+    "notes": [
+      "Home Assistant has no state for binary_sensor.gone, so Spook did not assume one: the walk reads it as missing, as a real run would."
+    ]
+  },
+  "assumed_wrong_keys": {
+    "error": "Assume binary_sensor.door as a state, or as {state, attributes}, not with unit."
+  },
+  "changes": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "data": {
+          "brightness": 20
+        },
+        "entities": {
+          "light.lounge": {
+            "changes": {
+              "brightness": [153, 20]
+            }
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "conditions_left_out": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "conditions": {
+      "skipped": true
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "conditions_that_hold_others": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "conditions": {
+      "result": false,
+      "checked": [
+        {
+          "path": "condition/0",
+          "condition": "or",
+          "result": true,
+          "parts": [
+            {
+              "condition": "state",
+              "result": true,
+              "state": "on",
+              "wanted_state": "on"
+            },
+            {
+              "condition": "state",
+              "skipped": "not_needed"
+            }
+          ]
+        },
+        {
+          "path": "condition/1",
+          "condition": "not",
+          "result": false,
+          "parts": [
+            {
+              "condition": "state",
+              "result": true,
+              "state": "on",
+              "wanted_state": "on"
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [],
+    "ends": "condition_failed",
+    "at": "condition",
+    "changes_nothing": true
+  },
+  "data_drawn": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": "unknown: it is drawn at random",
+        "random": true,
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "data_handed_on": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "homeassistant.turn_on",
+        "data": {
+          "brightness": 3
+        },
+        "entities": {
+          "light.lounge": {
+            "unknown": "homeassistant.turn_on hands its data on to light.turn_on, which Spook does not judge"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "data_not_known": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "data": "unknown: it reads trigger: no trigger was given, so nothing says what started the run",
+        "entities": {
+          "light.hall": {
+            "unknown": "its data is not known: it reads trigger: no trigger was given, so nothing says what started the run"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "disabled": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "skipped": "disabled"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": true
+  },
+  "enabled_at_random": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "whether it is enabled is drawn at random",
+    "changes_nothing": null
+  },
+  "enabled_by_the_trigger": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "whether it is enabled is not known: it reads trigger: no trigger was given, so nothing says what started the run",
+    "changes_nothing": null
+  },
+  "every_run": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.toggle",
+        "entities": {
+          "light.hall": "every_run"
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "everywhere": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_off",
+        "entities": {
+          "light.color": {
+            "changes": {
+              "state": ["on", "off"]
+            }
+          },
+          "light.downstairs": {
+            "unknown": "light.downstairs is a group: Home Assistant hands the call on to its members, each as it is"
+          },
+          "light.hall": "already",
+          "light.lounge": {
+            "changes": {
+              "state": ["on", "off"]
+            }
+          },
+          "light.porch": "skipped_unavailable",
+          "light.white": {
+            "changes": {
+              "state": ["on", "off"]
+            }
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "features_it_lacks": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "fan.oscillate",
+        "data": {
+          "oscillating": true
+        },
+        "entities": {
+          "input_boolean.guest": {
+            "unknown": "input_boolean.guest is no fan entity; what fan.oscillate does with it is up to the action"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "invalid": {
+    "error": "It does not validate: not a valid option at 'actions[0].nonsense'"
+  },
+  "invalid_data": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "input_number.set_value",
+        "data": {
+          "value": "much"
+        },
+        "invalid": "expected float at 'value'"
+      }
+    ],
+    "ends": "error",
+    "at": "action/0",
+    "error": "expected float at 'value'",
+    "changes_nothing": true
+  },
+  "itself": {
+    "ran_as": "automation.itself",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "automation.turn_off",
+        "entities": {
+          "automation.itself": {
+            "changes": {
+              "state": ["on", "off"]
+            }
+          }
+        }
+      }
+    ],
+    "ends": "stopped",
+    "at": "action/0",
+    "stop": "It turns this automation off, which stops this run.",
+    "changes_nothing": false
+  },
+  "itself_twice": {
+    "ran_as": "automation.itself",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "automation.toggle",
+        "entities": {
+          "automation.other": "every_run"
+        }
+      },
+      {
+        "path": "action/1",
+        "call": "shell_command.reboot",
+        "verdict": {
+          "unknown": "Spook has no rule for shell_command.reboot, and it aims at no entity"
+        }
+      },
+      {
+        "path": "action/2",
+        "call": "automation.toggle",
+        "entities": {
+          "automation.itself": {
+            "unknown": "it reads the house, after action/1 calls shell_command.reboot"
+          }
+        }
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/2",
+    "why": "it toggles this automation, and it reads the house, after action/1 calls shell_command.reboot",
+    "changes_nothing": null
+  },
+  "itself_with_a_strange_stop": {
+    "ran_as": "automation.itself",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "homeassistant.turn_off",
+        "data": {
+          "stop_actions": "maybe"
+        },
+        "entities": {
+          "automation.itself": {
+            "unknown": "homeassistant.turn_off hands its data on to automation.turn_off, which Spook does not judge"
+          }
+        }
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "it turns this automation off with a stop_actions that is no yes or no",
+    "changes_nothing": null
+  },
+  "itself_with_unknown_stop": {
+    "ran_as": "automation.itself",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "automation.turn_off",
+        "data": "unknown: it reads trigger: no trigger was given, so nothing says what started the run",
+        "entities": {
+          "automation.itself": {
+            "unknown": "its data is not known: it reads trigger: no trigger was given, so nothing says what started the run"
+          }
+        }
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "it turns this automation off, and whether that stops this run is not known: it reads trigger: no trigger was given, so nothing says what started the run",
+    "changes_nothing": null
+  },
+  "missing_and_unavailable": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_on",
+        "entities": {
+          "light.gone": "missing",
+          "light.porch": "skipped_unavailable"
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": true
+  },
+  "no_reasons": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "no_rule": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.dance",
+        "entities": {
+          "light.lounge": {
+            "unknown": "Spook has no rule for light.dance yet"
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "no_trigger_named": {
+    "error": "Say which trigger, by its index or its ID."
+  },
+  "off": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.turn_off",
+        "entities": {
+          "light.lounge": {
+            "changes": {
+              "state": ["on", "off"]
+            }
+          }
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false
+  },
+  "off_and_busy": {
+    "ran_as": "automation.busy",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false,
+    "notes": [
+      "It is off: its triggers would not start it.",
+      "It runs right now and its mode is single: a real start now would be dropped."
+    ]
+  },
+  "reads_a_key_of_the_trigger": {
+    "ran_as": "automation draft",
+    "trigger": {
+      "id": "door",
+      "idx": "0",
+      "platform": "state",
+      "entity_id": "binary_sensor.door",
+      "not_given": ["for", "to_state"]
+    },
+    "variables": {
+      "who": "unknown: it reads who: it reads trigger.to_state: the trigger data was not given, so it is not known"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": "unknown: it reads trigger.for: the trigger data was not given, so it is not known",
+        "verdict": "every_run"
+      },
+      {
+        "path": "action/1",
+        "variables": {
+          "all": "unknown: it reads all: it reads trigger: only part of the trigger data is known"
+        }
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null,
+    "notes": [
+      "binary_sensor.door is on now, so with the current state this trigger could not have just fired."
+    ]
+  },
+  "reads_a_response": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "answers.ask",
+        "verdict": {
+          "unknown": "Spook has no rule for answers.ask, and it aims at no entity"
+        }
+      },
+      {
+        "path": "action/1",
+        "call": "notify.phone",
+        "data": "unknown: it reads answer: it is the response of action/0, which only a real run gives",
+        "verdict": "every_run"
+      },
+      {
+        "path": "action/2",
+        "stop": "Done"
+      }
+    ],
+    "ends": "stopped",
+    "at": "action/2",
+    "stop": "Done",
+    "response": "unknown: it reads answer: it is the response of action/0, which only a real run gives",
+    "changes_nothing": null
+  },
+  "reads_a_response_that_may_fail": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "answers.ask",
+        "note": "continue_on_error: an error the integration raises here is passed over. Spook cannot tell whether it would.",
+        "verdict": {
+          "unknown": "Spook has no rule for answers.ask, and it aims at no entity"
+        }
+      },
+      {
+        "path": "action/1",
+        "stop": "Done"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/1",
+    "why": "whether it ends with an error is not known: it reads answer: it is the response of action/0, which only a real run gives, if any: with continue_on_error, a failing call sets none",
+    "changes_nothing": null
+  },
+  "reads_the_clock_after_a_wait": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "delay": 5.0,
+        "waits": true
+      },
+      {
+        "path": "action/1",
+        "condition": "time",
+        "result": null,
+        "unknown": "it reads the time, after action/0 waits"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/1",
+    "why": "it reads the time, after action/0 waits",
+    "changes_nothing": null
+  },
+  "reads_the_context": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": "unknown: it reads context: a run makes a context of its own",
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "reads_the_house_after_a_call": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "shell_command.reboot",
+        "verdict": {
+          "unknown": "Spook has no rule for shell_command.reboot, and it aims at no entity"
+        }
+      },
+      {
+        "path": "action/1",
+        "condition": "state",
+        "result": null,
+        "unknown": "it reads the house, after action/0 calls shell_command.reboot"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/1",
+    "why": "it reads the house, after action/0 calls shell_command.reboot",
+    "changes_nothing": null
+  },
+  "reads_the_house_after_a_wait": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "delay": 300.0,
+        "waits": true
+      },
+      {
+        "path": "action/1",
+        "call": "notify.phone",
+        "data": "unknown: it reads the time, after action/0 waits",
+        "verdict": "every_run"
+      },
+      {
+        "path": "action/2",
+        "variables": {
+          "door": "unknown: it reads door: it reads the house, after action/0 waits"
+        }
+      },
+      {
+        "path": "action/3",
+        "checked": [
+          {
+            "path": "action/3/if/condition/0",
+            "condition": "state",
+            "result": null,
+            "unknown": "it reads the house, after action/0 waits"
+          }
+        ],
+        "if": null
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/3",
+    "why": "it reads the house, after action/0 waits",
+    "changes_nothing": null
+  },
+  "reads_the_trigger": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "variables": {
+          "state": "unknown: it reads state: it reads trigger: no trigger was given, so nothing says what started the run"
+        }
+      },
+      {
+        "path": "action/1",
+        "call": "notify.phone",
+        "data": "unknown: it reads state: it reads trigger: no trigger was given, so nothing says what started the run",
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": null
+  },
+  "reads_what_a_step_changes": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "light.toggle",
+        "entities": {
+          "light.hall": "every_run"
+        }
+      },
+      {
+        "path": "action/1",
+        "condition": "state",
+        "result": null,
+        "unknown": "it reads light.hall, which action/0 changes"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/1",
+    "why": "it reads light.hall, which action/0 changes",
+    "changes_nothing": null
+  },
+  "reads_what_a_step_may_change": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo",
+          "on": "light.hall"
+        },
+        "verdict": "every_run"
+      },
+      {
+        "path": "action/1",
+        "condition": "template",
+        "result": null,
+        "unknown": "it reads light.hall, which action/0 may change"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/1",
+    "why": "it reads light.hall, which action/0 may change",
+    "changes_nothing": null
+  },
+  "side_by_side": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "it runs steps side by side, which the dry run does not walk yet",
+    "changes_nothing": null
+  },
+  "the_setup": {
+    "ran_as": "automation draft",
+    "variables": {
+      "who": "unknown: it reads who: a trigger sets it, and no trigger was given"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "homeassistant.reload_all"
+      }
+    ],
+    "ends": "cannot_tell",
+    "at": "action/0",
+    "why": "homeassistant.reload_all changes how the house is set up, which the dry run does not follow",
+    "changes_nothing": null
+  },
+  "the_trigger_it_could_not_be": {
+    "ran_as": "automation draft",
+    "trigger": {
+      "id": "door",
+      "idx": "0",
+      "platform": "state",
+      "entity_id": "binary_sensor.door",
+      "not_given": ["to_state"]
+    },
+    "variables": {
+      "who": "unknown: it reads who: it reads trigger.to_state: the trigger data was not given, so it is not known"
+    },
+    "steps": [
+      {
+        "path": "action/0",
+        "call": "notify.phone",
+        "data": {
+          "message": "Boo"
+        },
+        "verdict": "every_run"
+      }
+    ],
+    "ends": "finished",
+    "changes_nothing": false,
+    "notes": [
+      "binary_sensor.door is on now, so with the current state this trigger could not have just fired."
+    ]
+  },
+  "trigger_variables_that_fail": {
+    "ran_as": "automation draft",
+    "steps": [],
+    "ends": "error",
+    "at": "trigger_variables",
+    "error": "They do not render, so Home Assistant sets up no trigger: ZeroDivisionError: division by zero",
+    "changes_nothing": true
+  },
+  "variables_that_fail": {
+    "ran_as": "automation draft",
+    "steps": [],
+    "ends": "error",
+    "at": "variables",
+    "error": "ValueError: Template error: int got invalid input <value> when rendering template <template> but no default was specified",
+    "changes_nothing": true
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/01.vscode-installation.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/01.vscode-installation.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "6d11a857c51d04e4",
+      "source": "4e6ac832a4a39155",
+      "glossary": {
+        "automation": "自动化"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "2ffc5cb4bc5b9abc",
+      "source": "16ec795185b645d8",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "requirements",
+      "hash": "2b75453818d36115",
+      "source": "74dfc84231ea01c5",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "installing-the-extension",
+      "hash": "1cb469081026b0a7",
+      "source": "2b8d6cdcdaecd222",
+      "glossary": {
+        "Install": "安装"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "connecting-to-your-home",
+      "hash": "291e639b07a50caa",
+      "source": "57c5ad8a559772ba",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "restart": "重启",
+        "scene": "场景",
+        "script": "脚本",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "next-time",
+      "hash": "cfb83e4eed1b1141",
+      "source": "4eea63b937e6664b",
+      "glossary": {
+        "device": "设备",
+        "restart": "重启",
+        "sidebar": "侧边栏"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "one-home-more-than-one-address",
+      "hash": "60577034fd46e7f6",
+      "source": "b4251e65623d9e40",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "in-studio-code-server",
+      "hash": "3690caca176c1b65",
+      "source": "c56dbf7c2c97b0c4",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "in-your-browser",
+      "hash": "71cea24b3271cd2d",
+      "source": "58ec04a133b0de48",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "opening-it-from-home-assistant",
+      "hash": "8a889ef80c45eee4",
+      "source": "34732cab83a16ad0",
+      "glossary": {
+        "Repairs": "修复",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "looking-the-part",
+      "hash": "4dcb50d15f5fc91c",
+      "source": "81f038508d469a2d",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

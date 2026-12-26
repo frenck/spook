@@ -13,11 +13,11 @@
     },
     {
       "id": "intro",
-      "hash": "5021db739897119e",
-      "source": "935073f2360512ed",
+      "hash": "76d31b396039d210",
+      "source": "e47f9745592e25e7",
       "glossary": {},
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-25"
     },
     {
       "id": "what-you-need",
@@ -42,20 +42,16 @@
     },
     {
       "id": "connect-copilot-in-vs-code",
-      "hash": "950c0878abad4037",
-      "source": "6d63c55ee7066822",
+      "hash": "c76d6241bac28508",
+      "source": "b523d3d61a346552",
       "glossary": {
         "User": "Benutzer",
         "Authenticate": "Authenticate",
         "action": "Aktion",
-        "condition": "Bedingung",
-        "helper": "Helfer",
-        "repair": "Reparatur",
-        "trigger": "Auslöser",
         "user": "Benutzer"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "claude-opus-5-6 (manual)",
+      "date": "2026-12-21"
     },
     {
       "id": "ask-your-first-question",

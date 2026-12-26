@@ -1,0 +1,111 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/00.vscode.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/00.vscode.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "0b1a969bd35491bc",
+      "source": "76778a0302ebd7e1",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "c5a1a142197fa491",
+      "source": "6ce29727082b367a",
+      "glossary": {
+        "automation": "automatisation",
+        "condition": "condition"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-makes-it-different",
+      "hash": "d87c954fb7b3639f",
+      "source": "26d92830dccc1acd",
+      "glossary": {
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "scene": "scène",
+        "script": "script",
+        "state": "état",
+        "template": "modèle"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "where-your-changes-go",
+      "hash": "f82520d56d47e87b",
+      "source": "4a5da2a89027b8a0",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "where-your-data-goes",
+      "hash": "123173ba4c294ac5",
+      "source": "adcdb585ac1f5471",
+      "glossary": {
+        "Watch": "Surveillance",
+        "blueprint": "blueprint",
+        "entity": "entité",
+        "icon": "icône",
+        "integration": "intégration",
+        "issue": "problème",
+        "state": "état",
+        "template": "modèle",
+        "number": "nombre"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "when-something-is-not-right",
+      "hash": "9b71689a192f2c2b",
+      "source": "400d6a49479a67b4",
+      "glossary": {
+        "issue": "problème"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "where-to-start",
+      "hash": "618880e6ceb18592",
+      "source": "5f1d5169548adc13",
+      "glossary": {
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "helper": "entrée",
+        "icon": "icône",
+        "logs": "journaux",
+        "repair": "correction",
+        "scene": "scène",
+        "script": "script",
+        "state": "état",
+        "template": "modèle"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

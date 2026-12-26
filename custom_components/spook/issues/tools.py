@@ -27,6 +27,7 @@ from ..const import DOMAIN
 from ..llm_tools.base import AbstractSpookTool, conversation_language, error, render
 from .ignoring import (
     IgnoreError,
+    async_change_ignored,
     async_get_repair_snoozes,
     async_visible_issue,
     snooze_end,
@@ -396,24 +397,14 @@ class AbstractSpookIgnoreTool(AbstractSpookTool):
         domain, issue_id = issue.domain, issue.issue_id
         snoozes = async_get_repair_snoozes(hass)
 
-        # Only when it changes: ignoring again would move the version it was
-        # ignored in to this one, and that version is what Home Assistant
-        # keeps of the person's first decision.
-        changed = (issue.dismissed_version is not None) != self.ignore
+        if until is None or snoozes is None:
+            return async_change_ignored(hass, issue, ignore=self.ignore)
 
-        if until is not None and snoozes is not None:
-            changed = changed or snoozes.async_until(domain, issue_id) != until
-            snoozes.async_snooze(domain, issue_id, until)
-            return changed
-
-        # Ignored for good, or taken back: either way somebody decided, and a
-        # snooze still running for the issue lets go of it.
-        if snoozes is not None and snoozes.async_let_go(domain, issue_id):
-            changed = True
-
-        if (issue.dismissed_version is not None) != self.ignore:
-            ir.async_ignore_issue(hass, domain, issue_id, ignore=self.ignore)
-
+        changed = (
+            issue.dismissed_version is None
+            or snoozes.async_until(domain, issue_id) != until
+        )
+        snoozes.async_snooze(domain, issue_id, until)
         return changed
 
 

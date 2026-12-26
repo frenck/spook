@@ -1,0 +1,96 @@
+import { runCommand } from "../palette.mjs";
+
+export async function checkEntityRuns(page) {
+  const picker = page.locator(".quick-input-widget");
+  const rows = picker.locator(".monaco-list-row:visible");
+  const lines = page.locator(".monaco-editor .view-line:visible");
+  async function command(name) {
+    await runCommand(page, name);
+  }
+
+  // Put the caret inside the explicit target, even when YAML tokenization
+  // splits the entity ID across several spans.
+  const target = lines.filter({ hasText: "light.hallway" }).first();
+  await target.click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await command("Spook: Find Runs That Used This Entity (Traces)");
+
+  // At 30 lx the condition blocked the action. The latest actual target is
+  // the earlier 12 lx run after saving the change from 100% to 10%.
+  const hallway = rows.filter({ hasText: "automation.hallway_lighting" });
+  await hallway
+    .first()
+    .filter({ hasText: "Target in YAML only" })
+    .filter({ hasText: "Conditions not met" })
+    .waitFor();
+  await hallway
+    .filter({ hasText: "Action targeted entity" })
+    .filter({ hasText: "Finished" })
+    .first()
+    .click();
+
+  const recorded = page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Finished.*\d+\/\d+.*Asked/ })
+    .filter({ hasNotText: "No source" });
+  await recorded.waitFor();
+  await lines
+    .filter({ hasText: /brightness_pct:.*\b10\s+if\b/ })
+    .first()
+    .waitFor();
+  await command("View: Close Editor");
+  await recorded.waitFor({ state: "hidden" });
+  await target.waitFor();
+  console.log(
+    "Opened the recorded hallway light action and distinguished the blocked run",
+  );
+}
+
+// Use a separate script on the disposable home. Its two calls share the
+// same action path, so only the recorded timestamp distinguishes them.
+export async function checkRepeatVisits(page, home) {
+  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(home.url))
+    throw new Error("Expected a disposable home");
+  const reply = await fetch(home.url + "/api/services/script/visit_example", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + home.token,
+      "Content-Type": "application/json",
+    },
+    body: "{}",
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!reply.ok)
+    throw new Error("Failed to record repeat script: " + reply.status);
+  const picker = page.locator(".quick-input-widget");
+  const rows = picker.locator(".monaco-list-row:visible");
+  const step = page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: /Finished.*\d+\/\d+.*Asked/ });
+  let previous;
+  for (const visit of [1, 2]) {
+    await runCommand(page, "Spook: Find Runs That Used This Entity (Traces)");
+    await rows.filter({ hasText: "input_boolean.sleep_mode" }).first().click();
+    await rows
+      .filter({ hasText: "script.visit_example" })
+      .filter({ hasText: "2 visits" })
+      .first()
+      .click();
+    await rows
+      .filter({ hasText: "Visit " + visit })
+      .filter({ hasText: "sequence/0/repeat/sequence/0" })
+      .first()
+      .click();
+    await step.waitFor();
+    const current = await step.innerText();
+    if (current === previous)
+      throw new Error("Both repeat visits opened the same step");
+    previous = current;
+    await runCommand(page, "View: Close Editor");
+    await step.waitFor({ state: "hidden" });
+  }
+  console.log("Opened distinct recorded visits to the same repeated action");
+}

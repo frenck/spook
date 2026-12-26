@@ -949,9 +949,9 @@ def _walk_attribute_references(
         _walk_attribute_references(value, found, followed)
 
 
-# Keys whose text Home Assistant shows but never renders. A description with
-# an example template in it is documentation, not a lookup.
-_NEVER_RENDERED_KEYS = frozenset({"alias", "description", "fields"})
+# Keys whose text Home Assistant shows but never renders. A description or a
+# note with an example template in it is documentation, not a lookup.
+NEVER_RENDERED_KEYS = frozenset({"alias", "description", "fields", "note"})
 
 
 @per_configuration
@@ -977,7 +977,7 @@ def _without_never_rendered(config: Any) -> Any:
             or key in TEMPLATE_ENTITY_DATA_KEYS
             else _without_never_rendered(value)
             for key, value in config.items()
-            if key not in _NEVER_RENDERED_KEYS
+            if key not in NEVER_RENDERED_KEYS
         }
     if isinstance(config, list):
         return [_without_never_rendered(item) for item in config]

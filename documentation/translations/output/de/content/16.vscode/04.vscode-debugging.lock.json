@@ -1,0 +1,241 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/04.vscode-debugging.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/04.vscode-debugging.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f60a83a54159cbe9",
+      "source": "0b1ce3f4ca76bfbc",
+      "glossary": {
+        "automation": "Automation",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "a51d999ff1747b23",
+      "source": "ce6c8da608dba1aa",
+      "glossary": {
+        "automation": "Automation",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "opening-a-run",
+      "hash": "d11b6b4cbe440eb9",
+      "source": "36923688dc338f2b",
+      "glossary": {
+        "Timeline": "Zeitachse",
+        "action": "Aktion",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "script": "Skript",
+        "sidebar": "Seitenleiste",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "no-runs",
+      "hash": "6b95ac95929e5021",
+      "source": "fd004d1849b96d8f",
+      "glossary": {
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "keeping-more-runs",
+      "hash": "c1de56cd86452dec",
+      "source": "db42893b1b1d6ad2",
+      "glossary": {
+        "automation": "Automation",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-through-it",
+      "hash": "d7bc553706b1f031",
+      "source": "c82302d4a3eb710a",
+      "glossary": {
+        "action": "Aktion",
+        "condition": "Bedingung"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reading-the-error",
+      "hash": "0c3c1f70a4a6ab3f",
+      "source": "ae0ac45b669ad80c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "following-a-call",
+      "hash": "eaf76a02c67cd99f",
+      "source": "875403f266184809",
+      "glossary": {
+        "automation": "Automation",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "comparing-two-runs",
+      "hash": "d2ef67ffa828d8eb",
+      "source": "f390f8092c835e73",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "why-is-this-on",
+      "hash": "64adbf86d6267b5b",
+      "source": "4ad709a625c8d41d",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "integration": "Integration",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "why-did-this-not-run",
+      "hash": "50fbd3f3a316b58d",
+      "source": "fc0f30363599b496",
+      "glossary": {
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "which-run-touched-this-light",
+      "hash": "eba6c8635384967d",
+      "source": "73e07600334aee20",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "script": "Skript",
+        "sidebar": "Seitenleiste",
+        "state": "Zustand"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "pausing-a-run",
+      "hash": "16992cf692632df1",
+      "source": "9e60a0999382db0a",
+      "glossary": {
+        "Variables": "Variablen",
+        "Continue": "Weiter",
+        "action": "Aktion",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-would-this-do-now",
+      "hash": "187d9dcfc386697f",
+      "source": "fe440a3e76f5a667",
+      "glossary": {
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "integration": "Integration",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-were-dark",
+      "hash": "320e58a3cdd79684",
+      "source": "a917b3e0c9bb027a",
+      "glossary": {
+        "automation": "Automation",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-changes-compared-to-saved",
+      "hash": "1561c4a0404e8976",
+      "source": "cfa8cf06f3496ce5",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-restarts-halfway",
+      "hash": "ced5995b72df8437",
+      "source": "be4255467e5ee266",
+      "glossary": {
+        "automation": "Automation",
+        "restart": "neu starten",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "running-it-now",
+      "hash": "678b17bea703a4c3",
+      "source": "43b90d3da71f11b7",
+      "glossary": {
+        "Open in Home Assistant": "In Home Assistant öffnen",
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "what-you-wrote-by-hand",
+      "hash": "5b51441619e2f5f0",
+      "source": "6ac79d3e9cb15b43",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

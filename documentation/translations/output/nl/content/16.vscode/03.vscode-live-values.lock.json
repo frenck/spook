@@ -1,0 +1,155 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/03.vscode-live-values.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/03.vscode-live-values.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "276388b7d267cc6a",
+      "source": "e2db88ac3cb04ff1",
+      "glossary": {
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "1d4abe17ee94c1a8",
+      "source": "bb45014a3a9a55c1",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "script": "script",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "entities-by-their-name",
+      "hash": "4cd1eee031728f3d",
+      "source": "c64e3631d83f14aa",
+      "glossary": {
+        "Enter": "Enter",
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "custom integration": "aangepaste integratie",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "hover-for-the-answer",
+      "hash": "7528c986fb88f2c0",
+      "source": "48c38c6fafc13bb8",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "script": "script",
+        "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "conditions-that-check-themselves",
+      "hash": "f01905b08eb3f9ab",
+      "source": "bb951354088cf311",
+      "glossary": {
+        "does not pass": "niet vervuld",
+        "Enter": "Enter",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "script": "script",
+        "trigger": "trigger",
+        "trigger ID": "trigger-ID"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "templates-with-their-result",
+      "hash": "6d578912da9b7ef4",
+      "source": "f4b3c1adfe412b86",
+      "glossary": {
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "03d90061955c5b10",
+      "source": "0fba029c60b89e6f",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "c4ffa74d17202332",
+      "source": "5f7a646ddfde78b9",
+      "glossary": {
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "restart": "herstarten",
+        "script": "script",
+        "sidebar": "zijbalk",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "what-goes-where",
+      "hash": "17187c7c6805d646",
+      "source": "96db5669a7a7d035",
+      "glossary": {
+        "action": "actie",
+        "condition": "voorwaarde",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

@@ -53,6 +53,7 @@ import type { FocusCounting } from "../../xray-focus-energy";
 import { kwhADayText, wattsText } from "../../xray-always-on-words";
 import SpookGhost from "../SpookGhost.vue";
 import XrayIcon from "./XrayIcon.vue";
+import XrayOpenInVSCode from "./XrayOpenInVSCode.vue";
 
 const props = defineProps<{
   focus: XrayFocus;
@@ -802,6 +803,10 @@ const entityPage = computed(() =>
         :label="t('xray.focus.side.entity_settings')"
         data-xray-open-entity
         @click="openEntity($event, entity.entity_id)"
+      />
+      <XrayOpenInVSCode
+        v-if="entity && /^(automation|script)\./.test(entity.entity_id)"
+        :entity-id="entity.entity_id"
       />
       <UButton
         v-if="drawnAs"

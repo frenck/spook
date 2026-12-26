@@ -1,0 +1,131 @@
+import { isMap, isScalar, type YAMLMap } from "yaml";
+
+import { displayName } from "../../connection/home.ts";
+import { t } from "../../i18n.ts";
+import { lineStart } from "../yaml/lines.ts";
+import { parseYaml } from "../yaml/parse.ts";
+import { applyEdits, type Edit } from "../yaml/spans.ts";
+import { newConfig } from "./create.ts";
+import { type DocumentKind, parseDraft, render } from "./draft.ts";
+import { nameField, newKindNames } from "./kinds.ts";
+import { editsBetween } from "./merge-plan.ts";
+
+type Starter = { text: string; start: number; end: number; label: string };
+
+function copyLabel(name: string, kind: DocumentKind) {
+  const base = displayName(name, "")
+    .replace(/[\\/:*?"<>|#%]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^\.+/, "")
+    .trim();
+  return (base || t(newKindNames[kind])) + " " + t("copy");
+}
+
+function unsafe() {
+  return new Error(
+    t(
+      "Cannot duplicate this YAML safely. Check the name, alias or initial_state fields.",
+    ),
+  );
+}
+
+function mapping(text: string) {
+  const root = parseYaml(text).contents;
+  if (!isMap(root) || root.tag || root.anchor || root.has("<<")) throw unsafe();
+  return root;
+}
+
+function aliasSpan(root: YAMLMap, text: string, field: string) {
+  const alias = root.get(field, true);
+  if (
+    !isScalar(alias) ||
+    !alias.range ||
+    alias.tag ||
+    alias.anchor ||
+    typeof alias.value !== "string"
+  )
+    throw unsafe();
+  const [start, end] = alias.range;
+  if (alias.type === "QUOTE_SINGLE" || alias.type === "QUOTE_DOUBLE")
+    return { start: start + 1, end: end - 1 };
+  if (alias.type === "BLOCK_FOLDED" || alias.type === "BLOCK_LITERAL") {
+    const body = text.slice(text.indexOf("\n", start) + 1, end);
+    if (!body.trim()) throw unsafe();
+    return {
+      start: end - body.trimStart().length,
+      end: end - (body.length - body.trimEnd().length),
+      block: true,
+    };
+  }
+  return { start, end };
+}
+
+// Insert missing keys before the first pair without moving YAML directives.
+function insertKeys(root: YAMLMap, text: string, keys: string[]): Edit {
+  if (!root.range) throw unsafe();
+  const start = root.range[0] + (root.flow ? 1 : 0);
+  const indent = text.slice(lineStart(text, start), start);
+  if (!root.flow && !/^ *$/.test(indent)) throw unsafe();
+  const separator = root.flow
+    ? ", "
+    : (text.includes("\r\n") ? "\r\n" : "\n") + indent;
+  return {
+    start,
+    end: start,
+    text: keys.join(separator) + (root.items.length ? separator : ""),
+  };
+}
+
+export function starter(
+  kind: DocumentKind,
+  source?: { text: string; name: string },
+): Starter {
+  if (!source) {
+    const label = t(newKindNames[kind]);
+    const config = newConfig(kind, label);
+    const text = render(config);
+    const title = kind === "dashboard" ? "Home" : label;
+    const start = text.indexOf(title);
+    return { text, start, end: start + title.length, label };
+  }
+
+  let { text } = source;
+  const original = parseDraft(text, kind);
+  if (kind === "dashboard")
+    return { text, start: 0, end: 0, label: copyLabel(source.name, kind) };
+
+  const root = mapping(text);
+  const field = nameField(kind);
+  const oldName =
+    typeof original[field] === "string" ? original[field] : source.name;
+  const suffix = " " + t("copy");
+  let name = oldName + suffix;
+  const edits: Edit[] = [];
+  const missing: string[] = [];
+  if (root.has(field)) {
+    const { end, block } = aliasSpan(root, text, field);
+    // Keep trailing line breaks dictated by the block's chomping indicator.
+    if (block) name = oldName.replace(/\s*$/, (tail) => suffix + tail);
+    edits.push({ start: end, end, text: suffix });
+  } else missing.push(field + ": " + JSON.stringify(name));
+
+  if (kind === "automation") {
+    if (!root.has("initial_state")) missing.push("initial_state: false");
+    else {
+      const state = root.get("initial_state", true);
+      if (!isScalar(state) || !state.range || state.tag || state.anchor)
+        throw unsafe();
+      const [start, end] = state.range;
+      if (start === end || /[\r\n]/.test(text.slice(start, end)))
+        throw unsafe();
+      edits.push({ start, end, text: "false" });
+    }
+  }
+  if (missing.length) edits.push(insertKeys(root, text, missing));
+  text = applyEdits(text, edits);
+
+  const expected = newConfig(kind, name, original);
+  if (editsBetween(parseDraft(text, kind), expected).length) throw unsafe();
+  const { start, end } = aliasSpan(mapping(text), text, field);
+  return { text, start, end, label: copyLabel(oldName, kind) };
+}

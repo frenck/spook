@@ -6,9 +6,11 @@ the person wrote, so a place found wrong shows up as the wrong text.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 import json
 from pathlib import Path
+import threading
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -566,6 +568,46 @@ async def test_yaml_is_read_without_remembering(
     await _marked(hass, "a: \"{{ states('light.gone') }}\"\n", "yaml")
 
     assert remembering == [False]
+
+
+async def test_home_assistant_goes_on_while_a_long_text_is_read(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test the text is read off the event loop, and its templates in parts."""
+    turns = 0
+    read_in_turn: list[int] = []
+    read_yaml = template_checking.read_yaml
+
+    async def _count_turns() -> None:
+        nonlocal turns
+        while True:
+            await asyncio.sleep(0)
+            turns += 1
+
+    def _read_yaml(text: str) -> Any:
+        assert threading.get_ident() != hass.loop_thread_id
+        return read_yaml(text)
+
+    def _read_template(*args: Any) -> TemplateReading:
+        read_in_turn.append(turns)
+        return read_template(*args)
+
+    monkeypatch.setattr(template_checking, "read_yaml", _read_yaml)
+    monkeypatch.setattr(template_checking, "read_template", _read_template)
+    text = "".join(
+        f"- value_template: \"{{{{ states('light.gone_{number}') }}}}\"\n"
+        for number in range(100)
+    )
+
+    counting = hass.async_create_task(_count_turns())
+    marked = await _marked(hass, text, "yaml")
+    counting.cancel()
+
+    assert [found for _, found in marked] == [
+        f"light.gone_{number}" for number in range(100)
+    ]
+    assert len(read_in_turn) == len(marked)
+    assert max(read_in_turn.count(turn) for turn in read_in_turn) <= 25  # noqa: PLR2004
 
 
 def _template(text: str) -> template_checking._Template:

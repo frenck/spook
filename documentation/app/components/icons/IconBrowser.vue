@@ -933,7 +933,11 @@ onMounted(async () => {
       </div>
       <p v-if="catalog && !shown.length" class="py-12 text-center text-muted">
         {{ t("icons.none", { query: search.trim() }) }}
-        <ULink :to="askUrl" target="_blank" class="text-primary underline">
+        <ULink
+          :to="outboundLink(askUrl)"
+          target="_blank"
+          class="text-primary underline"
+        >
           {{ t("icons.ask") }}
         </ULink>
       </p>

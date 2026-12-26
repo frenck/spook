@@ -18,10 +18,9 @@ from ....llm_tools.base import (
     READ_ONLY,
     AbstractSpookTool,
     ToolGroup,
-    async_on_put_away,
     error,
 )
-from ....search.home_search import DATA_HOME_SEARCH, KINDS, HomeSearch
+from ....search.home_search import KINDS, async_home_search
 from ....search.place_names import async_find_area_id, async_find_floor_id
 from ....search.word_matching import has_words
 
@@ -51,20 +50,6 @@ _PARTIAL = (
     "Nothing matched every word. These match all but a word or so, the why "
     "says which. Try that word another way, or leave it out."
 )
-
-
-@callback
-def _async_home_search(hass: HomeAssistant) -> HomeSearch:
-    """Return the search of the home, started at the first search.
-
-    Not when Spook sets up: a home that is never searched gets no index,
-    and nothing that keeps it up to date.
-    """
-    if (home_search := hass.data.get(DATA_HOME_SEARCH)) is None:
-        home_search = hass.data[DATA_HOME_SEARCH] = HomeSearch(hass)
-        home_search.async_start()
-        async_on_put_away(hass, home_search.async_stop)
-    return home_search
 
 
 @callback
@@ -231,7 +216,7 @@ class SpookTool(AbstractSpookTool):
             llm_context.context is None or llm_context.context.user_id is None
         )
 
-        index = await _async_home_search(hass).async_index()
+        index = await async_home_search(hass).async_index()
         found = await hass.async_add_executor_job(
             partial(index.search, queries, **filters)
         )

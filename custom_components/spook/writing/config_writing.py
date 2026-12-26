@@ -19,10 +19,13 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
-from copy import deepcopy
-from dataclasses import dataclass
+from copy import copy, deepcopy
+from dataclasses import dataclass, field
+from functools import partial
+from io import StringIO
 import json
-from pathlib import PurePath
+from pathlib import Path, PurePath
+import re
 import time
 from typing import TYPE_CHECKING, Any, Final
 
@@ -44,28 +47,41 @@ from homeassistant.config import (
     config_per_platform,
 )
 from homeassistant.const import CONF_ID, CONF_PATH, SERVICE_RELOAD, STATE_UNAVAILABLE
-from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, split_entity_id
+from homeassistant.core import (
+    DOMAIN as HOMEASSISTANT_DOMAIN,
+    HassJob,
+    callback,
+    split_entity_id,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.json import JSONEncoder
+from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import slugify
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.hass_dict import HassKey
-from homeassistant.util.yaml import dump
+from homeassistant.util.yaml import dump, parse_yaml
 
 from ..base.core_compat import async_set_raw_blueprint_inputs
+from ..base.garbage_collection import GARBAGE_COLLECTION
+from ..const import DOMAIN
 from ..llm_tools.base import error
 from ..runs.trace_errors import safe_error_message
 from ..usage.finding import async_find_usages, reference_types_for
 from .config_views import async_validate_config, editor_view
 from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new
+from .last_writes import note_write
+from .revisions import InvalidDraftError, config_revision
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from datetime import datetime
+
     from homeassistant.components.config.view import BaseEditConfigView
-    from homeassistant.core import Context, HomeAssistant
-    from homeassistant.helpers.llm import ToolResult
+    from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant
 
 KINDS: Final = (AUTOMATION_DOMAIN, SCRIPT_DOMAIN, SCENE_DOMAIN)
 
@@ -167,20 +183,57 @@ def stored(hass: HomeAssistant, kind: Kind, current: Any, key: str) -> Any:
     return _view(hass, kind)._get_value(hass, current, key)  # noqa: SLF001
 
 
-def _write(path: str, current: Any) -> None:
+def _write(path: str, current: Any) -> str:
     """Dump the file contents to YAML and write them, the way the editor does.
 
     Dumped before the file is opened, so a dump that fails leaves the file
     as it was. A big file takes a while to dump, so both run off the event
-    loop.
+    loop. Returns the text that is in the file now.
     """
     contents = dump(current)
     write_utf8_file_atomic(path, contents)
+    return contents
+
+
+async def async_until_done[ResultT](
+    hass: HomeAssistant, job: Callable[[], ResultT]
+) -> ResultT:
+    """Do something in the executor, and never leave before it is done.
+
+    Home Assistant cancels a request when it stops, but no thread stops for
+    that. Whoever holds a turn or a lock around this keeps it until the disk is
+    left alone.
+    """
+    # Not through Home Assistant: it would cancel this future as well, which
+    # then says it is done while the thread still writes.
+    working = hass.loop.run_in_executor(None, job)
+    cancelled: asyncio.CancelledError | None = None
+
+    while not working.done():
+        try:
+            await asyncio.wait([working])
+        except asyncio.CancelledError as err:
+            cancelled = err
+
+    if cancelled is not None:
+        # Looked at, or asyncio logs an error that nobody asked about.
+        working.exception()
+        raise cancelled
+
+    return working.result()
 
 
 async def async_write(hass: HomeAssistant, kind: Kind, current: Any) -> None:
     """Write the file back, the way the editor's view writes it."""
-    await hass.async_add_executor_job(_write, hass.config.path(kind.file), current)
+    contents = await async_until_done(
+        hass, partial(_write, hass.config.path(kind.file), current)
+    )
+
+    # Whoever reads the file next only has to parse what changed. Without a
+    # source there is nothing to compare with, like for a file that is too large.
+    snapshot = hass.data.get(_SNAPSHOTS, {}).get(kind)
+    if snapshot is not None and snapshot.source is not None:
+        snapshot.written = contents
 
 
 def mutation_lock(hass: HomeAssistant, kind: Kind) -> asyncio.Lock:
@@ -209,6 +262,238 @@ async def async_validate(
     spook__check_draft holds a draft to.
     """
     return await async_validate_config(hass, kind.domain, key, config)
+
+
+@dataclass(frozen=True, slots=True)
+class Save:
+    """One save, worked out and ready to check and write."""
+
+    kind: Kind
+    #: The ID it is stored under.
+    key: str
+    #: What is stored under that ID now, None for a new one.
+    before: Any
+    #: What it is saved as.
+    config: dict[str, Any]
+
+    @property
+    def unchanged(self) -> bool:
+        """Return whether the file holds this already."""
+        return isinstance(self.before, dict) and without_id(self.before) == self.config
+
+
+class ConfigConflictError(Exception):
+    """The stored item changed or disappeared before the write."""
+
+
+class ConfigStorageError(Exception):
+    """The editor file could not be read or written."""
+
+
+_MAX_SNAPSHOT_CHARACTERS: Final = 2_000_000
+# How long a file nobody asks for any more is kept, in seconds.
+_KEEPS_SNAPSHOT: Final = 600
+# Include escaped and verbatim tags. Only where YAML can start a value:
+# exclamations like "Motion!!" and Jinja's inequality operator are common in
+# messages and templates. It looks for the exclamation mark first and then at
+# what is in front of it, which is ten times as fast in a large file.
+_YAML_TAG: Final = re.compile(r"!(?<![^\s\[{,:\ufeff]!)[a-zA-Z%<!]")
+
+# Where an item starts in a dump: `- id: …` in a list, `wake_up:` in a mapping.
+# Everything inside an item is indented, and what looks like an item in a text is
+# in quotes. Only a list right in a mapping is not indented.
+_LIST_ITEM: Final = re.compile(r"^(?=- )", re.MULTILINE)
+_MAPPING_ITEM: Final = re.compile(r"^(?=[^ \n])(?!- )", re.MULTILINE)
+# The dump makes an anchor for something that two items share.
+_ANCHOR: Final = re.compile(r"[&*]id\d")
+
+
+def _parse_changes(written: str, source: str, parsed: Any) -> Any:
+    """Return what was written, parsing only the items that `source` does not have.
+
+    Both are dumps. An item with the same text is the same item. Any other is
+    read back, also the one that was just saved: YAML can make something else of
+    a value than what went in. None when it cannot be done per item.
+    """
+    is_list = isinstance(parsed, list)
+    start = _LIST_ITEM if is_list else _MAPPING_ITEM
+    before, after = start.split(source)[1:], start.split(written)[1:]
+    items = parsed if is_list else parsed.items()
+    # A long name, or one with a line end, takes two lines: `? name` and `: item`.
+    # Then there are more starts than items, never fewer.
+    if _ANCHOR.search(source) or len(before) != len(items):
+        return None
+
+    # Handed out once, so two items with the same text do not become one.
+    known = dict(zip(before, items, strict=True))
+    found = [known.pop(text, None) for text in after]
+    changed = [text for text, item in zip(after, found, strict=True) if item is None]
+    if changed:
+        read = parse_yaml("".join(changed))
+        if len(read) != len(changed):
+            return None
+        fresh = iter(read if is_list else read.items())
+        found = [next(fresh) if item is None else item for item in found]
+
+    return found if is_list else dict(found)
+
+
+@dataclass(slots=True)
+class _EditorSnapshot:
+    """One parsed file per home and kind, shared only by read-only operations."""
+
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    source: str | None = None
+    parsed: Any = None
+    #: Whether Spook wrote `source`. A file from anyone else is parsed whole.
+    dumped: bool = False
+    #: What Spook wrote to the file last, until it is read back.
+    written: str | None = None
+    #: Calls off that it is forgotten.
+    keep: CALLBACK_TYPE | None = None
+
+    def read(self, path: Path) -> tuple[str | None, Any, bool]:
+        """Compare actual text, even for replacements preserving size and mtime."""
+        if not path.is_file():
+            return None, None, False
+        with path.open(encoding="utf-8") as stream:
+            text = stream.read(_MAX_SNAPSHOT_CHARACTERS + 1)
+        # Let the editor resolve includes, environment variables and other
+        # YAML tags afresh. Bound the amount retained for large homes.
+        if len(text) > _MAX_SNAPSHOT_CHARACTERS or _YAML_TAG.search(text):
+            return None, None, False
+        if text == self.source:
+            return text, self.parsed, self.dumped
+
+        dumped, parsed = text == self.written, None
+        # Garbage collection in the middle of it holds up all of Home Assistant,
+        # for up to half a second in a large home.
+        with GARBAGE_COLLECTION.paused(), StringIO(text) as stream:
+            stream.name = str(path)
+            if dumped and self.dumped:
+                parsed = _parse_changes(text, self.source, self.parsed)
+            if parsed is None:
+                parsed = parse_yaml(stream)
+        return text, parsed, dumped
+
+
+_SNAPSHOTS: HassKey[dict[Kind, _EditorSnapshot]] = HassKey("spook_editor_snapshots")
+
+
+@callback
+def _async_snapshot(hass: HomeAssistant, kind: Kind) -> _EditorSnapshot:
+    """Return the snapshot of a file, and keep it for a while from now."""
+    if (snapshots := hass.data.get(_SNAPSHOTS)) is None:
+        snapshots = hass.data[_SNAPSHOTS] = {}
+        # From here, and not while Spook sets up: an older Home Assistant
+        # cannot load this module, and Spook runs there too.
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+            entry.async_on_unload(partial(async_forget_snapshots, hass))
+
+    snapshot = snapshots.setdefault(kind, _EditorSnapshot())
+    if snapshot.keep is not None:
+        snapshot.keep()
+
+    @callback
+    def forget(_: datetime) -> None:
+        """Let go of it. Whoever still reads it has it in hand."""
+        snapshots.pop(kind, None)
+
+    snapshot.keep = async_call_later(
+        hass, _KEEPS_SNAPSHOT, HassJob(forget, cancel_on_shutdown=True)
+    )
+    return snapshot
+
+
+@callback
+def async_forget_snapshots(hass: HomeAssistant) -> None:
+    """Let go of every file, once Spook is gone and nobody asks for one."""
+    for snapshot in hass.data.pop(_SNAPSHOTS, {}).values():
+        if snapshot.keep is not None:
+            snapshot.keep()
+
+
+async def async_current(
+    hass: HomeAssistant, kind: Kind, *, snapshot: bool = False
+) -> Any:
+    """Read the editor file. Mutations always go through the editor view.
+
+    A `snapshot` is shared with everybody else who reads the file: only look at
+    it, and copy what you change. A copy of a large file for everybody who asks
+    is what makes a list of names slow.
+    """
+    if snapshot:
+        cache = _async_snapshot(hass, kind)
+        async with cache.lock:
+            try:
+                # A cancelled executor job must never publish an older snapshot.
+                read = await hass.async_add_executor_job(
+                    cache.read, Path(hass.config.path(kind.file))
+                )
+                cache.source, cache.parsed, cache.dumped = read
+                if cache.source in (None, cache.written):
+                    cache.written = None
+            except (OSError, UnicodeError, HomeAssistantError) as err:
+                message = f"Could not read {kind.file}: {err}. Nothing changed."
+                raise ConfigStorageError(message) from err
+            if cache.source is not None:
+                return cache.parsed or ({} if kind.domain == SCRIPT_DOMAIN else [])
+    current = await async_read(hass, kind)
+    if isinstance(current, ToolResult):
+        raise ConfigStorageError(current.data["error"])
+    return current
+
+
+async def async_current_to_change(hass: HomeAssistant, kind: Kind) -> Any:
+    """Read the editor file to put one item in it, or to take one out.
+
+    Only the list or mapping around the items is a copy. The view replaces an
+    item as a whole and leaves the others alone, except that it gives an ID to
+    those without one. Then nothing of it is shared.
+    """
+    current = await async_current(hass, kind, snapshot=True)
+    if isinstance(current, list) and any(
+        isinstance(item, dict) and CONF_ID not in item for item in current
+    ):
+        return await async_current(hass, kind)
+    return copy(current)
+
+
+async def async_commit(
+    hass: HomeAssistant,
+    save: Save,
+    *,
+    guard: Callable[[Any], None] | None = None,
+) -> None:
+    """Apply one change to the latest file while holding the editor's lock."""
+    kind = save.kind
+    async with mutation_lock(hass, kind):
+        current = await async_current_to_change(hass, kind)
+        if guard is not None:
+            guard(current)
+        if stored(hass, kind, current, save.key) != save.before:
+            raise ConfigConflictError
+        put(hass, kind, current, save.key, save.config)
+        try:
+            await async_write(hass, kind, current)
+        except (HomeAssistantError, OSError) as err:
+            message = f"Could not write {kind.file}: {err}. Nothing was saved."
+            raise ConfigStorageError(message) from err
+        note_config_write(hass, kind, save.key, save.before, current)
+
+
+def note_config_write(
+    hass: HomeAssistant, kind: Kind, key: str, before: Any, current: Any
+) -> None:
+    """Remember who wrote this one, after `current` was written to the file."""
+    after = stored(hass, kind, current, key)
+    # What has no revision never opens in an editor that could ask about it.
+    with suppress(InvalidDraftError):
+        note_write(
+            hass,
+            config_revision(kind.domain, key, before) if before is not None else None,
+            config_revision(kind.domain, key, after),
+        )
 
 
 def new_key(kind: Kind, config: dict[str, Any]) -> str | None:

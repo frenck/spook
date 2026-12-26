@@ -288,6 +288,14 @@ labels:
 # A label that is another word on the screen of one page, or of one section of it
 # (page#section), than the one above. What the panel or the repair shows there.
 pages:
+  16.vscode/00.vscode.md:
+    Watch: Bewaking
+  16.vscode/03.vscode-live-values.md:
+    # A condition that fails, in the list of live checks of the extension.
+    does not pass: niet vervuld
+  16.vscode/07.vscode-configuration-files.md:
+    # The view of VS Code itself. It has no Dutch.
+    Search: Search
   10.dashboards/17.camera-wall.md:
     Picture: Beeld
   10.dashboards/14.spook-dashboard.md:
@@ -318,3 +326,23 @@ pages:
     Happiness: Happiness
   10.dashboards/12.happiness-card.md:
     Happiness: Happiness
+  # VS Code has no Dutch of its own: its menus, views and buttons are English.
+  # Spook's own views follow the Dutch of the extension.
+  16.vscode/01.vscode-installation.md:
+    Install: Install
+  16.vscode/02.vscode-editing.md:
+    File: File
+    Save: Save
+  16.vscode/04.vscode-debugging.md:
+    Timeline: Timeline
+    Variables: Variables
+    Continue: Continue
+  16.vscode/09.vscode-settings.md:
+    Settings: Settings
+    User: User
+    Problems: Problems
+  16.vscode/10.vscode-config-helper.md:
+    # The commands of Config Helper are English too.
+    Disable: Disable
+    Problems: Problems
+    Restart Home Assistant: Restart Home Assistant

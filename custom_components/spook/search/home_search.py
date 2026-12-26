@@ -37,6 +37,7 @@ from homeassistant.helpers import (
 from homeassistant.util.hass_dict import HassKey
 
 from ..base.core_compat import async_get_child_devices, async_get_device_entries
+from ..llm_tools.base import async_on_put_away
 from .home_search_synonyms import (
     AREA,
     DEVICE,
@@ -686,3 +687,17 @@ class HomeSearch(KeptIndex[HomeIndex]):
         """Read the home now, and get it ready off the event loop."""
         things = async_snapshot(self.hass)
         return await self.hass.async_add_executor_job(HomeIndex, things)
+
+
+@callback
+def async_home_search(hass: HomeAssistant) -> HomeSearch:
+    """Return the search of the home, started at the first search.
+
+    Not when Spook sets up: a home that is never searched gets no index,
+    and nothing that keeps it up to date.
+    """
+    if (home_search := hass.data.get(DATA_HOME_SEARCH)) is None:
+        home_search = hass.data[DATA_HOME_SEARCH] = HomeSearch(hass)
+        home_search.async_start()
+        async_on_put_away(hass, home_search.async_stop)
+    return home_search

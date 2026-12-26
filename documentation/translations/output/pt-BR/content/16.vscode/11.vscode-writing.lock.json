@@ -1,0 +1,143 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/11.vscode-writing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/11.vscode-writing.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "8bb2dd7aa3e7ad30",
+      "source": "5c3c5614ff3dd932",
+      "glossary": {
+        "icon": "ícone",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "intro",
+      "hash": "b2b8faaed8b66c0f",
+      "source": "ee53fade8fd4eba1",
+      "glossary": {
+        "icon": "ícone",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "a-step-in-a-few-words",
+      "hash": "8047580e4c59039d",
+      "source": "64ebb4c728d5f26a",
+      "glossary": {
+        "Steps": "Passos",
+        "area": "área",
+        "condition": "condição",
+        "device": "dispositivo",
+        "floor": "andar",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "snippets",
+      "hash": "b71a3e28e3199c7d",
+      "source": "c1ec05f8ed79b25f",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "condition": "condição",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "using-a-script",
+      "hash": "51cdb276a85d55bd",
+      "source": "8c7951b4286af137",
+      "glossary": {
+        "action": "ação",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "which-trigger-was-it",
+      "hash": "a4d251c1347e0606",
+      "source": "2770341418116e26",
+      "glossary": {
+        "condition": "condição",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "icons-and-colours",
+      "hash": "ae554587f4197b6c",
+      "source": "7d611350d51803d3",
+      "glossary": {
+        "Icons": "Ícones",
+        "action": "ação",
+        "icon": "ícone"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "finding-your-way",
+      "hash": "99501fa9b206c7eb",
+      "source": "6bf4adb439d859b3",
+      "glossary": {
+        "automation": "automação",
+        "condition": "condição",
+        "entity": "entidade",
+        "script": "script",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "change-one-thing-everywhere",
+      "hash": "19fb9882f53d3a09",
+      "source": "0ed53bf3da506987",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "floor": "andar",
+        "label": "etiqueta",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "lift-turn-combine",
+      "hash": "df34d22c5554ef55",
+      "source": "0495ced5aa8f362b",
+      "glossary": {
+        "condition": "condição",
+        "entity": "entidade",
+        "script": "script",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/10.vscode-config-helper.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/10.vscode-config-helper.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d6e67373527f7b52",
+      "source": "59907d14ed936ba0",
+      "glossary": {
+        "helper": "ayudante"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "d75318dd08695285",
+      "source": "19560c87a8415a3c",
+      "glossary": {
+        "helper": "ayudante"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "what-changes",
+      "hash": "944aff47fda851ff",
+      "source": "6f606c2811883437",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "helper": "ayudante",
+        "scene": "escena",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "the-same-under-another-name",
+      "hash": "81e9d26def071504",
+      "source": "5841de6e0c4011a5",
+      "glossary": {
+        "Restart Home Assistant": "Restart Home Assistant",
+        "automation": "automatización",
+        "helper": "ayudante",
+        "logs": "registros",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "both-installed",
+      "hash": "f134cfb9085a491d",
+      "source": "6189b51a1d29a862",
+      "glossary": {
+        "Problems": "Problemas",
+        "Disable": "Disable",
+        "Home Assistant": "Home Assistant",
+        "helper": "ayudante"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-back",
+      "hash": "e40dd7f92b81db8e",
+      "source": "240b5d64120769c8",
+      "glossary": {
+        "helper": "ayudante"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    }
+  ]
+}

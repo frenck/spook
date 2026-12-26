@@ -1,0 +1,145 @@
+import { isMap, isScalar, type YAMLMap } from "yaml";
+
+import { t } from "../../i18n.ts";
+import { automationSlots } from "../automations/automation-rows.ts";
+import { flowRoot, writtenTwice } from "../automations/flow-root.ts";
+import { literalMaps } from "../configuration/literal-maps.ts";
+import {
+  sectionYaml,
+  type ValidationSection,
+} from "../configuration/sections.ts";
+import { textRange } from "../yaml/text-range.ts";
+import { onlyTypo } from "./input-schema.ts";
+
+export const classicDurationUnits = [
+  "days",
+  "hours",
+  "minutes",
+  "seconds",
+  "milliseconds",
+];
+
+export function classicFor(scope: "trigger" | "condition", owner: string) {
+  return (
+    owner === "state" ||
+    (scope === "trigger" && (owner === "numeric_state" || owner === "template"))
+  );
+}
+
+type Problem = {
+  start: number;
+  end: number;
+  message: string;
+  replacement?: string;
+};
+
+function duration(scope: string, row: YAMLMap) {
+  if (scope === "step") {
+    const delay = row.has("delay");
+    if (!delay && row.has("wait_for_trigger") === row.has("wait_template"))
+      return;
+    const allowed = delay
+      ? ["delay"]
+      : ["wait_template", "wait_for_trigger", "timeout", "continue_on_timeout"];
+    allowed.push("alias", "note", "enabled", "continue_on_error");
+    if (
+      row.items.every(
+        ({ key }) => isScalar(key) && allowed.includes(String(key.value)),
+      )
+    )
+      return row.get(delay ? "delay" : "timeout", true);
+  } else if (scope === "trigger" || scope === "condition") {
+    if (
+      row.has("action") ||
+      row.has("service") ||
+      (row.has("platform") && row.has("trigger"))
+    )
+      return;
+    const name = row.get(
+      scope === "trigger" && row.has("platform") ? "platform" : scope,
+      true,
+    );
+    if (
+      isScalar(name) &&
+      !name.tag &&
+      !name.anchor &&
+      typeof name.value === "string" &&
+      classicFor(scope, name.value)
+    )
+      return row.get("for", true);
+  }
+}
+
+const abbreviations = new Map([
+  ["hr", "hours"],
+  ["hrs", "hours"],
+  ["min", "minutes"],
+  ["mins", "minutes"],
+  ["sec", "seconds"],
+  ["secs", "seconds"],
+  ["ms", "milliseconds"],
+]);
+
+function problems(text: string, map: YAMLMap): Problem[] {
+  const result: Problem[] = [];
+  const proposed = new Map<string, Problem>();
+  for (const { key, value } of map.items) {
+    if (
+      !isScalar(key) ||
+      typeof key.value !== "string" ||
+      !isScalar(value) ||
+      value.anchor ||
+      value.tag ||
+      value.value === null ||
+      (typeof value.value === "string" && /\{[{%#]|\[\[/.test(value.value))
+    )
+      return [];
+    const unit = key.value;
+    if (classicDurationUnits.includes(unit)) continue;
+    const range = textRange(text, key);
+    if (!range || !/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(unit)) continue;
+    const problem: Problem = {
+      ...range,
+      message: t(
+        "Unknown duration unit. Use days, hours, minutes, seconds or milliseconds.",
+      ),
+    };
+    const next =
+      abbreviations.get(unit.toLowerCase()) ??
+      onlyTypo(unit, classicDurationUnits);
+    if (next && !map.has(next)) {
+      const previous = proposed.get(next);
+      if (previous) delete previous.replacement;
+      else {
+        proposed.set(next, problem);
+        problem.replacement = next;
+      }
+    }
+    result.push(problem);
+  }
+  return result;
+}
+
+export function durationProblems(section: ValidationSection): Problem[] {
+  const { text, kind } = section;
+  if (kind === "dashboard" || !/\b(?:for|delay|timeout)\b/.test(text))
+    return [];
+  const doc = sectionYaml(section);
+  const root = flowRoot(doc, kind);
+  if (
+    !root ||
+    doc.warnings.length ||
+    root.has("blueprint") ||
+    writtenTwice(root, "trigger", "condition", "action")
+  )
+    return [];
+
+  const safe = literalMaps(root);
+  const result: Problem[] = [];
+  for (const [scope, row] of automationSlots(root, kind)) {
+    if (!safe.has(row)) continue;
+    const map = duration(scope, row);
+    if (isMap(map) && safe.has(map)) result.push(...problems(text, map));
+  }
+  return result.sort((a, b) => a.start - b.start);
+}

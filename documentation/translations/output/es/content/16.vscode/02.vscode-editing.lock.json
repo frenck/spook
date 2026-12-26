@@ -1,0 +1,142 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/02.vscode-editing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/02.vscode-editing.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b3a7f1e49064a839",
+      "source": "abe13939ec6cfa7a",
+      "glossary": {
+        "automation": "automatización",
+        "scene": "escena",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "f156df6ceaac4218",
+      "source": "b72433af4990ccf4",
+      "glossary": {
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "scene": "escena",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "opening-one",
+      "hash": "e0f41685d02695cb",
+      "source": "59fc0f4ac6656c33",
+      "glossary": {
+        "Automations": "Automatizaciones",
+        "Scripts": "Scripts",
+        "Scenes": "Escenas",
+        "Dashboards": "Paneles de control",
+        "Labels": "Etiquetas",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "label": "etiqueta",
+        "scene": "escena",
+        "script": "script",
+        "sidebar": "panel lateral",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-and-saving",
+      "hash": "3f0652f90b48f944",
+      "source": "ff4531ae6b574409",
+      "glossary": {
+        "File": "Archivo",
+        "Save": "Guardar",
+        "action": "acción",
+        "AI agent": "agente de IA",
+        "area": "área",
+        "condition": "condición",
+        "device": "dispositivo",
+        "scene": "escena",
+        "trigger": "disparador",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "check-before-you-save",
+      "hash": "eb0abf30118bbbb4",
+      "source": "6cc1c3ed8acb7592",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "script": "script",
+        "state": "estado",
+        "template": "plantilla",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "new-duplicate-rename-delete",
+      "hash": "fc012b104e2ff4f7",
+      "source": "787414e3972e5d10",
+      "glossary": {
+        "Automations": "Automatizaciones",
+        "Scripts": "Scripts",
+        "Scenes": "Escenas",
+        "Dashboards": "Paneles de control",
+        "area": "área",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "icon": "icono",
+        "label": "etiqueta",
+        "scene": "escena",
+        "script": "script",
+        "sidebar": "panel lateral",
+        "state": "estado"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-that-survive",
+      "hash": "84ca483ae9ea0632",
+      "source": "eee2e68bea611b18",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "restart": "reiniciar",
+        "scene": "escena",
+        "script": "script",
+        "sidebar": "panel lateral",
+        "tools": "herramientas",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

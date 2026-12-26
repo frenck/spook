@@ -1,0 +1,59 @@
+import { isMap, isSeq, type YAMLMap } from "yaml";
+
+import { rows } from "../../automations/automation-rows.ts";
+import { configurationSections } from "../../configuration/authoring/domains.ts";
+import { isSecretsFile } from "../../configuration/private-file.ts";
+import {
+  type ConfigurationDocument,
+  configurationYaml,
+} from "../../configuration/sections.ts";
+import { type Definition, literalId, plainRow } from "./literal-id.ts";
+
+function automation(row: YAMLMap) {
+  if (!plainRow(row)) return false;
+  const blueprint = row.get("use_blueprint", true);
+  if (blueprint)
+    return (
+      isMap(blueprint) &&
+      !blueprint.tag &&
+      !blueprint.anchor &&
+      blueprint.has("path")
+    );
+  return (
+    row.has("trigger") !== row.has("triggers") &&
+    row.has("action") !== row.has("actions")
+  );
+}
+
+export function automationDefinitions(
+  doc: ConfigurationDocument,
+  area: string | undefined,
+  path: string,
+): Definition[] {
+  if (!area || isSecretsFile(path)) return [];
+  const { contents, errors } = configurationYaml(doc);
+  if (errors.length || contents?.anchor || contents?.tag) return [];
+  const text = doc.getText();
+  const result: Definition[] = [];
+  // Only top-level automation rows own registry IDs. Triggers and action
+  // payloads can also have an id but never identify the automation.
+  function collect(node: unknown) {
+    if (isSeq(node) && (node.tag || node.anchor)) return;
+    for (const row of rows(node)) {
+      if (!automation(row)) continue;
+      const id = literalId(row.get("id", true), text, "automation");
+      if (id) result.push({ domain: "automation", ...id });
+    }
+  }
+  if (area === "automation") collect(contents);
+  else
+    configurationSections(
+      contents,
+      () => {},
+      area,
+      (domain, node) => {
+        if (domain === "automation") collect(node);
+      },
+    );
+  return result;
+}

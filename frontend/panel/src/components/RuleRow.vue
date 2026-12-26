@@ -3,6 +3,7 @@
  * One of Spook's rules: what it looks for, what it found, how its last look
  * went, and its switch.
  */
+import { referralLink } from "@spook/shared/referral";
 import { timeAgo } from "@spook/shared/time";
 import { computed, onScopeDispose, ref, useId } from "vue";
 import { useNow } from "../composables/now";
@@ -248,7 +249,7 @@ onScopeDispose(() => clearTimeout(copiedTimer));
       />
       <UButton
         v-if="rule.documentation_url"
-        :href="rule.documentation_url"
+        :href="referralLink(rule.documentation_url)"
         target="_blank"
         rel="noreferrer"
         external

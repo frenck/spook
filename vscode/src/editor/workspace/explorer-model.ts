@@ -1,0 +1,371 @@
+import type { Remote } from "../../connection/session.ts";
+import { compareText, t } from "../../i18n.ts";
+import { mapping } from "../../protocol/values.ts";
+import type { DocumentKind, DocumentRef } from "../drafts/draft.ts";
+import { type Activity, activityWord, runsReported } from "./activity.ts";
+import type { DocumentCategories } from "./document-categories.ts";
+import {
+  type CatalogDocument,
+  documentCatalog,
+  yamlKey,
+} from "./document-picker.ts";
+import { documentIcon } from "./icons/document-icon.ts";
+
+const folders = {
+  automation: "Automations",
+  script: "Scripts",
+  dashboard: "Dashboards",
+  scene: "Scenes",
+};
+
+export type ExplorerFile = {
+  remote: Remote;
+  ref: DocumentRef;
+  label: string;
+  filename: string;
+  icon: string;
+  fallback: string;
+  configuredIcon?: string;
+  traceKey?: string;
+  savedKey?: string;
+  // One word about it, for as long as nothing changes.
+  status?: string;
+  activity?: Activity;
+  generated?: boolean;
+  inspect?: boolean;
+  sceneFile?: { key?: string };
+  labels?: string[];
+  labelGroup?: string;
+};
+
+export function documentFilename({ kind, id }: DocumentRef) {
+  const name =
+    kind === "dashboard" ? "dashboard." + id : id.replace(/^automation\./, "");
+  return name + ".yaml";
+}
+
+function fallbackIcon(kind: DocumentKind, state?: string) {
+  if (kind === "scene") return "symbol-color";
+  if (state === "unavailable") return "warning";
+  if (kind === "dashboard") return "dashboard";
+  if (kind === "automation") return state === "off" ? "circle-slash" : "zap";
+  return state === "on" ? "play-circle" : "file-code";
+}
+
+// What changed about automations and scripts. Only has what did.
+export type ExplorerStates = Map<string, Activity>;
+
+export function applyExplorerStates(
+  files: Iterable<ExplorerFile>,
+  states: ExplorerStates,
+) {
+  const changed: ExplorerFile[] = [];
+  for (const file of files) {
+    const { id, kind } = file.ref;
+    const news = states.get(id);
+    if (!news || (kind !== "automation" && kind !== "script")) continue;
+    file.activity = { ...file.activity, ...news };
+    const { state } = file.activity;
+    file.icon = documentIcon(kind, state, file.configuredIcon);
+    file.fallback = fallbackIcon(kind, state);
+    file.status = activityWord(kind, file.activity);
+    changed.push(file);
+  }
+  return changed;
+}
+
+// The word to search for. How long ago it ran is gone in a minute.
+export function searchableStatus({ status, activity }: ExplorerFile) {
+  return status ?? (activity?.ran === null ? t("Never ran") : undefined);
+}
+
+export function explorerFiles(folders: readonly ExplorerFolder[]) {
+  return folders.flatMap((folder) => [
+    ...folder.children,
+    ...folder.categories.flatMap((category) => category.children),
+  ]);
+}
+
+function statusOf({ kind, state, runs, dashboardSource }: CatalogDocument) {
+  switch (dashboardSource) {
+    case "generated":
+      return t("Generated · View in Home Assistant");
+    case "strategy":
+      return t("Stored strategy · Generated views");
+    case "unverified":
+      return t("Dashboard source unverified");
+    default:
+      return activityWord(kind, { state, ...runs });
+  }
+}
+
+function explorerFile(remote: Remote, doc: CatalogDocument): ExplorerFile {
+  const { kind, id, label, state, runs, ownership, dashboardSource } = doc;
+  const { icon, configuredIcon, traceKey } = doc;
+  const managed = ownership?.source === "managed";
+  const sceneFile = kind === "scene" && ownership?.source === "file";
+  return {
+    remote,
+    ref: { kind, id },
+    label,
+    filename: documentFilename({ kind, id }),
+    icon,
+    ...(configuredIcon && { configuredIcon }),
+    fallback: fallbackIcon(kind, state),
+    traceKey,
+    ...(managed && { savedKey: kind === "dashboard" ? id : yamlKey(doc) }),
+    ...(kind === "scene" && !ownership && { inspect: true }),
+    ...(sceneFile && { sceneFile: { key: ownership.sceneKey } }),
+    ...(dashboardSource === "generated" && { generated: true }),
+    status: statusOf(doc),
+    ...((kind === "automation" || kind === "script") && {
+      activity: { state, ...runs },
+    }),
+    labels: ownership?.labels,
+  };
+}
+
+export type ExplorerCategory = {
+  remote: Remote;
+  kind: "category";
+  scope: DocumentKind;
+  icon?: string;
+  id: string;
+  label: string;
+  children: ExplorerFile[];
+};
+
+type Category = { id: string; name: string; icon?: string };
+
+type CategoryFolders = Partial<Record<"automation" | "script", Category[]>>;
+
+export async function explorerFolders(
+  remote: Remote,
+  assignments?: DocumentCategories | Promise<DocumentCategories>,
+  only?: DocumentKind,
+  foldersByScope?: CategoryFolders | Promise<CategoryFolders>,
+  inspectScenes = false,
+) {
+  const [{ kinds, documents, missing }, categories, registry] =
+    await Promise.all([
+      documentCatalog(remote, only, inspectScenes),
+      assignments,
+      foldersByScope,
+    ]);
+
+  return kinds.map((kind) => {
+    const groups = new Map<string, ExplorerCategory>();
+    function groupFor(category: Category) {
+      let group = groups.get(category.id);
+      if (!group) {
+        group = {
+          remote,
+          kind: "category",
+          scope: kind,
+          id: category.id,
+          label: category.name,
+          ...(category.icon ? { icon: category.icon } : {}),
+          children: [],
+        };
+        groups.set(category.id, group);
+      }
+      return group;
+    }
+    if (kind !== "dashboard" && kind !== "scene")
+      for (const category of registry?.[kind] ?? []) groupFor(category);
+    const children: ExplorerFile[] = [];
+    const all = documents.filter((doc) => doc.kind === kind);
+    const files = all.filter(
+      (doc) => kind === "scene" || doc.ownership?.source !== "file",
+    );
+    for (const doc of files) {
+      const entry = explorerFile(remote, doc);
+      const category =
+        kind !== "dashboard" && kind !== "scene" && categories?.get(doc.id);
+      if (!category) {
+        children.push(entry);
+        continue;
+      }
+      groupFor(category).children.push(entry);
+    }
+    return {
+      remote,
+      kind,
+      label: t(folders[kind]),
+      unavailable: missing.includes(kind),
+      count: files.length,
+      // They are somewhere, just not in this list.
+      inFiles: all.length - files.length,
+      categories: [...groups.values()].sort(
+        (a, b) => compareText(a.label, b.label) || compareText(a.id, b.id),
+      ),
+      children,
+    };
+  });
+}
+
+export function affectsCategories(type: string, event: unknown) {
+  const data = mapping(event) && mapping(event.data) ? event.data : {};
+  if (type === "category_registry_updated")
+    return data.scope === "automation" || data.scope === "script";
+  return (
+    type === "entity_registry_updated" &&
+    [data.entity_id, data.old_entity_id].some(
+      (id) => typeof id === "string" && /^(automation|script)\./.test(id),
+    )
+  );
+}
+
+export type ExplorerFolder = Awaited<
+  ReturnType<typeof explorerFolders>
+>[number];
+
+// Shortcuts only hold a reference. What they show comes from the home.
+function referredFiles(
+  roots: readonly ExplorerFolder[],
+  refs: readonly DocumentRef[],
+  accepts: (file: ExplorerFile) => boolean,
+): ExplorerFile[] {
+  if (!refs.length) return [];
+  const key = ({ kind, id }: DocumentRef) => kind + ":" + id;
+  const available = new Map<string, ExplorerFile>();
+  function index(files: ExplorerFile[]) {
+    for (const file of files)
+      if (accepts(file)) available.set(key(file.ref), file);
+  }
+  for (const root of roots) {
+    if (root.unavailable) continue;
+    index(root.children);
+    for (const category of root.categories) index(category.children);
+  }
+  const result: ExplorerFile[] = [];
+  for (const ref of refs) {
+    const id = key(ref);
+    const file = available.get(id);
+    if (!file) continue;
+    result.push(file);
+    available.delete(id);
+  }
+  return result;
+}
+
+export function pinnedFiles(
+  roots: readonly ExplorerFolder[],
+  pins: readonly DocumentRef[],
+) {
+  return referredFiles(
+    roots,
+    pins,
+    (file) => !file.generated && !file.inspect && !file.sceneFile,
+  );
+}
+
+const recentRows = 5;
+
+// What is pinned already has a place at the top.
+export function recentFiles(
+  roots: readonly ExplorerFolder[],
+  recent: readonly DocumentRef[],
+  pinned: readonly ExplorerFile[],
+) {
+  return referredFiles(
+    roots,
+    recent,
+    (file) => !file.generated && !file.inspect && !pinned.includes(file),
+  ).slice(0, recentRows);
+}
+
+// Keep file objects and the full tree intact for reveal, refresh and clear.
+export function filterExplorer(roots: ExplorerFolder[], query: string) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return roots;
+
+  function matches(file: ExplorerFile, category?: ExplorerCategory) {
+    const text = [
+      file.label,
+      file.ref.id,
+      file.filename,
+      searchableStatus(file),
+      category?.label,
+      category?.id,
+      file.labels?.join(" "),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return words.every((word) => text.includes(word));
+  }
+
+  return roots.flatMap((folder) => {
+    const children = folder.children.filter((file) => matches(file));
+    let count = children.length;
+    const categories = folder.categories.flatMap((category) => {
+      const files = category.children.filter((file) => matches(file, category));
+      count += files.length;
+      return files.length ? [{ ...category, children: files }] : [];
+    });
+    return count || folder.unavailable
+      ? [{ ...folder, count, children, categories }]
+      : [];
+  });
+}
+
+const documentDomain = /^(automation|script|scene)\./;
+
+function affectsDocuments(event: unknown, states: ExplorerStates) {
+  if (!mapping(event)) return false;
+  if (
+    mapping(event.a) &&
+    Object.keys(event.a).some((id) => documentDomain.test(id))
+  )
+    return true;
+  if (
+    Array.isArray(event.r) &&
+    event.r.some((id) => typeof id === "string" && documentDomain.test(id))
+  )
+    return true;
+  if (!mapping(event.c)) return false;
+  return Object.entries(event.c).some(([id, delta]) => {
+    if (!documentDomain.test(id) || !mapping(delta)) return false;
+    const added = delta["+"];
+    const removed = delta["-"];
+    if (mapping(added)) {
+      const news: Activity = {
+        ...(typeof added.s === "string" && { state: added.s }),
+        ...runsReported(added.a),
+      };
+      if (!id.startsWith("scene.") && Object.keys(news).length)
+        states.set(id, news);
+      if (mapping(added.a) && ("icon" in added.a || "friendly_name" in added.a))
+        return true;
+    }
+    return (
+      mapping(removed) &&
+      Array.isArray(removed.a) &&
+      (removed.a.includes("icon") || removed.a.includes("friendly_name"))
+    );
+  });
+}
+
+export function subscribeExplorerStates(
+  remote: Remote,
+  active: () => boolean,
+  refresh: () => void,
+  patch: (states: ExplorerStates) => void,
+) {
+  let initial = true;
+  return remote.client.subscribe(
+    "subscribe_entities",
+    { include: { domains: ["automation", "script", "scene"] } },
+    (event) => {
+      if (!active()) return;
+      // Core sends a complete roster first. Opening the view already loads it.
+      if (initial) {
+        initial = false;
+        if (mapping(event) && mapping(event.a)) return;
+      }
+      const states = new Map<string, Activity>();
+      if (affectsDocuments(event, states)) refresh();
+      else if (states.size) patch(states);
+    },
+  );
+}

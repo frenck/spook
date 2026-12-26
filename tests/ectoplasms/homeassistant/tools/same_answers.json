@@ -1,0 +1,2703 @@
+{
+  "drafts": {
+    "a_brightness_step": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.lounge"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_brightness_that_is_none": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.lounge"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_choice": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_choice_that_reads_the_trigger": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_color_temperature": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.color"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_color_temperature_too_far": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.white"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_condition_after_a_change": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_number.level"
+            },
+            {
+              "entity_id": "light.hall"
+            }
+          ],
+          "services": ["light.toggle"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_condition_that_draws": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_condition_that_fails": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.gone"
+            }
+          ],
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_conversation": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_delay_at_random": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_delay_by_the_trigger": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_delay_that_is_none": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_disabled_trigger": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_fan_without_modes": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "fan.bare"
+            }
+          ],
+          "services": ["fan.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_fan_without_that_mode": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "fan.modes"
+            }
+          ],
+          "services": ["fan.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_group": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.downstairs"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_key_it_does_not_take": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_number.level"
+            }
+          ],
+          "services": ["input_number.set_value"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_moment_that_is_none": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_nested_sequence_that_ends": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_notification_shown": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": [
+            "persistent_notification.create",
+            "persistent_notification.dismiss"
+          ]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_number_not_known": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_number.level"
+            }
+          ],
+          "services": ["input_number.set_value"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_number_out_of_range": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_number.level"
+            }
+          ],
+          "services": ["input_number.set_value"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_number_that_steps": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_number.level"
+            }
+          ],
+          "services": ["input_number.increment"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_number_that_steps_far": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_number.level"
+            }
+          ],
+          "services": ["input_number.increment"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_number_with_an_amount": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_number.level"
+            }
+          ],
+          "services": ["input_number.increment"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_number_without_a_range": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "number.bare"
+            }
+          ],
+          "services": ["number.set_value"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_number_without_a_step": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_number.bare"
+            }
+          ],
+          "services": ["input_number.increment"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_phone_tag": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.mobile_app_pixel"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_scene": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "scene.evening"
+            }
+          ],
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_script_call": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "script.x"
+            }
+          ],
+          "services": ["script.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_script_without_its_field": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": []
+      }
+    },
+    "a_select_first": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_select.mode"
+            }
+          ],
+          "services": ["input_select.select_first"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_select_that_cycles": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_select.mode"
+            }
+          ],
+          "services": ["input_select.select_next"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_select_that_steps": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_select.mode"
+            }
+          ],
+          "services": ["input_select.select_next"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_select_without_options": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "select.bare"
+            }
+          ],
+          "services": ["select.select_first"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_setter_without_its_value": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "select.mode"
+            }
+          ],
+          "services": ["select.select_option"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_state_of_nobody": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_stop": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_stop_with_an_error": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_stop_without_its_response": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_target_drawn": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.hall"
+            },
+            {
+              "entity_id": "light.lounge"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_target_in_data_not_known": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_target_not_known": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_template_that_fails": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "sensor.gone"
+            }
+          ],
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_text": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "text.bare"
+            }
+          ],
+          "services": ["text.set_value"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_text_left_alone": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_text.bare"
+            }
+          ],
+          "services": ["input_text.set_value"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_trigger_id_that_is_not_there": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_trigger_that_is_not_there": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_trigger_with_its_data": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_wait_at_random": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_wait_for_a_trigger": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_wait_for_the_house": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_wait_forever": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "templates": ["{{ false }}"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_wait_not_known_to_time_out": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "trigger_ids": ["x"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_wait_that_may_time_out": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "a_wait_that_times_out": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "templates": ["{{ false }}"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "again_and_again": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "already": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.lounge"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "an_action_not_known": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "an_action_not_there": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.hall"
+            }
+          ],
+          "services": ["light.blink"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "an_action_that_never_answers": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "an_action_that_only_answers": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["answers.ask"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "an_error_passed_over": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_select.mode"
+            }
+          ],
+          "services": ["input_select.select_option"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "an_event": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "an_option_of_nobody": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "select.bare"
+            }
+          ],
+          "services": ["select.select_option"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "another_domain": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.lounge"
+            }
+          ],
+          "services": ["switch.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "another_variable_drawn": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "asks_for_more": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.lounge"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "assumed": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "assumed_no_attributes": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "assumed_no_entity": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "assumed_no_state": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "assumed_nowhere": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "assumed_wrong_keys": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "changes": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.lounge"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "conditions_left_out": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "conditions_that_hold_others": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "data_drawn": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "data_handed_on": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.lounge"
+            }
+          ]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "data_not_known": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.hall"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "disabled": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "enabled_at_random": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "enabled_by_the_trigger": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"],
+          "trigger_ids": ["x"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "every_run": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.hall"
+            }
+          ],
+          "services": ["light.toggle"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "everywhere": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["light.turn_off"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "features_it_lacks": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_boolean.guest"
+            }
+          ],
+          "services": ["fan.oscillate"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "invalid": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": null,
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ],
+        "invalid": "Home Assistant does not take this automation: not a valid option at 'actions[0].nonsense'",
+        "unknown_not_checked": "Its steps do not validate, so what they name could not be looked up. Fix what invalid says, and check it again."
+      }
+    },
+    "invalid_data": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "input_number.level"
+            }
+          ],
+          "services": ["input_number.set_value"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "itself": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "automation.itself"
+            }
+          ],
+          "services": ["automation.turn_off", "notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "itself_twice": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "automation.itself"
+            },
+            {
+              "entity_id": "automation.other"
+            }
+          ],
+          "services": ["automation.toggle", "shell_command.reboot"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "itself_with_a_strange_stop": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "automation.itself"
+            }
+          ]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "itself_with_unknown_stop": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "automation.itself"
+            }
+          ],
+          "services": ["automation.turn_off"],
+          "trigger_ids": ["x"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "missing_and_unavailable": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.gone"
+            },
+            {
+              "entity_id": "light.porch"
+            }
+          ],
+          "services": ["light.turn_on"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "no_reasons": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "no_rule": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.lounge"
+            }
+          ],
+          "services": ["light.dance"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "no_trigger_named": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "off": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.lounge"
+            }
+          ],
+          "services": ["light.turn_off"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "off_and_busy": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_a_key_of_the_trigger": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_a_response": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["answers.ask", "notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_a_response_that_may_fail": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["answers.ask"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_the_clock_after_a_wait": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_the_context": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_the_house_after_a_call": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["shell_command.reboot"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_the_house_after_a_wait": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_the_trigger": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_what_a_step_changes": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.hall"
+            }
+          ],
+          "services": ["light.toggle"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "reads_what_a_step_may_change": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "entities": [
+            {
+              "entity_id": "light.hall"
+            }
+          ],
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "states_object",
+            "where": "actions[1].value_template",
+            "found": "states.light.hall.state"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "side_by_side": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "the_setup": {
+      "error": false,
+      "data": {
+        "clean": true,
+        "unknown": {},
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "the_trigger_it_could_not_be": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "trigger_variables_that_fail": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    },
+    "variables_that_fail": {
+      "error": false,
+      "data": {
+        "clean": false,
+        "unknown": {
+          "services": ["notify.phone"]
+        },
+        "lint": [
+          {
+            "rule": "without_alias_or_description",
+            "where": "alias",
+            "found": "no alias"
+          },
+          {
+            "rule": "without_alias_or_description",
+            "where": "description",
+            "found": "no description"
+          }
+        ]
+      }
+    }
+  },
+  "conditions": {
+    "a_template": {
+      "error": false,
+      "data": {
+        "condition": "template",
+        "result": true
+      }
+    },
+    "a_template_that_fails": {
+      "error": false,
+      "data": {
+        "condition": "template",
+        "result": null,
+        "error": "In 'template' condition: ValueError: Template error: float got invalid input <value> when rendering template <template> but no default was specified"
+      }
+    },
+    "disabled": {
+      "error": false,
+      "data": {
+        "condition": "state",
+        "result": null,
+        "skipped": true,
+        "note": "It is disabled, so Home Assistant skips it."
+      }
+    },
+    "does_not_hold": {
+      "error": false,
+      "data": {
+        "condition": "state",
+        "result": false
+      }
+    },
+    "holds": {
+      "error": false,
+      "data": {
+        "condition": "state",
+        "result": true
+      }
+    },
+    "holds_others": {
+      "error": false,
+      "data": {
+        "condition": "unknown",
+        "result": false
+      }
+    },
+    "no_condition": {
+      "error": true,
+      "data": {
+        "error": "Condition 0 is not one Home Assistant takes: required key not provided at 'entity_id'"
+      }
+    },
+    "nobody": {
+      "error": false,
+      "data": {
+        "condition": "state",
+        "result": null,
+        "error": "In 'state':\n  In 'state' condition: unknown entity binary_sensor.gone"
+      }
+    },
+    "several": {
+      "error": false,
+      "data": {
+        "result": false,
+        "conditions": [
+          {
+            "index": 0,
+            "condition": "state",
+            "result": true
+          },
+          {
+            "index": 1,
+            "condition": "state",
+            "result": false
+          }
+        ]
+      }
+    }
+  }
+}

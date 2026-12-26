@@ -10,13 +10,9 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
-from ....runs.why import (
-    MAX_DEPTH,
-    WhyError,
-    async_why,
-    entity_id_argument,
-    time_argument,
-)
+from ....runs.arguments import entity_id_argument, time_argument
+from ....runs.investigation import MAX_DEPTH, WhyError
+from ....runs.why import async_why
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

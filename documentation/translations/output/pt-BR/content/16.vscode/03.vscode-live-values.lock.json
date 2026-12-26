@@ -1,0 +1,155 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/03.vscode-live-values.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/03.vscode-live-values.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "66c8c9924c54fb7f",
+      "source": "e2db88ac3cb04ff1",
+      "glossary": {
+        "condition": "condição",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "state": "estado",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "0aac006b72634608",
+      "source": "bb45014a3a9a55c1",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "script": "script",
+        "state": "estado",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "entities-by-their-name",
+      "hash": "131ccb00a38fc426",
+      "source": "c64e3631d83f14aa",
+      "glossary": {
+        "Enter": "Enter",
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "custom integration": "integração personalizada",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "hover-for-the-answer",
+      "hash": "8498bb88c291aaf5",
+      "source": "48c38c6fafc13bb8",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "script": "script",
+        "state": "estado"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "conditions-that-check-themselves",
+      "hash": "ecdfbd56169efeb6",
+      "source": "bb951354088cf311",
+      "glossary": {
+        "does not pass": "não atendida",
+        "Enter": "Enter",
+        "automation": "automação",
+        "condition": "condição",
+        "script": "script",
+        "trigger": "gatilho",
+        "trigger ID": "ID do gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "templates-with-their-result",
+      "hash": "918257fb0e3acab6",
+      "source": "f4b3c1adfe412b86",
+      "glossary": {
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "state": "estado",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "ddb59f0129a99e0e",
+      "source": "0fba029c60b89e6f",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "condition": "condição",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "538ad9c56ad5dd77",
+      "source": "5f7a646ddfde78b9",
+      "glossary": {
+        "automation": "automação",
+        "entity": "entidade",
+        "restart": "reiniciar",
+        "script": "script",
+        "sidebar": "barra lateral",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "what-goes-where",
+      "hash": "7a982d866798f6c3",
+      "source": "96db5669a7a7d035",
+      "glossary": {
+        "action": "ação",
+        "condition": "condição",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/11.vscode-writing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/11.vscode-writing.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e21c679efe870d47",
+      "source": "5c3c5614ff3dd932",
+      "glossary": {
+        "icon": "图标",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "intro",
+      "hash": "5cebe77636fb015b",
+      "source": "ee53fade8fd4eba1",
+      "glossary": {
+        "icon": "图标",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "a-step-in-a-few-words",
+      "hash": "fa3bd99c415ab4b7",
+      "source": "64ebb4c728d5f26a",
+      "glossary": {
+        "Steps": "步骤",
+        "area": "区域",
+        "condition": "条件",
+        "device": "设备",
+        "floor": "楼层",
+        "script": "脚本",
+        "template": "模板",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "snippets",
+      "hash": "408e3f2fcf04ad2c",
+      "source": "c1ec05f8ed79b25f",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "condition": "条件",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "using-a-script",
+      "hash": "3359f421e2b7c836",
+      "source": "8c7951b4286af137",
+      "glossary": {
+        "action": "动作",
+        "script": "脚本",
+        "template": "模板"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "which-trigger-was-it",
+      "hash": "57a0e9256d28db6c",
+      "source": "2770341418116e26",
+      "glossary": {
+        "condition": "条件",
+        "template": "模板",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "icons-and-colours",
+      "hash": "3156110895be23de",
+      "source": "7d611350d51803d3",
+      "glossary": {
+        "Icons": "图标",
+        "action": "动作",
+        "icon": "图标"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "finding-your-way",
+      "hash": "f6974e5c907d1aba",
+      "source": "6bf4adb439d859b3",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "entity": "实体",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "change-one-thing-everywhere",
+      "hash": "59643a1c40178951",
+      "source": "0ed53bf3da506987",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "label": "标签",
+        "template": "模板"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "lift-turn-combine",
+      "hash": "1c93724e89df934f",
+      "source": "0495ced5aa8f362b",
+      "glossary": {
+        "condition": "条件",
+        "entity": "实体",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

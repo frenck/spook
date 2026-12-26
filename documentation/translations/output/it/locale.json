@@ -8,6 +8,7 @@
     "docs": "Documentazione",
     "themes": "Temi",
     "icons": "Icone",
+    "vscode": "VS Code",
     "blog": "Blog",
     "about": "Informazioni",
     "overview": "Panoramica",
@@ -27,6 +28,7 @@
       "dashboards": "Plance",
       "themes": "Temi",
       "icons": "Icone",
+      "vscode": "VS Code",
       "ai-agents": "Agenti IA",
       "reference": "Riferimento",
       "enhanced-integrations": "Integrazioni",
@@ -167,6 +169,7 @@
     "codeEditorText": "Spook legge con te quando scrivi YAML o un modello: i nomi dietro gli ID, i controlli prima di salvare e quello che succede in casa tua in questo momento.",
     "assistants": "Agenti IA",
     "assistantsCount": "Per gli amministratori",
+    "vscodeText": "Modifica automazioni, script, scene e plance in Visual Studio Code, con i valori dal vivo della tua casa e le esecuzioni che mostrano cosa è successo.",
     "assistantsText": "Collega l'app IA che usi già, come ChatGPT, Claude o Copilot, e chiedi cosa non va in casa tua, dove si usa qualcosa, o se una bozza di automazione sta in piedi.",
     "themes": "Temi",
     "themesText": "Più di trenta temi per Home Assistant, in chiaro e in scuro: per i tuoi occhi, per il tuo schermo, classici dal tuo editor di codice e alcuni solo per divertimento.",
@@ -487,6 +490,14 @@
       "question": "Cosa non va in casa mia?",
       "answer": "Spook 👻 ha trovato due cose. L'integrazione Garden hub non si è configurata e continua a riprovare. E tre batterie sono scariche: i sensori del portico, della temperatura esterna e del capanno.",
       "sketch": "Uno schizzo di una conversazione, non uno screenshot."
+    },
+    "vscode": {
+      "headline": "Visual Studio Code 🧑‍💻",
+      "title": "Preferisci scriverlo tu?",
+      "description": "Spook per Home Assistant è disponibile anche come estensione per Visual Studio Code. Apri un'automazione per nome, modificala come YAML, e salvala direttamente. Niente file, niente SSH, niente Samba. Mentre scrivi, ti mostro cosa dice la tua casa in questo momento, e riporto un'esecuzione alla riga dove si è fermata.",
+      "more": "Spook in VS Code",
+      "install": "Installa l'estensione",
+      "alt": "VS Code nei colori di Spook, con la barra laterale Home Assistant di una casa e Ti diamo il benvenuto in Spook: connettersi a un Home Assistant remoto, le tue case, e a cosa servono la barra laterale e l'Explorer."
     },
     "steps": {
       "headline": "Come funziona l'infestazione 🕯️",

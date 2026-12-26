@@ -8,6 +8,7 @@
  * broke. This only groups, orders and adds up. Plain functions, so the
  * tests need no Home Assistant.
  */
+import { referralLink } from "@spook/shared/referral";
 import {
   SEVERITIES,
   sortIssues,
@@ -60,6 +61,14 @@ const rank = (severity: Severity) => {
 /** One key for a thing, the same for an owner and a thing of the happiness. */
 export const ownerKey = (owner: { kind: string; thing_id: string }): string =>
   `${owner.kind}|${owner.thing_id}`;
+
+/**
+ * Whether a thing is of a kind that can have a document VS Code opens: an
+ * automation, a script or a dashboard. Spook knows whether it has one.
+ */
+export const mayHaveDocument = (owner: SpookIssueOwner): boolean =>
+  owner.kind === "dashboard" ||
+  (owner.kind === "entity" && /^(automation|script)\./.test(owner.thing_id));
 
 /** The findings about one thing, or about no one thing. */
 export interface FindingGroup {
@@ -214,14 +223,25 @@ export const issuesGain = (
     .reduce((sum, check) => sum + checkGain(check, happiness), 0);
 };
 
+/** What opens a thing in VS Code, from a menu. */
+export const vscodeMenuItem = (
+  label: string,
+  open: () => void,
+): DropdownMenuItem => ({
+  label,
+  icon: "i-mdi-microsoft-visual-studio-code",
+  onSelect: open,
+});
+
 /**
- * The menu of one finding: ignore it, and read more about it when its
- * check has a page for that.
+ * The menu of one finding: ignore it, read more about it when its check has
+ * a page for that, and open what it is about when VS Code can.
  */
 export const issueMenu = (
   issue: Pick<RepairsIssue, "learn_more_url">,
-  labels: { ignore: string; learnMore: string },
+  labels: { ignore: string; learnMore: string; vscode: string },
   ignore: () => void,
+  openInVSCode?: () => void,
 ): DropdownMenuItem[] => [
   { label: labels.ignore, icon: "i-mdi-eye-off-outline", onSelect: ignore },
   ...(issue.learn_more_url
@@ -229,9 +249,10 @@ export const issueMenu = (
         {
           label: labels.learnMore,
           icon: "i-mdi-book-open-variant",
-          to: issue.learn_more_url,
+          to: referralLink(issue.learn_more_url),
           target: "_blank",
         },
       ]
     : []),
+  ...(openInVSCode ? [vscodeMenuItem(labels.vscode, openInVSCode)] : []),
 ];

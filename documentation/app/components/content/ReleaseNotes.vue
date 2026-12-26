@@ -48,7 +48,7 @@ function when(date: string): string {
           {{ when(release.date) }}
         </span>
         <UButton
-          :to="release.url"
+          :to="outboundLink(release.url)"
           target="_blank"
           color="neutral"
           variant="link"
@@ -78,7 +78,7 @@ function when(date: string): string {
         </template>
       </p>
       <UButton
-        :to="ALL"
+        :to="outboundLink(ALL)"
         target="_blank"
         color="neutral"
         variant="outline"

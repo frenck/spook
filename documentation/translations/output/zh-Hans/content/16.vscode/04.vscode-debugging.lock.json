@@ -1,0 +1,245 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/04.vscode-debugging.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/04.vscode-debugging.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "0b64ca3868e67e56",
+      "source": "0b1ce3f4ca76bfbc",
+      "glossary": {
+        "automation": "自动化",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "ccd614ce80e28868",
+      "source": "ce6c8da608dba1aa",
+      "glossary": {
+        "automation": "自动化",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "opening-a-run",
+      "hash": "8b1d6e2eab963ea7",
+      "source": "36923688dc338f2b",
+      "glossary": {
+        "Timeline": "时间线",
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "no-runs",
+      "hash": "de601345da8f5fb5",
+      "source": "fd004d1849b96d8f",
+      "glossary": {
+        "automation": "自动化"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "keeping-more-runs",
+      "hash": "fc6a26adae1de9f8",
+      "source": "db42893b1b1d6ad2",
+      "glossary": {
+        "automation": "自动化",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-through-it",
+      "hash": "e5810e45acbcd6a5",
+      "source": "c82302d4a3eb710a",
+      "glossary": {
+        "action": "动作",
+        "condition": "条件"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reading-the-error",
+      "hash": "0c3c1f70a4a6ab3f",
+      "source": "ae0ac45b669ad80c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "following-a-call",
+      "hash": "b25133168f389ee2",
+      "source": "875403f266184809",
+      "glossary": {
+        "automation": "自动化",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "comparing-two-runs",
+      "hash": "d2ef67ffa828d8eb",
+      "source": "f390f8092c835e73",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "why-is-this-on",
+      "hash": "4770f220474f5499",
+      "source": "4ad709a625c8d41d",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "integration": "集成",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "why-did-this-not-run",
+      "hash": "a904122a23a90689",
+      "source": "fc0f30363599b496",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "entity": "实体",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "which-run-touched-this-light",
+      "hash": "cc59912fd21237fe",
+      "source": "73e07600334aee20",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "state": "状态",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "pausing-a-run",
+      "hash": "306d2ba5b396b29c",
+      "source": "9e60a0999382db0a",
+      "glossary": {
+        "Variables": "变量",
+        "Continue": "继续",
+        "action": "动作",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "script": "脚本",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-would-this-do-now",
+      "hash": "3a55c747adf93083",
+      "source": "fe440a3e76f5a667",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "device": "设备",
+        "integration": "集成",
+        "script": "脚本",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-were-dark",
+      "hash": "38d4e221fa887dc5",
+      "source": "a917b3e0c9bb027a",
+      "glossary": {
+        "automation": "自动化",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-changes-compared-to-saved",
+      "hash": "1561c4a0404e8976",
+      "source": "cfa8cf06f3496ce5",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-restarts-halfway",
+      "hash": "3508998334dbff75",
+      "source": "be4255467e5ee266",
+      "glossary": {
+        "automation": "自动化",
+        "restart": "重启",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "running-it-now",
+      "hash": "903e63cfb401c0b5",
+      "source": "43b90d3da71f11b7",
+      "glossary": {
+        "Open in Home Assistant": "在 Home Assistant 中打开",
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "condition": "条件",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-you-wrote-by-hand",
+      "hash": "09802b97870ef0b9",
+      "source": "6ac79d3e9cb15b43",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

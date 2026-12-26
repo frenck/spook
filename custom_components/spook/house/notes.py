@@ -343,10 +343,11 @@ class Notes:
 async def async_get_notes(hass: HomeAssistant) -> Notes:
     """Return the notes, read from disk the first time they are asked for.
 
-    Only the tools read them, so a house that never writes one never reads
-    the file. Kept from then on, reloads of Spook included: a reload inside
-    the save delay that read the disk again would start from before the
-    latest note, and two copies writing their own idea of it would lose one.
+    Only the tools and the editor ask for them, so a house that uses neither
+    never reads the file. Kept from then on, reloads of Spook included: a
+    reload inside the save delay that read the disk again would start from
+    before the latest note, and two copies writing their own idea of it would
+    lose one.
     """
     if (notes := hass.data.get(DATA_NOTES)) is not None:
         return notes

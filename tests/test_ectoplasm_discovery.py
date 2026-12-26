@@ -60,7 +60,7 @@ def _discovered_modules(pattern: str) -> list[Path]:
 SERVICE_MODULES = _discovered_modules("ectoplasms/*/services/*.py")
 REPAIR_MODULES = _discovered_modules("ectoplasms/*/repairs/*.py")
 TOOL_MODULES = _discovered_modules("ectoplasms/*/tools/*.py")
-WEBSOCKET_MODULES = _discovered_modules("ectoplasms/*/websocket/*.py")
+WEBSOCKET_MODULES = _discovered_modules("ectoplasms/*/websocket/**/*.py")
 
 # The naming rule of the websocket module's docstring: `spook/<area>/<verb>`,
 # or `spook/<name>`, in lower snake case.

@@ -12,6 +12,7 @@
  * and Home Assistant makes the tag out of that. See "Naming" in
  * `frontend/README.md`.
  */
+import { referralLink } from "@spook/shared/referral";
 import type { HassEntity, HomeAssistant } from "@spook/shared/hass";
 
 type CardTag = `spook-${string}-card`;
@@ -193,7 +194,7 @@ const pickerEntry = ({
   name,
   description,
   preview,
-  documentationURL,
+  documentationURL: documentationURL && referralLink(documentationURL),
   getEntitySuggestion,
 });
 
@@ -245,7 +246,9 @@ export const register = (definition: SpookElementDefinition): void => {
         strategyType: strategyType(definition),
         name: definition.name,
         description: definition.description,
-        documentationURL: definition.documentationURL,
+        documentationURL:
+          definition.documentationURL &&
+          referralLink(definition.documentationURL),
       };
       const strategies = (window.customStrategies ??= []);
 

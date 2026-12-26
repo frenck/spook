@@ -1653,9 +1653,9 @@ RULES: tuple[Rule, ...] = (
         topic="lights",
         applies_to=frozenset({"automation", "script", "scene"}),
         says=(
-            "Lights no longer take a colour temperature in mireds (color_temp) "
+            "Lights no longer take a color temperature in mireds (color_temp) "
             "or under kelvin. A light action with either fails, and a scene "
-            "with only color_temp does not set the colour temperature."
+            "with only color_temp does not set the color temperature."
         ),
         avoid="light.turn_on with color_temp: 370, or kelvin: 2700",
         instead="Use color_temp_kelvin: 2700 (in kelvin).",

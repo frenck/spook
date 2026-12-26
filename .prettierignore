@@ -63,3 +63,9 @@ frontend/dashboard/src/icons/spook/
 # Written by script/build_ideas.py from the research and the curation. A test
 # compares them with what the script writes, so they stay in its shape.
 custom_components/spook/ideas/catalogue/
+
+# Written by script/editor_catalog.py from Home Assistant itself. A test
+# compares them with what the script writes, so they stay in its shape.
+vscode/src/editor/configuration/authoring/integrations.json
+vscode/src/editor/configuration/authoring/entity-filters.json
+vscode/src/editor/configuration/authoring/units.json

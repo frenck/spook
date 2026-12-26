@@ -18,7 +18,7 @@ from ....issues.exclusions import async_get_issue_owners
 from ....issues.tools import IssueStrings, async_ghosts, summary
 from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ....runs.history import MAX_RUNS_REMEMBERED, async_get_run_history
-from ....runs.trace_errors import safe_error_message
+from ....runs.trace_errors import aborting_error, safe_error_message
 from ....writing.config_writing import kind_of, load_error
 
 if TYPE_CHECKING:
@@ -67,9 +67,8 @@ async def _async_aborted_why(
 ) -> dict[str, Any]:
     """Return a run that was aborted, with why: an error, or a condition step.
 
-    The short trace does not say. The last step of the full trace does: a
-    stop with an error keeps the error on its step, a condition that did
-    not hold clears it. A trace gone in the meantime stays plainly aborted.
+    The short trace does not say, the steps of the full trace do. A trace
+    gone in the meantime stays plainly aborted.
     """
     if run["ended"] != _ABORTED or "error" in run:
         return run
@@ -79,31 +78,12 @@ async def _async_aborted_why(
     except KeyError:
         return run
 
-    # The step that ended the run is the last one to run. An earlier step
-    # can keep an error of its own, with continue_on_error, that did not.
-    ran = [
-        (str(element.get("timestamp")), order, path, element)
-        for order, (path, elements) in enumerate((steps or {}).items())
-        for element in elements
-    ]
-    if not ran:
+    if not steps:
         return run
 
-    _, _, path, last = max(ran, key=lambda step: (step[0], step[1]))
-    if step_error := last.get("error"):
-        return {**run, "error": safe_error_message(str(step_error)), "at_step": path}
-
-    # In parallel, the branch that stopped with an error is not always the
-    # last to run: Home Assistant waits for the others first. The error is
-    # then on the step around them, so the steps around the last one count.
-    around = [
-        (other, element["error"])
-        for _, _, other, element in ran
-        if element.get("error") and path.startswith(f"{other}/")
-    ]
-    if around:
-        other, step_error = max(around, key=lambda step: len(step[0]))
-        return {**run, "error": safe_error_message(str(step_error)), "at_step": other}
+    if (failed := aborting_error(steps)) is not None:
+        path, step_error = failed
+        return {**run, "error": safe_error_message(step_error), "at_step": path}
     return {**run, "ended": _STOPPED_BY_A_CONDITION_STEP}
 
 

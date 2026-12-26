@@ -3610,3 +3610,57 @@ describe("the page of a device under Problems", () => {
     expect(wrapper.find("[data-xray-focus-look]").exists()).toBe(false);
   });
 });
+
+describe("Open in VS Code on the page of an entity", () => {
+  const SAVED = { kind: "automation", key: "1700000000000" } as const;
+
+  const pageOf = async (entityId: string) => {
+    const fake = withFocus(() =>
+      focusOf({
+        entity: {
+          entity_id: entityId,
+          name: "Hallway lights",
+          domain: entityId.split(".")[0]!,
+        } as XrayFocus["entity"],
+      }),
+    );
+    fake.state.savedDocuments = { "automation.hall": SAVED };
+    fake.hass.user = { id: "me", name: "Me", is_admin: true };
+    const { wrapper } = await mountPanel(fake.hass, `/xray/entity/${entityId}`);
+    await flushPromises();
+
+    const asked = (type: string) =>
+      fake.callWS.mock.calls
+        .map(([message]) => message)
+        .filter((message) => message.type === type);
+    return { wrapper, asked };
+  };
+
+  it("opens the automation the page is about", async () => {
+    const { wrapper, asked } = await pageOf("automation.hall");
+    expect(asked("spook/editor/saved_documents")).toEqual([
+      { type: "spook/editor/saved_documents", ids: ["automation.hall"] },
+    ]);
+
+    await wrapper.find("[data-xray-in-vscode]").trigger("click");
+    await flushPromises();
+
+    expect(asked("spook/editor/handoff")).toEqual([
+      { type: "spook/editor/handoff", ...SAVED },
+    ]);
+    expect(document.querySelector("[data-open-in-vscode]")).not.toBeNull();
+  });
+
+  it("offers nothing for a script from YAML files", async () => {
+    const { wrapper } = await pageOf("script.door");
+
+    expect(wrapper.find("[data-xray-in-vscode]").exists()).toBe(false);
+  });
+
+  it("does not ask about anything else", async () => {
+    const { wrapper, asked } = await pageOf("light.hall");
+
+    expect(wrapper.find("[data-xray-landing]").exists()).toBe(true);
+    expect(asked("spook/editor/saved_documents")).toEqual([]);
+  });
+});

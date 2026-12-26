@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT = Path(__file__).parents[2]
-REFERENCES = ROOT / "plugins" / "spook" / "skills" / "spook" / "references"
+REFERENCES = ROOT / "plugins" / "spook" / "skills" / "home-assistant" / "references"
 ELEMENTS = ROOT / "frontend" / "dashboard" / "src" / "elements"
 
 # The em dash and the en dash, by their code points.

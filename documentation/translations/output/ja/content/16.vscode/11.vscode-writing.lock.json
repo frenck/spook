@@ -1,0 +1,146 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/11.vscode-writing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/11.vscode-writing.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "7c3189c9d67022fa",
+      "source": "5c3c5614ff3dd932",
+      "glossary": {
+        "icon": "アイコン",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "intro",
+      "hash": "7203dba500dd50f8",
+      "source": "ee53fade8fd4eba1",
+      "glossary": {
+        "icon": "アイコン",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "a-step-in-a-few-words",
+      "hash": "a790eddf3647a686",
+      "source": "64ebb4c728d5f26a",
+      "glossary": {
+        "Steps": "ステップ",
+        "area": "エリア",
+        "condition": "条件",
+        "device": "デバイス",
+        "floor": "フロア",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "snippets",
+      "hash": "dc24a84786e5d7ae",
+      "source": "c1ec05f8ed79b25f",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "condition": "条件",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "using-a-script",
+      "hash": "158c130e1895c343",
+      "source": "8c7951b4286af137",
+      "glossary": {
+        "action": "アクション",
+        "script": "スクリプト",
+        "template": "テンプレート"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "which-trigger-was-it",
+      "hash": "1bac9f765cc37d06",
+      "source": "2770341418116e26",
+      "glossary": {
+        "condition": "条件",
+        "template": "テンプレート",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "icons-and-colours",
+      "hash": "9ee68d34206c51a8",
+      "source": "7d611350d51803d3",
+      "glossary": {
+        "Icons": "アイコン",
+        "action": "アクション",
+        "icon": "アイコン"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "finding-your-way",
+      "hash": "cd1b6bedb2b827ad",
+      "source": "6bf4adb439d859b3",
+      "glossary": {
+        "automation": "オートメーション",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "change-one-thing-everywhere",
+      "hash": "02aa7adf549bfc7e",
+      "source": "0ed53bf3da506987",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "floor": "フロア",
+        "label": "ラベル",
+        "template": "テンプレート"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "lift-turn-combine",
+      "hash": "23c1f52409e6edf5",
+      "source": "0495ced5aa8f362b",
+      "glossary": {
+        "condition": "条件",
+        "entity": "エンティティ",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

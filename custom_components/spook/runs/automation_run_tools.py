@@ -19,9 +19,9 @@ from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from ..llm_tools.base import MAX_LIMIT
+from .arguments import as_time
 from .history import DATA_RUN_HISTORY, MAX_RUNS_REMEMBERED, TRACKED_ENTITIES
 from .trace_runs import async_kept_runs, run_summary, stored_traces
-from .why import as_time
 
 if TYPE_CHECKING:
     from homeassistant.components.trace.models import BaseTrace

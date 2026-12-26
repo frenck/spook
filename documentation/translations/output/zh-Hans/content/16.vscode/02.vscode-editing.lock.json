@@ -1,0 +1,140 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/02.vscode-editing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/02.vscode-editing.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ad80091857eb34c2",
+      "source": "abe13939ec6cfa7a",
+      "glossary": {
+        "automation": "自动化",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "e4b0ad59b78eddc4",
+      "source": "b72433af4990ccf4",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "opening-one",
+      "hash": "0d5deee7841b13c2",
+      "source": "59fc0f4ac6656c33",
+      "glossary": {
+        "Automations": "自动化",
+        "Scripts": "脚本",
+        "Scenes": "场景",
+        "Dashboards": "仪表盘",
+        "Labels": "标签",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "label": "标签",
+        "scene": "场景",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-and-saving",
+      "hash": "321ccecc44d70aac",
+      "source": "ff4531ae6b574409",
+      "glossary": {
+        "File": "文件",
+        "Save": "保存",
+        "action": "动作",
+        "AI agent": "AI 智能体",
+        "area": "区域",
+        "condition": "条件",
+        "device": "设备",
+        "scene": "场景",
+        "trigger": "触发条件",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "check-before-you-save",
+      "hash": "b281c1fc14b98f3e",
+      "source": "6cc1c3ed8acb7592",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "new-duplicate-rename-delete",
+      "hash": "4e7bedf52de6deaf",
+      "source": "787414e3972e5d10",
+      "glossary": {
+        "Automations": "自动化",
+        "Scripts": "脚本",
+        "Scenes": "场景",
+        "Dashboards": "仪表盘",
+        "area": "区域",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "icon": "图标",
+        "label": "标签",
+        "scene": "场景",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "state": "状态"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-that-survive",
+      "hash": "3639df22e4c0a619",
+      "source": "eee2e68bea611b18",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "restart": "重启",
+        "scene": "场景",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

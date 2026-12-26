@@ -15,6 +15,7 @@ export const fakeHass = (overrides: Partial<HomeAssistant> = {}) => {
     config: { time_zone: "Europe/Amsterdam" },
     themes: { darkMode: false },
     connection: {
+      sendMessagePromise: vi.fn(),
       subscribeEvents: vi.fn(async () => async () => {}),
       subscribeMessage: vi.fn(async () => async () => {}),
       addEventListener: vi.fn(),

@@ -27,6 +27,7 @@ from custom_components.spook.ectoplasms.template import repairs
 from custom_components.spook.ectoplasms.template.configuration import (
     EVENT_TEMPLATE_RELOADED,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.ectoplasms.template.repairs.helpers import PICK_BLUEPRINT_START
 from tests.ectoplasms.template.repairs.registry_kinds import (
     AREAS,
@@ -152,7 +153,7 @@ async def test_state_based_entity_is_reported(
     assert issue.issue_domain == "template"
     assert (
         issue.learn_more_url
-        == f"https://spook.boo/template#unknown-referenced-{kind.kind}"
+        == f"https://spook.boo/template{REFERRAL}#unknown-referenced-{kind.kind}"
     )
     assert issue.translation_placeholders == {
         kind.kind: "- `gone`",

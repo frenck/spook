@@ -1,0 +1,129 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/01.vscode-installation.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/01.vscode-installation.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "172020afa667c486",
+      "source": "4e6ac832a4a39155",
+      "glossary": {
+        "automation": "automatización"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "2ffc5cb4bc5b9abc",
+      "source": "16ec795185b645d8",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "requirements",
+      "hash": "2b75453818d36115",
+      "source": "74dfc84231ea01c5",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "installing-the-extension",
+      "hash": "e7f741c35236d451",
+      "source": "2b8d6cdcdaecd222",
+      "glossary": {
+        "Install": "Instalar"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "connecting-to-your-home",
+      "hash": "45ab097f3172db3b",
+      "source": "57c5ad8a559772ba",
+      "glossary": {
+        "automation": "automatización",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "restart": "reiniciar",
+        "scene": "escena",
+        "script": "script",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "next-time",
+      "hash": "4d482dd86b0191ea",
+      "source": "4eea63b937e6664b",
+      "glossary": {
+        "device": "dispositivo",
+        "restart": "reiniciar",
+        "sidebar": "panel lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "one-home-more-than-one-address",
+      "hash": "60577034fd46e7f6",
+      "source": "b4251e65623d9e40",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "in-studio-code-server",
+      "hash": "1cd0486b18aeed31",
+      "source": "c56dbf7c2c97b0c4",
+      "glossary": {
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "scene": "escena",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "in-your-browser",
+      "hash": "71cea24b3271cd2d",
+      "source": "58ec04a133b0de48",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "opening-it-from-home-assistant",
+      "hash": "d8976933fed2e56d",
+      "source": "34732cab83a16ad0",
+      "glossary": {
+        "Repairs": "Reparaciones",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "repair": "reparación",
+        "scene": "escena",
+        "script": "script",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "looking-the-part",
+      "hash": "b3301ca9d46ed15e",
+      "source": "81f038508d469a2d",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

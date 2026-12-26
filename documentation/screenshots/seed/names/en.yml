@@ -61,9 +61,12 @@ input_boolean:
   bedroom_lamp: Bedroom lamp
   dehumidifier_power: Dehumidifier power
   guest_mode: Guest mode
+  hallway_motion: Hallway motion
+  sleep_mode: Sleep mode
 
 input_number:
   bedroom_temperature: Bedroom temperature
+  hallway_lux: Hallway light level
   kitchen_fan_speed: Kitchen fan memory
 
 input_select:
@@ -103,6 +106,9 @@ device_tracker:
   new_phone: New phone
 
 automation:
+  hallway_motion:
+    name: Hallway light on motion
+    description: Turns on the hallway light when somebody walks by in the dark.
   hallway_light_at_sunset:
     name: Hallway light at sunset
     description: Turns on the hallway light when the sun goes down.

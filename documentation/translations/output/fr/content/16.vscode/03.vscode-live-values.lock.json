@@ -1,0 +1,164 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/03.vscode-live-values.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/03.vscode-live-values.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "5269e74377fa5952",
+      "source": "e2db88ac3cb04ff1",
+      "glossary": {
+        "condition": "condition",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "state": "état",
+        "template": "modèle"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "7795111f34f0b297",
+      "source": "bb45014a3a9a55c1",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "script": "script",
+        "state": "état",
+        "template": "modèle"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "entities-by-their-name",
+      "hash": "8e6e9fc9ba49a978",
+      "source": "c64e3631d83f14aa",
+      "glossary": {
+        "Enter": "Entrée",
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "custom integration": "intégration personnalisée",
+        "device": "appareil",
+        "entity": "entité",
+        "floor": "étage",
+        "integration": "intégration",
+        "label": "étiquette",
+        "script": "script",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "list": "liste",
+        "number": "nombre"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "hover-for-the-answer",
+      "hash": "75bef0b0e9934ba9",
+      "source": "48c38c6fafc13bb8",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "script": "script",
+        "state": "état"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "conditions-that-check-themselves",
+      "hash": "778d70bc38982851",
+      "source": "bb951354088cf311",
+      "glossary": {
+        "does not pass": "non remplie",
+        "Enter": "Entrée",
+        "automation": "automatisation",
+        "condition": "condition",
+        "script": "script",
+        "trigger": "déclencheur",
+        "trigger ID": "ID du déclencheur",
+        "list": "liste",
+        "number": "nombre"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "templates-with-their-result",
+      "hash": "f7bf5d5fd4eefeae",
+      "source": "f4b3c1adfe412b86",
+      "glossary": {
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "state": "état",
+        "template": "modèle",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "300b1f6c7106600b",
+      "source": "0fba029c60b89e6f",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "condition": "condition",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "list": "liste",
+        "number": "nombre"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "2fb46c01cd5020a8",
+      "source": "5f7a646ddfde78b9",
+      "glossary": {
+        "automation": "automatisation",
+        "entity": "entité",
+        "restart": "redémarrer",
+        "script": "script",
+        "sidebar": "barre latérale",
+        "template": "modèle",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "what-goes-where",
+      "hash": "3b77c0e5d458e0a4",
+      "source": "96db5669a7a7d035",
+      "glossary": {
+        "action": "action",
+        "condition": "condition",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

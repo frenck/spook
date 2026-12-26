@@ -63,6 +63,9 @@ const SEPARATOR = " \u2013 ";
 
 /** How long to wait before asking again, while Spook reloads or starts. */
 export const RETRY_AFTER = 5000;
+// Somebody can also have turned Spook off, and a tablet on the wall would go
+// on asking for months. So it waits twice as long each time, up to this.
+const LONGEST_WAIT = 5 * 60 * 1000;
 
 /**
  * Returns the title with "Home Assistant" swapped for the title somebody
@@ -299,7 +302,7 @@ const isUnknownCommand = (error: unknown): boolean =>
  * Follows Spook's settings over this connection, and keeps the tab of this
  * document in step with them. Returns what stops it.
  *
- * Asked again when Spook comes back after a reload, and after a reconnect.
+ * Asked again after a reconnect, and less and less often while Spook is away.
  * What was set stays shown in between: a reload does not change it.
  */
 export const followBrowserTab = (
@@ -310,6 +313,7 @@ export const followBrowserTab = (
   const { subscribeSpookSettings, isSettingsNotLoaded, isNotLoaded } = calls;
   let generation = 0;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let wait = RETRY_AFTER;
   let unsubscribe: Promise<(() => Promise<void>) | undefined> | undefined;
 
   const drop = () => {
@@ -328,7 +332,8 @@ export const followBrowserTab = (
 
   const retryLater = () => {
     clearTimeout(retryTimer);
-    retryTimer = setTimeout(subscribe, RETRY_AFTER);
+    retryTimer = setTimeout(subscribe, wait);
+    wait = Math.min(wait * 2, LONGEST_WAIT);
   };
 
   // The connection subscribes again by itself after a reconnect, but a Spook
@@ -352,6 +357,9 @@ export const followBrowserTab = (
         retryLater();
         return;
       }
+
+      // It answers, so the next time it is away is a new one.
+      wait = RETRY_AFTER;
 
       // A tab shows 16 or 32 pixels, or a few times that on a sharp screen.
       // The smallest copy Home Assistant serves is plenty.
@@ -377,11 +385,16 @@ export const followBrowserTab = (
     });
   };
 
-  connection.addEventListener("ready", subscribe);
+  const reconnected = () => {
+    wait = RETRY_AFTER;
+    subscribe();
+  };
+
+  connection.addEventListener("ready", reconnected);
   subscribe();
 
   return () => {
-    connection.removeEventListener("ready", subscribe);
+    connection.removeEventListener("ready", reconnected);
     clearTimeout(retryTimer);
     drop();
     tab.stop();

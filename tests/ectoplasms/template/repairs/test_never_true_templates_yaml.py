@@ -21,6 +21,7 @@ from custom_components.spook.ectoplasms.template.configuration import (
 from custom_components.spook.ectoplasms.template.repairs.never_true_templates import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.ectoplasms.template.repairs.helpers import (
     PICK_BLUEPRINT_START,
     async_setup_yaml,
@@ -214,7 +215,7 @@ async def test_template_entity_is_reported(
     assert issue.issue_domain == "template"
     assert (
         issue.learn_more_url
-        == "https://spook.boo/template#templates-that-can-never-pass"
+        == f"https://spook.boo/template{REFERRAL}#templates-that-can-never-pass"
     )
     assert issue.translation_placeholders == {
         "templates": FOUND,

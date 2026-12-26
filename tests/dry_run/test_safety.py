@@ -27,7 +27,11 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.spook import dry_run
-from custom_components.spook.dry_run.steps import NOT_WALKED_YET, WALKED
+from custom_components.spook.dry_run.steps import (
+    NOT_WALKED_YET,
+    WALKED,
+    WALKED_FOR_THE_EDITOR,
+)
 import pytest
 
 from .conftest import automation
@@ -66,26 +70,41 @@ _FORBIDDEN_PREFIXES: Final = ("async_track_",)
 # validate, check, render and resolve, and Spook's that only read.
 _ALLOWED_IMPORTS: Final = {
     "__future__",
+    # Only to let the rest of Home Assistant have its turn between two steps.
+    "asyncio",
+    "collections",
     "collections.abc",
     "contextlib",
     "contextvars",
     "copy",
     "dataclasses",
     "datetime",
+    "difflib",
     "functools",
+    # To see what asks for the time.
+    "inspect",
+    "itertools",
+    "json",
+    "math",
     "re",
+    "string",
     "typing",
     "jinja2",
     "probatio",
     "homeassistant.components.automation",
     "homeassistant.components.automation.config",
     "homeassistant.components.automation.const",
+    "homeassistant.components.automation.helpers",
+    "homeassistant.components.blueprint",
     "homeassistant.components.light",
     "homeassistant.components.light.const",
     "homeassistant.components.light.helper",
     "homeassistant.components.script",
     "homeassistant.components.script.config",
     "homeassistant.components.script.const",
+    # Only to say what a script is: its type.
+    "homeassistant.components.script.entity",
+    "homeassistant.components.script.helpers",
     "homeassistant.components.select",
     "homeassistant.const",
     "homeassistant.core",
@@ -93,12 +112,17 @@ _ALLOWED_IMPORTS: Final = {
     "homeassistant.helpers",
     "homeassistant.helpers.condition",
     "homeassistant.helpers.condition.conditions",
+    "homeassistant.helpers.entity",
     "homeassistant.helpers.entity_component",
+    "homeassistant.helpers.entity_platform",
     "homeassistant.helpers.script_variables",
     "homeassistant.helpers.service",
     "homeassistant.helpers.target",
     "homeassistant.helpers.template",
     "homeassistant.helpers.trace",
+    "homeassistant.helpers.validation_errors",
+    "homeassistant.loader",
+    "homeassistant.requirements",
     "homeassistant.util",
     "..templates.reading",
     "..runs.trace_errors",
@@ -107,6 +131,25 @@ _ALLOWED_IMPORTS: Final = {
 _ONLY_THESE: Final = {
     "homeassistant.helpers": {"config_validation", "entity_registry"},
     "homeassistant.util": {"dt", "slugify"},
+    # What a blueprint fills in, read and not written.
+    "homeassistant.components.automation.helpers": {"async_get_blueprints"},
+    "homeassistant.components.blueprint": {
+        "BlueprintException",
+        "is_blueprint_instance_config",
+    },
+    "homeassistant.components.script.entity": {"BaseScriptEntity"},
+    "homeassistant.components.script.helpers": {"async_get_blueprints"},
+    # What an integration is called, and which ones have all they require.
+    # Asking for one with its requirements installs those: never here.
+    "homeassistant.loader": {
+        "Integration",
+        "IntegrationNotFound",
+        "async_get_integration",
+    },
+    "homeassistant.requirements": {"DATA_REQUIREMENTS_MANAGER"},
+    # Who made which entity, and what the entities of an integration are.
+    "homeassistant.helpers.entity": {"entity_sources"},
+    "homeassistant.helpers.entity_platform": {"async_get_platforms"},
     # Rendering a call, and reading what the actions say of their fields.
     "homeassistant.helpers.service": {
         "async_get_all_descriptions",
@@ -174,20 +217,16 @@ def test_every_step_kind_of_home_assistant_is_decided() -> None:
 
     assert set(WALKED) | set(NOT_WALKED_YET) == kinds
     assert not set(WALKED) & set(NOT_WALKED_YET)
+    # An agent is told the walk stops there, the editor what it does.
+    assert set(WALKED_FOR_THE_EDITOR) <= set(NOT_WALKED_YET)
 
 
 # Every step kind the walk stops at, and every call that would start
 # another run, each as the last step after the kinds it walks.
 _STOPPING_STEPS: Final = {
-    "repeat": {"repeat": {"count": 2, "sequence": [{"action": "light.toggle"}]}},
     "parallel": {"parallel": [{"action": "switch.turn_on"}]},
     "event": {"event": "spooky", "event_data": {"boo": True}},
     "scene": {"scene": "scene.evening"},
-    "script_call": {"action": "script.wake_up"},
-    "script_turn_on": {
-        "action": "script.turn_on",
-        "target": {"entity_id": "script.wake_up"},
-    },
     "automation_trigger": {
         "action": "automation.trigger",
         "target": {"entity_id": "automation.chained"},
@@ -229,6 +268,9 @@ _WALKED_STEPS: Final = [
     {"sequence": [{"action": "notify.phone", "data": {"message": "Boo"}}]},
     {"action": "input_boolean.turn_on", "target": {"entity_id": "input_boolean.guest"}},
     {"set_conversation_response": "Done"},
+    {"repeat": {"count": 2, "sequence": [{"action": "light.toggle"}]}},
+    {"action": "script.wake_up"},
+    {"action": "script.turn_on", "target": {"entity_id": "script.wake_up"}},
 ]
 
 

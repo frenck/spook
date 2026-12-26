@@ -148,13 +148,32 @@ async def async_validate_config(
     what it validates in place, like `trigger` to `triggers`: hand in a copy
     to keep what was written.
     """
-    view = editor_view(hass, domain)
     try:
-        view.key_schema(key)
+        await async_check_config(hass, domain, key, config)
+    except (probatio.Invalid, HomeAssistantError) as err:
+        return str(err)
+    return None
+
+
+async def async_check_config(
+    hass: HomeAssistant, domain: str, key: str, config: dict[str, Any]
+) -> None:
+    """Run the editor checks, preserving structured exceptions and field paths."""
+    # Older scene views accept an entire platform block in place of one scene.
+    if domain == SCENE_DOMAIN and "platform" in config:
+        message = "A scene draft cannot configure a platform."
+        raise probatio.Invalid(message)
+    view = editor_view(hass, domain)
+    view.key_schema(key)
+    try:
         if view.data_validator is not None:
             await view.data_validator(hass, key, config)
         elif view.data_schema is not None:
             view.data_schema(config)
-    except (probatio.Invalid, HomeAssistantError) as err:
-        return str(err)
-    return None
+    except probatio.Invalid, HomeAssistantError:
+        raise
+    except Exception as err:
+        # Some validators trip over a value they did not expect, like a list
+        # for the minutes of a time pattern. Home Assistant won't take it.
+        message = "Home Assistant could not check this configuration."
+        raise probatio.Invalid(message) from err

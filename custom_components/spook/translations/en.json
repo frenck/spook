@@ -1068,7 +1068,7 @@
       "no_infrared_emitter": "{name} sends its commands through an infrared emitter, and Home Assistant has none right now. Once it has one, find {name} under **Settings** > **Devices & services** to set it up."
     },
     "create_entry": {
-      "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? [Open my panel](/spook). Later, you find it as **Spook** in the sidebar. Not there? Go to **Settings** > **Devices & services** > **Spook**, and select **Spook settings**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage) shows you around."
+      "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? [Open my panel](/spook). Later, you find it as **Spook** in the sidebar. Not there? Go to **Settings** > **Devices & services** > **Spook**, and select **Spook settings**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage{referral}) shows you around."
     },
     "error": {
       "not_installed": "{name} is not installed yet. Install it in the Marketplace first, then select Continue."
@@ -7537,6 +7537,39 @@
     }
   },
   "config_panel": {
+    "draft_preview": {
+      "name": "Draft from VS Code",
+      "about": "This is a draft. You save it in VS Code.",
+      "held": "Something new loads from another address, or is code. Show it, and what you type after this shows right away too.",
+      "show": "Show it",
+      "back": "Show it here",
+      "away": "VS Code is away. This is the last version it sent, and changes here do not get to the YAML.",
+      "mistake": "The YAML has a mistake in it. This is the last version that worked.",
+      "undrawn": "The newest version could not be drawn, so what you see can be older. Spook tries again when the YAML changes.",
+      "large": "The draft is too large to send here. This is the last version that fits.",
+      "waiting": "The YAML changed in VS Code. You see that here once you close what is open.",
+      "none_away": "VS Code shows no draft here. Open the preview from VS Code, and sign in here with the same account as there.",
+      "none_mistake": "The YAML has a mistake in it. The dashboard is here once that is fixed.",
+      "none_undrawn": "The dashboard could not be drawn. Spook tries again when the YAML changes.",
+      "none_large": "The draft is too large to send here.",
+      "elsewhere": "This draft is open in another tab.",
+      "end_closed": "This draft is closed in VS Code. You can close this tab.",
+      "end_home": "VS Code is no longer connected to this home. You can close this tab.",
+      "end_rights": "Only an administrator can see a draft, and you are not one anymore. You can close this tab.",
+      "end_unsupported": "Spook does not know how to show a draft on this version of Home Assistant. VS Code shows a sketch of it.",
+      "only_looking": "The preview of a draft does not change anything in your home.",
+      "stays": "The preview stays on this dashboard.",
+      "part_include": "Written in another file",
+      "part_held": "Not shown yet",
+      "refused_elsewhere": "Not changed. This is written in another file, or used in more places. Change it there.",
+      "refused_unsafe": "Not changed. The YAML would lose something, like a comment. Change it in VS Code.",
+      "refused_alike": "Not changed. Something else here looks the same, but its YAML is different. Change it in VS Code.",
+      "refused_too_much": "Not changed. This is too much at once to find out what goes where in the YAML. Change it in VS Code.",
+      "refused_moved_on": "Not changed. The same part just changed in VS Code. Close what is open here to see that, and try again.",
+      "refused_mistake": "Not changed. The YAML has a mistake in it right now. Fix that in VS Code first.",
+      "refused_locked": "Not changed. VS Code did not take the change.",
+      "refused_away": "Not changed. VS Code is away."
+    },
     "shell": {
       "back": "Back to Spook in Devices and services",
       "open_sidebar": "Open the sidebar",
@@ -9380,7 +9413,7 @@
         "title": "Code editor",
         "help": {
           "name": "Spook in the code editor",
-          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. A template gets a button that formats it in one tidy style, and a button lists every problem in the editor. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
+          "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. A template gets a button that formats it in one tidy style, and a button lists every problem in the editor. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again, and Open in VS Code goes too, also in the template tool and in the menus of your automations, scripts, scenes and dashboards. It holds for you, in every browser you sign in with."
         },
         "theme": {
           "name": "Editor theme",
@@ -9497,6 +9530,22 @@
       }
     },
     "code_editor": {
+      "vscode": {
+        "label": "Open in VS Code",
+        "insiders": "Open in VS Code Insiders",
+        "tooltip": "Open the saved version in VS Code. Unsaved changes stay here.",
+        "saved": "This opens the version saved in Home Assistant.",
+        "template": "Open this template in the scratchpad of VS Code.",
+        "studio": "Studio Code Server",
+        "studio_hint": "Studio Code Server needs Spook installed in it. This opens the app in a new tab, and the item follows once Spook is connected there.",
+        "studio_sent": "Sent to Studio Code Server. Switch to that tab to continue.",
+        "studio_waiting": "Studio Code Server opens in a new tab. The item follows there, if Spook connects within two minutes. Nothing by then? Check that Spook is installed in Studio Code Server, and try again.",
+        "web": "VS Code for the Web",
+        "web_hint": "Connect Spook to this home in vscode.dev with the same account, then try again here.",
+        "sent": "Sent to VS Code for the Web. Switch to that tab to continue.",
+        "error": "Could not open this in VS Code. Check your connection and try again.",
+        "close": "Close"
+      },
       "states_hint": {
         "message": "Use {replacement} here: it keeps working while {entity_id} is missing.",
         "replace": "Replace"

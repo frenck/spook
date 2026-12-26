@@ -8,6 +8,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from ...const import DOMAIN
 from ...entity import SpookEntity, SpookEntityDescription
+from ...issues.documentation import help_link
 
 
 class HomeAssistantSpookEntity(SpookEntity):
@@ -31,6 +32,6 @@ class HomeAssistantSpookEntity(SpookEntity):
             manufacturer="Spook 👻",
             name="Home Assistant",
             sw_version=str(version) if version else None,
-            configuration_url="https://spook.boo/devices-entities",
+            configuration_url=help_link("https://spook.boo/devices-entities"),
             entry_type=DeviceEntryType.SERVICE,
         )

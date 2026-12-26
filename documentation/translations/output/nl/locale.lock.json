@@ -38,6 +38,11 @@
       "model": "manual",
       "date": "2026-12-04"
     },
+    "nav.vscode": {
+      "hash": "fb5d04ec0c9f6fbf",
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
     "nav.blog": {
       "hash": "b2e9883a432d7d15",
       "model": "manual",
@@ -127,6 +132,11 @@
       "hash": "473414876554a9d3",
       "model": "claude-opus-5-5",
       "date": "2026-12-11"
+    },
+    "nav.groups.vscode": {
+      "hash": "fb5d04ec0c9f6fbf",
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
     },
     "nav.groups.ai-agents": {
       "hash": "d92b552f01cbc746",
@@ -692,6 +702,11 @@
       "hash": "812ff3d8446c008c",
       "model": "manual-pilot",
       "date": "2026-11-25"
+    },
+    "hub.vscodeText": {
+      "hash": "f844a0e64fc2a10b",
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
     },
     "hub.assistantsText": {
       "hash": "db6d2f985ef52583",
@@ -1957,6 +1972,36 @@
       "hash": "9a5719848db7fbc4",
       "model": "manual",
       "date": "2026-12-11"
+    },
+    "home.vscode.headline": {
+      "hash": "c8763a0b7d7b5b93",
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    "home.vscode.title": {
+      "hash": "66aac82c23572a69",
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    "home.vscode.description": {
+      "hash": "d399fc5ddb9fa7a3",
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    "home.vscode.more": {
+      "hash": "089b7aa5ca5cb697",
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    "home.vscode.install": {
+      "hash": "c9ec824487e36c48",
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    "home.vscode.alt": {
+      "hash": "28412537f168a2da",
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
     },
     "home.steps.headline": {
       "hash": "e93e7a8f5f01f25e",

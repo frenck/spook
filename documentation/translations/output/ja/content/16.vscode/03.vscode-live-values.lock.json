@@ -1,0 +1,161 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/03.vscode-live-values.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/03.vscode-live-values.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "940c4324ac30055a",
+      "source": "e2db88ac3cb04ff1",
+      "glossary": {
+        "condition": "条件",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "state": "状態",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "59c6b217df6c5296",
+      "source": "bb45014a3a9a55c1",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "entities-by-their-name",
+      "hash": "c02648b70ba793ce",
+      "source": "c64e3631d83f14aa",
+      "glossary": {
+        "Enter": "Enter",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "condition": "条件",
+        "custom integration": "カスタム統合",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "hover-for-the-answer",
+      "hash": "3d64c6ec6fb1a69f",
+      "source": "48c38c6fafc13bb8",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "script": "スクリプト",
+        "state": "状態"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "conditions-that-check-themselves",
+      "hash": "5ba303e1a2c4d4a0",
+      "source": "bb951354088cf311",
+      "glossary": {
+        "does not pass": "不成立",
+        "Enter": "Enter",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "trigger ID": "トリガー ID",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "templates-with-their-result",
+      "hash": "81e03802f5102808",
+      "source": "f4b3c1adfe412b86",
+      "glossary": {
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "state": "状態",
+        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "what-does-this-target-hit",
+      "hash": "c4d5b8520bf745a1",
+      "source": "0fba029c60b89e6f",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "condition": "条件",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "keep-an-eye-on-it",
+      "hash": "31e98a13bbe0cbe5",
+      "source": "5f7a646ddfde78b9",
+      "glossary": {
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "what-goes-where",
+      "hash": "b8e0a6d0e24ddd72",
+      "source": "96db5669a7a7d035",
+      "glossary": {
+        "action": "アクション",
+        "condition": "条件",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

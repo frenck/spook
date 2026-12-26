@@ -17,6 +17,7 @@ from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.automation.repairs.state_compared_with_number import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -118,7 +119,7 @@ async def test_a_state_compared_with_a_number_is_reported(
     }
     assert (
         issue.learn_more_url
-        == "https://spook.boo/automation#states-compared-with-numbers"
+        == f"https://spook.boo/automation{REFERRAL}#states-compared-with-numbers"
     )
 
 

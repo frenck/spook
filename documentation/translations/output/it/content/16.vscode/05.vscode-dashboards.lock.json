@@ -1,0 +1,113 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/05.vscode-dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/05.vscode-dashboards.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "684683399fe263c2",
+      "source": "639d421a3f1488c7",
+      "glossary": {
+        "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "intro",
+      "hash": "be33a24a4876006b",
+      "source": "f84fe165d60385fd",
+      "glossary": {
+        "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "opening-one",
+      "hash": "63697cd74b42cc62",
+      "source": "258ac796c25e9796",
+      "glossary": {
+        "Dashboards": "Plance",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "sidebar": "barra laterale",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "writing-cards",
+      "hash": "06c69d94c0e73b4f",
+      "source": "64bf68f901e15692",
+      "glossary": {
+        "action": "azione",
+        "area": "area",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "icon": "icona",
+        "script": "script",
+        "state": "stato",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "seeing-it",
+      "hash": "c9e4c71646fd463d",
+      "source": "bab5bfb5ad14a1da",
+      "glossary": {
+        "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "editing-in-the-preview",
+      "hash": "5a378fb9dfd6de9d",
+      "source": "2fdd4e7793baa58a",
+      "glossary": {
+        "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "the-saved-one",
+      "hash": "ec6e2586d5078c5b",
+      "source": "b9e69fffba3f0a7c",
+      "glossary": {
+        "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "moving-things-around",
+      "hash": "0f0012205c7515cf",
+      "source": "0461c46444b20c04",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "entity": "entità"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "pointing-at-the-real-thing",
+      "hash": "2de111843c96fb6a",
+      "source": "e56556ff758c94d2",
+      "glossary": {
+        "automation": "automazione",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

@@ -3,7 +3,12 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
-from custom_components.spook.runs.trace_errors import safe_error_message
+from typing import Any
+
+from custom_components.spook.runs.trace_errors import (
+    aborting_error,
+    safe_error_message,
+)
 import pytest
 
 from homeassistant.components.diagnostics import REDACTED
@@ -182,3 +187,36 @@ def test_a_credential_field_in_text(reason: str) -> None:
 def test_an_ordinary_message_stays_readable() -> None:
     """Test a message without anything a template read is left as it is."""
     assert safe_error_message("Nobody home") == "Nobody home"
+
+
+@pytest.mark.parametrize(
+    ("steps", "expected"),
+    [
+        ({}, None),
+        # An error that did not end the run, before a condition that did.
+        (
+            {
+                "action/0": [{"timestamp": "1", "error": "continued"}],
+                "action/1": [{"timestamp": "2", "result": {"result": False}}],
+            },
+            None,
+        ),
+        (
+            {"action/0": [{"timestamp": "1", "error": "Too warm"}]},
+            ("action/0", "Too warm"),
+        ),
+        # A branch that failed while the other one was still going.
+        (
+            {
+                "action/0": [{"timestamp": "1", "error": "Too warm"}],
+                "action/0/parallel/1/sequence/0": [{"timestamp": "2"}],
+            },
+            ("action/0", "Too warm"),
+        ),
+    ],
+)
+def test_what_aborted_a_run(
+    steps: dict[str, list[dict[str, Any]]], expected: tuple[str, str] | None
+) -> None:
+    """Test an error and a condition, which end a run under the same name."""
+    assert aborting_error(steps) == expected

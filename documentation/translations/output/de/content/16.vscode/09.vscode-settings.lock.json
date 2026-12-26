@@ -1,0 +1,159 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/09.vscode-settings.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/09.vscode-settings.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9d0675b2b293b34b",
+      "source": "5839189201bd555e",
+      "glossary": {
+        "sidebar": "Seitenleiste",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "b1242138fe669762",
+      "source": "ba39c7a091cfd13f",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "User": "Benutzer",
+        "user": "Benutzer"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "live-feedback",
+      "hash": "44bd21d386e7a67c",
+      "source": "02503cc84e358e84",
+      "glossary": {
+        "condition": "Bedingung",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "checks-while-you-type",
+      "hash": "3559be3981d854c2",
+      "source": "363dc718717b02ec",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "helper": "Helfer",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "messages-beside-the-line",
+      "hash": "42152e280d908473",
+      "source": "6d4431fa513d2113",
+      "glossary": {
+        "Problems": "Probleme"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "while-you-type",
+      "hash": "e7504e048234adff",
+      "source": "9b80221af6c68f94",
+      "glossary": {
+        "Enter": "Eingabe",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "how-it-looks",
+      "hash": "3818d5744d0c5b62",
+      "source": "dbd94859e151c647",
+      "glossary": {
+        "area": "Bereich",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "icon": "Symbol",
+        "label": "Label"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "files-and-formatting",
+      "hash": "6c403ac118ed53f3",
+      "source": "87999bfa2ec6fca6",
+      "glossary": {
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "drafts-and-dashboards",
+      "hash": "92fea9ec81a8db98",
+      "source": "cff2cd00e64281f8",
+      "glossary": {
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "debugging",
+      "hash": "0d07c60c1109716c",
+      "source": "5be3114737ba036a",
+      "glossary": {
+        "automation": "Automation",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "copilot",
+      "hash": "e83a6f0ecfbc2edd",
+      "source": "32736b5574a65512",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "sidebar-and-browser",
+      "hash": "634d85d546d469a2",
+      "source": "36ddfaa5c22d7777",
+      "glossary": {
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "the-rest",
+      "hash": "d9fd914e102f50ec",
+      "source": "6dc974210b614e3c",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

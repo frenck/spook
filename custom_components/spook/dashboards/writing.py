@@ -14,6 +14,7 @@ saved: the caller looks again rather than overwrite what somebody else did.
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
@@ -27,6 +28,9 @@ from ..llm_tools.base import error
 from ..ui_helpers.managing import async_get_storage_collection
 from ..writing.draft_checking import DraftError, async_check_draft
 from ..writing.draft_findings import async_only_new, refuse_findings
+from ..writing.last_writes import note_write
+from ..writing.revisions import InvalidDraftError
+from .revisions import dashboard_revision
 from .tools import (
     YAML,
     async_load,
@@ -288,7 +292,24 @@ async def async_save(hass: HomeAssistant, edit: Edit) -> ToolResult | None:
         await edit.dashboard.async_save(edit.config)
     except HomeAssistantError as err:
         return error(f"Home Assistant did not save the dashboard: {err}")
+    note_dashboard_write(hass, edit.dashboard, edit.read, edit.config)
     return None
+
+
+def note_dashboard_write(
+    hass: HomeAssistant,
+    dashboard: Dashboard,
+    before: dict[str, Any] | None,
+    after: dict[str, Any],
+) -> None:
+    """Remember who saved this dashboard, after it was saved."""
+    # What has no revision never opens in an editor that could ask about it.
+    with suppress(InvalidDraftError):
+        note_write(
+            hass,
+            dashboard_revision(dashboard, before) if before is not None else None,
+            dashboard_revision(dashboard, after),
+        )
 
 
 async def async_check_and_save(

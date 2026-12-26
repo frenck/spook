@@ -14,7 +14,7 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import dt as dt_util
 
 from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
-from ....runs.why import entity_id_argument
+from ....runs.arguments import entity_id_argument
 from ..forecast import (
     PERIODS,
     UNITS,

@@ -1,0 +1,24 @@
+{
+  "scopeName": "source.jinja.spook",
+  "patterns": [
+    {
+      "name": "comment.block.jinja",
+      "begin": "\\{#",
+      "end": "#\\}"
+    },
+    {
+      "name": "meta.embedded.inline.jinja",
+      "begin": "\\{\\{[-+]?",
+      "end": "[-+]?\\}\\}",
+      "captures": { "0": { "name": "punctuation.section.embedded.jinja" } },
+      "patterns": [{ "include": "spook.injection.jinja#expression" }]
+    },
+    {
+      "name": "meta.embedded.block.jinja",
+      "begin": "\\{%[-+]?",
+      "end": "[-+]?%\\}",
+      "captures": { "0": { "name": "punctuation.section.embedded.jinja" } },
+      "patterns": [{ "include": "spook.injection.jinja#expression" }]
+    }
+  ]
+}

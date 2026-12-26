@@ -1,0 +1,245 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/04.vscode-debugging.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/04.vscode-debugging.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "90b92a6417ee95e2",
+      "source": "0b1ce3f4ca76bfbc",
+      "glossary": {
+        "automation": "automatisation",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "d6324391f6d14163",
+      "source": "ce6c8da608dba1aa",
+      "glossary": {
+        "automation": "automatisation",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "opening-a-run",
+      "hash": "d6a919e04c509d2a",
+      "source": "36923688dc338f2b",
+      "glossary": {
+        "Timeline": "Chronologie",
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "script": "script",
+        "sidebar": "barre latérale",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "no-runs",
+      "hash": "3e2cc894dda6cc8d",
+      "source": "fd004d1849b96d8f",
+      "glossary": {
+        "automation": "automatisation"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "keeping-more-runs",
+      "hash": "d6fcfc0755075444",
+      "source": "db42893b1b1d6ad2",
+      "glossary": {
+        "automation": "automatisation",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-through-it",
+      "hash": "7d78cc382d6db198",
+      "source": "c82302d4a3eb710a",
+      "glossary": {
+        "action": "action",
+        "condition": "condition"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reading-the-error",
+      "hash": "0c3c1f70a4a6ab3f",
+      "source": "ae0ac45b669ad80c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "following-a-call",
+      "hash": "e1bb2cf9709e23d3",
+      "source": "875403f266184809",
+      "glossary": {
+        "automation": "automatisation",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "comparing-two-runs",
+      "hash": "d2ef67ffa828d8eb",
+      "source": "f390f8092c835e73",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "why-is-this-on",
+      "hash": "fa8b2966f87082c9",
+      "source": "4ad709a625c8d41d",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "integration": "intégration",
+        "trigger": "déclencheur"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "why-did-this-not-run",
+      "hash": "c1cdbd30d5b41746",
+      "source": "fc0f30363599b496",
+      "glossary": {
+        "automation": "automatisation",
+        "condition": "condition",
+        "entity": "entité",
+        "trigger": "déclencheur"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "which-run-touched-this-light",
+      "hash": "651ab0a864f3d20e",
+      "source": "73e07600334aee20",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "script": "script",
+        "sidebar": "barre latérale",
+        "state": "état",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "pausing-a-run",
+      "hash": "5f9e2436ec4876e9",
+      "source": "9e60a0999382db0a",
+      "glossary": {
+        "Variables": "Variables",
+        "Continue": "Continuer",
+        "action": "action",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "script": "script",
+        "trigger": "déclencheur"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-would-this-do-now",
+      "hash": "53726b815e5bc83f",
+      "source": "fe440a3e76f5a667",
+      "glossary": {
+        "automation": "automatisation",
+        "condition": "condition",
+        "device": "appareil",
+        "integration": "intégration",
+        "script": "script",
+        "trigger": "déclencheur"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-were-dark",
+      "hash": "e14d3658034cec0b",
+      "source": "a917b3e0c9bb027a",
+      "glossary": {
+        "automation": "automatisation",
+        "script": "script",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-changes-compared-to-saved",
+      "hash": "1561c4a0404e8976",
+      "source": "cfa8cf06f3496ce5",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-restarts-halfway",
+      "hash": "9cbe674a370169d9",
+      "source": "be4255467e5ee266",
+      "glossary": {
+        "automation": "automatisation",
+        "restart": "redémarrer",
+        "trigger": "déclencheur"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "running-it-now",
+      "hash": "7cb901eaafbbffb0",
+      "source": "43b90d3da71f11b7",
+      "glossary": {
+        "Open in Home Assistant": "Ouvrir dans Home Assistant",
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "script": "script",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-you-wrote-by-hand",
+      "hash": "90a33f07b8a8ef35",
+      "source": "6ac79d3e9cb15b43",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

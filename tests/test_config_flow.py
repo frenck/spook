@@ -14,6 +14,8 @@ from homeassistant.loader import async_get_integration
 
 from custom_components.spook.const import DOMAIN
 
+from tests.documentation_helpers import REFERRAL
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -45,7 +47,7 @@ async def test_config_flow_shows_initial_form(hass: HomeAssistant) -> None:
     assert result["step_id"] == "user"
     assert result["errors"] is None
     assert result["description_placeholders"] == {
-        "issue_tracker_url": "https://github.com/frenck/spook/issues",
+        "issue_tracker_url": f"https://github.com/frenck/spook/issues{REFERRAL}",
     }
 
 
@@ -65,6 +67,7 @@ async def test_config_flow_creates_entry_without_asking_for_a_restart(
     assert result["description"] == "welcome"
     assert result["description_placeholders"] == {
         "documentation_url": "https://spook.boo",
+        "referral": REFERRAL,
     }
     assert DOMAIN not in hass.data
 

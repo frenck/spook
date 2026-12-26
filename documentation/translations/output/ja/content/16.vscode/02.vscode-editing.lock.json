@@ -1,0 +1,140 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/02.vscode-editing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/02.vscode-editing.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9b11ade95cfc00cc",
+      "source": "abe13939ec6cfa7a",
+      "glossary": {
+        "automation": "オートメーション",
+        "scene": "シーン",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "54c1fd9614f28ada",
+      "source": "b72433af4990ccf4",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "scene": "シーン",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "opening-one",
+      "hash": "ef01c202bf7aa6cc",
+      "source": "59fc0f4ac6656c33",
+      "glossary": {
+        "Automations": "オートメーション",
+        "Scripts": "スクリプト",
+        "Scenes": "シーン",
+        "Dashboards": "ダッシュボード",
+        "Labels": "ラベル",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "label": "ラベル",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-and-saving",
+      "hash": "96448983ffe997d6",
+      "source": "ff4531ae6b574409",
+      "glossary": {
+        "File": "ファイル",
+        "Save": "保存",
+        "action": "アクション",
+        "AI agent": "AIエージェント",
+        "area": "エリア",
+        "condition": "条件",
+        "device": "デバイス",
+        "scene": "シーン",
+        "trigger": "トリガー",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "check-before-you-save",
+      "hash": "6a5cc2b3c0aa4fed",
+      "source": "6cc1c3ed8acb7592",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "new-duplicate-rename-delete",
+      "hash": "a554b4b635beb21c",
+      "source": "787414e3972e5d10",
+      "glossary": {
+        "Automations": "オートメーション",
+        "Scripts": "スクリプト",
+        "Scenes": "シーン",
+        "Dashboards": "ダッシュボード",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "state": "状態"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "drafts-that-survive",
+      "hash": "6059daac2019fd98",
+      "source": "eee2e68bea611b18",
+      "glossary": {
+        "AI agent": "AIエージェント",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "restart": "再起動",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

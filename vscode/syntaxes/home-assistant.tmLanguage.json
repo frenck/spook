@@ -1,0 +1,4 @@
+{
+  "scopeName": "source.yaml.spook",
+  "patterns": [{ "include": "source.yaml" }]
+}

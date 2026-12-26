@@ -26,7 +26,7 @@ from ....recorder_database.questions import (
     async_ask_in_time,
     recorder_can_answer,
 )
-from ....runs.why import as_time, time_argument
+from ....runs.arguments import as_time, time_argument
 
 if TYPE_CHECKING:
     from datetime import datetime

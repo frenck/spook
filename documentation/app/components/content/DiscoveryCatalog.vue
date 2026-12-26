@@ -93,7 +93,7 @@ const shown = computed(() => {
           <p class="font-medium text-highlighted">{{ row.device }}</p>
           <p class="text-sm text-muted">
             <ULink
-              :to="row.url"
+              :to="outboundLink(row.url)"
               target="_blank"
               class="text-primary hover:underline"
             >

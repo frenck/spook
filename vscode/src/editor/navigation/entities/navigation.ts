@@ -1,0 +1,195 @@
+import type { Location } from "vscode";
+import {
+  languages,
+  type Position,
+  type TextDocument,
+  workspace,
+  type WorkspaceFolder,
+} from "vscode";
+
+import type { Remote } from "../../../connection/session.ts";
+import {
+  type CompletionSource,
+  type ResolveSource,
+  yamlSelector,
+} from "../../completion/source.ts";
+import { projectLocation } from "../../configuration/project-location.ts";
+import {
+  type ConfigurationProjects,
+  linkedFolders,
+  sameFolders,
+} from "../../configuration/workspace.ts";
+import type { Entity } from "../../home/entities.ts";
+import type { HomeData } from "../../home/home-data.ts";
+import { directScript } from "../../scripts/identities.ts";
+import { definitionSource, registryIdentity } from "./identity.ts";
+import { entityReferenceAt } from "./reference.ts";
+
+export type ResolveInput = (
+  doc: TextDocument,
+  position: Position,
+  source: CompletionSource,
+  current: () => boolean,
+) => Promise<string | undefined>;
+
+export function entityNavigation(
+  projects: Pick<ConfigurationProjects, "forFolder">,
+  linked: (folder: WorkspaceFolder) => boolean,
+  current: () => Remote | undefined,
+  resolve: ResolveSource,
+  summary?: (remote: Remote, entity: Entity) => Location | undefined,
+  resolveInput?: ResolveInput,
+) {
+  const folders = () => linkedFolders(linked);
+  const provider = languages.registerDefinitionProvider(yamlSelector, {
+    async provideDefinition(doc, position, token) {
+      const remote = current();
+      if (!remote || !workspace.isTrusted || (!summary && !folders().length))
+        return;
+      const offset = doc.offsetAt(position);
+      const version = doc.version;
+      const source = await resolve(doc, offset);
+      if (!source?.data) return;
+      const valid = () =>
+        !token.isCancellationRequested &&
+        workspace.isTrusted &&
+        current() === remote &&
+        !doc.isClosed &&
+        version === doc.version &&
+        source.current();
+      if (!valid()) return;
+      // Even an input named entity_id can be ordinary text. Only its
+      // blueprint selector can establish what the value represents.
+      let id = source.blueprintInput
+        ? undefined
+        : entityReferenceAt(source.text, offset - source.start, source.kind);
+      if (!id && resolveInput) {
+        id = await resolveInput(doc, position, source, valid).catch(
+          () => undefined,
+        );
+        if (!valid()) return;
+      }
+      if (!id || id.startsWith("script.")) return;
+      // Managed drafts have their own provider that opens the stored document.
+      if (id.startsWith("automation.") && doc.uri.scheme === "spook") return;
+      const match = await find(remote, source.data, id, valid);
+      if (!valid()) return;
+      if (match) return match.current() ? match.location : undefined;
+      if (!summary) return;
+      // VS Code also resolves definitions on hover. Only return a location
+      // here so the interactive inspector never opens on a passive lookup.
+      // No answer means no summary. The next hover asks again.
+      const entities = await source.data.entities().catch(() => []);
+      const entity = entities.find((entry) => entry.id === id);
+      if (entity && valid()) return summary(remote, entity);
+    },
+  });
+  async function snapshot(valid: () => boolean) {
+    const roots = folders();
+    const loaded = await Promise.all(
+      roots.map((folder) => projects.forFolder(folder).catch(() => undefined)),
+    );
+    const fresh = () =>
+      valid() &&
+      sameFolders(folders(), roots) &&
+      loaded.every((project) => project?.current() && !project.data.limited);
+    return { roots, loaded, fresh };
+  }
+
+  async function findScript(
+    remote: Remote,
+    action: string,
+    stillCurrent: () => boolean = () => true,
+  ) {
+    const valid = () =>
+      workspace.isTrusted && current() === remote && stillCurrent();
+    if (!directScript(action) || !valid()) return;
+    const { roots, loaded, fresh } = await snapshot(valid);
+    if (!fresh()) return;
+    let location: Location | undefined;
+    for (const [i, project] of loaded.entries()) {
+      if (!project) return;
+      for (const { path, start, end } of project.data.scriptDefinitions(
+        action,
+      )) {
+        if (location || project.data.parents(path).length > 1) return;
+        location = projectLocation(roots[i], { path, start, end });
+      }
+    }
+    return location && { location, current: fresh };
+  }
+
+  async function find(
+    remote: Remote,
+    data: HomeData,
+    id: string,
+    stillCurrent: () => boolean = () => true,
+  ) {
+    const valid = () =>
+      workspace.isTrusted && current() === remote && stillCurrent();
+    if (!valid() || !folders().length) return;
+    try {
+      const target = (await data.targets())?.lookup("entity", id);
+      const integrations = target?.integrations;
+      const source =
+        id.startsWith("automation.") &&
+        integrations?.length === 1 &&
+        integrations[0] === "automation"
+          ? "automation"
+          : definitionSource(id, integrations);
+      if (
+        !target ||
+        !integrations ||
+        target.id !== id ||
+        !source ||
+        source === "managed" ||
+        !valid()
+      )
+        return;
+      const [platform] = integrations;
+      // Storage helpers can have the same registry identity as a YAML key.
+      if (source === "helper") {
+        const entity = (await data.entities()).find((entry) => entry.id === id);
+        if (entity?.editable !== false || !valid()) return;
+      }
+      const { roots, loaded, fresh } = await snapshot(valid);
+      if (
+        !fresh() ||
+        !loaded.some((project) =>
+          project?.data.definitions.some(
+            (d) => d.platform === platform && id.startsWith(d.domain + "."),
+          ),
+        )
+      )
+        return;
+      const entry = await remote.client.request("config/entity_registry/get", {
+        entity_id: target.id,
+      });
+      const identity = registryIdentity(entry, id, platform);
+      if (!identity || !fresh()) return;
+      let result: Location | undefined;
+      for (const [i, project] of loaded.entries()) {
+        if (!project) return;
+        for (const definition of project.data.definitions) {
+          if (
+            definition.platform !== platform ||
+            definition.domain !== identity.domain ||
+            definition.uniqueId !== identity.uniqueId
+          )
+            continue;
+          if (result) return;
+          const { path, start, end } = definition;
+          const from = project.data.linePos(path, start);
+          const to = project.data.linePos(path, end);
+          if (!from || !to) return;
+          result = projectLocation(roots[i], { path, start: from, end: to });
+        }
+      }
+      return result && { location: result, current: fresh };
+    } catch {
+      // Registry entries and linked folders can disappear while resolving.
+      return;
+    }
+  }
+  return { provider, find, findScript };
+}

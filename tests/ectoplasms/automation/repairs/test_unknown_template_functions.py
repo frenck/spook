@@ -18,6 +18,7 @@ from custom_components.spook.ectoplasms.automation.repairs.unknown_template_func
     SpookRepair,
 )
 from custom_components.spook.templates.unknown_functions import TEMPLATE_ENVIRONMENT
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 from tests.ectoplasms.automation.repairs.haunted import (
@@ -84,7 +85,7 @@ async def test_a_call_of_an_unknown_function_is_reported(
         "functions": "- `float_or`\n- `is_on`\n- `state`",
     }
     assert issue.learn_more_url == (
-        "https://spook.boo/automation#unknown-template-functions"
+        f"https://spook.boo/automation{REFERRAL}#unknown-template-functions"
     )
 
 

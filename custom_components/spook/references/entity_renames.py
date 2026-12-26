@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from heapq import nlargest
 from typing import TYPE_CHECKING, TypedDict
 
-from homeassistant.const import EVENT_STATE_CHANGED
-from homeassistant.core import callback
+from homeassistant.const import EVENT_STATE_CHANGED, MAX_LENGTH_STATE_ENTITY_ID
+from homeassistant.core import callback, valid_entity_id
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -169,6 +170,34 @@ class EntityRenames:
             return None
 
         return rename
+
+    @callback
+    def async_replacements(self, limit: int) -> dict[str, str]:
+        """Return confirmed redirects among the most recent rename records."""
+        registry = er.async_get(self._hass)
+        result: dict[str, str] = {}
+        # A saved history can outlive a restore. Check both ends again even
+        # when a registry event has not reached our listeners yet.
+        for old in nlargest(
+            limit, self._renames, key=lambda key: self._renames[key].renamed_at
+        ):
+            if (
+                len(old) > MAX_LENGTH_STATE_ENTITY_ID
+                or not valid_entity_id(old)
+                or registry.async_get(old) is not None
+                or self._hass.states.get(old) is not None
+            ):
+                continue
+            if (rename := self.async_renamed_to(old)) is None:
+                continue
+            current = rename.entity_id
+            if (
+                len(current) <= MAX_LENGTH_STATE_ENTITY_ID
+                and valid_entity_id(current)
+                and old.partition(".")[0] == current.partition(".")[0]
+            ):
+                result[old] = current
+        return result
 
     @callback
     def async_entity_registry_updated(

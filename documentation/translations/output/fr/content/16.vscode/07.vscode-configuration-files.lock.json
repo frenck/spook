@@ -1,0 +1,124 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/07.vscode-configuration-files.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/07.vscode-configuration-files.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d7971d4faf391533",
+      "source": "9cd995397fcf8b94",
+      "glossary": {
+        "blueprint": "blueprint"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "4ab469d78358e072",
+      "source": "3feaeab78693634f",
+      "glossary": {
+        "blueprint": "blueprint",
+        "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "files-on-your-home",
+      "hash": "7f2dbda3940d2507",
+      "source": "a20adc25805776d1",
+      "glossary": {
+        "Search": "Rechercher",
+        "automation": "automatisation",
+        "condition": "condition"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "choosing-what-to-share",
+      "hash": "ec1c6f83126ab8e3",
+      "source": "b81212b3c840110b",
+      "glossary": {
+        "AI agent": "agent IA",
+        "debug logging": "journalisation de débogage",
+        "device": "appareil",
+        "integration": "intégration",
+        "label": "étiquette"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "saving",
+      "hash": "de48963431929207",
+      "source": "75fc66a9122c54db",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "a-folder-on-your-computer",
+      "hash": "bc0d42b681a4d0ee",
+      "source": "345a9c44d7f27936",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "script": "script",
+        "template": "modèle"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-spook-understands",
+      "hash": "ec04e6565bb61590",
+      "source": "c925337d50c06923",
+      "glossary": {
+        "Problems": "Problèmes",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "cover": "ouverture",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "helper": "entrée",
+        "integration": "intégration",
+        "scene": "scène",
+        "script": "script",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "trigger ID": "ID du déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "check-reload-restart",
+      "hash": "4d0165bee939ee90",
+      "source": "4f7e895dd82e51f2",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "restart": "redémarrer",
+        "script": "script",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "next-to-other-yaml-extensions",
+      "hash": "7a3e352aa6a39436",
+      "source": "8c694a21dfad911a",
+      "glossary": {
+        "YAML": "YAML",
+        "helper": "entrée"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    }
+  ]
+}

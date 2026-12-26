@@ -33,6 +33,7 @@ from ....writing.config_writing import (
     kind_of,
     loaded,
     mutation_lock,
+    note_config_write,
     put,
     stored,
     without_id,
@@ -159,6 +160,7 @@ async def _async_save(
             await async_write(hass, kind, current)
         except (HomeAssistantError, OSError) as err:
             return error(f"Could not write {kind.file}: {err}. Nothing was saved.")
+        note_config_write(hass, kind, key, before, current)
     return None
 
 

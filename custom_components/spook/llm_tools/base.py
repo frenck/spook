@@ -33,6 +33,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..base.settings import async_get_settings
 from ..const import DOMAIN, LLM_API_ID, LLM_API_NAME, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
+from ..writing.last_writes import Writer, writing_as
 from .groups import ToolGroup, ToolKind
 
 if TYPE_CHECKING:
@@ -236,9 +237,11 @@ class AbstractSpookTool(Tool, ABC):
         if (refusal := await self._async_refusal(hass, llm_context)) is not None:
             return refusal
 
-        result = await self._async_run(
-            hass, self.parameters(tool_input.tool_args), llm_context
-        )
+        # VS Code tells people which changes of an item an agent made.
+        with writing_as(Writer.AGENT):
+            result = await self._async_run(
+                hass, self.parameters(tool_input.tool_args), llm_context
+            )
         result = _without_next_steps_when_off(hass, result)
         return with_credit(with_switched_off_named(hass, result))
 

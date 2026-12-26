@@ -20,10 +20,10 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from types import ModuleType
 
-ROOT = Path(__file__).parents[1]
+ROOT = Path(__file__).resolve().parents[1]
 SPOOK = ROOT / "custom_components" / "spook"
 PLUGIN = ROOT / "plugins" / "spook"
-SKILL = PLUGIN / "skills" / "spook"
+SKILL = PLUGIN / "skills" / "home-assistant"
 REFERENCES = SKILL / "references"
 
 # The Agent Skills specification caps the description at this many characters.
@@ -115,13 +115,36 @@ def test_skill_frontmatter() -> None:
     assert 0 < len(frontmatter["description"]) <= DESCRIPTION_LIMIT
 
 
-def test_skill_links_to_files_that_exist() -> None:
-    """A link to a reference that was renamed sends the agent nowhere."""
-    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-    links = re.findall(r"\]\((references/[^)]+)\)", text)
+def test_skill_navigation() -> None:
+    """Every workflow and reference is reachable inside a standalone copy."""
+    pending = {SKILL / "SKILL.md"}
+    visited: set[Path] = set()
+    while pending:
+        page = pending.pop()
+        visited.add(page)
+        for link in re.findall(
+            r"\]\(([^):#]+\.md)\)", page.read_text(encoding="utf-8")
+        ):
+            target = (page.parent / link).resolve()
+            assert target.is_relative_to(SKILL), (page, link)
+            assert target.is_file(), (page, link)
+            if target not in visited:
+                pending.add(target)
 
-    assert links
-    assert all((SKILL / link).is_file() for link in links)
+    assert visited == set(SKILL.rglob("*.md"))
+
+
+def test_skill_workflows_use_known_tools() -> None:
+    """A workflow cannot send the agent looking for a retired tool."""
+    catalog = json.loads(
+        (ROOT / "documentation/shared/data/ai-agent-tools.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    available = {tool["name"] for tool in catalog["tools"]}
+    for page in [SKILL / "SKILL.md", *(SKILL / "workflows").glob("*.md")]:
+        mentioned = set(re.findall(r"\bspook__\w+", page.read_text(encoding="utf-8")))
+        assert not mentioned - available, page
 
 
 def test_marketplace_points_at_the_plugin() -> None:

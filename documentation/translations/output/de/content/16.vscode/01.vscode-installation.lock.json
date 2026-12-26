@@ -1,0 +1,127 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/01.vscode-installation.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/01.vscode-installation.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "27086d2a90319c5b",
+      "source": "4e6ac832a4a39155",
+      "glossary": {
+        "automation": "Automation"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "2ffc5cb4bc5b9abc",
+      "source": "16ec795185b645d8",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "requirements",
+      "hash": "2b75453818d36115",
+      "source": "74dfc84231ea01c5",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "installing-the-extension",
+      "hash": "031ad7781fec2d46",
+      "source": "2b8d6cdcdaecd222",
+      "glossary": {
+        "Install": "Installieren"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "connecting-to-your-home",
+      "hash": "b9f97a1c5cd48bef",
+      "source": "57c5ad8a559772ba",
+      "glossary": {
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "restart": "neu starten",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "next-time",
+      "hash": "c856a618cf5c9247",
+      "source": "4eea63b937e6664b",
+      "glossary": {
+        "device": "Gerät",
+        "restart": "neu starten",
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "one-home-more-than-one-address",
+      "hash": "60577034fd46e7f6",
+      "source": "b4251e65623d9e40",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "in-studio-code-server",
+      "hash": "9044b613eb9281fb",
+      "source": "c56dbf7c2c97b0c4",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "in-your-browser",
+      "hash": "71cea24b3271cd2d",
+      "source": "58ec04a133b0de48",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "opening-it-from-home-assistant",
+      "hash": "87b466f294c13f41",
+      "source": "34732cab83a16ad0",
+      "glossary": {
+        "Repairs": "Reparaturen",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "repair": "Reparatur",
+        "scene": "Szene",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "looking-the-part",
+      "hash": "63a5d97f93ec2d2b",
+      "source": "81f038508d469a2d",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "icon": "Symbol"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/10.vscode-config-helper.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/10.vscode-config-helper.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "242064625704bf86",
+      "source": "59907d14ed936ba0",
+      "glossary": {
+        "helper": "ヘルパー"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "2da24125ebcd6720",
+      "source": "19560c87a8415a3c",
+      "glossary": {
+        "helper": "ヘルパー"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "what-changes",
+      "hash": "e768761f23682b36",
+      "source": "6f606c2811883437",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "helper": "ヘルパー",
+        "scene": "シーン",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "the-same-under-another-name",
+      "hash": "867c8c84cfcf333f",
+      "source": "5841de6e0c4011a5",
+      "glossary": {
+        "Restart Home Assistant": "Restart Home Assistant",
+        "automation": "オートメーション",
+        "helper": "ヘルパー",
+        "logs": "ログ",
+        "repair": "修復",
+        "restart": "再起動",
+        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "both-installed",
+      "hash": "446d0aef44cb4bc8",
+      "source": "6189b51a1d29a862",
+      "glossary": {
+        "Problems": "問題",
+        "Disable": "Disable",
+        "Home Assistant": "Home Assistant",
+        "helper": "ヘルパー"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-back",
+      "hash": "11728b1dcabd4d67",
+      "source": "240b5d64120769c8",
+      "glossary": {
+        "helper": "ヘルパー"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    }
+  ]
+}

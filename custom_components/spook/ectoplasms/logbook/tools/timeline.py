@@ -17,8 +17,8 @@ from ....llm_tools.base import (
     ToolGroup,
     error,
 )
+from ....runs.arguments import WINDOW_ARGUMENTS, entity_id_argument
 from ....runs.timeline import TimelineError, async_timeline
-from ....runs.why import WINDOW_ARGUMENTS, entity_id_argument
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

@@ -1,0 +1,599 @@
+{
+  "alarm_control_panel.yale_smart_alarm": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2021.8",
+    "movedSource": "https://www.home-assistant.io/blog/2021/08/04/release-20218/"
+  },
+  "binary_sensor.aurora": {
+    "version": "2020.12",
+    "source": "https://www.home-assistant.io/blog/2020/12/13/release-202012/"
+  },
+  "binary_sensor.iss": {
+    "version": "2022.6",
+    "source": "https://www.home-assistant.io/blog/2022/06/01/release-20226/",
+    "moved": "2022.3",
+    "movedSource": "https://www.home-assistant.io/blog/2022/03/02/release-20223/"
+  },
+  "binary_sensor.stookalert": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.11",
+    "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
+  "binary_sensor.uptimerobot": {
+    "version": "2021.11",
+    "source": "https://www.home-assistant.io/blog/2021/11/03/release-202111/",
+    "moved": "2021.9",
+    "movedSource": "https://www.home-assistant.io/blog/2021/09/01/release-20219/"
+  },
+  "camera.buienradar": {
+    "version": "2021.8",
+    "source": "https://www.home-assistant.io/blog/2021/08/04/release-20218/",
+    "moved": "2021.6",
+    "movedSource": "https://www.home-assistant.io/blog/2021/06/02/release-20216/"
+  },
+  "camera.environment_canada": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.11",
+    "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
+  "camera.ezviz": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2021.5",
+    "movedSource": "https://www.home-assistant.io/blog/2021/05/05/release-20215/"
+  },
+  "camera.foscam": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.2",
+    "movedSource": "https://www.home-assistant.io/blog/2021/02/03/release-20212/"
+  },
+  "camera.mjpeg": {
+    "version": "2022.5",
+    "source": "https://www.home-assistant.io/blog/2022/05/04/release-20225/",
+    "moved": "2022.3",
+    "movedSource": "https://www.home-assistant.io/blog/2022/03/02/release-20223/"
+  },
+  "camera.onvif": {
+    "version": "2022.5",
+    "source": "https://www.home-assistant.io/blog/2022/05/04/release-20225/",
+    "moved": "0.110",
+    "movedSource": "https://www.home-assistant.io/blog/2020/05/20/release-110/"
+  },
+  "climate.honeywell": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.8",
+    "movedSource": "https://www.home-assistant.io/blog/2021/08/04/release-20218/"
+  },
+  "climate.radiotherm": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.7",
+    "movedSource": "https://www.home-assistant.io/blog/2022/07/06/release-20227/"
+  },
+  "climate.sensibo": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "cover.aladdin_connect": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.6",
+    "movedSource": "https://www.home-assistant.io/blog/2022/06/01/release-20226/"
+  },
+  "cover.brunt": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2021.12",
+    "movedSource": "https://www.home-assistant.io/blog/2021/12/11/release-202112/"
+  },
+  "cover.opengarage": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.10",
+    "movedSource": "https://www.home-assistant.io/blog/2021/10/06/release-202110/"
+  },
+  "device_tracker.fritz": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.5",
+    "movedSource": "https://www.home-assistant.io/blog/2021/05/05/release-20215/"
+  },
+  "device_tracker.keenetic_ndms2": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.3",
+    "movedSource": "https://www.home-assistant.io/blog/2021/03/03/release-20213/"
+  },
+  "device_tracker.netgear": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.10",
+    "movedSource": "https://www.home-assistant.io/blog/2021/10/06/release-202110/"
+  },
+  "device_tracker.nmap_tracker": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.9",
+    "movedSource": "https://www.home-assistant.io/blog/2021/09/01/release-20219/"
+  },
+  "light.flux_led": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.11",
+    "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
+  "light.hyperion": {
+    "version": "2021.3",
+    "source": "https://www.home-assistant.io/blog/2021/03/03/release-20213/"
+  },
+  "light.nanoleaf": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2021.9",
+    "movedSource": "https://www.home-assistant.io/blog/2021/09/01/release-20219/"
+  },
+  "lock.nuki": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.3",
+    "movedSource": "https://www.home-assistant.io/blog/2021/03/03/release-20213/"
+  },
+  "media_player.androidtv": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "media_player.anthemav": {
+    "version": "2022.11",
+    "source": "https://www.home-assistant.io/blog/2022/11/02/release-202211/",
+    "moved": "2022.8",
+    "movedSource": "https://www.home-assistant.io/blog/2022/08/03/release-20228/"
+  },
+  "media_player.dlna_dmr": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.10",
+    "movedSource": "https://www.home-assistant.io/blog/2021/10/06/release-202110/"
+  },
+  "media_player.dunehd": {
+    "version": "2022.6",
+    "source": "https://www.home-assistant.io/blog/2022/06/01/release-20226/",
+    "moved": "0.111",
+    "movedSource": "https://www.home-assistant.io/blog/2020/06/10/release-111/"
+  },
+  "media_player.epson": {
+    "version": "2021.9",
+    "source": "https://www.home-assistant.io/blog/2021/09/01/release-20219/",
+    "moved": "0.118",
+    "movedSource": "https://www.home-assistant.io/blog/2020/11/18/release-118/"
+  },
+  "media_player.frontier_silicon": {
+    "version": "2023.6",
+    "source": "https://www.home-assistant.io/blog/2023/06/07/release-20236/",
+    "moved": "2023.4",
+    "movedSource": "https://www.home-assistant.io/blog/2023/04/05/release-20234/"
+  },
+  "media_player.philips_js": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.3",
+    "movedSource": "https://www.home-assistant.io/blog/2021/03/03/release-20213/"
+  },
+  "media_player.soundtouch": {
+    "version": "2023.7",
+    "source": "https://www.home-assistant.io/blog/2023/07/05/release-20237/",
+    "moved": "2022.8",
+    "movedSource": "https://www.home-assistant.io/blog/2022/08/03/release-20228/"
+  },
+  "media_player.squeezebox": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "0.112",
+    "movedSource": "https://www.home-assistant.io/blog/2020/07/01/release-112/"
+  },
+  "media_player.vlc_telnet": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.11",
+    "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
+  "media_player.yamaha_musiccast": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2021.7",
+    "movedSource": "https://www.home-assistant.io/blog/2021/07/07/release-20217/"
+  },
+  "notify.discord": {
+    "version": "2022.6",
+    "source": "https://www.home-assistant.io/blog/2022/06/01/release-20226/",
+    "moved": "2022.4",
+    "movedSource": "https://www.home-assistant.io/blog/2022/04/06/release-20224/"
+  },
+  "notify.nfandroidtv": {
+    "version": "2022.7",
+    "source": "https://www.home-assistant.io/blog/2022/07/06/release-20227/",
+    "moved": "2021.8",
+    "movedSource": "https://www.home-assistant.io/blog/2021/08/04/release-20218/"
+  },
+  "notify.pushbullet": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.12",
+    "movedSource": "https://www.home-assistant.io/blog/2022/12/07/release-202212/"
+  },
+  "notify.slack": {
+    "version": "2023.7",
+    "source": "https://www.home-assistant.io/blog/2023/07/05/release-20237/",
+    "moved": "2022.6",
+    "movedSource": "https://www.home-assistant.io/blog/2022/06/01/release-20226/"
+  },
+  "notify.telegram": {
+    "version": "2026.11",
+    "source": "https://www.home-assistant.io/blog/2026/11/04/release-202611/",
+    "deprecated": "2025.11",
+    "deprecatedSource": "https://www.home-assistant.io/changelogs/core-2025.11"
+  },
+  "remote.broadlink": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "0.115",
+    "movedSource": "https://www.home-assistant.io/blog/2020/09/17/release-115/"
+  },
+  "remote.harmony": {
+    "version": "2021.2",
+    "source": "https://www.home-assistant.io/blog/2021/02/03/release-20212/",
+    "moved": "0.108",
+    "movedSource": "https://www.home-assistant.io/blog/2020/04/08/release-108/"
+  },
+  "sensor.aurora_abb_powerone": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.11",
+    "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
+  "sensor.awair": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "0.112",
+    "movedSource": "https://www.home-assistant.io/blog/2020/07/01/release-112/"
+  },
+  "sensor.broadlink": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "0.115",
+    "movedSource": "https://www.home-assistant.io/blog/2020/09/17/release-115/"
+  },
+  "sensor.co2signal": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.8",
+    "movedSource": "https://www.home-assistant.io/blog/2021/08/04/release-20218/"
+  },
+  "sensor.cpuspeed": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "sensor.deluge": {
+    "version": "2022.6",
+    "source": "https://www.home-assistant.io/blog/2022/06/01/release-20226/",
+    "moved": "2022.4",
+    "movedSource": "https://www.home-assistant.io/blog/2022/04/06/release-20224/"
+  },
+  "sensor.dnsip": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "sensor.dsmr": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.7",
+    "movedSource": "https://www.home-assistant.io/blog/2021/07/07/release-20217/"
+  },
+  "sensor.dsmr_reader": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.10",
+    "movedSource": "https://www.home-assistant.io/blog/2022/10/05/release-202210/"
+  },
+  "sensor.edl21": {
+    "version": "2023.6",
+    "source": "https://www.home-assistant.io/blog/2023/06/07/release-20236/",
+    "moved": "2023.4",
+    "movedSource": "https://www.home-assistant.io/blog/2023/04/05/release-20234/"
+  },
+  "sensor.efergy": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.11",
+    "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
+  "sensor.enphase_envoy": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.5",
+    "movedSource": "https://www.home-assistant.io/blog/2021/05/05/release-20215/"
+  },
+  "sensor.environment_canada": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.11",
+    "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
+  "sensor.filesize": {
+    "version": "2022.6",
+    "source": "https://www.home-assistant.io/blog/2022/06/01/release-20226/",
+    "moved": "2022.4",
+    "movedSource": "https://www.home-assistant.io/blog/2022/04/06/release-20224/"
+  },
+  "sensor.flume": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "0.109",
+    "movedSource": "https://www.home-assistant.io/blog/2020/04/29/release-109/"
+  },
+  "sensor.fritzbox_callmonitor": {
+    "version": "2022.5",
+    "source": "https://www.home-assistant.io/blog/2022/05/04/release-20225/",
+    "moved": "2021.2",
+    "movedSource": "https://www.home-assistant.io/blog/2021/02/03/release-20212/"
+  },
+  "sensor.fronius": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2021.12",
+    "movedSource": "https://www.home-assistant.io/blog/2021/12/11/release-202112/"
+  },
+  "sensor.github": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "sensor.google_travel_time": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.5",
+    "movedSource": "https://www.home-assistant.io/blog/2021/05/05/release-20215/"
+  },
+  "sensor.gpsd": {
+    "version": "2024.9",
+    "source": "https://www.home-assistant.io/blog/2024/09/04/release-20249/",
+    "moved": "2024.2"
+  },
+  "sensor.here_travel_time": {
+    "version": "2022.10",
+    "source": "https://www.home-assistant.io/blog/2022/10/05/release-202210/",
+    "moved": "2022.6",
+    "movedSource": "https://www.home-assistant.io/blog/2022/06/01/release-20226/"
+  },
+  "sensor.imap": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2023.2",
+    "movedSource": "https://www.home-assistant.io/blog/2023/02/01/release-20232/"
+  },
+  "sensor.launch_library": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "sensor.modem_callerid": {
+    "version": "2021.12",
+    "source": "https://www.home-assistant.io/blog/2021/12/11/release-202112/",
+    "moved": "2021.10",
+    "movedSource": "https://www.home-assistant.io/blog/2021/10/06/release-202110/"
+  },
+  "sensor.moon": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.4",
+    "movedSource": "https://www.home-assistant.io/blog/2022/04/06/release-20224/"
+  },
+  "sensor.nut": {
+    "version": "2021.2",
+    "source": "https://www.home-assistant.io/blog/2021/02/03/release-20212/",
+    "moved": "0.108",
+    "movedSource": "https://www.home-assistant.io/blog/2020/04/08/release-108/"
+  },
+  "sensor.obihai": {
+    "version": "2023.6",
+    "source": "https://www.home-assistant.io/blog/2023/06/07/release-20236/",
+    "moved": "2023.4",
+    "movedSource": "https://www.home-assistant.io/blog/2023/04/05/release-20234/"
+  },
+  "sensor.onewire": {
+    "version": "2021.9",
+    "source": "https://www.home-assistant.io/blog/2021/09/01/release-20219/",
+    "moved": "0.118",
+    "movedSource": "https://www.home-assistant.io/blog/2020/11/18/release-118/"
+  },
+  "sensor.openexchangerates": {
+    "version": "2022.11",
+    "source": "https://www.home-assistant.io/blog/2022/11/02/release-202211/",
+    "moved": "2022.9",
+    "movedSource": "https://www.home-assistant.io/blog/2022/09/07/release-20229/"
+  },
+  "sensor.openweathermap": {
+    "version": "0.118",
+    "source": "https://www.home-assistant.io/blog/2020/11/18/release-118/",
+    "moved": "0.115",
+    "movedSource": "https://www.home-assistant.io/blog/2020/09/17/release-115/"
+  },
+  "sensor.pushbullet": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.12",
+    "movedSource": "https://www.home-assistant.io/blog/2022/12/07/release-202212/"
+  },
+  "sensor.pvoutput": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "sensor.radarr": {
+    "version": "2022.12",
+    "source": "https://www.home-assistant.io/blog/2022/12/07/release-202212/",
+    "moved": "2022.10",
+    "movedSource": "https://www.home-assistant.io/blog/2022/10/05/release-202210/"
+  },
+  "sensor.rainforest_eagle": {
+    "version": "2021.11",
+    "source": "https://www.home-assistant.io/blog/2021/11/03/release-202111/",
+    "moved": "2021.9",
+    "movedSource": "https://www.home-assistant.io/blog/2021/09/01/release-20219/"
+  },
+  "sensor.recollect_waste": {
+    "version": "2021.10",
+    "source": "https://www.home-assistant.io/blog/2021/10/06/release-202110/",
+    "moved": "2020.12",
+    "movedSource": "https://www.home-assistant.io/blog/2020/12/13/release-202012/"
+  },
+  "sensor.scrape": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.12",
+    "movedSource": "https://www.home-assistant.io/blog/2022/12/07/release-202212/"
+  },
+  "sensor.season": {
+    "version": "2023.4",
+    "source": "https://www.home-assistant.io/blog/2023/04/05/release-20234/",
+    "moved": "2022.4",
+    "movedSource": "https://www.home-assistant.io/blog/2022/04/06/release-20224/"
+  },
+  "sensor.sma": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.5",
+    "movedSource": "https://www.home-assistant.io/blog/2021/05/05/release-20215/"
+  },
+  "sensor.solax": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "sensor.sonarr": {
+    "version": "0.117",
+    "source": "https://www.home-assistant.io/blog/2020/10/28/release-117/",
+    "moved": "0.111",
+    "movedSource": "https://www.home-assistant.io/blog/2020/06/10/release-111/"
+  },
+  "sensor.syncthru": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "0.113",
+    "movedSource": "https://www.home-assistant.io/blog/2020/07/22/release-113/"
+  },
+  "sensor.tautulli": {
+    "version": "2022.7",
+    "source": "https://www.home-assistant.io/blog/2022/07/06/release-20227/",
+    "moved": "2022.5",
+    "movedSource": "https://www.home-assistant.io/blog/2022/05/04/release-20225/"
+  },
+  "sensor.trafikverket_train": {
+    "version": "2022.6",
+    "source": "https://www.home-assistant.io/blog/2022/06/01/release-20226/",
+    "moved": "2022.4",
+    "movedSource": "https://www.home-assistant.io/blog/2022/04/06/release-20224/"
+  },
+  "sensor.trafikverket_weatherstation": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2021.12",
+    "movedSource": "https://www.home-assistant.io/blog/2021/12/11/release-202112/"
+  },
+  "sensor.uptime": {
+    "version": "2023.2",
+    "source": "https://www.home-assistant.io/blog/2023/02/01/release-20232/",
+    "moved": "2022.4",
+    "movedSource": "https://www.home-assistant.io/blog/2022/04/06/release-20224/"
+  },
+  "sensor.version": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "sensor.waze_travel_time": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.5",
+    "movedSource": "https://www.home-assistant.io/blog/2021/05/05/release-20215/"
+  },
+  "sensor.whois": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2022.2",
+    "movedSource": "https://www.home-assistant.io/blog/2022/02/02/release-20222/"
+  },
+  "sensor.zamg": {
+    "version": "2023.2",
+    "source": "https://www.home-assistant.io/blog/2023/02/01/release-20232/",
+    "moved": "2022.11",
+    "movedSource": "https://www.home-assistant.io/blog/2022/11/02/release-202211/"
+  },
+  "switch.deluge": {
+    "version": "2022.6",
+    "source": "https://www.home-assistant.io/blog/2022/06/01/release-20226/",
+    "moved": "2022.4",
+    "movedSource": "https://www.home-assistant.io/blog/2022/04/06/release-20224/"
+  },
+  "switch.dlink": {
+    "version": "2023.6",
+    "source": "https://www.home-assistant.io/blog/2023/06/07/release-20236/",
+    "moved": "2023.2",
+    "movedSource": "https://www.home-assistant.io/blog/2023/02/01/release-20232/"
+  },
+  "switch.switchbot": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "2021.10",
+    "movedSource": "https://www.home-assistant.io/blog/2021/10/06/release-202110/"
+  },
+  "weather.buienradar": {
+    "version": "2021.8",
+    "source": "https://www.home-assistant.io/blog/2021/08/04/release-20218/",
+    "moved": "2021.6",
+    "movedSource": "https://www.home-assistant.io/blog/2021/06/02/release-20216/"
+  },
+  "weather.environment_canada": {
+    "version": "2022.2",
+    "source": "https://www.home-assistant.io/blog/2022/02/02/release-20222/",
+    "moved": "2021.11",
+    "movedSource": "https://www.home-assistant.io/blog/2021/11/03/release-202111/"
+  },
+  "weather.met": {
+    "version": "2022.4",
+    "source": "https://www.home-assistant.io/blog/2022/04/06/release-20224/",
+    "moved": "0.95",
+    "movedSource": "https://www.home-assistant.io/blog/2019/06/26/release-95/"
+  },
+  "weather.nws": {
+    "version": "0.109",
+    "source": "https://www.home-assistant.io/blog/2020/04/29/release-109/"
+  },
+  "weather.openweathermap": {
+    "version": "0.118",
+    "source": "https://www.home-assistant.io/blog/2020/11/18/release-118/",
+    "moved": "0.115",
+    "movedSource": "https://www.home-assistant.io/blog/2020/09/17/release-115/"
+  },
+  "weather.zamg": {
+    "version": "2023.2",
+    "source": "https://www.home-assistant.io/blog/2023/02/01/release-20232/",
+    "moved": "2022.11",
+    "movedSource": "https://www.home-assistant.io/blog/2022/11/02/release-202211/"
+  }
+}

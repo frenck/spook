@@ -1,0 +1,245 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/04.vscode-debugging.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/04.vscode-debugging.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e5d378a376718467",
+      "source": "0b1ce3f4ca76bfbc",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "c5f61418443e85f7",
+      "source": "ce6c8da608dba1aa",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "opening-a-run",
+      "hash": "73bc67b9b457a889",
+      "source": "36923688dc338f2b",
+      "glossary": {
+        "Timeline": "タイムライン",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "no-runs",
+      "hash": "40e587fe50fd5949",
+      "source": "fd004d1849b96d8f",
+      "glossary": {
+        "automation": "オートメーション"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "keeping-more-runs",
+      "hash": "6512f3d53b2dc76f",
+      "source": "db42893b1b1d6ad2",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "going-through-it",
+      "hash": "1f86e1654f1e796d",
+      "source": "c82302d4a3eb710a",
+      "glossary": {
+        "action": "アクション",
+        "condition": "条件"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reading-the-error",
+      "hash": "0c3c1f70a4a6ab3f",
+      "source": "ae0ac45b669ad80c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "following-a-call",
+      "hash": "e044ffad1e0340e4",
+      "source": "875403f266184809",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "comparing-two-runs",
+      "hash": "d2ef67ffa828d8eb",
+      "source": "f390f8092c835e73",
+      "glossary": {},
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "why-is-this-on",
+      "hash": "87330e9bcdc25c00",
+      "source": "4ad709a625c8d41d",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "integration": "統合",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "why-did-this-not-run",
+      "hash": "9f06ccc230619ffb",
+      "source": "fc0f30363599b496",
+      "glossary": {
+        "automation": "オートメーション",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "which-run-touched-this-light",
+      "hash": "5513ab2e2f72adc7",
+      "source": "73e07600334aee20",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "state": "状態",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "pausing-a-run",
+      "hash": "bf6e5c159bc830e5",
+      "source": "9e60a0999382db0a",
+      "glossary": {
+        "Variables": "変数",
+        "Continue": "続行",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "script": "スクリプト",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "what-would-this-do-now",
+      "hash": "1a827a80ca918f18",
+      "source": "fe440a3e76f5a667",
+      "glossary": {
+        "automation": "オートメーション",
+        "condition": "条件",
+        "device": "デバイス",
+        "integration": "統合",
+        "script": "スクリプト",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-were-dark",
+      "hash": "37d781b61a638c8b",
+      "source": "a917b3e0c9bb027a",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-changes-compared-to-saved",
+      "hash": "1561c4a0404e8976",
+      "source": "cfa8cf06f3496ce5",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-if-it-restarts-halfway",
+      "hash": "018ae0ac982c1f65",
+      "source": "be4255467e5ee266",
+      "glossary": {
+        "automation": "オートメーション",
+        "restart": "再起動",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "running-it-now",
+      "hash": "7da8b53abb7bb457",
+      "source": "43b90d3da71f11b7",
+      "glossary": {
+        "Open in Home Assistant": "Home Assistant で開く",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "what-you-wrote-by-hand",
+      "hash": "4d8ab75a00fb0ab3",
+      "source": "6ac79d3e9cb15b43",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    }
+  ]
+}

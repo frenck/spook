@@ -34,6 +34,7 @@ describe("register", () => {
         element: class extends FakeElement {},
         name: "Ghost",
         description: "A card for testing.",
+        documentationURL: "https://spook.boo/test#example",
         preview: true,
       }),
     );
@@ -44,6 +45,8 @@ describe("register", () => {
         type: tag,
         name: "Ghost",
         description: "A card for testing.",
+        documentationURL:
+          "https://spook.boo/test?utm_source=spook&utm_medium=referral&utm_campaign=spook_integration#example",
         preview: true,
       }),
     ]);
@@ -127,6 +130,7 @@ describe("register a strategy", () => {
         element,
         name: "Spook",
         description: "A dashboard for testing.",
+        documentationURL: "https://spook.boo/test#example",
       }),
     );
 
@@ -137,6 +141,8 @@ describe("register a strategy", () => {
         strategyType: "dashboard",
         name: "Spook",
         description: "A dashboard for testing.",
+        documentationURL:
+          "https://spook.boo/test?utm_source=spook&utm_medium=referral&utm_campaign=spook_integration#example",
       }),
     ]);
     expect(window.customCards).toBeUndefined();
