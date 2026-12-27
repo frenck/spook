@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? [Open my panel](/spook). Later, you find it as **Spook** in the sidebar. Not there? Go to **Settings** > **Devices & services** > **Spook**, and select **Spook settings**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage) shows you around."
+            "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? [Open my panel](/spook). Later, you find it as **Spook** in the sidebar. Not there? Go to **Settings** > **Devices & services** > **Spook**, and select **Spook settings**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage{referral}) shows you around."
         },
         "error": {
             "not_installed": "{name} is not installed yet. Install it in the Marketplace first, then select Continue."
@@ -1222,6 +1222,114 @@
         },
         "logbook_entities_required": {
             "message": "Say which entities to get the logbook entries of."
+        },
+        "history_window_missing": {
+            "message": "Set the window: how far back to look, as In the last or as a Period."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Fill in how long In the last is, or switch the window to Period."
+        },
+        "history_window_period_empty": {
+            "message": "Pick a Period, or switch the window to In the last."
+        },
+        "history_no_recorder": {
+            "message": "History is not known: the recorder is not running, so nothing is kept."
+        },
+        "history_entity_excluded": {
+            "message": "History is not known: the recorder does not keep the history of {entity_id}. It is excluded in the recorder's settings."
+        },
+        "history_before_keep_days": {
+            "message": "History is not known that far back: the recorder keeps {days} days of history. Pick a shorter window, or have the recorder keep more days."
+        },
+        "history_before_recorded": {
+            "message": "History is not known that far back: the recorder has history from {known_from} on."
+        },
+        "history_recorder_busy": {
+            "message": "History is not known right now: the recorder did not answer in time. Try again in a moment."
+        },
+        "history_loading": {
+            "message": "History is not known yet: it is still being loaded from the recorder."
+        },
+        "history_could_not_load": {
+            "message": "History is not known: it could not be loaded from the recorder. It is tried again in a minute."
+        },
+        "history_everything": {
+            "message": "Cannot look back at the history of everything at once: name the entities, areas, devices, floors or labels to look at."
+        },
+        "history_recording_off": {
+            "message": "Recording is switched off, so the history is not known."
+        },
+        "history_state_before_kept": {
+            "message": "History is not known: the entity was unavailable or unknown since before the oldest history the recorder keeps, so the state it was in then is not known."
+        },
+        "value_history_not_yet": {
+            "message": "Value history is not known yet: it is still being worked out from the statistics."
+        },
+        "value_history_no_statistics": {
+            "message": "Value history is not known: {entity_id} has no long-term statistics. A sensor gets them with a state class, like measurement or total."
+        },
+        "value_history_no_usage": {
+            "message": "Value history is not known: {entity_id} measures, it does not count up, so it has no usage. Use Highest, Lowest or Average for it."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Value history is not known: {entity_id} counts up, so it has no highest, lowest or average. Use Usage for it."
+        },
+        "value_history_before_statistics": {
+            "message": "Value history is not known that far back: the statistics of {entity_id} start at {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Value history is not known: {entity_id} has no statistics from {start} to {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Value history only looks at sensors, which keep statistics. {entity_id} is not a sensor."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Value history is not known: the threshold {entity_id} has no number for a state."
+        },
+        "forecast_window_missing": {
+            "message": "Set when to look: as In the next or as a Period."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Fill in how long In the next is, or switch When to Period."
+        },
+        "forecast_window_period_empty": {
+            "message": "Pick a Period, or switch When to In the next."
+        },
+        "forecast_no_entity": {
+            "message": "The forecast is not known: the weather entity is not there."
+        },
+        "forecast_not_supported": {
+            "message": "The forecast is not known: this weather entity has no forecast."
+        },
+        "forecast_none": {
+            "message": "The forecast is not known: the weather entity has not given one."
+        },
+        "forecast_field_missing": {
+            "message": "The forecast is not known: it has no {field} for this window."
+        },
+        "forecast_no_low": {
+            "message": "The forecast is not known: it only comes by the day, without a lowest temperature."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "The forecast is not known: it comes by the hour, make the window at least an hour."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "The forecast is not known: it comes by half a day, make the window at least 12 hours or pick a period."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "The forecast is not known: it only comes by the day, make the window at least a day or pick a period."
+        },
+        "forecast_past_the_forecast": {
+            "message": "The forecast is not known: the window reaches past what the forecast covers."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "The forecast is not known: the threshold {entity_id} has no number for a state."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Weather expected only looks at weather entities, which have a forecast: {entity_id} is not one."
+        },
+        "forecast_no_weather_window": {
+            "message": "No stretch in the window stays dry for long enough, within the temperature and wind given."
         }
     },
     "issues": {
@@ -1594,9 +1702,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} is a dashboard resource more than once",
-                        "description": "This dashboard resource is listed more than once. Times listed: {count}\n\n{resources}\n\nThe browser loads every copy. The card registers itself on the first, and the next fails, which looks like a broken card. Usually a resource for a new version was added next to the old one.\n\nI can clear the extra copies and keep the one added last.\n\nSpook 👻 Your homie.",
+                        "description": "This dashboard resource is listed more than once. Times listed: {count}\n\n{resources}\n\nThe browser loads every copy. The card registers itself on the first, and the next fails, which looks like a broken card. Usually a resource for a new version was added next to the old one.\n\nI can clear the extra copies. I keep the one the Marketplace keeps up to date, or else the one added last.\n\nSpook 👻 Your homie.",
                         "menu_options": {
-                            "remove": "Clear the extra copies, keep the most recent",
+                            "remove": "Clear the extra copies, keep one",
                             "ignore": "Leave them, stop telling me",
                             "manage": "Let me fix it myself"
                         }
@@ -2028,6 +2136,54 @@
                 }
             },
             "title": "Spook moved in: start here"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) has parts that can never work, however often it runs.\n\n{found}\n\nWhat each line means:\n\n- An action shown with `response_variable` gives no response, so asking it for one fails the step every time. Take `response_variable` out.\n- An action shown without it only gives a response, so calling it without taking it fails the step every time. Add `response_variable: result`, and use what it holds.\n- `above` at or over `below`: no value is ever both, so the trigger never fires and the condition never passes. For a range, keep `above` lower than `below`. For below one value or above another, use two triggers, or an `or` condition.\n- `color_temp` or `kelvin`: lights no longer take either, so the light action fails. Use `color_temp_kelvin`, in kelvin.\n\n[Edit the automation]({edit}) and change what is listed.\n\nSpook 👻 Your homie.",
+            "title": "{automation} has parts that can never work"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has parts that can never work, whatever you fill in.\n\n{found}\n\nWhat each line means:\n\n- An action shown with `response_variable` gives no response, so asking it for one fails the step every time. Take `response_variable` out.\n- An action shown without it only gives a response, so calling it without taking it fails the step every time. Add `response_variable: result`, and use what it holds.\n- `above` at or over `below`: no value is ever both, so the trigger never fires and the condition never passes. For a range, keep `above` lower than `below`. For below one value or above another, use two triggers, or an `or` condition.\n- `color_temp` or `kelvin`: lights no longer take either, so the light action fails. Use `color_temp_kelvin`, in kelvin.\n\nThis is not something to change in the automation itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nSpook 👻 Your homie.",
+            "title": "The blueprint of {automation} has parts that can never work"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the automation]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+            "title": "{automation} has settings that do nothing"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the automation itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+            "title": "The blueprint of {automation} has settings that do nothing"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) still uses the old names of entities that were renamed.\n\n{entities}\n\nIts steps are right, but Home Assistant only looks up the names when it loads the automation. Until it does, these steps can no longer reach their targets.\n\n[Edit the automation]({edit}), change something small, like its description, and save it. Restarting Home Assistant works too. Reloading does not: that skips an automation that did not change.\n\nSpook 👻 Your homie.",
+            "title": "{automation} still uses names from before a rename"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) sets lights by `color_temp` only, which lights no longer take.\n\n{found}\n\nActivating the scene sets the rest of these lights, and leaves their colour temperature as it was.\n\n[Edit the scene]({edit}): set the colour temperature of each light again, and save. Or, in YAML, write it as `color_temp_kelvin`, in kelvin.\n\nSpook 👻 Your homie.",
+            "title": "{scene} has lights it cannot set"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) has parts that can never work, however often it runs.\n\n{found}\n\nWhat each line means:\n\n- An action shown with `response_variable` gives no response, so asking it for one fails the step every time. Take `response_variable` out.\n- An action shown without it only gives a response, so calling it without taking it fails the step every time. Add `response_variable: result`, and use what it holds.\n- `above` at or over `below`: no value is ever both, so the trigger never fires and the condition never passes. For a range, keep `above` lower than `below`. For below one value or above another, use two triggers, or an `or` condition.\n- `color_temp` or `kelvin`: lights no longer take either, so the light action fails. Use `color_temp_kelvin`, in kelvin.\n\n[Edit the script]({edit}) and change what is listed.\n\nSpook 👻 Your homie.",
+            "title": "{script} has parts that can never work"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has parts that can never work, whatever you fill in.\n\n{found}\n\nWhat each line means:\n\n- An action shown with `response_variable` gives no response, so asking it for one fails the step every time. Take `response_variable` out.\n- An action shown without it only gives a response, so calling it without taking it fails the step every time. Add `response_variable: result`, and use what it holds.\n- `above` at or over `below`: no value is ever both, so the trigger never fires and the condition never passes. For a range, keep `above` lower than `below`. For below one value or above another, use two triggers, or an `or` condition.\n- `color_temp` or `kelvin`: lights no longer take either, so the light action fails. Use `color_temp_kelvin`, in kelvin.\n\nThis is not something to change in the script itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nSpook 👻 Your homie.",
+            "title": "The blueprint of {script} has parts that can never work"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the script]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+            "title": "{script} has settings that do nothing"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the script itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+            "title": "The blueprint of {script} has settings that do nothing"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) still uses the old names of entities that were renamed.\n\n{entities}\n\nIts steps are right, but Home Assistant only looks up the names when it loads the script. Until it does, these steps can no longer reach their targets.\n\n[Edit the script]({edit}), change something small, like its description, and save it. Restarting Home Assistant works too. Reloading does not: that skips a script that did not change.\n\nSpook 👻 Your homie.",
+            "title": "{script} still uses names from before a rename"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "conditions": {
@@ -2138,6 +2294,268 @@
                 "within": {
                     "name": "Used within",
                     "description": "Only count a session that got a fresh access token this recently. A browser or app gets one when it connects, or when it needs one after its last ran out, half an hour after it was handed out. So use an hour or more. A dashboard that only sits open can go much longer without one. A session with no use on record does not count."
+                }
+            }
+        },
+        "was": {
+            "name": "Was",
+            "description": "Passes when the history shows an entity was in the state at any moment in the window. With all, every one of them.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the entities passing is enough, or all of them have to."
+                },
+                "state": {
+                    "name": "State",
+                    "description": "The state to look for."
+                },
+                "window": {
+                    "name": "Window",
+                    "description": "How far back to look. History is kept 10 days by default."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Time spent",
+            "description": "Passes when the history shows an entity spent at least, or less than, a given time in the state within the window. Each entity on its own, never added up.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the entities passing is enough, or all of them have to."
+                },
+                "state": {
+                    "name": "State",
+                    "description": "The state to look for."
+                },
+                "window": {
+                    "name": "Window",
+                    "description": "How far back to look. History is kept 10 days by default."
+                },
+                "comparison": {
+                    "name": "At least or less than",
+                    "description": "Whether the time spent should be at least the duration, or less than it."
+                },
+                "duration": {
+                    "name": "Duration",
+                    "description": "The time to compare with, added up over the window."
+                }
+            }
+        },
+        "how_often": {
+            "name": "How often",
+            "description": "Passes when the history shows an entity went into the state at least, or at most, a given number of times within the window. Each entity on its own, never added up.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the entities passing is enough, or all of them have to."
+                },
+                "state": {
+                    "name": "State",
+                    "description": "The state to look for."
+                },
+                "window": {
+                    "name": "Window",
+                    "description": "How far back to look. History is kept 10 days by default."
+                },
+                "comparison": {
+                    "name": "At least or at most",
+                    "description": "Whether it should be at least that many times, or at most."
+                },
+                "times": {
+                    "name": "Times",
+                    "description": "The number of times to compare with."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Last time",
+            "description": "Passes when the history shows the last time an entity was in the state was more, or less, than a given time ago. With all, every one of them.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the entities passing is enough, or all of them have to."
+                },
+                "state": {
+                    "name": "State",
+                    "description": "The state to look for."
+                },
+                "comparison": {
+                    "name": "More or less than",
+                    "description": "Whether the last time should be more than the given time ago, or less."
+                },
+                "how_long_ago": {
+                    "name": "How long ago",
+                    "description": "The time ago to compare with. History is kept 10 days by default."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Value history",
+            "description": "Passes when a number from the history of a sensor is above or below a threshold. Highest temperature today, rain this week, warmer than yesterday. For things that are on or off, use the History conditions.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the entities passing is enough, or all of them have to."
+                },
+                "statistic": {
+                    "name": "What",
+                    "description": "Which number to take from the window. Usage is for meters that count up, like energy or rain."
+                },
+                "window": {
+                    "name": "Window",
+                    "description": "How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour."
+                },
+                "compared_to": {
+                    "name": "Compared to",
+                    "description": "Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one."
+                },
+                "threshold": {
+                    "name": "Threshold",
+                    "description": "Without Compared to, the value itself is checked. With Compared to, the difference is: now minus then. Above 2 with A day earlier means 2 more than a day earlier."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Rain expected",
+            "description": "Passes when the forecast has rain in the window. Without an amount or a chance, any rain in the forecast counts. Rain is any precipitation, snow and hail included.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "amount": {
+                    "name": "Amount above",
+                    "description": "Only rain of more than this amount counts."
+                },
+                "chance": {
+                    "name": "Chance above",
+                    "description": "Only rain with a higher chance than this counts. With both, one forecast slot has to meet both."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Snow expected",
+            "description": "Passes when the forecast has snow in the window, by the weather the forecast gives each slot.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Thunder expected",
+            "description": "Passes when the forecast has thunder in the window, by the weather the forecast gives each slot.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperature expected",
+            "description": "Passes when the forecast has a temperature in the window that meets the threshold. Heat today, frost tonight.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "threshold": {
+                    "name": "Threshold",
+                    "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Wind expected",
+            "description": "Passes when the forecast has wind in the window that meets the threshold. Gusts when the forecast has them, else the wind speed.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "threshold": {
+                    "name": "Threshold",
+                    "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV expected",
+            "description": "Passes when the forecast has a UV index in the window that meets the threshold. Above 6 is sunscreen weather.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "threshold": {
+                    "name": "Threshold",
+                    "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Dry stretch expected",
+            "description": "Passes when the forecast has a dry stretch in the window, at least as long as you ask. For the laundry, mowing or painting.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "dry_for": {
+                    "name": "Dry for at least",
+                    "description": "How long the stretch has to stay dry."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Weather expected",
+            "description": "Passes when the forecast has a value in the window that meets the threshold. For what the others do not name, like cloud cover or humidity.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Whether any of the weather entities expecting it is enough, or all of them have to."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "value": {
+                    "name": "Value",
+                    "description": "Which value of the forecast to look at."
+                },
+                "threshold": {
+                    "name": "Threshold",
+                    "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. In the weather entity's own unit."
                 }
             }
         }
@@ -3333,6 +3751,10 @@
                 "title": {
                     "description": "The title of the issue.",
                     "name": "Title"
+                },
+                "fixable": {
+                    "name": "Fixable",
+                    "description": "When on, selecting Submit removes the issue. Turn off to show Ignore instead. With either setting, use repairs.snooze to snooze the issue or repairs.remove to remove it. Enable persistent to keep it across Home Assistant restarts."
                 }
             },
             "name": "Create issue"
@@ -6432,6 +6854,56 @@
                     "description": "What the tag is for, or where it is. Use null in YAML to empty it."
                 }
             }
+        },
+        "history": {
+            "name": "History",
+            "description": "Looks back at the history of entities and answers four questions at once, for each: whether it was in a state, for how long, how often and when it last was.",
+            "fields": {
+                "state": {
+                    "name": "State",
+                    "description": "The state to look for."
+                },
+                "window": {
+                    "name": "Window",
+                    "description": "How far back to look. History is kept 10 days by default."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Value history",
+            "description": "Looks back at the values of sensors and answers for each: the highest, the lowest, the average and the usage in the window. With Compared to, the same for the earlier window, and the differences.",
+            "fields": {
+                "window": {
+                    "name": "Window",
+                    "description": "How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour."
+                },
+                "compared_to": {
+                    "name": "Compared to",
+                    "description": "Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Find a weather window",
+            "description": "Finds the first stretch in the window that stays dry for long enough, within the temperature and wind you give. Returns its start and end, for each weather entity.",
+            "fields": {
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "dry_for": {
+                    "name": "Dry for at least",
+                    "description": "How long the stretch has to stay dry."
+                },
+                "temperature": {
+                    "name": "Temperature",
+                    "description": "The temperature the whole stretch has to meet."
+                },
+                "wind": {
+                    "name": "Wind",
+                    "description": "The wind the whole stretch has to stay within. Gusts when the forecast has them, else the wind speed."
+                }
+            }
         }
     },
     "triggers": {
@@ -6756,6 +7228,150 @@
                     "description": "Only fire when one of these people signs in. Leave empty for anybody. A person has to have a user account linked to them, otherwise there is nothing to match against."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Rain expected",
+            "description": "Fires when the forecast starts to have rain in the window. Without an amount or a chance, any rain in the forecast counts. Rain is any precipitation, snow and hail included.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "amount": {
+                    "name": "Amount above",
+                    "description": "Only rain of more than this amount counts."
+                },
+                "chance": {
+                    "name": "Chance above",
+                    "description": "Only rain with a higher chance than this counts. With both, one forecast slot has to meet both."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Snow expected",
+            "description": "Fires when the forecast starts to have snow in the window, by the weather the forecast gives each slot.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Thunder expected",
+            "description": "Fires when the forecast starts to have thunder in the window, by the weather the forecast gives each slot.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperature expected",
+            "description": "Fires when the forecast starts to have a temperature in the window that meets the threshold. Heat today, frost tonight.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "threshold": {
+                    "name": "Threshold",
+                    "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Wind expected",
+            "description": "Fires when the forecast starts to have wind in the window that meets the threshold. Gusts when the forecast has them, else the wind speed.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "threshold": {
+                    "name": "Threshold",
+                    "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV expected",
+            "description": "Fires when the forecast starts to have a UV index in the window that meets the threshold. Above 6 is sunscreen weather.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "threshold": {
+                    "name": "Threshold",
+                    "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Dry stretch expected",
+            "description": "Fires when the forecast starts to have a dry stretch in the window, at least as long as you ask. For the laundry, mowing or painting.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "dry_for": {
+                    "name": "Dry for at least",
+                    "description": "How long the stretch has to stay dry."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Weather expected",
+            "description": "Fires when the forecast starts to have a value in the window that meets the threshold. For what the others do not name, like cloud cover or humidity.",
+            "fields": {
+                "behavior": {
+                    "name": "Behaviour",
+                    "description": "Fire for each weather entity, for the first one to expect it, or once all of them do."
+                },
+                "window": {
+                    "name": "When",
+                    "description": "Where to look in the forecast. Today is the rest of today. Tonight is from now, or from 18:00, until 09:00. Tomorrow is the whole day."
+                },
+                "value": {
+                    "name": "Value",
+                    "description": "Which value of the forecast to look at."
+                },
+                "threshold": {
+                    "name": "Threshold",
+                    "description": "Above: some moment in the window goes above it. Below: some moment goes below it. In range: the whole window stays in it. Outside range: some moment goes outside it. In the weather entity's own unit."
+                }
+            }
         }
     },
     "selector": {
@@ -6897,6 +7513,70 @@
                 "primary": "Primary",
                 "config": "Configuration",
                 "diagnostic": "Diagnostic"
+            }
+        },
+        "history_period": {
+            "options": {
+                "today": "Today",
+                "yesterday": "Yesterday",
+                "this_week": "This week",
+                "last_week": "Last week",
+                "this_month": "This month",
+                "last_month": "Last month",
+                "this_year": "This year"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "At least",
+                "less_than": "Less than",
+                "at_most": "At most",
+                "more_than": "More than"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "In the last",
+                "period": "Period"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Highest",
+                "lowest": "Lowest",
+                "average": "Average",
+                "usage": "Usage"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "A day earlier",
+                "week_before": "A week earlier",
+                "year_before": "A year earlier",
+                "period_before": "Right before"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "In the next",
+                "period": "Period"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Today",
+                "tonight": "Tonight",
+                "tomorrow": "Tomorrow"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Humidity",
+                "cloud_coverage": "Cloud cover",
+                "dew_point": "Dew point",
+                "pressure": "Pressure",
+                "apparent_temperature": "Feels like temperature",
+                "precipitation_probability": "Chance of rain"
             }
         }
     },
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Unused labels",
                 "description": "Finds labels that are on nothing and that nothing uses."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Parts that can never work in automations",
+                "description": "Finds steps in automations that fail every time they run, like an action asked for a response it does not give, and numeric state triggers and conditions no value can ever meet."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Settings that do nothing in automations",
+                "description": "Finds settings in automations that Home Assistant never reads where they are, like `max` with the single mode, or `continue_on_timeout` on a wait without a timeout."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Lights scenes cannot set",
+                "description": "Finds scenes that set a light by `color_temp` only, which lights no longer take."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Parts that can never work in scripts",
+                "description": "Finds steps in scripts that fail every time they run, like an action asked for a response it does not give, and numeric state triggers and conditions no value can ever meet."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Settings that do nothing in scripts",
+                "description": "Finds settings in scripts that Home Assistant never reads where they are, like `max` with the single mode, or `continue_on_timeout` on a wait without a timeout."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Visibility",
                     "description": "Show the badge only when all of these conditions hold. Without any, it always shows.",
-                    "unavailable": "This version of Home Assistant cannot edit the conditions here. Use the code editor."
+                    "unavailable": "This version of Home Assistant cannot edit the conditions here. Use the code editor.",
+                    "not_read": "This version of Home Assistant cannot read these conditions for a card yet, so the badge always shows. They work from Home Assistant 2027.1 on."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "The number moved"
                 },
                 "model_versions": {
-                    "1": "The first version."
+                    "1": "The first version.",
+                    "2": "New checks: parts of automations, scripts and scenes that can never work, and settings that do nothing."
                 },
                 "model_learn_more": "Every version"
             },
             "things": {
                 "title": "What each thing costs me",
                 "intro": "Everything my checks find something in, by area, and what putting it right adds to the number. Where I know why a finding broke, I say so.",
-                "empty": "Nothing in your home costs me anything right now.",
+                "empty": "What is open costs me nothing, or is not about one thing. The other views show it.",
                 "learn_more": "How I add it up",
                 "no_area": "Not in an area",
                 "gain_title": "About what putting this right adds to the number",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Zigbee and Z-Wave devices offline",
-                    "description": "Zigbee (ZHA) or Z-Wave devices their own network calls offline or dead. A share of all of them."
+                    "name": "Zigbee, Z-Wave and Matter devices offline",
+                    "description": "Zigbee (ZHA), Z-Wave or Matter devices their own network calls offline or dead. A share of all of them."
                 },
                 "integration_retrying": {
                     "name": "Integrations still retrying",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Low batteries",
-                    "description": "A device that says its battery is low. A device that does not say so itself is low at 20 percent or lower. A share of all battery devices. Phones, vacuums, lawn mowers, what charges itself and the home batteries of the energy dashboard are left out."
+                    "description": "A device that says its battery is low. A device that does not say so itself is low at 20 percent or lower. A share of all battery devices. Phones, vacuums, lawn mowers, what charges itself, home batteries and what you skip are left out."
                 },
                 "home_assistant_age": {
                     "name": "Home Assistant's age",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Automatic backups are on",
-                    "description": "There is a schedule, and somewhere to put the backup.",
+                    "description": "A schedule or an automation makes them, and there is somewhere to put them.",
                     "failing": {
                         "name": "No automatic backups yet",
-                        "description": "Nothing makes a backup by itself. Give it a schedule and a place to put them."
+                        "description": "Nothing makes a backup by itself. Give it a schedule, or an automation, and a place to put them."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Time not synchronised",
                     "description": "The time of the system is not synchronised."
                 }
+            },
+            "found": {
+                "at_least": "for at least {duration}"
+            },
+            "switch": {
+                "off": "Switch check off",
+                "on": "Switch check on",
+                "switched_off": "I no longer count: {check}",
+                "where": "The check is off. You find it under Left out, in the lens {lens}.",
+                "refused": "I could not confirm that switch. The page shows how things are now."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Tell how the Thread network is doing",
                 "thread_set_preferred_network": "Pick the main Thread network",
                 "mqtt_listen": "Listen to MQTT messages",
-                "mqtt_clear_retained": "Clear stored MQTT messages"
+                "mqtt_clear_retained": "Clear stored MQTT messages",
+                "history": "Answer was it, how long, how often and when last, for one state",
+                "value_history": "Answer the highest, lowest, average and usage of sensors, and compared to before",
+                "weather_forecast": "Read what the weather forecast says, hour by hour"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Batteries",
                 "level": {
                     "name": "Low at",
-                    "description": "A battery at or under this percentage is low. My happiness goes by it, and so do my batteries card and badge, unless one says its own. A home battery of the energy dashboard is never low: it runs down on purpose."
+                    "description": "A battery at or under this percentage is low. My happiness goes by it, and so do my batteries card and badge, unless one says its own. A home battery is never low: it runs down on purpose."
                 }
             },
             "happiness": {
                 "title": "Happiness",
                 "counts_after": {
                     "name": "Counts after",
-                    "description": "A low battery, a Zigbee or Z-Wave device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
+                    "description": "A low battery, a Zigbee, Z-Wave or Matter device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
                 },
                 "backup_late": {
                     "name": "Backup late",
@@ -8739,7 +9454,7 @@
                 "title": "Code editor",
                 "help": {
                     "name": "Spook in the code editor",
-                    "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. A template gets a button that formats it in one tidy style, and a button lists every problem in the editor. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again. It holds for you, in every browser you sign in with."
+                    "description": "Where you write a template, like in the template tool or the YAML of a card, I point out what can be written better, with a button that does it for you. A template gets a button that formats it in one tidy style, and a button lists every problem in the editor. What I say carries my ghost. Switched off, the code editor is all Home Assistant's own again, and Open in VS Code goes too, also in the template tool and in the menus of your automations, scripts, scenes and dashboards. It holds for you, in every browser you sign in with."
                 },
                 "theme": {
                     "name": "Editor theme",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "A state is text, never a number, so {comparison} never holds the way it reads. Compare it with text, or make it a number first.",
                 "never_true": "This can never pass: it never renders true.",
                 "never_fires": "This never fires: it never changes from false to true.",
-                "never_rendered": "Home Assistant never renders a template here: it compares this text itself with the state, and no state is ever this text. Use a template trigger or condition instead."
+                "never_rendered": "Home Assistant never renders a template here: it compares this text itself with the state, and no state is ever this text. Use a template trigger or condition instead.",
+                "unknown_state_always_a_number": "{entity_id} is always a number, so it is never {state}."
+            },
+            "vscode": {
+                "label": "Open in VS Code",
+                "insiders": "Open in VS Code Insiders",
+                "tooltip": "Open the saved version in VS Code. Unsaved changes stay here.",
+                "saved": "This opens the version saved in Home Assistant.",
+                "template": "Open this template in the scratchpad of VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Server needs Spook installed in it. This opens the app in a new tab, and the item follows once Spook is connected there.",
+                "studio_sent": "Sent to Studio Code Server. Switch to that tab to continue.",
+                "studio_waiting": "Studio Code Server opens in a new tab. The item follows there, if Spook connects within two minutes. Nothing by then? Check that Spook is installed in Studio Code Server, and try again.",
+                "web": "VS Code for the Web",
+                "web_hint": "Connect Spook to this home in vscode.dev with the same account, then try again here.",
+                "sent": "Sent to VS Code for the Web. Switch to that tab to continue.",
+                "error": "Could not open this in VS Code. Check your connection and try again.",
+                "close": "Close"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} is one thing that {count} integrations see. I draw it once.",
                     "twins_many": "Things that more than one integration sees: {count}. I draw each once.",
                     "loose": "Entities here without their device: {count}. Their device is in another room, or they have none, like a helper.",
-                    "services": "Services here: {count}. Like the weather forecast, they live nowhere, so I leave them out of the picture."
+                    "services": "Services here: {count}. Like the weather forecast, they live nowhere, so I leave them out of the picture.",
+                    "from_whole_title": "Its room comes from the device it is a part of",
+                    "from_whole": "{device} has no room in Home Assistant. The device it is a part of is in this room, so I put it here too."
                 },
                 "empty": {
                     "title": "Nothing in here yet",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Show it in {area}",
                     "alone": "Nothing connects through it. It is not part of anything, and nothing else sees it twice.",
                     "alone_network": "In Home Assistant, nothing connects through it. On its network, devices on it or behind it: {count}.",
-                    "alone_passes_on": "In Home Assistant, nothing connects through it. On its network, it passes others on."
+                    "alone_passes_on": "In Home Assistant, nothing connects through it. On its network, it passes others on.",
+                    "from_whole": "{device} has no room in Home Assistant. The device it is a part of has one, so I put it there too."
                 },
                 "missing": {
                     "device_title": "There is no such device",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Connects through {hub}, in {area}.",
                     "twin": "One thing, seen by {integrations}.",
                     "room_from_twin": "Home Assistant has it in no room. I put it here, where its twin is.",
-                    "twin_without_room": "In Home Assistant, its {integration} side has no room. I go by this one."
+                    "twin_without_room": "In Home Assistant, its {integration} side has no room. I go by this one.",
+                    "room_from_whole": "Home Assistant has it in no room. I put it here, where the device it is a part of is."
                 },
                 "badge": {
                     "unreachable": "Not reachable",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "On {floor}",
                     "only_show": "I only show here.",
-                    "only_show_text": "A repair is fixed, or ignored, on the repairs page of Home Assistant.",
+                    "only_show_text": "Select a repair, and Home Assistant opens its own dialog for it.",
                     "summary": "Things that want a look: {count}. Rooms: {rooms} of {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "What the picture shows"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Draft from VS Code",
+            "about": "This is a draft. You save it in VS Code.",
+            "held": "Something new loads from another address, or is code. Show it, and what you type after this shows right away too.",
+            "show": "Show it",
+            "back": "Show it here",
+            "away": "VS Code is away. This is the last version it sent, and changes here do not get to the YAML.",
+            "mistake": "The YAML has a mistake in it. This is the last version that worked.",
+            "undrawn": "The newest version could not be drawn, so what you see can be older. Spook tries again when the YAML changes.",
+            "large": "The draft is too large to send here. This is the last version that fits.",
+            "waiting": "The YAML changed in VS Code. You see that here once you close what is open.",
+            "none_away": "VS Code shows no draft here. Open the preview from VS Code, and sign in here with the same account as there.",
+            "none_mistake": "The YAML has a mistake in it. The dashboard is here once that is fixed.",
+            "none_undrawn": "The dashboard could not be drawn. Spook tries again when the YAML changes.",
+            "none_large": "The draft is too large to send here.",
+            "elsewhere": "This draft is open in another tab.",
+            "end_closed": "This draft is closed in VS Code. You can close this tab.",
+            "end_home": "VS Code is no longer connected to this home. You can close this tab.",
+            "end_rights": "Only an administrator can see a draft, and you are not one anymore. You can close this tab.",
+            "end_unsupported": "Spook does not know how to show a draft on this version of Home Assistant. VS Code shows a sketch of it.",
+            "only_looking": "The preview of a draft does not change anything in your home.",
+            "stays": "The preview stays on this dashboard.",
+            "part_include": "Written in another file",
+            "part_held": "Not shown yet",
+            "refused_elsewhere": "Not changed. This is written in another file, or used in more places. Change it there.",
+            "refused_unsafe": "Not changed. The YAML would lose something, like a comment. Change it in VS Code.",
+            "refused_alike": "Not changed. Something else here looks the same, but its YAML is different. Change it in VS Code.",
+            "refused_too_much": "Not changed. This is too much at once to find out what goes where in the YAML. Change it in VS Code.",
+            "refused_moved_on": "Not changed. The same part just changed in VS Code. Close what is open here to see that, and try again.",
+            "refused_mistake": "Not changed. The YAML has a mistake in it right now. Fix that in VS Code first.",
+            "refused_locked": "Not changed. VS Code did not take the change.",
+            "refused_away": "Not changed. VS Code is away."
         }
     }
 }
