@@ -20,7 +20,7 @@
             "no_infrared_emitter": "A(z) {name} infravörös adón keresztül küldi a parancsait, a Home Assistantnak pedig jelenleg nincs ilyen. Ha lesz, a beállításához keresd meg a(z) {name} integrációt a **Beállítások** > **Eszközök és szolgáltatások** alatt."
         },
         "create_entry": {
-            "welcome": "Itt vagyok 👻\n\nAdj néhány percet, hogy körülnézzek. Valószínűleg találok egy-két dolgot. Azok már korábban is ott voltak. Ma semmi sem romlott el. A [Javítások](/config/repairs) alatt találod őket.\n\nSzeretnéd látni, hogyan áll az otthonod, egy számmal? [Nyisd meg a panelemet](/spook). Később **Spook** néven találod az oldalsávban. Nincs ott? Menj a **Beállítások** > **Eszközök és szolgáltatások** > **Spook** oldalra, és válaszd a **Spook beállításai** lehetőséget.\n\nÚj vagy nálam? [Az első tíz perced]({documentation_url}/usage) körbevezet."
+            "welcome": "Itt vagyok 👻\n\nAdj néhány percet, hogy körülnézzek. Valószínűleg találok egy-két dolgot. Azok már korábban is ott voltak. Ma semmi sem romlott el. A [Javítások](/config/repairs) alatt találod őket.\n\nSzeretnéd látni, hogyan áll az otthonod, egy számmal? [Nyisd meg a panelemet](/spook). Később **Spook** néven találod az oldalsávban. Nincs ott? Menj a **Beállítások** > **Eszközök és szolgáltatások** > **Spook** oldalra, és válaszd a **Spook beállításai** lehetőséget.\n\nÚj vagy nálam? [Az első tíz perced]({documentation_url}/usage{referral}) körbevezet."
         },
         "error": {
             "not_installed": "A(z) {name} még nincs telepítve. Telepítsd előbb a Marketplace-en, majd válaszd a Folytatás lehetőséget."
@@ -1117,6 +1117,54 @@
                 }
             },
             "title": "A Spook beköltözött: itt kezdd"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) olyan részeket tartalmaz, amelyek soha nem működhetnek, akárhányszor fut is le.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `response_variable` jelöléssel mutatott művelet nem ad választ, ezért ha választ kérsz tőle, a lépés minden alkalommal hibára fut. Vedd ki a `response_variable` sort.\n- Az enélkül mutatott művelet csak választ ad, ezért ha úgy hívod meg, hogy nem veszed át, a lépés minden alkalommal hibára fut. Add hozzá ezt: `response_variable: result`, és használd, amit tartalmaz.\n- Az `above` egyenlő a `below` értékkel, vagy nagyobb nála: egyetlen érték sem felelhet meg mindkettőnek, ezért az eseményindító sosem aktiválódik, a feltétel pedig sosem teljesül. Tartományhoz az `above` legyen kisebb, mint a `below`. Ha egy érték alatt vagy egy másik felett kell, használj két eseményindítót vagy egy `or` feltételt.\n- `color_temp` vagy `kelvin`: a fények már egyiket sem fogadják el, ezért a fényművelet hibára fut. Használd ezt: `color_temp_kelvin`, kelvinben.\n\n[Szerkeszd az automatizálást]({edit}), és módosítsd a felsoroltakat.\n\nSpook 👻 A haverod.",
+            "title": "A(z) {automation} soha nem működő részeket tartalmaz"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) a(z) `{blueprint}` tervrajzból készült. A tervrajz olyan részeket tartalmaz, amelyek soha nem működhetnek, bármit is töltesz ki.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `response_variable` jelöléssel mutatott művelet nem ad választ, ezért ha választ kérsz tőle, a lépés minden alkalommal hibára fut. Vedd ki a `response_variable` sort.\n- Az enélkül mutatott művelet csak választ ad, ezért ha úgy hívod meg, hogy nem veszed át, a lépés minden alkalommal hibára fut. Add hozzá ezt: `response_variable: result`, és használd, amit tartalmaz.\n- Az `above` egyenlő a `below` értékkel, vagy nagyobb nála: egyetlen érték sem felelhet meg mindkettőnek, ezért az eseményindító sosem aktiválódik, a feltétel pedig sosem teljesül. Tartományhoz az `above` legyen kisebb, mint a `below`. Ha egy érték alatt vagy egy másik felett kell, használj két eseményindítót vagy egy `or` feltételt.\n- `color_temp` vagy `kelvin`: a fények már egyiket sem fogadják el, ezért a fényművelet hibára fut. Használd ezt: `color_temp_kelvin`, kelvinben.\n\nEzt nem magában az automatizálásban kell módosítani. Keresd meg a tervrajz újabb verzióját, vagy szólj a szerzőjének. Ha otthonosan mozogsz a YAML-ban, te magad is [módosíthatod a tervrajzot](/config/blueprint/dashboard).\n\nSpook 👻 A haverod.",
+            "title": "A(z) {automation} tervrajza soha nem működő részeket tartalmaz"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) olyan beállításokat tartalmaz, amelyek nem csinálnak semmit. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `max_exceeded` sosem jut szerephez `mode: restart` mellett: az újraindítás egyetlen futást sem utasít el.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\n[Szerkeszd az automatizálást]({edit}), és válaszd ki azt a módot, amelyre gondoltál, adj időtúllépést a várakozásnak, vagy vedd ki a beállítást.\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
+            "title": "A(z) {automation} hatástalan beállításokat tartalmaz"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) a(z) `{blueprint}` tervrajzból készült. A tervrajz olyan beállításokat tartalmaz, amelyek nem csinálnak semmit, bármit is töltesz ki. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `max_exceeded` sosem jut szerephez `mode: restart` mellett: az újraindítás egyetlen futást sem utasít el.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\nEzt nem magában az automatizálásban kell módosítani. Keresd meg a tervrajz újabb verzióját, vagy szólj a szerzőjének. Ha otthonosan mozogsz a YAML-ban, te magad is [módosíthatod a tervrajzot](/config/blueprint/dashboard).\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
+            "title": "A(z) {automation} tervrajza hatástalan beállításokat tartalmaz"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) még átnevezett entitások régi nevét használja.\n\n{entities}\n\nA lépései rendben vannak, de a Home Assistant csak az automatizálás betöltésekor keresi ki a neveket. Amíg ez meg nem történik, ezek a lépések nem érik el a céljukat.\n\n[Szerkeszd az automatizálást]({edit}), módosíts valami apróságot, például a leírását, és mentsd el. A Home Assistant újraindítása is segít. Az újratöltés nem: az kihagyja a nem módosult automatizálásokat.\n\nSpook 👻 A haverod.",
+            "title": "A(z) {automation} még egy átnevezés előtti neveket használ"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) egyes fényeket csak a `color_temp` értékkel állít be, amelyet a fények már nem fogadnak el.\n\n{found}\n\nA jelenet aktiválása ezeknek a fényeknek minden mást beállít, a színhőmérsékletüket viszont úgy hagyja, ahogy volt.\n\n[Szerkeszd a jelenetet]({edit}): állítsd be újra minden fény színhőmérsékletét, és mentsd el. Vagy a YAML-ban írd így: `color_temp_kelvin`, kelvinben.\n\nSpook 👻 A haverod.",
+            "title": "A(z) {scene} olyan fényeket tartalmaz, amelyeket nem tud beállítani"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) olyan részeket tartalmaz, amelyek soha nem működhetnek, akárhányszor fut is le.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `response_variable` jelöléssel mutatott művelet nem ad választ, ezért ha választ kérsz tőle, a lépés minden alkalommal hibára fut. Vedd ki a `response_variable` sort.\n- Az enélkül mutatott művelet csak választ ad, ezért ha úgy hívod meg, hogy nem veszed át, a lépés minden alkalommal hibára fut. Add hozzá ezt: `response_variable: result`, és használd, amit tartalmaz.\n- Az `above` egyenlő a `below` értékkel, vagy nagyobb nála: egyetlen érték sem felelhet meg mindkettőnek, ezért az eseményindító sosem aktiválódik, a feltétel pedig sosem teljesül. Tartományhoz az `above` legyen kisebb, mint a `below`. Ha egy érték alatt vagy egy másik felett kell, használj két eseményindítót vagy egy `or` feltételt.\n- `color_temp` vagy `kelvin`: a fények már egyiket sem fogadják el, ezért a fényművelet hibára fut. Használd ezt: `color_temp_kelvin`, kelvinben.\n\n[Szerkeszd a szkriptet]({edit}), és módosítsd a felsoroltakat.\n\nSpook 👻 A haverod.",
+            "title": "A(z) {script} soha nem működő részeket tartalmaz"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) a(z) `{blueprint}` tervrajzból készült. A tervrajz olyan részeket tartalmaz, amelyek soha nem működhetnek, bármit is töltesz ki.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `response_variable` jelöléssel mutatott művelet nem ad választ, ezért ha választ kérsz tőle, a lépés minden alkalommal hibára fut. Vedd ki a `response_variable` sort.\n- Az enélkül mutatott művelet csak választ ad, ezért ha úgy hívod meg, hogy nem veszed át, a lépés minden alkalommal hibára fut. Add hozzá ezt: `response_variable: result`, és használd, amit tartalmaz.\n- Az `above` egyenlő a `below` értékkel, vagy nagyobb nála: egyetlen érték sem felelhet meg mindkettőnek, ezért az eseményindító sosem aktiválódik, a feltétel pedig sosem teljesül. Tartományhoz az `above` legyen kisebb, mint a `below`. Ha egy érték alatt vagy egy másik felett kell, használj két eseményindítót vagy egy `or` feltételt.\n- `color_temp` vagy `kelvin`: a fények már egyiket sem fogadják el, ezért a fényművelet hibára fut. Használd ezt: `color_temp_kelvin`, kelvinben.\n\nEzt nem magában a szkriptben kell módosítani. Keresd meg a tervrajz újabb verzióját, vagy szólj a szerzőjének. Ha otthonosan mozogsz a YAML-ban, te magad is [módosíthatod a tervrajzot](/config/blueprint/dashboard).\n\nSpook 👻 A haverod.",
+            "title": "A(z) {script} tervrajza soha nem működő részeket tartalmaz"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) olyan beállításokat tartalmaz, amelyek nem csinálnak semmit. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `max_exceeded` sosem jut szerephez `mode: restart` mellett: az újraindítás egyetlen futást sem utasít el.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\n[Szerkeszd a szkriptet]({edit}), és válaszd ki azt a módot, amelyre gondoltál, adj időtúllépést a várakozásnak, vagy vedd ki a beállítást.\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
+            "title": "A(z) {script} hatástalan beállításokat tartalmaz"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) a(z) `{blueprint}` tervrajzból készült. A tervrajz olyan beállításokat tartalmaz, amelyek nem csinálnak semmit, bármit is töltesz ki. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `max_exceeded` sosem jut szerephez `mode: restart` mellett: az újraindítás egyetlen futást sem utasít el.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\nEzt nem magában a szkriptben kell módosítani. Keresd meg a tervrajz újabb verzióját, vagy szólj a szerzőjének. Ha otthonosan mozogsz a YAML-ban, te magad is [módosíthatod a tervrajzot](/config/blueprint/dashboard).\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
+            "title": "A(z) {script} tervrajza hatástalan beállításokat tartalmaz"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) még átnevezett entitások régi nevét használja.\n\n{entities}\n\nA lépései rendben vannak, de a Home Assistant csak a szkript betöltésekor keresi ki a neveket. Amíg ez meg nem történik, ezek a lépések nem érik el a céljukat.\n\n[Szerkeszd a szkriptet]({edit}), módosíts valami apróságot, például a leírását, és mentsd el. A Home Assistant újraindítása is segít. Az újratöltés nem: az kihagyja a nem módosult szkripteket.\n\nSpook 👻 A haverod.",
+            "title": "A(z) {script} még egy átnevezés előtti neveket használ"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "triggers": {
@@ -1441,6 +1489,150 @@
                     "description": "Ennyit vár az aktiválás előtt, bármi történjék közben. Mint a műveletek elején lévő késleltetés."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Eső várható",
+            "description": "Akkor aktiválódik, ha az előrejelzésben eső jelenik meg az időablakon belül. Mennyiség vagy esély megadása nélkül minden előre jelzett eső számít. Esőnek számít minden csapadék, a hó és a jégeső is.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Aktiválódjon minden egyes időjárás entitásnál, csak az elsőnél, amelyik várja, vagy akkor, ha már mindegyik várja."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "amount": {
+                    "name": "Mennyiség efelett",
+                    "description": "Csak az ennél nagyobb mennyiségű eső számít."
+                },
+                "chance": {
+                    "name": "Esély efelett",
+                    "description": "Csak az ennél nagyobb esélyű eső számít. Ha mindkettő meg van adva, az előrejelzés egyazon lépésének kell mindkettőt teljesítenie."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Havazás várható",
+            "description": "Akkor aktiválódik, ha az előrejelzésben havazás jelenik meg az időablakon belül, az előrejelzés egyes lépéseihez megadott időjárás alapján.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Aktiválódjon minden egyes időjárás entitásnál, csak az elsőnél, amelyik várja, vagy akkor, ha már mindegyik várja."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Zivatar várható",
+            "description": "Akkor aktiválódik, ha az előrejelzésben zivatar jelenik meg az időablakon belül, az előrejelzés egyes lépéseihez megadott időjárás alapján.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Aktiválódjon minden egyes időjárás entitásnál, csak az elsőnél, amelyik várja, vagy akkor, ha már mindegyik várja."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Várható hőmérséklet",
+            "description": "Akkor aktiválódik, ha az előrejelzésben a küszöbnek megfelelő hőmérséklet jelenik meg az időablakon belül. Ma hőség, ma este fagy.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Aktiválódjon minden egyes időjárás entitásnál, csak az elsőnél, amelyik várja, vagy akkor, ha már mindegyik várja."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "threshold": {
+                    "name": "Küszöb",
+                    "description": "Felette: az időablak valamelyik pontján fölé megy. Alatta: valamelyik pontján alá megy. Tartományban: az egész időablakban benne marad. Tartományon kívül: valamelyik pontján kilép belőle."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Várható szél",
+            "description": "Akkor aktiválódik, ha az előrejelzésben a küszöbnek megfelelő szél jelenik meg az időablakon belül. A széllökések számítanak, ha az előrejelzésben szerepelnek, különben a szélsebesség.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Aktiválódjon minden egyes időjárás entitásnál, csak az elsőnél, amelyik várja, vagy akkor, ha már mindegyik várja."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "threshold": {
+                    "name": "Küszöb",
+                    "description": "Felette: az időablak valamelyik pontján fölé megy. Alatta: valamelyik pontján alá megy. Tartományban: az egész időablakban benne marad. Tartományon kívül: valamelyik pontján kilép belőle."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Várható UV-index",
+            "description": "Akkor aktiválódik, ha az előrejelzésben a küszöbnek megfelelő UV-index jelenik meg az időablakon belül. 6 felett már kell a naptej.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Aktiválódjon minden egyes időjárás entitásnál, csak az elsőnél, amelyik várja, vagy akkor, ha már mindegyik várja."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "threshold": {
+                    "name": "Küszöb",
+                    "description": "Felette: az időablak valamelyik pontján fölé megy. Alatta: valamelyik pontján alá megy. Tartományban: az egész időablakban benne marad. Tartományon kívül: valamelyik pontján kilép belőle."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Száraz idő várható",
+            "description": "Akkor aktiválódik, ha az előrejelzésben legalább a kért hosszúságú, összefüggő száraz idő jelenik meg az időablakon belül. Teregetéshez, fűnyíráshoz vagy festéshez.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Aktiválódjon minden egyes időjárás entitásnál, csak az elsőnél, amelyik várja, vagy akkor, ha már mindegyik várja."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "dry_for": {
+                    "name": "Száraz legalább ennyi ideig",
+                    "description": "Mennyi ideig kell megszakítás nélkül száraznak maradnia."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Várható időjárás",
+            "description": "Akkor aktiválódik, ha az előrejelzésben a küszöbnek megfelelő érték jelenik meg az időablakon belül. Arra, amit a többi nem nevez meg, például a felhőzetre vagy a páratartalomra.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Aktiválódjon minden egyes időjárás entitásnál, csak az elsőnél, amelyik várja, vagy akkor, ha már mindegyik várja."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "value": {
+                    "name": "Érték",
+                    "description": "Az előrejelzés melyik értékét nézze."
+                },
+                "threshold": {
+                    "name": "Küszöb",
+                    "description": "Felette: az időablak valamelyik pontján fölé megy. Alatta: valamelyik pontján alá megy. Tartományban: az egész időablakban benne marad. Tartományon kívül: valamelyik pontján kilép belőle. Az időjárás entitás saját mértékegységében."
+                }
+            }
         }
     },
     "selector": {
@@ -1583,6 +1775,70 @@
                 "config": "Konfiguráció",
                 "diagnostic": "Diagnosztika"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Ma",
+                "yesterday": "Tegnap",
+                "this_week": "Ezen a héten",
+                "last_week": "Múlt héten",
+                "this_month": "Ebben a hónapban",
+                "last_month": "Múlt hónapban",
+                "this_year": "Idén"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Legalább",
+                "less_than": "Kevesebb mint",
+                "at_most": "Legfeljebb",
+                "more_than": "Több mint"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Az elmúlt",
+                "period": "Időszak"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Legmagasabb",
+                "lowest": "Legalacsonyabb",
+                "average": "Átlag",
+                "usage": "Fogyasztás"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Egy nappal korábban",
+                "week_before": "Egy héttel korábban",
+                "year_before": "Egy évvel korábban",
+                "period_before": "Közvetlenül előtte"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "A következő",
+                "period": "Időszak"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Ma",
+                "tonight": "Ma este",
+                "tomorrow": "Holnap"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Páratartalom",
+                "cloud_coverage": "Felhőzet",
+                "dew_point": "Harmatpont",
+                "pressure": "Légnyomás",
+                "apparent_temperature": "Hőérzet",
+                "precipitation_probability": "Eső esélye"
+            }
         }
     },
     "conditions": {
@@ -1693,6 +1949,268 @@
                 "duration": {
                     "name": "Időtartam",
                     "description": "Mennyit kell várni az utolsó futás után, mielőtt ez a feltétel újra teljesül."
+                }
+            }
+        },
+        "was": {
+            "name": "Ebben az állapotban volt",
+            "description": "Teljesül, ha az előzmények szerint egy entitás az időablakon belül bármikor ebben az állapotban volt. Az összes választásakor mindegyiknek ilyennek kellett lennie.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az entitások valamelyikére teljesül, vagy mindegyikre teljesülnie kell."
+                },
+                "state": {
+                    "name": "Állapot",
+                    "description": "A keresett állapot."
+                },
+                "window": {
+                    "name": "Időablak",
+                    "description": "Milyen messzire nézzen vissza. Az előzmények alapértelmezés szerint 10 napig maradnak meg."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Eltöltött idő",
+            "description": "Teljesül, ha az előzmények szerint egy entitás az időablakon belül legalább a megadott időt, vagy annál kevesebbet töltött az állapotban. Minden entitás külön számít, sosem adódnak össze.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az entitások valamelyikére teljesül, vagy mindegyikre teljesülnie kell."
+                },
+                "state": {
+                    "name": "Állapot",
+                    "description": "A keresett állapot."
+                },
+                "window": {
+                    "name": "Időablak",
+                    "description": "Milyen messzire nézzen vissza. Az előzmények alapértelmezés szerint 10 napig maradnak meg."
+                },
+                "comparison": {
+                    "name": "Legalább vagy kevesebb mint",
+                    "description": "Az eltöltött idő legalább az időtartam legyen, vagy kevesebb annál."
+                },
+                "duration": {
+                    "name": "Időtartam",
+                    "description": "Az idő, amellyel összehasonlítja, az időablakon belül összeadva."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Milyen gyakran",
+            "description": "Teljesül, ha az előzmények szerint egy entitás az időablakon belül legalább vagy legfeljebb a megadott számú alkalommal került az állapotba. Minden entitás külön számít, sosem adódnak össze.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az entitások valamelyikére teljesül, vagy mindegyikre teljesülnie kell."
+                },
+                "state": {
+                    "name": "Állapot",
+                    "description": "A keresett állapot."
+                },
+                "window": {
+                    "name": "Időablak",
+                    "description": "Milyen messzire nézzen vissza. Az előzmények alapértelmezés szerint 10 napig maradnak meg."
+                },
+                "comparison": {
+                    "name": "Legalább vagy legfeljebb",
+                    "description": "Legalább ennyi alkalom legyen, vagy legfeljebb ennyi."
+                },
+                "times": {
+                    "name": "Alkalmak",
+                    "description": "Az alkalmak száma, amellyel összehasonlítja."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Utoljára",
+            "description": "Teljesül, ha az előzmények szerint egy entitás a megadott időnél régebben, vagy annál nem régebben volt utoljára az állapotban. Az összes választásakor mindegyikre igaznak kell lennie.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az entitások valamelyikére teljesül, vagy mindegyikre teljesülnie kell."
+                },
+                "state": {
+                    "name": "Állapot",
+                    "description": "A keresett állapot."
+                },
+                "comparison": {
+                    "name": "Több vagy kevesebb mint",
+                    "description": "Az utolsó alkalom a megadott időnél régebben legyen, vagy annál később."
+                },
+                "how_long_ago": {
+                    "name": "Mennyi ideje",
+                    "description": "Az azóta eltelt idő, amellyel összehasonlítja. Az előzmények alapértelmezés szerint 10 napig maradnak meg."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Értékelőzmények",
+            "description": "Teljesül, ha egy érzékelő előzményeiből vett szám egy küszöb felett vagy alatt van. A mai legmagasabb hőmérséklet, a heti eső, melegebb-e, mint tegnap. Be- és kikapcsolható dolgokhoz használd az Előzmények feltételeit.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az entitások valamelyikére teljesül, vagy mindegyikre teljesülnie kell."
+                },
+                "statistic": {
+                    "name": "Mit",
+                    "description": "Melyik számot vegye az időablakból. A Fogyasztás a folyamatosan növekvő mérőkhöz való, például energiához vagy esőhöz."
+                },
+                "window": {
+                    "name": "Időablak",
+                    "description": "Milyen messzire nézzen vissza. A friss statisztikák 5 perces lépésekben, a régebbiek óránként állnak rendelkezésre."
+                },
+                "compared_to": {
+                    "name": "Ehhez képest",
+                    "description": "Összehasonlítás egy korábbi időablakkal: ugyanazzal egy nappal, egy héttel vagy egy évvel korábban, vagy a közvetlenül megelőzővel. A még tartó időszakot, például a mai napot, a korábbi időszak ugyanakkora részével veti össze."
+                },
+                "threshold": {
+                    "name": "Küszöb",
+                    "description": "Az Ehhez képest mező nélkül magát az értéket nézi. Ha az Ehhez képest ki van töltve, a különbséget: a mostani mínusz az akkori. A 2 feletti küszöb az „Egy nappal korábban” beállítással azt jelenti: 2-vel több, mint egy nappal korábban."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Eső várható",
+            "description": "Teljesül, ha az előrejelzés szerint eső lesz az időablakon belül. Mennyiség vagy esély megadása nélkül minden előre jelzett eső számít. Esőnek számít minden csapadék, a hó és a jégeső is.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az időjárás entitások valamelyike várja, vagy mindegyiknek várnia kell."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "amount": {
+                    "name": "Mennyiség efelett",
+                    "description": "Csak az ennél nagyobb mennyiségű eső számít."
+                },
+                "chance": {
+                    "name": "Esély efelett",
+                    "description": "Csak az ennél nagyobb esélyű eső számít. Ha mindkettő meg van adva, az előrejelzés egyazon lépésének kell mindkettőt teljesítenie."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Havazás várható",
+            "description": "Teljesül, ha az előrejelzés szerint havazás lesz az időablakon belül, az előrejelzés egyes lépéseihez megadott időjárás alapján.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az időjárás entitások valamelyike várja, vagy mindegyiknek várnia kell."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Zivatar várható",
+            "description": "Teljesül, ha az előrejelzés szerint zivatar lesz az időablakon belül, az előrejelzés egyes lépéseihez megadott időjárás alapján.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az időjárás entitások valamelyike várja, vagy mindegyiknek várnia kell."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Várható hőmérséklet",
+            "description": "Teljesül, ha az előrejelzésben a küszöbnek megfelelő hőmérséklet szerepel az időablakon belül. Ma hőség, ma este fagy.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az időjárás entitások valamelyike várja, vagy mindegyiknek várnia kell."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "threshold": {
+                    "name": "Küszöb",
+                    "description": "Felette: az időablak valamelyik pontján fölé megy. Alatta: valamelyik pontján alá megy. Tartományban: az egész időablakban benne marad. Tartományon kívül: valamelyik pontján kilép belőle."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Várható szél",
+            "description": "Teljesül, ha az előrejelzésben a küszöbnek megfelelő szél szerepel az időablakon belül. A széllökések számítanak, ha az előrejelzésben szerepelnek, különben a szélsebesség.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az időjárás entitások valamelyike várja, vagy mindegyiknek várnia kell."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "threshold": {
+                    "name": "Küszöb",
+                    "description": "Felette: az időablak valamelyik pontján fölé megy. Alatta: valamelyik pontján alá megy. Tartományban: az egész időablakban benne marad. Tartományon kívül: valamelyik pontján kilép belőle."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Várható UV-index",
+            "description": "Teljesül, ha az előrejelzésben a küszöbnek megfelelő UV-index szerepel az időablakon belül. 6 felett már kell a naptej.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az időjárás entitások valamelyike várja, vagy mindegyiknek várnia kell."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "threshold": {
+                    "name": "Küszöb",
+                    "description": "Felette: az időablak valamelyik pontján fölé megy. Alatta: valamelyik pontján alá megy. Tartományban: az egész időablakban benne marad. Tartományon kívül: valamelyik pontján kilép belőle."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Száraz idő várható",
+            "description": "Teljesül, ha az előrejelzés szerint legalább a kért hosszúságú, összefüggő száraz idő lesz az időablakon belül. Teregetéshez, fűnyíráshoz vagy festéshez.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az időjárás entitások valamelyike várja, vagy mindegyiknek várnia kell."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "dry_for": {
+                    "name": "Száraz legalább ennyi ideig",
+                    "description": "Mennyi ideig kell megszakítás nélkül száraznak maradnia."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Várható időjárás",
+            "description": "Teljesül, ha az előrejelzésben a küszöbnek megfelelő érték szerepel az időablakon belül. Arra, amit a többi nem nevez meg, például a felhőzetre vagy a páratartalomra.",
+            "fields": {
+                "behavior": {
+                    "name": "Viselkedés",
+                    "description": "Elég-e, ha az időjárás entitások valamelyike várja, vagy mindegyiknek várnia kell."
+                },
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "value": {
+                    "name": "Érték",
+                    "description": "Az előrejelzés melyik értékét nézze."
+                },
+                "threshold": {
+                    "name": "Küszöb",
+                    "description": "Felette: az időablak valamelyik pontján fölé megy. Alatta: valamelyik pontján alá megy. Tartományban: az egész időablakban benne marad. Tartományon kívül: valamelyik pontján kilép belőle. Az időjárás entitás saját mértékegységében."
                 }
             }
         }
@@ -2606,6 +3124,114 @@
         },
         "logbook_entities_required": {
             "message": "Add meg, mely entitások naplókönyv-bejegyzéseit kéred."
+        },
+        "history_window_missing": {
+            "message": "Állítsd be az időablakot: milyen messzire nézzen vissza, „Az elmúlt” vagy „Időszak” formában."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Töltsd ki, mennyi legyen „Az elmúlt”, vagy állítsd az időablakot erre: „Időszak”."
+        },
+        "history_window_period_empty": {
+            "message": "Válassz egy időszakot az „Időszak” alatt, vagy állítsd az időablakot erre: „Az elmúlt”."
+        },
+        "history_no_recorder": {
+            "message": "Az előzmények nem ismertek: a rögzítő nem fut, így semmi sem marad meg."
+        },
+        "history_entity_excluded": {
+            "message": "Az előzmények nem ismertek: a rögzítő nem őrzi meg a(z) {entity_id} előzményeit. A rögzítő beállításaiban ki van zárva."
+        },
+        "history_before_keep_days": {
+            "message": "Az előzmények ilyen messzire visszamenőleg nem ismertek: a rögzítő {days} napnyi előzményt őriz meg. Válassz rövidebb időablakot, vagy állítsd be, hogy a rögzítő több napot őrizzen meg."
+        },
+        "history_before_recorded": {
+            "message": "Az előzmények ilyen messzire visszamenőleg nem ismertek: a rögzítő előzményeinek kezdete: {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Az előzmények most nem ismertek: a rögzítő nem válaszolt időben. Próbáld újra egy pillanat múlva."
+        },
+        "history_loading": {
+            "message": "Az előzmények még nem ismertek: betöltésük a rögzítőből folyamatban van."
+        },
+        "history_could_not_load": {
+            "message": "Az előzmények nem ismertek: nem sikerült betölteni őket a rögzítőből. Egy perc múlva újra megpróbálom."
+        },
+        "history_everything": {
+            "message": "Nem lehet mindennek az előzményeire egyszerre visszanézni: nevezd meg a vizsgálandó entitásokat, területeket, eszközöket, szinteket vagy címkéket."
+        },
+        "history_recording_off": {
+            "message": "A rögzítés ki van kapcsolva, ezért az előzmények nem ismertek."
+        },
+        "history_state_before_kept": {
+            "message": "Az előzmények nem ismertek: az entitás már a rögzítő által megőrzött legrégebbi előzmények előtt is nem elérhető vagy ismeretlen volt, ezért nem tudni, milyen állapotban volt akkor."
+        },
+        "value_history_not_yet": {
+            "message": "Az értékelőzmények még nem ismertek: kiszámításuk a statisztikákból folyamatban van."
+        },
+        "value_history_no_statistics": {
+            "message": "Az értékelőzmények nem ismertek: a(z) {entity_id} nem rendelkezik hosszú távú statisztikákkal. Egy érzékelő állapotosztállyal kapja meg őket, például measurement vagy total."
+        },
+        "value_history_no_usage": {
+            "message": "Az értékelőzmények nem ismertek: a(z) {entity_id} mér, nem pedig folyamatosan növekszik, így nincs fogyasztása. Használd ezek egyikét: Legmagasabb, Legalacsonyabb vagy Átlag."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Az értékelőzmények nem ismertek: a(z) {entity_id} folyamatosan növekszik, így nincs legmagasabb, legalacsonyabb vagy átlagos értéke. Használd ezt: Fogyasztás."
+        },
+        "value_history_before_statistics": {
+            "message": "Az értékelőzmények ilyen messzire visszamenőleg nem ismertek: a(z) {entity_id} statisztikáinak kezdete: {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Az értékelőzmények nem ismertek: a(z) {entity_id} nem rendelkezik statisztikákkal {start} és {end} között."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Az értékelőzmények csak érzékelőket néznek, mert azoknak vannak statisztikáik. A(z) {entity_id} nem érzékelő."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Az értékelőzmények nem ismertek: a küszöbként megadott {entity_id} állapota nem szám."
+        },
+        "forecast_window_missing": {
+            "message": "Állítsd be, mikorra nézze: „A következő” vagy „Időszak” formában."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Töltsd ki, mennyi legyen „A következő”, vagy állítsd a „Mikor” mezőt erre: „Időszak”."
+        },
+        "forecast_window_period_empty": {
+            "message": "Válassz egy időszakot az „Időszak” alatt, vagy állítsd a „Mikor” mezőt erre: „A következő”."
+        },
+        "forecast_no_entity": {
+            "message": "Az előrejelzés nem ismert: az időjárás entitás nem létezik."
+        },
+        "forecast_not_supported": {
+            "message": "Az előrejelzés nem ismert: ennek az időjárás entitásnak nincs előrejelzése."
+        },
+        "forecast_none": {
+            "message": "Az előrejelzés nem ismert: az időjárás entitás nem adott előrejelzést."
+        },
+        "forecast_field_missing": {
+            "message": "Az előrejelzés nem ismert: erre az időablakra nem tartalmazza ezt: {field}."
+        },
+        "forecast_no_low": {
+            "message": "Az előrejelzés nem ismert: csak napi bontású, legalacsonyabb hőmérséklet nélkül."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Az előrejelzés nem ismert: óránkénti bontású, ezért az időablak legyen legalább egy óra."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Az előrejelzés nem ismert: félnapos bontású, ezért az időablak legyen legalább 12 óra, vagy válassz egy időszakot."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Az előrejelzés nem ismert: csak napi bontású, ezért az időablak legyen legalább egy nap, vagy válassz egy időszakot."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Az előrejelzés nem ismert: az időablak túlnyúlik azon, amit az előrejelzés lefed."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Az előrejelzés nem ismert: a küszöbként megadott {entity_id} állapota nem szám."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "A „Várható időjárás” csak időjárás entitásokat néz, mert azoknak van előrejelzésük: a(z) {entity_id} nem az."
+        },
+        "forecast_no_weather_window": {
+            "message": "Az időablakon belül nincs elég hosszú, összefüggő száraz idő, amely a megadott hőmérséklet és szél határain belül marad."
         }
     },
     "system_health": {
@@ -5558,6 +6184,10 @@
                 "persistent": {
                     "name": "Tartós",
                     "description": "Tartós legyen-e a probléma, vagyis túlélje-e a Home Assistant újraindításait. Alapértelmezés szerint a problémák nem tartósak."
+                },
+                "fixable": {
+                    "name": "Javítható",
+                    "description": "Ha be van kapcsolva, a „Mehet” kiválasztása eltávolítja a problémát. Kapcsold ki, ha helyette a „Mellőzés” jelenjen meg. Mindkét esetben a repairs.snooze művelettel halaszthatod el, a repairs.remove művelettel pedig eltávolíthatod a problémát. Kapcsold be a „Tartós” beállítást, hogy a Home Assistant újraindításai után is megmaradjon."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Mire való a címke, vagy hol van. YAML-ban null értékkel ürítheted."
                 }
             }
+        },
+        "history": {
+            "name": "Előzmények",
+            "description": "Visszanéz az entitások előzményeire, és mindegyiknél egyszerre négy kérdésre válaszol: volt-e egy adott állapotban, mennyi ideig, milyen gyakran, és mikor utoljára.",
+            "fields": {
+                "state": {
+                    "name": "Állapot",
+                    "description": "A keresett állapot."
+                },
+                "window": {
+                    "name": "Időablak",
+                    "description": "Milyen messzire nézzen vissza. Az előzmények alapértelmezés szerint 10 napig maradnak meg."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Értékelőzmények",
+            "description": "Visszanéz az érzékelők értékeire, és mindegyiknél megadja az időablak legmagasabb, legalacsonyabb és átlagos értékét, valamint a fogyasztást. Az „Ehhez képest” mezővel ugyanezt a korábbi időablakra is, a különbségekkel együtt.",
+            "fields": {
+                "window": {
+                    "name": "Időablak",
+                    "description": "Milyen messzire nézzen vissza. A friss statisztikák 5 perces lépésekben, a régebbiek óránként állnak rendelkezésre."
+                },
+                "compared_to": {
+                    "name": "Ehhez képest",
+                    "description": "Összehasonlítás egy korábbi időablakkal: ugyanazzal egy nappal, egy héttel vagy egy évvel korábban, vagy a közvetlenül megelőzővel. A még tartó időszakot, például a mai napot, a korábbi időszak ugyanakkora részével veti össze."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Alkalmas idő keresése",
+            "description": "Megkeresi az időablakon belül az első elég hosszú, összefüggő száraz időt, amely a megadott hőmérséklet és szél határain belül marad. Minden időjárás entitáshoz visszaadja a kezdetét és a végét.",
+            "fields": {
+                "window": {
+                    "name": "Mikor",
+                    "description": "Az előrejelzés melyik részét nézze. A ma a mai nap hátralévő része. A ma este mostantól, illetve 18:00-tól 09:00-ig tart. A holnap az egész nap."
+                },
+                "dry_for": {
+                    "name": "Száraz legalább ennyi ideig",
+                    "description": "Mennyi ideig kell megszakítás nélkül száraznak maradnia."
+                },
+                "temperature": {
+                    "name": "Hőmérséklet",
+                    "description": "A hőmérséklet, amelynek végig teljesülnie kell."
+                },
+                "wind": {
+                    "name": "Szél",
+                    "description": "A szél, amelynek végig a határon belül kell maradnia. A széllökések számítanak, ha az előrejelzésben szerepelnek, különben a szélsebesség."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Nem használt címkék",
                 "description": "Megkeresi azokat a címkéket, amelyek semmin nincsenek rajta, és semmi nem használja őket."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Soha nem működő részek az automatizálásokban",
+                "description": "Megkeresi az automatizálásokban azokat a lépéseket, amelyek minden futáskor hibára futnak, például egy műveletet, amelytől olyan választ kérnek, amit nem ad, valamint azokat a numerikus állapot eseményindítókat és feltételeket, amelyeknek egyetlen érték sem felelhet meg."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Hatástalan beállítások az automatizálásokban",
+                "description": "Megkeresi az automatizálásokban azokat a beállításokat, amelyeket a Home Assistant ott, ahol vannak, sosem olvas ki, például a `max` értéket az egyszeri módnál, vagy a `continue_on_timeout` beállítást időtúllépés nélküli várakozásnál."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Fények, amelyeket a jelenetek nem tudnak beállítani",
+                "description": "Megkeresi azokat a jeleneteket, amelyek egy fényt csak a `color_temp` értékkel állítanak be, amelyet a fények már nem fogadnak el."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Soha nem működő részek a szkriptekben",
+                "description": "Megkeresi a szkriptekben azokat a lépéseket, amelyek minden futáskor hibára futnak, például egy műveletet, amelytől olyan választ kérnek, amit nem ad, valamint azokat a numerikus állapot eseményindítókat és feltételeket, amelyeknek egyetlen érték sem felelhet meg."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Hatástalan beállítások a szkriptekben",
+                "description": "Megkeresi a szkriptekben azokat a beállításokat, amelyeket a Home Assistant ott, ahol vannak, sosem olvas ki, például a `max` értéket az egyszeri módnál, vagy a `continue_on_timeout` beállítást időtúllépés nélküli várakozásnál."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Láthatóság",
                     "description": "A jelvény csak akkor látszik, ha mindezek a feltételek teljesülnek. Feltételek nélkül mindig látszik.",
-                    "unavailable": "A Home Assistant ezen verziója itt nem tudja szerkeszteni a feltételeket. Használd a kódszerkesztőt."
+                    "unavailable": "A Home Assistant ezen verziója itt nem tudja szerkeszteni a feltételeket. Használd a kódszerkesztőt.",
+                    "not_read": "A Home Assistant ezen verziója még nem tudja kiolvasni ezeket a feltételeket egy kártyához, ezért a jelvény mindig látszik. A Home Assistant 2027.1-től működnek."
                 }
             }
         },
@@ -8067,7 +8768,8 @@
                     "number": "A szám elmozdult"
                 },
                 "model_versions": {
-                    "1": "Az első verzió."
+                    "1": "Az első verzió.",
+                    "2": "Új ellenőrzések: az automatizálások, szkriptek és jelenetek soha nem működő részei, valamint a hatástalan beállítások."
                 },
                 "model_learn_more": "Minden verzió"
             },
@@ -8113,8 +8815,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Offline Zigbee- és Z-Wave-eszközök",
-                    "description": "Zigbee (ZHA) vagy Z-Wave eszközök, amelyeket a saját hálózatuk offline-nak vagy halottnak tart. Az összes közül egy arány."
+                    "name": "Offline Zigbee-, Z-Wave- és Matter-eszközök",
+                    "description": "Zigbee (ZHA), Z-Wave vagy Matter eszközök, amelyeket a saját hálózatuk offline-nak vagy halottnak tart. Az összes közül egy arány."
                 },
                 "integration_retrying": {
                     "name": "Még újrapróbálkozó integrációk",
@@ -8657,7 +9359,10 @@
                 "thread_network": "Megmondani, hogy áll a Thread hálózat",
                 "thread_set_preferred_network": "A fő Thread hálózat kiválasztása",
                 "mqtt_listen": "MQTT-üzenetek figyelése",
-                "mqtt_clear_retained": "Tárolt MQTT-üzenetek törlése"
+                "mqtt_clear_retained": "Tárolt MQTT-üzenetek törlése",
+                "history": "Megmondani egy állapotról, hogy fennállt-e, mennyi ideig, milyen gyakran és mikor utoljára",
+                "value_history": "Megadni az érzékelők legmagasabb, legalacsonyabb és átlagos értékét és fogyasztását, a korábbihoz képest is",
+                "weather_forecast": "Elolvasni, mit mond az időjárás-előrejelzés óráról órára"
             }
         },
         "settings_page": {
@@ -8713,7 +9418,7 @@
                 "title": "Boldogság",
                 "counts_after": {
                     "name": "Ennyi után számít",
-                    "description": "Az alacsony elem, az offline Zigbee vagy Z-Wave eszköz, a várakozó újraindítás vagy az újra és újra próbálkozó integráció ennyi órát kap, mielőtt a boldogságomba kerül."
+                    "description": "Az alacsony elem, az offline Zigbee, Z-Wave vagy Matter eszköz, a várakozó újraindítás vagy az újra és újra próbálkozó integráció ennyi órát kap, mielőtt a boldogságomba kerül."
                 },
                 "backup_late": {
                     "name": "Késő biztonsági mentés",
@@ -8749,7 +9454,7 @@
                 "title": "Kódszerkesztő",
                 "help": {
                     "name": "A Spook a kódszerkesztőben",
-                    "description": "Ahol sablont írsz, például a sablon eszközben vagy egy kártya YAML-jában, megmutatom, mit lehet jobban megírni, egy gombbal, amely megcsinálja helyetted. A sablon kap egy gombot, amely egységes, rendezett stílusra formázza, és egy másikat, amely felsorolja az összes problémát a szerkesztőben. Amit mondok, azon rajta van a szellemem. Kikapcsolva a kódszerkesztő megint teljesen a Home Assistant sajátja. Rád érvényes, minden böngészőben, amelyből bejelentkezel."
+                    "description": "Ahol sablont írsz, például a sablon eszközben vagy egy kártya YAML-jában, megmutatom, mit lehet jobban megírni, egy gombbal, amely megcsinálja helyetted. A sablon kap egy gombot, amely egységes, rendezett stílusra formázza, és egy másikat, amely felsorolja az összes problémát a szerkesztőben. Amit mondok, azon rajta van a szellemem. Kikapcsolva a kódszerkesztő megint teljesen a Home Assistant sajátja, és a „Megnyitás a VS Code-ban” is eltűnik, a sablon eszközből, valamint az automatizálásaid, szkriptjeid, jeleneteid és irányítópultjaid menüiből is. Rád érvényes, minden böngészőben, amelyből bejelentkezel."
                 },
                 "theme": {
                     "name": "Szerkesztőtéma",
@@ -8948,6 +9653,22 @@
                 "never_true": "Ez sosem mehet át: sosem renderelődik igazra.",
                 "never_fires": "Ez sosem sül el: sosem vált hamisról igazra.",
                 "never_rendered": "A Home Assistant itt sosem renderel sablont: magát ezt a szöveget hasonlítja az állapothoz, és egyetlen állapot sem ez a szöveg. Használj inkább sablon-eseményindítót vagy -feltételt."
+            },
+            "vscode": {
+                "label": "Megnyitás a VS Code-ban",
+                "insiders": "Megnyitás a VS Code Insidersben",
+                "tooltip": "A mentett változat megnyitása a VS Code-ban. A nem mentett módosítások itt maradnak.",
+                "saved": "Ez a Home Assistantban mentett változatot nyitja meg.",
+                "template": "Ennek a sablonnak a megnyitása a VS Code jegyzettömbjében.",
+                "studio": "Studio Code Server",
+                "studio_hint": "A Studio Code Serverben telepítve kell lennie a Spooknak. Ez egy új lapon nyitja meg az alkalmazást, az elem pedig követi, amint a Spook ott kapcsolódott.",
+                "studio_sent": "Elküldve a Studio Code Servernek. A folytatáshoz válts arra a lapra.",
+                "studio_waiting": "A Studio Code Server egy új lapon nyílik meg. Az elem követi, ha a Spook két percen belül kapcsolódik. Addig semmi? Ellenőrizd, hogy a Spook telepítve van-e a Studio Code Serverben, és próbáld újra.",
+                "web": "VS Code for the Web",
+                "web_hint": "Kapcsold össze a Spookot ezzel az otthonnal a vscode.dev oldalon, ugyanazzal a fiókkal, majd próbáld újra itt.",
+                "sent": "Elküldve ide: VS Code for the Web. A folytatáshoz válts arra a lapra.",
+                "error": "Ezt nem sikerült megnyitni a VS Code-ban. Ellenőrizd a kapcsolatot, és próbáld újra.",
+                "close": "Bezárás"
             }
         },
         "icon_picker": {
@@ -9545,7 +10266,9 @@
                     "twins_one": "A(z) {device} egyetlen dolog, amit {count} integráció lát. Egyszer rajzolom meg.",
                     "twins_many": "Dolgok, amiket több integráció is lát: {count}. Mindegyiket egyszer rajzolom meg.",
                     "loose": "Entitások az eszközük nélkül: {count}. Az eszközük másik helyiségben van, vagy nincs is nekik, mint egy segédnek.",
-                    "services": "Szolgáltatások itt: {count}. Mint az időjárás-előrejelzés, ezek sehol sem laknak, ezért kihagyom őket a képről."
+                    "services": "Szolgáltatások itt: {count}. Mint az időjárás-előrejelzés, ezek sehol sem laknak, ezért kihagyom őket a képről.",
+                    "from_whole_title": "A helyiségét attól az eszköztől kapja, amelynek a része",
+                    "from_whole": "A(z) {device} eszköznek nincs helyisége a Home Assistantban. Az az eszköz, amelynek a része, ebben a helyiségben van, ezért ezt is ide tettem."
                 },
                 "empty": {
                     "title": "Itt még semmi sincs",
@@ -9682,7 +10405,8 @@
                     "show_in_room": "Megmutatom itt: {area}",
                     "alone": "Semmi sem csatlakozik rajta keresztül. Semminek sem része, és semmi más nem látja kétszer.",
                     "alone_network": "A Home Assistantban semmi sem csatlakozik rajta keresztül. A saját hálózatán a rajta vagy mögötte lévő eszközök: {count}.",
-                    "alone_passes_on": "A Home Assistantban semmi sem csatlakozik rajta keresztül. A saját hálózatán másokat továbbít."
+                    "alone_passes_on": "A Home Assistantban semmi sem csatlakozik rajta keresztül. A saját hálózatán másokat továbbít.",
+                    "from_whole": "A(z) {device} eszköznek nincs helyisége a Home Assistantban. Annak az eszköznek, amelynek a része, van, ezért ezt is oda tettem."
                 },
                 "missing": {
                     "device_title": "Nincs ilyen eszköz",
@@ -9899,7 +10623,8 @@
                     "via_elsewhere": "{hub} központon keresztül csatlakozik, itt: {area}.",
                     "twin": "Egyetlen dolog, amit ezek látnak: {integrations}.",
                     "room_from_twin": "A Home Assistantban nincs helyisége. Ide teszem, ahol az ikertestvére van.",
-                    "twin_without_room": "A Home Assistantban a(z) {integration} oldalának nincs helyisége. Ezt követem."
+                    "twin_without_room": "A Home Assistantban a(z) {integration} oldalának nincs helyisége. Ezt követem.",
+                    "room_from_whole": "A Home Assistantban nincs helyisége. Ide tettem, ahol az az eszköz van, amelynek a része."
                 },
                 "badge": {
                     "unreachable": "Nem elérhető",
@@ -10950,6 +11675,39 @@
                     "legend_label": "Mit mutat a kép"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Vázlat a VS Code-ból",
+            "about": "Ez egy vázlat. A VS Code-ban mentheted.",
+            "held": "Valami új egy másik címről töltődik be, vagy kód. Ha megmutatod, utána az is azonnal megjelenik, amit ezután írsz.",
+            "show": "Megmutatás",
+            "back": "Megmutatás itt",
+            "away": "A VS Code most nem kapcsolódik. Ez az utolsó változat, amit küldött, és az itteni módosítások nem jutnak el a YAML-ba.",
+            "mistake": "Hiba van a YAML-ban. Ez az utolsó működő változat.",
+            "undrawn": "A legújabb változatot nem sikerült megrajzolni, így amit látsz, régebbi lehet. A Spook újra megpróbálja, amikor a YAML megváltozik.",
+            "large": "A vázlat túl nagy ahhoz, hogy ide lehessen küldeni. Ez az utolsó változat, amely még belefér.",
+            "waiting": "A YAML megváltozott a VS Code-ban. Itt akkor látod, ha bezárod, ami nyitva van.",
+            "none_away": "A VS Code itt nem mutat vázlatot. Nyisd meg az előnézetet a VS Code-ból, és jelentkezz be itt ugyanazzal a fiókkal, mint ott.",
+            "none_mistake": "Hiba van a YAML-ban. Az irányítópult itt lesz, amint kijavítod.",
+            "none_undrawn": "Az irányítópultot nem sikerült megrajzolni. A Spook újra megpróbálja, amikor a YAML megváltozik.",
+            "none_large": "A vázlat túl nagy ahhoz, hogy ide lehessen küldeni.",
+            "elsewhere": "Ez a vázlat egy másik lapon van nyitva.",
+            "end_closed": "Ezt a vázlatot bezárták a VS Code-ban. Ezt a lapot bezárhatod.",
+            "end_home": "A VS Code már nem kapcsolódik ehhez az otthonhoz. Ezt a lapot bezárhatod.",
+            "end_rights": "Vázlatot csak rendszergazda láthat, és te már nem vagy az. Ezt a lapot bezárhatod.",
+            "end_unsupported": "A Spook nem tudja, hogyan mutasson vázlatot a Home Assistant ezen verzióján. A VS Code mutat róla egy vázlatos képet.",
+            "only_looking": "Egy vázlat előnézete semmit sem módosít az otthonodban.",
+            "stays": "Az előnézet ezen az irányítópulton marad.",
+            "part_include": "Másik fájlban van megírva",
+            "part_held": "Még nem látszik",
+            "refused_elsewhere": "Nem módosult. Ez egy másik fájlban van megírva, vagy több helyen is használják. Ott módosítsd.",
+            "refused_unsafe": "Nem módosult. A YAML-ból elveszne valami, például egy megjegyzés. Módosítsd a VS Code-ban.",
+            "refused_alike": "Nem módosult. Valami más itt ugyanígy néz ki, de a YAML-ja eltér. Módosítsd a VS Code-ban.",
+            "refused_too_much": "Nem módosult. Ez egyszerre túl sok ahhoz, hogy kiderüljön, mi hová kerül a YAML-ban. Módosítsd a VS Code-ban.",
+            "refused_moved_on": "Nem módosult. Ugyanez a rész épp most változott meg a VS Code-ban. Zárd be, ami itt nyitva van, hogy lásd, és próbáld újra.",
+            "refused_mistake": "Nem módosult. Most hiba van a YAML-ban. Előbb javítsd ki a VS Code-ban.",
+            "refused_locked": "Nem módosult. A VS Code nem fogadta el a módosítást.",
+            "refused_away": "Nem módosult. A VS Code most nem kapcsolódik."
         }
     }
 }
