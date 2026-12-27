@@ -11,10 +11,12 @@
                 "title": "Inverz 👻"
             },
             "user": {
-                "description": "Ez a segítő lehetővé teszi egy entitás állapotának megfordítását. Például megfordíthatja a bináris érzékelők és kapcsolók állapotát: nyitva/zárva, illetve be-/kikapcsolt.",
+                "description": "Ez a segéd lehetővé teszi egy entitás működésének megfordítását. Például megfordíthatod a bináris érzékelők, redőnyök, kapcsolók és szelepek nyitva/zárva vagy be-/kikapcsolt állapotát.",
                 "menu_options": {
-                    "switch": "Egy kapcsoló állapotának megfordítása",
-                    "binary_sensor": "Egy bináris érzékelő állapotának megfordítása"
+                    "switch": "Egy kapcsoló megfordítása",
+                    "binary_sensor": "Egy bináris érzékelő megfordítása",
+                    "cover": "Egy redőny megfordítása",
+                    "valve": "Egy szelep megfordítása"
                 },
                 "title": "Inverz 👻"
             },
@@ -30,7 +32,9 @@
                 "data": {
                     "entity_id": "Forrás entitás",
                     "hide_source": "Forrás entitás elrejtése",
-                    "name": "Megnevezés"
+                    "name": "Megnevezés",
+                    "inverse_position": "Nyitás, zárás és pozíció megfordítása",
+                    "inverse_tilt": "Billentés megfordítása"
                 },
                 "title": "Inverz 👻"
             },
@@ -66,7 +70,9 @@
                 "data": {
                     "entity_id": "Forrás entitás",
                     "hide_source": "Forrás entitás elrejtése",
-                    "name": "Megnevezés"
+                    "name": "Megnevezés",
+                    "inverse_position": "Nyitás, zárás és pozíció megfordítása",
+                    "inverse_tilt": "Billentés megfordítása"
                 },
                 "title": "Inverz 👻"
             },
