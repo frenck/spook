@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Som dnu 👻\n\nDaj mi pár minút, nech sa rozhliadnem. Asi nájdem zopár vecí. Boli tam už predtým. Dnes sa nič nepokazilo. Nájdeš ich v časti [Opravy](/config/repairs).\n\nChceš vidieť, ako sa darí tvojej domácnosti, aj s číslom? [Otvor môj panel](/spook). Neskôr ho nájdeš ako **Spook** v bočnom paneli. Nie je tam? Prejdi do časti **Nastavenia** > **Zariadenia a služby** > **Spook** a vyber **Nastavenia Spook**.\n\nSi tu nový? [Tvojich prvých desať minút]({documentation_url}/usage) ti všetko ukáže."
+            "welcome": "Som dnu 👻\n\nDaj mi pár minút, nech sa rozhliadnem. Asi nájdem zopár vecí. Boli tam už predtým. Dnes sa nič nepokazilo. Nájdeš ich v časti [Opravy](/config/repairs).\n\nChceš vidieť, ako sa darí tvojej domácnosti, aj s číslom? [Otvor môj panel](/spook). Neskôr ho nájdeš ako **Spook** v bočnom paneli. Nie je tam? Prejdi do časti **Nastavenia** > **Zariadenia a služby** > **Spook** a vyber **Nastavenia Spook**.\n\nSi tu nový? [Tvojich prvých desať minút]({documentation_url}/usage{referral}) ti všetko ukáže."
         },
         "error": {
             "not_installed": "{name} ešte nie je nainštalovaná. Najprv ju nainštaluj v Marketplace a potom vyber Pokračovať."
@@ -1222,6 +1222,114 @@
         },
         "logbook_entities_required": {
             "message": "Povedz, z ktorých entít získať záznamy denníka."
+        },
+        "history_window_missing": {
+            "message": "Nastav časové okno: ako ďaleko dozadu sa pozerať, ako \"Za posledných\" alebo ako \"Obdobie\"."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Vyplň, aký dlhý čas je \"Za posledných\", alebo prepni časové okno na \"Obdobie\"."
+        },
+        "history_window_period_empty": {
+            "message": "Vyber \"Obdobie\" alebo prepni časové okno na \"Za posledných\"."
+        },
+        "history_no_recorder": {
+            "message": "História nie je známa: rekordér nebeží, takže sa nič neuchováva."
+        },
+        "history_entity_excluded": {
+            "message": "História nie je známa: rekordér neuchováva históriu {entity_id}. V nastaveniach rekordéra je vylúčená."
+        },
+        "history_before_keep_days": {
+            "message": "Tak ďaleko dozadu história nie je známa: počet dní, za ktoré rekordér uchováva históriu: {days}. Vyber kratšie časové okno alebo nechaj rekordér uchovávať viac dní."
+        },
+        "history_before_recorded": {
+            "message": "Tak ďaleko dozadu história nie je známa: rekordér má históriu od {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "História teraz nie je známa: rekordér neodpovedal včas. Skús to znova o chvíľu."
+        },
+        "history_loading": {
+            "message": "História ešte nie je známa: stále sa načítava z rekordéra."
+        },
+        "history_could_not_load": {
+            "message": "História nie je známa: nepodarilo sa ju načítať z rekordéra. Ďalší pokus prebehne o minútu."
+        },
+        "history_everything": {
+            "message": "Nedá sa pozrieť dozadu na históriu všetkého naraz: uveď entity, oblasti, zariadenia, poschodia alebo štítky, na ktoré sa pozrieť."
+        },
+        "history_recording_off": {
+            "message": "Zaznamenávanie je vypnuté, takže história nie je známa."
+        },
+        "history_state_before_kept": {
+            "message": "História nie je známa: entita bola nedostupná alebo neznáma už pred najstaršou históriou, ktorú rekordér uchováva, takže sa nevie, v akom stave vtedy bola."
+        },
+        "value_history_not_yet": {
+            "message": "História hodnôt ešte nie je známa: stále sa počíta zo štatistík."
+        },
+        "value_history_no_statistics": {
+            "message": "História hodnôt nie je známa: {entity_id} nemá dlhodobé štatistiky. Snímač ich získa vďaka triede stavu, napríklad measurement alebo total."
+        },
+        "value_history_no_usage": {
+            "message": "História hodnôt nie je známa: {entity_id} meria aktuálnu hodnotu, nesčítava ju, takže nemá spotrebu. Použi pre tento snímač \"Najvyššia\", \"Najnižšia\" alebo \"Priemer\"."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "História hodnôt nie je známa: hodnota {entity_id} len narastá, takže nemá najvyššiu, najnižšiu ani priemer. Použi pre tento snímač \"Spotreba\"."
+        },
+        "value_history_before_statistics": {
+            "message": "Tak ďaleko dozadu história hodnôt nie je známa: štatistiky {entity_id} sa začínajú {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "História hodnôt nie je známa: {entity_id} nemá štatistiky od {start} do {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "História hodnôt sa pozerá len na snímače, pretože tie majú štatistiky. {entity_id} nie je snímač."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "História hodnôt nie je známa: stav prahu {entity_id} nie je číslo."
+        },
+        "forecast_window_missing": {
+            "message": "Nastav, na aký čas sa pozerať: ako \"V najbližších\" alebo ako \"Obdobie\"."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Vyplň, aký dlhý čas je \"V najbližších\", alebo prepni \"Kedy\" na \"Obdobie\"."
+        },
+        "forecast_window_period_empty": {
+            "message": "Vyber \"Obdobie\" alebo prepni \"Kedy\" na \"V najbližších\"."
+        },
+        "forecast_no_entity": {
+            "message": "Predpoveď nie je známa: táto entita počasia neexistuje."
+        },
+        "forecast_not_supported": {
+            "message": "Predpoveď nie je známa: táto entita počasia nemá predpoveď."
+        },
+        "forecast_none": {
+            "message": "Predpoveď nie je známa: entita počasia zatiaľ žiadnu neposkytla."
+        },
+        "forecast_field_missing": {
+            "message": "Predpoveď nie je známa: pre toto časové okno v nej chýba {field}."
+        },
+        "forecast_no_low": {
+            "message": "Predpoveď nie je známa: je len po dňoch, bez najnižšej teploty."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Predpoveď nie je známa: je po hodinách, nastav časové okno aspoň na hodinu."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Predpoveď nie je známa: je po pol dňoch, nastav časové okno aspoň na 12 hodín alebo vyber obdobie."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Predpoveď nie je známa: je len po dňoch, nastav časové okno aspoň na deň alebo vyber obdobie."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Predpoveď nie je známa: časové okno siaha ďalej, než čo predpoveď pokrýva."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Predpoveď nie je známa: stav prahu {entity_id} nie je číslo."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "\"Očakávané počasie\" sa pozerá len na entity počasia, pretože tie majú predpoveď: {entity_id} medzi ne nepatrí."
+        },
+        "forecast_no_weather_window": {
+            "message": "Žiadne obdobie v časovom okne nezostane dosť dlho suché pri zadanej teplote a vetre."
         }
     },
     "issues": {
@@ -1441,9 +1549,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} je zdrojom nástenky viac ako raz",
-                        "description": "Tento zdroj nástenky je uvedený viac ako raz. Počet výskytov: {count}\n\n{resources}\n\nPrehliadač načíta každú kópiu. Karta sa zaregistruje pri prvej a ďalšia zlyhá, čo vyzerá ako pokazená karta. Zvyčajne bol zdroj pre novú verziu pridaný vedľa toho starého.\n\nMôžem zbytočné kópie upratať a nechať tú, ktorá bola pridaná naposledy.\n\nSpook 👻 Tvoj kamoš.",
+                        "description": "Tento zdroj nástenky je uvedený viac ako raz. Počet výskytov: {count}\n\n{resources}\n\nPrehliadač načíta každú kópiu. Karta sa zaregistruje pri prvej a ďalšia zlyhá, čo vyzerá ako pokazená karta. Zvyčajne bol zdroj pre novú verziu pridaný vedľa toho starého.\n\nMôžem zbytočné kópie upratať. Nechám tú, ktorú udržiava aktuálnu Marketplace, a ak taká nie je, tú, ktorá bola pridaná naposledy.\n\nSpook 👻 Tvoj kamoš.",
                         "menu_options": {
-                            "remove": "Upratať zbytočné kópie a nechať tú najnovšiu",
+                            "remove": "Upratať zbytočné kópie a nechať jednu",
                             "ignore": "Nechať ich tak, viac mi to nehovor",
                             "manage": "Opravím si to sám"
                         }
@@ -2028,6 +2136,54 @@
                 }
             },
             "title": "Spook sa nasťahoval: začni tu"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) má časti, ktoré nikdy nemôžu fungovať, nech beží akokoľvek často.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- Akcia uvedená s `response_variable` nedáva žiadnu odpoveď, takže keď ju o ňu požiadaš, krok zakaždým zlyhá. Odstráň `response_variable`.\n- Akcia uvedená bez toho dáva len odpoveď, takže keď ju zavoláš a odpoveď neprevezmeš, krok zakaždým zlyhá. Pridaj `response_variable: result` a použi, čo obsahuje.\n- `above` rovnaké ako `below` alebo vyššie: žiadna hodnota nikdy nesplní oboje, takže sa spúšťač nikdy nespustí a podmienka sa nikdy nesplní. Pre rozsah maj `above` nižšie ako `below`. Pre hodnotu pod jednou hranicou alebo nad druhou použi dva spúšťače alebo podmienku `or`.\n- `color_temp` alebo `kelvin`: svetlá už neprijímajú ani jedno, takže akcia svetla zlyhá. Použi `color_temp_kelvin`, v kelvinoch.\n\n[Uprav automatizáciu]({edit}) a zmeň, čo je v zozname.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "{automation} má časti, ktoré nikdy nemôžu fungovať"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) pochádza z blueprintu `{blueprint}`. Tento blueprint má časti, ktoré nikdy nemôžu fungovať, nech vyplníš čokoľvek.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- Akcia uvedená s `response_variable` nedáva žiadnu odpoveď, takže keď ju o ňu požiadaš, krok zakaždým zlyhá. Odstráň `response_variable`.\n- Akcia uvedená bez toho dáva len odpoveď, takže keď ju zavoláš a odpoveď neprevezmeš, krok zakaždým zlyhá. Pridaj `response_variable: result` a použi, čo obsahuje.\n- `above` rovnaké ako `below` alebo vyššie: žiadna hodnota nikdy nesplní oboje, takže sa spúšťač nikdy nespustí a podmienka sa nikdy nesplní. Pre rozsah maj `above` nižšie ako `below`. Pre hodnotu pod jednou hranicou alebo nad druhou použi dva spúšťače alebo podmienku `or`.\n- `color_temp` alebo `kelvin`: svetlá už neprijímajú ani jedno, takže akcia svetla zlyhá. Použi `color_temp_kelvin`, v kelvinoch.\n\nToto sa nemení v samotnej automatizácii. Pozri sa po novšej verzii blueprintu alebo daj vedieť jeho autorovi. Ak sa v YAML vyznáš, môžeš aj [zmeniť blueprint](/config/blueprint/dashboard) sám.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "Blueprint, ktorý používa {automation}, má časti, ktoré nikdy nemôžu fungovať"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) má nastavenia, ktoré nič nerobia. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `max_exceeded` sa s `mode: restart` nikdy neuplatní: v tomto režime sa žiadny beh neodmietne.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\n[Uprav automatizáciu]({edit}) a vyber režim, ktorý si mal na mysli, daj čakaniu časový limit alebo toto nastavenie odstráň.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "{automation} má nastavenia, ktoré nič nerobia"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) pochádza z blueprintu `{blueprint}`. Tento blueprint má nastavenia, ktoré nič nerobia, nech vyplníš čokoľvek. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `max_exceeded` sa s `mode: restart` nikdy neuplatní: v tomto režime sa žiadny beh neodmietne.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\nToto sa nemení v samotnej automatizácii. Pozri sa po novšej verzii blueprintu alebo daj vedieť jeho autorovi. Ak sa v YAML vyznáš, môžeš aj [zmeniť blueprint](/config/blueprint/dashboard) sám.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "Blueprint, ktorý používa {automation}, má nastavenia, ktoré nič nerobia"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) stále používa staré názvy entít, ktoré boli premenované.\n\n{entities}\n\nJej kroky sú v poriadku, ale Home Assistant názvy vyhľadáva len vtedy, keď automatizáciu načítava. Kým to neurobí, tieto kroky sa k svojim cieľom nedostanú.\n\n[Uprav automatizáciu]({edit}), zmeň niečo malé, napríklad popis, a ulož. Pomôže aj reštart Home Assistant. Opätovné načítanie nie: to preskočí automatizáciu, ktorá sa nezmenila.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "{automation} stále používa názvy spred premenovania"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) nastavuje svetlá len pomocou `color_temp`, čo už svetlá neprijímajú.\n\n{found}\n\nAktivácia scény nastaví pri týchto svetlách všetko ostatné a ich farebnú teplotu nechá, aká bola.\n\n[Uprav scénu]({edit}): nastav znova farebnú teplotu každého svetla a ulož. Alebo ju v YAML zapíš ako `color_temp_kelvin`, v kelvinoch.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "{scene} má svetlá, ktoré nemôže nastaviť"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) má časti, ktoré nikdy nemôžu fungovať, nech beží akokoľvek často.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- Akcia uvedená s `response_variable` nedáva žiadnu odpoveď, takže keď ju o ňu požiadaš, krok zakaždým zlyhá. Odstráň `response_variable`.\n- Akcia uvedená bez toho dáva len odpoveď, takže keď ju zavoláš a odpoveď neprevezmeš, krok zakaždým zlyhá. Pridaj `response_variable: result` a použi, čo obsahuje.\n- `above` rovnaké ako `below` alebo vyššie: žiadna hodnota nikdy nesplní oboje, takže sa spúšťač nikdy nespustí a podmienka sa nikdy nesplní. Pre rozsah maj `above` nižšie ako `below`. Pre hodnotu pod jednou hranicou alebo nad druhou použi dva spúšťače alebo podmienku `or`.\n- `color_temp` alebo `kelvin`: svetlá už neprijímajú ani jedno, takže akcia svetla zlyhá. Použi `color_temp_kelvin`, v kelvinoch.\n\n[Uprav skript]({edit}) a zmeň, čo je v zozname.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "{script} má časti, ktoré nikdy nemôžu fungovať"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) pochádza z blueprintu `{blueprint}`. Tento blueprint má časti, ktoré nikdy nemôžu fungovať, nech vyplníš čokoľvek.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- Akcia uvedená s `response_variable` nedáva žiadnu odpoveď, takže keď ju o ňu požiadaš, krok zakaždým zlyhá. Odstráň `response_variable`.\n- Akcia uvedená bez toho dáva len odpoveď, takže keď ju zavoláš a odpoveď neprevezmeš, krok zakaždým zlyhá. Pridaj `response_variable: result` a použi, čo obsahuje.\n- `above` rovnaké ako `below` alebo vyššie: žiadna hodnota nikdy nesplní oboje, takže sa spúšťač nikdy nespustí a podmienka sa nikdy nesplní. Pre rozsah maj `above` nižšie ako `below`. Pre hodnotu pod jednou hranicou alebo nad druhou použi dva spúšťače alebo podmienku `or`.\n- `color_temp` alebo `kelvin`: svetlá už neprijímajú ani jedno, takže akcia svetla zlyhá. Použi `color_temp_kelvin`, v kelvinoch.\n\nToto sa nemení v samotnom skripte. Pozri sa po novšej verzii blueprintu alebo daj vedieť jeho autorovi. Ak sa v YAML vyznáš, môžeš aj [zmeniť blueprint](/config/blueprint/dashboard) sám.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "Blueprint, ktorý používa {script}, má časti, ktoré nikdy nemôžu fungovať"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) má nastavenia, ktoré nič nerobia. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `max_exceeded` sa s `mode: restart` nikdy neuplatní: v tomto režime sa žiadny beh neodmietne.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\n[Uprav skript]({edit}) a vyber režim, ktorý si mal na mysli, daj čakaniu časový limit alebo toto nastavenie odstráň.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "{script} má nastavenia, ktoré nič nerobia"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) pochádza z blueprintu `{blueprint}`. Tento blueprint má nastavenia, ktoré nič nerobia, nech vyplníš čokoľvek. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `max_exceeded` sa s `mode: restart` nikdy neuplatní: v tomto režime sa žiadny beh neodmietne.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\nToto sa nemení v samotnom skripte. Pozri sa po novšej verzii blueprintu alebo daj vedieť jeho autorovi. Ak sa v YAML vyznáš, môžeš aj [zmeniť blueprint](/config/blueprint/dashboard) sám.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "Blueprint, ktorý používa {script}, má nastavenia, ktoré nič nerobia"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) stále používa staré názvy entít, ktoré boli premenované.\n\n{entities}\n\nJeho kroky sú v poriadku, ale Home Assistant názvy vyhľadáva len vtedy, keď skript načítava. Kým to neurobí, tieto kroky sa k svojim cieľom nedostanú.\n\n[Uprav skript]({edit}), zmeň niečo malé, napríklad popis, a ulož. Pomôže aj reštart Home Assistant. Opätovné načítanie nie: to preskočí skript, ktorý sa nezmenil.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "{script} stále používa názvy spred premenovania"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -3256,6 +3412,10 @@
                 "persistent": {
                     "description": "Či má byť problém trvalý, teda či prežije reštart Home Assistant. Predvolene problémy trvalé nie sú.",
                     "name": "Trvalosť"
+                },
+                "fixable": {
+                    "name": "Opraviteľný",
+                    "description": "Keď je zapnuté, výber Odoslať problém odstráni. Vypni, ak chceš namiesto toho zobraziť Ignorovať. Pri oboch nastaveniach použi repairs.snooze na odloženie problému alebo repairs.remove na jeho odstránenie. Zapni Trvalosť, aby problém prežil reštarty Home Assistant."
                 }
             },
             "description": "Manuálne vytvoriť a nahlásiť problém v opravách Home Assistant.",
@@ -6328,6 +6488,56 @@
                     "description": "Na čo je značka určená alebo kde je. Použi null v YAML, ak ho chceš vyprázdniť."
                 }
             }
+        },
+        "history": {
+            "name": "História",
+            "description": "Pozrie sa dozadu na históriu entít a pri každej odpovie na štyri otázky naraz: či bola v danom stave, ako dlho, ako často a kedy naposledy.",
+            "fields": {
+                "state": {
+                    "name": "Stav",
+                    "description": "Stav, ktorý hľadať."
+                },
+                "window": {
+                    "name": "Časové okno",
+                    "description": "Ako ďaleko dozadu sa pozerať. História sa predvolene uchováva 10 dní."
+                }
+            }
+        },
+        "value_history": {
+            "name": "História hodnôt",
+            "description": "Pozrie sa dozadu na hodnoty snímačov a pri každom odpovie: najvyššia a najnižšia hodnota, priemer a spotreba v časovom okne. S \"V porovnaní s\" aj to isté pre skoršie okno a rozdiely.",
+            "fields": {
+                "window": {
+                    "name": "Časové okno",
+                    "description": "Ako ďaleko dozadu sa pozerať. Nedávne štatistiky sú v krokoch po 5 minút, staršie po hodinách."
+                },
+                "compared_to": {
+                    "name": "V porovnaní s",
+                    "description": "Porovnať so skorším časovým oknom: s rovnakým o deň, týždeň alebo rok skôr, alebo s tým tesne predtým. Obdobie, ktoré ešte beží, napríklad dnešok, sa porovnáva s rovnakou časťou toho skoršieho."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Nájsť vhodné okno v počasí",
+            "description": "Nájde v časovom okne prvé obdobie, ktoré zostane dosť dlho suché, pri teplote a vetre, ktoré zadáš. Vráti jeho začiatok a koniec pre každú entitu počasia.",
+            "fields": {
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "dry_for": {
+                    "name": "Sucho aspoň",
+                    "description": "Ako dlho má byť bez prestávky sucho."
+                },
+                "temperature": {
+                    "name": "Teplota",
+                    "description": "Teplota, ktorú musí spĺňať celé obdobie."
+                },
+                "wind": {
+                    "name": "Vietor",
+                    "description": "Vietor, do ktorého sa musí zmestiť celé obdobie. Rátajú sa nárazy, ak ich predpoveď uvádza, inak rýchlosť vetra."
+                }
+            }
         }
     },
     "triggers": {
@@ -6652,6 +6862,150 @@
                     "description": "Spustiť iba vtedy, keď sa prihlási jeden z týchto ľudí. Nechaj prázdne pre kohokoľvek. Osoba musí mať prepojený používateľský účet, inak nie je s čím porovnávať."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Očakávaný dážď",
+            "description": "Spustí sa, keď sa v predpovedi objaví dážď v časovom okne. Bez množstva a pravdepodobnosti sa ráta akýkoľvek dážď v predpovedi. Dážď sú akékoľvek zrážky vrátane snehu a krúp.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Spustí sa pre každú entitu počasia, pre prvú, ktorá to očakáva, alebo keď to očakávajú všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "amount": {
+                    "name": "Množstvo nad",
+                    "description": "Ráta sa len dážď, ktorého je viac ako toto množstvo."
+                },
+                "chance": {
+                    "name": "Pravdepodobnosť nad",
+                    "description": "Ráta sa len dážď s vyššou pravdepodobnosťou, ako je táto. Keď sú zadané obe hodnoty, musí ich splniť jeden a ten istý úsek predpovede."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Očakávané sneženie",
+            "description": "Spustí sa, keď sa v predpovedi objaví sneženie v časovom okne, podľa počasia, ktoré predpoveď uvádza pre každý úsek.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Spustí sa pre každú entitu počasia, pre prvú, ktorá to očakáva, alebo keď to očakávajú všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Očakávaná búrka",
+            "description": "Spustí sa, keď sa v predpovedi objaví búrka v časovom okne, podľa počasia, ktoré predpoveď uvádza pre každý úsek.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Spustí sa pre každú entitu počasia, pre prvú, ktorá to očakáva, alebo keď to očakávajú všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Očakávaná teplota",
+            "description": "Spustí sa, keď sa v predpovedi objaví v časovom okne teplota, ktorá spĺňa prah. Dnes horúčava, v noci mráz.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Spustí sa pre každú entitu počasia, pre prvú, ktorá to očakáva, alebo keď to očakávajú všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "threshold": {
+                    "name": "Prah",
+                    "description": "Nad: v niektorom okamihu okna je hodnota vyššia. Pod: v niektorom okamihu je nižšia. V rozsahu: počas celého okna v ňom zostáva. Mimo rozsahu: v niektorom okamihu je mimo neho."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Očakávaný vietor",
+            "description": "Spustí sa, keď sa v predpovedi objaví v časovom okne vietor, ktorý spĺňa prah. Rátajú sa nárazy, ak ich predpoveď uvádza, inak rýchlosť vetra.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Spustí sa pre každú entitu počasia, pre prvú, ktorá to očakáva, alebo keď to očakávajú všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "threshold": {
+                    "name": "Prah",
+                    "description": "Nad: v niektorom okamihu okna je hodnota vyššia. Pod: v niektorom okamihu je nižšia. V rozsahu: počas celého okna v ňom zostáva. Mimo rozsahu: v niektorom okamihu je mimo neho."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Očakávané UV",
+            "description": "Spustí sa, keď sa v predpovedi objaví v časovom okne UV index, ktorý spĺňa prah. Nad 6 je to počasie na opaľovací krém.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Spustí sa pre každú entitu počasia, pre prvú, ktorá to očakáva, alebo keď to očakávajú všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "threshold": {
+                    "name": "Prah",
+                    "description": "Nad: v niektorom okamihu okna je hodnota vyššia. Pod: v niektorom okamihu je nižšia. V rozsahu: počas celého okna v ňom zostáva. Mimo rozsahu: v niektorom okamihu je mimo neho."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Očakávané suché obdobie",
+            "description": "Spustí sa, keď sa v predpovedi objaví v časovom okne suché obdobie, aspoň také dlhé, ako chceš. Na bielizeň, kosenie alebo natieranie.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Spustí sa pre každú entitu počasia, pre prvú, ktorá to očakáva, alebo keď to očakávajú všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "dry_for": {
+                    "name": "Sucho aspoň",
+                    "description": "Ako dlho má byť bez prestávky sucho."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Očakávané počasie",
+            "description": "Spustí sa, keď sa v predpovedi objaví v časovom okne hodnota, ktorá spĺňa prah. Pre to, čo ostatné nepokrývajú, napríklad oblačnosť alebo vlhkosť.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Spustí sa pre každú entitu počasia, pre prvú, ktorá to očakáva, alebo keď to očakávajú všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "value": {
+                    "name": "Hodnota",
+                    "description": "Na ktorú hodnotu predpovede sa pozerať."
+                },
+                "threshold": {
+                    "name": "Prah",
+                    "description": "Nad: v niektorom okamihu okna je hodnota vyššia. Pod: v niektorom okamihu je nižšia. V rozsahu: počas celého okna v ňom zostáva. Mimo rozsahu: v niektorom okamihu je mimo neho. V jednotke samotnej entity počasia."
+                }
+            }
         }
     },
     "selector": {
@@ -6794,6 +7148,70 @@
                 "config": "Konfigurácia",
                 "diagnostic": "Diagnostika"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Dnes",
+                "yesterday": "Včera",
+                "this_week": "Tento týždeň",
+                "last_week": "Minulý týždeň",
+                "this_month": "Tento mesiac",
+                "last_month": "Minulý mesiac",
+                "this_year": "Tento rok"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Aspoň",
+                "less_than": "Menej ako",
+                "at_most": "Najviac",
+                "more_than": "Viac ako"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Za posledných",
+                "period": "Obdobie"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Najvyššia",
+                "lowest": "Najnižšia",
+                "average": "Priemer",
+                "usage": "Spotreba"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "O deň skôr",
+                "week_before": "O týždeň skôr",
+                "year_before": "O rok skôr",
+                "period_before": "Tesne predtým"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "V najbližších",
+                "period": "Obdobie"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Dnes",
+                "tonight": "Dnes v noci",
+                "tomorrow": "Zajtra"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Vlhkosť",
+                "cloud_coverage": "Oblačnosť",
+                "dew_point": "Rosný bod",
+                "pressure": "Tlak",
+                "apparent_temperature": "Pocitová teplota",
+                "precipitation_probability": "Pravdepodobnosť dažďa"
+            }
         }
     },
     "conditions": {
@@ -6904,6 +7322,268 @@
                 "within": {
                     "name": "Použité v rámci",
                     "description": "Počíta sa len relácia, ktorá dostala nový prístupový token takto nedávno. Prehliadač alebo aplikácia ho dostane pri pripojení alebo keď ho potrebuje, pretože posledný vypršal, pol hodiny po jeho vydaní. Zadaj teda hodinu alebo viac. Ovládací panel, ktorý je len otvorený, vydrží bez neho oveľa dlhšie. Relácia bez zaznamenaného použitia sa nepočíta."
+                }
+            }
+        },
+        "was": {
+            "name": "Bola v stave",
+            "description": "Splní sa, keď história ukazuje, že entita bola v danom stave v ktoromkoľvek okamihu časového okna. Pri voľbe všetkých každá z nich.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď podmienku splní ktorákoľvek z entít, alebo ju musia splniť všetky."
+                },
+                "state": {
+                    "name": "Stav",
+                    "description": "Stav, ktorý hľadať."
+                },
+                "window": {
+                    "name": "Časové okno",
+                    "description": "Ako ďaleko dozadu sa pozerať. História sa predvolene uchováva 10 dní."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Čas v stave",
+            "description": "Splní sa, keď história ukazuje, že entita strávila v danom stave počas časového okna aspoň zadaný čas, alebo menej. Každá entita zvlášť, časy sa nikdy nesčítavajú dokopy.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď podmienku splní ktorákoľvek z entít, alebo ju musia splniť všetky."
+                },
+                "state": {
+                    "name": "Stav",
+                    "description": "Stav, ktorý hľadať."
+                },
+                "window": {
+                    "name": "Časové okno",
+                    "description": "Ako ďaleko dozadu sa pozerať. História sa predvolene uchováva 10 dní."
+                },
+                "comparison": {
+                    "name": "Aspoň alebo menej ako",
+                    "description": "Či má byť čas v stave aspoň taký dlhý ako trvanie, alebo kratší."
+                },
+                "duration": {
+                    "name": "Trvanie",
+                    "description": "Čas, s ktorým porovnať celkový čas za celé okno."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Ako často",
+            "description": "Splní sa, keď história ukazuje, že entita počas časového okna prešla do daného stavu aspoň toľkokrát, alebo najviac toľkokrát, koľko je zadané. Každá entita zvlášť, počty sa nikdy nesčítavajú dokopy.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď podmienku splní ktorákoľvek z entít, alebo ju musia splniť všetky."
+                },
+                "state": {
+                    "name": "Stav",
+                    "description": "Stav, ktorý hľadať."
+                },
+                "window": {
+                    "name": "Časové okno",
+                    "description": "Ako ďaleko dozadu sa pozerať. História sa predvolene uchováva 10 dní."
+                },
+                "comparison": {
+                    "name": "Aspoň alebo najviac",
+                    "description": "Či to má byť aspoň toľkokrát, alebo najviac toľkokrát."
+                },
+                "times": {
+                    "name": "Koľkokrát",
+                    "description": "Počet, s ktorým porovnať."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Naposledy",
+            "description": "Splní sa, keď história ukazuje, že od chvíle, keď bola entita v danom stave naposledy, uplynulo viac alebo menej ako zadaný čas. Pri voľbe všetkých každá z nich.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď podmienku splní ktorákoľvek z entít, alebo ju musia splniť všetky."
+                },
+                "state": {
+                    "name": "Stav",
+                    "description": "Stav, ktorý hľadať."
+                },
+                "comparison": {
+                    "name": "Viac alebo menej ako",
+                    "description": "Či má od posledného razu uplynúť viac ako zadaný čas, alebo menej."
+                },
+                "how_long_ago": {
+                    "name": "Pred akým časom",
+                    "description": "Čas, s ktorým porovnať, ako je to dávno. História sa predvolene uchováva 10 dní."
+                }
+            }
+        },
+        "value_history": {
+            "name": "História hodnôt",
+            "description": "Splní sa, keď je číslo z histórie snímača nad prahom alebo pod ním. Najvyššia teplota dnes, dážď tento týždeň, teplejšie ako včera. Pre veci, ktoré sú zapnuté alebo vypnuté, použi podmienky zo skupiny História.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď podmienku splní ktorákoľvek z entít, alebo ju musia splniť všetky."
+                },
+                "statistic": {
+                    "name": "Čo",
+                    "description": "Ktoré číslo z časového okna vziať. Spotreba je pre merače, ktorých hodnota len rastie, napríklad energia alebo dážď."
+                },
+                "window": {
+                    "name": "Časové okno",
+                    "description": "Ako ďaleko dozadu sa pozerať. Nedávne štatistiky sú v krokoch po 5 minút, staršie po hodinách."
+                },
+                "compared_to": {
+                    "name": "V porovnaní s",
+                    "description": "Porovnať so skorším časovým oknom: s rovnakým o deň, týždeň alebo rok skôr, alebo s tým tesne predtým. Obdobie, ktoré ešte beží, napríklad dnešok, sa porovnáva s rovnakou časťou toho skoršieho."
+                },
+                "threshold": {
+                    "name": "Prah",
+                    "description": "Bez \"V porovnaní s\" sa kontroluje samotná hodnota. S \"V porovnaní s\" sa kontroluje rozdiel: teraz mínus vtedy. Nad 2 s \"O deň skôr\" znamená o 2 viac ako o deň skôr."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Očakávaný dážď",
+            "description": "Splní sa, keď je v predpovedi dážď v časovom okne. Bez množstva a pravdepodobnosti sa ráta akýkoľvek dážď v predpovedi. Dážď sú akékoľvek zrážky vrátane snehu a krúp.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď to očakáva ktorákoľvek z entít počasia, alebo musia všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "amount": {
+                    "name": "Množstvo nad",
+                    "description": "Ráta sa len dážď, ktorého je viac ako toto množstvo."
+                },
+                "chance": {
+                    "name": "Pravdepodobnosť nad",
+                    "description": "Ráta sa len dážď s vyššou pravdepodobnosťou, ako je táto. Keď sú zadané obe hodnoty, musí ich splniť jeden a ten istý úsek predpovede."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Očakávané sneženie",
+            "description": "Splní sa, keď je v predpovedi sneženie v časovom okne, podľa počasia, ktoré predpoveď uvádza pre každý úsek.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď to očakáva ktorákoľvek z entít počasia, alebo musia všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Očakávaná búrka",
+            "description": "Splní sa, keď je v predpovedi búrka v časovom okne, podľa počasia, ktoré predpoveď uvádza pre každý úsek.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď to očakáva ktorákoľvek z entít počasia, alebo musia všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Očakávaná teplota",
+            "description": "Splní sa, keď je v predpovedi v časovom okne teplota, ktorá spĺňa prah. Dnes horúčava, v noci mráz.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď to očakáva ktorákoľvek z entít počasia, alebo musia všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "threshold": {
+                    "name": "Prah",
+                    "description": "Nad: v niektorom okamihu okna je hodnota vyššia. Pod: v niektorom okamihu je nižšia. V rozsahu: počas celého okna v ňom zostáva. Mimo rozsahu: v niektorom okamihu je mimo neho."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Očakávaný vietor",
+            "description": "Splní sa, keď je v predpovedi v časovom okne vietor, ktorý spĺňa prah. Rátajú sa nárazy, ak ich predpoveď uvádza, inak rýchlosť vetra.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď to očakáva ktorákoľvek z entít počasia, alebo musia všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "threshold": {
+                    "name": "Prah",
+                    "description": "Nad: v niektorom okamihu okna je hodnota vyššia. Pod: v niektorom okamihu je nižšia. V rozsahu: počas celého okna v ňom zostáva. Mimo rozsahu: v niektorom okamihu je mimo neho."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Očakávané UV",
+            "description": "Splní sa, keď je v predpovedi v časovom okne UV index, ktorý spĺňa prah. Nad 6 je to počasie na opaľovací krém.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď to očakáva ktorákoľvek z entít počasia, alebo musia všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "threshold": {
+                    "name": "Prah",
+                    "description": "Nad: v niektorom okamihu okna je hodnota vyššia. Pod: v niektorom okamihu je nižšia. V rozsahu: počas celého okna v ňom zostáva. Mimo rozsahu: v niektorom okamihu je mimo neho."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Očakávané suché obdobie",
+            "description": "Splní sa, keď je v predpovedi v časovom okne suché obdobie, aspoň také dlhé, ako chceš. Na bielizeň, kosenie alebo natieranie.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď to očakáva ktorákoľvek z entít počasia, alebo musia všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "dry_for": {
+                    "name": "Sucho aspoň",
+                    "description": "Ako dlho má byť bez prestávky sucho."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Očakávané počasie",
+            "description": "Splní sa, keď je v predpovedi v časovom okne hodnota, ktorá spĺňa prah. Pre to, čo ostatné nepokrývajú, napríklad oblačnosť alebo vlhkosť.",
+            "fields": {
+                "behavior": {
+                    "name": "Správanie",
+                    "description": "Či stačí, keď to očakáva ktorákoľvek z entít počasia, alebo musia všetky."
+                },
+                "window": {
+                    "name": "Kedy",
+                    "description": "Kam sa v predpovedi pozerať. Dnes je zvyšok dneška. Dnes v noci je od teraz alebo od 18:00 do 09:00. Zajtra je celý deň."
+                },
+                "value": {
+                    "name": "Hodnota",
+                    "description": "Na ktorú hodnotu predpovede sa pozerať."
+                },
+                "threshold": {
+                    "name": "Prah",
+                    "description": "Nad: v niektorom okamihu okna je hodnota vyššia. Pod: v niektorom okamihu je nižšia. V rozsahu: počas celého okna v ňom zostáva. Mimo rozsahu: v niektorom okamihu je mimo neho. V jednotke samotnej entity počasia."
                 }
             }
         }
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Nepoužité štítky",
                 "description": "Nájde štítky, ktoré nie sú na ničom a ktoré nič nepoužíva."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Časti automatizácií, ktoré nikdy nemôžu fungovať",
+                "description": "Nájde v automatizáciách kroky, ktoré zlyhajú pri každom spustení, napríklad akciu požiadanú o odpoveď, ktorú nedáva, a spúšťače a podmienky číselného stavu, ktoré nemôže splniť žiadna hodnota."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Nastavenia v automatizáciách, ktoré nič nerobia",
+                "description": "Nájde v automatizáciách nastavenia, ktoré Home Assistant tam, kde sú, nikdy nečíta, napríklad `max` v režime Jediný alebo `continue_on_timeout` pri čakaní bez časového limitu."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Svetlá, ktoré scény nemôžu nastaviť",
+                "description": "Nájde scény, ktoré nastavujú svetlo len pomocou `color_temp`, čo už svetlá neprijímajú."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Časti skriptov, ktoré nikdy nemôžu fungovať",
+                "description": "Nájde v skriptoch kroky, ktoré zlyhajú pri každom spustení, napríklad akciu požiadanú o odpoveď, ktorú nedáva, a spúšťače a podmienky číselného stavu, ktoré nemôže splniť žiadna hodnota."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Nastavenia v skriptoch, ktoré nič nerobia",
+                "description": "Nájde v skriptoch nastavenia, ktoré Home Assistant tam, kde sú, nikdy nečíta, napríklad `max` v režime Jediný alebo `continue_on_timeout` pri čakaní bez časového limitu."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Viditeľnosť",
                     "description": "Odznak sa zobrazí, len keď platia všetky tieto podmienky. Bez nich sa zobrazuje vždy.",
-                    "unavailable": "Táto verzia Home Assistant tu nedokáže upravovať podmienky. Použi editor kódu."
+                    "unavailable": "Táto verzia Home Assistant tu nedokáže upravovať podmienky. Použi editor kódu.",
+                    "not_read": "Táto verzia Home Assistant zatiaľ nedokáže tieto podmienky pre kartu prečítať, takže sa odznak zobrazuje vždy. Fungujú od Home Assistant 2027.1."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Číslo sa pohlo"
                 },
                 "model_versions": {
-                    "1": "Prvá verzia."
+                    "1": "Prvá verzia.",
+                    "2": "Nové kontroly: časti automatizácií, skriptov a scén, ktoré nikdy nemôžu fungovať, a nastavenia, ktoré nič nerobia."
                 },
                 "model_learn_more": "Všetky verzie"
             },
             "things": {
                 "title": "Koľko ma stojí každá vec",
                 "intro": "Všetko, v čom moje kontroly niečo nájdu, podľa oblasti, a čo pridá k číslu, keď sa to dá do poriadku. Kde viem, prečo sa nález pokazil, poviem to.",
-                "empty": "Nič v tvojej domácnosti ma momentálne nič nestojí.",
+                "empty": "Čo je otvorené, ma nič nestojí alebo sa netýka jednej veci. Ukazujú to ostatné pohľady.",
                 "learn_more": "Ako to sčítavam",
                 "no_area": "Nie je v žiadnej oblasti",
                 "gain_title": "Približne koľko pridá k číslu, keď sa to dá do poriadku",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Zariadenia Zigbee a Z-Wave offline",
-                    "description": "Zariadenia Zigbee (ZHA) alebo Z-Wave, ktoré ich vlastná sieť označuje ako offline alebo mŕtve. Podiel zo všetkých."
+                    "name": "Zariadenia Zigbee, Z-Wave a Matter offline",
+                    "description": "Zariadenia Zigbee (ZHA), Z-Wave alebo Matter, ktoré ich vlastná sieť označuje ako offline alebo mŕtve. Podiel zo všetkých."
                 },
                 "integration_retrying": {
                     "name": "Integrácie, ktoré to stále skúšajú znova",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Slabé batérie",
-                    "description": "Zariadenie, ktoré hlási, že má slabú batériu. Zariadenie, ktoré to samo nehlási, má slabú batériu pri 20 percentách alebo menej. Podiel zo všetkých zariadení na batérie. Telefóny, vysávače, kosačky, čo sa nabíja samo, a domáce batérie z energetického panela sú vynechané."
+                    "description": "Zariadenie, ktoré hlási, že má slabú batériu. Zariadenie, ktoré to samo nehlási, má slabú batériu pri 20 percentách alebo menej. Podiel zo všetkých zariadení na batérie. Telefóny, vysávače, kosačky, čo sa nabíja samo, domáce batérie a to, čo preskakuješ, sú vynechané."
                 },
                 "home_assistant_age": {
                     "name": "Vek Home Assistant",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Automatické zálohy sú zapnuté",
-                    "description": "Existuje plán a miesto, kam zálohu uložiť.",
+                    "description": "Vytvára ich plán alebo automatizácia a existuje miesto, kam ich uložiť.",
                     "failing": {
                         "name": "Zatiaľ žiadne automatické zálohy",
-                        "description": "Nič nerobí zálohu samo od seba. Daj mu plán a miesto, kam ich ukladať."
+                        "description": "Nič nerobí zálohu samo od seba. Daj mu plán alebo automatizáciu a miesto, kam ich ukladať."
                     }
                 },
                 "automatic_backup_works": {
@@ -8239,7 +8941,14 @@
                 }
             },
             "found": {
-                "at_least": "најмање {duration}"
+                "at_least": "aspoň {duration}"
+            },
+            "switch": {
+                "off": "Vypnúť kontrolu",
+                "on": "Zapnúť kontrolu",
+                "switched_off": "Už nerátam: {check}",
+                "where": "Kontrola je vypnutá. Nájdeš ju pod Vynechané, v hľadisku {lens}.",
+                "refused": "Toto prepnutie sa mi nepodarilo potvrdiť. Stránka ukazuje, ako to je teraz."
             }
         },
         "camera_wall": {
@@ -8650,7 +9359,10 @@
                 "thread_network": "Povedať, ako sa darí sieti Thread",
                 "thread_set_preferred_network": "Vybrať hlavnú sieť Thread",
                 "mqtt_listen": "Počúvať správy MQTT",
-                "mqtt_clear_retained": "Vymazať uložené správy MQTT"
+                "mqtt_clear_retained": "Vymazať uložené správy MQTT",
+                "history": "Odpovedať, či nastal jeden stav, ako dlho, ako často a kedy naposledy",
+                "value_history": "Odpovedať, aká je najvyššia a najnižšia hodnota, priemer a spotreba snímačov, aj v porovnaní s minulosťou",
+                "weather_forecast": "Prečítať, čo hovorí predpoveď počasia, hodinu po hodine"
             }
         },
         "settings_page": {
@@ -8699,14 +9411,14 @@
                 "title": "Batérie",
                 "level": {
                     "name": "Slabá pri",
-                    "description": "Batéria na tomto percente alebo pod ním je slabá. Riadi sa tým moje šťastie a aj moja karta a odznak batérií, pokiaľ niektorá z nich neurčí vlastné. Domáca batéria energetického dashboardu nie je nikdy slabá: vybíja sa zámerne."
+                    "description": "Batéria na tomto percente alebo pod ním je slabá. Riadi sa tým moje šťastie a aj moja karta a odznak batérií, pokiaľ niektorá z nich neurčí vlastné. Domáca batéria nie je nikdy slabá: vybíja sa zámerne."
                 }
             },
             "happiness": {
                 "title": "Šťastie",
                 "counts_after": {
                     "name": "Počíta sa po",
-                    "description": "Slabá batéria, zariadenie Zigbee alebo Z-Wave, ktoré je offline, čakajúci reštart alebo reboot, alebo integrácia, ktorá sa stále pokúša znova, dostane toľkoto hodín, kým ide na úkor môjho šťastia."
+                    "description": "Slabá batéria, zariadenie Zigbee, Z-Wave alebo Matter, ktoré je offline, čakajúci reštart alebo reboot, alebo integrácia, ktorá sa stále pokúša znova, dostane toľkoto hodín, kým ide na úkor môjho šťastia."
                 },
                 "backup_late": {
                     "name": "Záloha mešká",
@@ -8742,7 +9454,7 @@
                 "title": "Editor kódu",
                 "help": {
                     "name": "Spook v editore kódu",
-                    "description": "Tam, kde píšeš šablónu, napríklad v nástroji šablón alebo v YAML karty, ukážem, čo sa dá napísať lepšie, s tlačidlom, ktoré to urobí za teba. Šablóna dostane tlačidlo, ktoré ju naformátuje v jednom úhľadnom štýle, a jedno tlačidlo vypíše každý problém v editore. Čo hovorím, nesie môjho ducha. Po vypnutí je editor kódu znova úplne taký, aký ho dodáva Home Assistant. Platí to pre teba, v každom prehliadači, v ktorom sa prihlásiš."
+                    "description": "Tam, kde píšeš šablónu, napríklad v nástroji šablón alebo v YAML karty, ukážem, čo sa dá napísať lepšie, s tlačidlom, ktoré to urobí za teba. Šablóna dostane tlačidlo, ktoré ju naformátuje v jednom úhľadnom štýle, a jedno tlačidlo vypíše každý problém v editore. Čo hovorím, nesie môjho ducha. Po vypnutí je editor kódu znova úplne taký, aký ho dodáva Home Assistant, a zmizne aj „Otvoriť vo VS Code“, takisto v nástroji šablón a v ponukách tvojich automatizácií, skriptov, scén a násteniek. Platí to pre teba, v každom prehliadači, v ktorom sa prihlásiš."
                 },
                 "theme": {
                     "name": "Téma editora",
@@ -8940,7 +9652,23 @@
                 "never_true": "Toto sa nikdy nesplní: nikdy sa to nevykreslí ako true.",
                 "never_fires": "Toto sa nikdy nespustí: nikdy sa to nezmení z false na true.",
                 "never_rendered": "Home Assistant tu nikdy nevykresľuje šablónu: tento text sám porovnáva so stavom a žiadny stav nikdy nie je týmto textom. Namiesto toho použi šablónový spúšťač alebo podmienku.",
-                "unknown_state_always_a_number": "{entity_id} је увек број, тако да никада нема стање {state}."
+                "unknown_state_always_a_number": "{entity_id} je vždy číslo, takže nikdy nie je {state}."
+            },
+            "vscode": {
+                "label": "Otvoriť vo VS Code",
+                "insiders": "Otvoriť vo VS Code Insiders",
+                "tooltip": "Otvoriť uloženú verziu vo VS Code. Neuložené zmeny zostanú tu.",
+                "saved": "Toto otvorí verziu uloženú v Home Assistant.",
+                "template": "Otvoriť túto šablónu v zápisníku VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "V Studio Code Server musí byť nainštalovaný Spook. Toto otvorí aplikáciu na novej karte a položka sa tam objaví, keď sa v nej Spook pripojí.",
+                "studio_sent": "Odoslané do Studio Code Server. Pokračuj prepnutím na tamtú kartu.",
+                "studio_waiting": "Studio Code Server sa otvára na novej karte. Položka sa tam objaví, ak sa Spook pripojí do dvoch minút. Dovtedy nič? Skontroluj, či je v Studio Code Server nainštalovaný Spook, a skús to znova.",
+                "web": "VS Code for the Web",
+                "web_hint": "Pripoj Spook k tejto domácnosti na vscode.dev rovnakým účtom a potom to tu skús znova.",
+                "sent": "Odoslané do VS Code for the Web. Pokračuj prepnutím na tamtú kartu.",
+                "error": "Toto sa nepodarilo otvoriť vo VS Code. Skontroluj pripojenie a skús to znova.",
+                "close": "Zavrieť"
             }
         },
         "icon_picker": {
@@ -9538,7 +10266,9 @@
                     "twins_one": "{device} je jedna vec, ktorú vidí viac integrácií ({count}). Kreslím ju raz.",
                     "twins_many": "Veci, ktoré vidí viac ako jedna integrácia: {count}. Každú kreslím raz.",
                     "loose": "Entity tu bez svojho zariadenia: {count}. Ich zariadenie je v inej miestnosti, alebo žiadne nemajú, napríklad pomocník.",
-                    "services": "Služby tu: {count}. Ako predpoveď počasia nežijú nikde, preto ich z obrázka vynechávam."
+                    "services": "Služby tu: {count}. Ako predpoveď počasia nežijú nikde, preto ich z obrázka vynechávam.",
+                    "from_whole_title": "Miestnosť má od zariadenia, ktorého je súčasťou",
+                    "from_whole": "{device} nemá v Home Assistant miestnosť. Zariadenie, ktorého je súčasťou, je v tejto miestnosti, tak som ho dal sem tiež."
                 },
                 "empty": {
                     "title": "Zatiaľ tu nič nie je",
@@ -9675,7 +10405,8 @@
                     "show_in_room": "Ukázať ho v {area}",
                     "alone": "Nič sa cezeň nepripája. Nie je súčasťou ničoho a nič iné ho nevidí dvakrát.",
                     "alone_network": "V Home Assistant sa cezeň nič nepripája. V jeho sieti, zariadenia na ňom alebo za ním: {count}.",
-                    "alone_passes_on": "V Home Assistant sa cezeň nič nepripája. V jeho sieti posúva ďalej iné."
+                    "alone_passes_on": "V Home Assistant sa cezeň nič nepripája. V jeho sieti posúva ďalej iné.",
+                    "from_whole": "{device} nemá v Home Assistant miestnosť. Zariadenie, ktorého je súčasťou, ju má, tak som ho dal tam tiež."
                 },
                 "missing": {
                     "device_title": "Také zariadenie neexistuje",
@@ -9892,7 +10623,8 @@
                     "via_elsewhere": "Pripája sa cez {hub}, v {area}.",
                     "twin": "Jedna vec, ktorú vidí {integrations}.",
                     "room_from_twin": "Home Assistant ho nemá v žiadnej miestnosti. Dal som ho sem, kde je jeho dvojča.",
-                    "twin_without_room": "V Home Assistant nemá jeho strana {integration} miestnosť. Riadim sa touto."
+                    "twin_without_room": "V Home Assistant nemá jeho strana {integration} miestnosť. Riadim sa touto.",
+                    "room_from_whole": "Home Assistant ho nemá v žiadnej miestnosti. Dal som ho sem, kde je zariadenie, ktorého je súčasťou."
                 },
                 "badge": {
                     "unreachable": "Nedostupné",
@@ -9974,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Na {floor}",
                     "only_show": "Iba to tu ukazujem.",
-                    "only_show_text": "Oprava sa opravuje alebo ignoruje na stránke opráv v Home Assistant.",
+                    "only_show_text": "Vyber opravu a Home Assistant pre ňu otvorí vlastný dialóg.",
                     "summary": "Veci, ktoré treba pozrieť: {count}. Miestnosti: {rooms} z {total}."
                 },
                 "room": {
@@ -10943,6 +11675,39 @@
                     "legend_label": "Čo ukazuje obrázok"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Koncept z VS Code",
+            "about": "Toto je koncept. Ukladáš ho vo VS Code.",
+            "held": "Niečo nové sa načítava z inej adresy alebo je to kód. Zobraz to a hneď sa ukáže aj to, čo napíšeš potom.",
+            "show": "Zobraziť to",
+            "back": "Zobraziť tu",
+            "away": "VS Code teraz nie je pripojený. Toto je posledná verzia, ktorú poslal, a zmeny urobené tu sa do YAML nedostanú.",
+            "mistake": "V YAML je chyba. Toto je posledná verzia, ktorá fungovala.",
+            "undrawn": "Najnovšiu verziu sa nepodarilo vykresliť, takže to, čo vidíš, môže byť staršie. Keď sa YAML zmení, Spook to skúsi znova.",
+            "large": "Koncept je príliš veľký na to, aby sa sem dal poslať. Toto je posledná verzia, ktorá sa zmestí.",
+            "waiting": "YAML sa vo VS Code zmenil. Uvidíš to tu, keď zatvoríš, čo je otvorené.",
+            "none_away": "VS Code tu neukazuje žiadny koncept. Otvor náhľad z VS Code a prihlás sa tu rovnakým účtom ako tam.",
+            "none_mistake": "V YAML je chyba. Keď sa opraví, nástenka sa objaví tu.",
+            "none_undrawn": "Nástenku sa nepodarilo vykresliť. Keď sa YAML zmení, Spook to skúsi znova.",
+            "none_large": "Koncept je príliš veľký na to, aby sa sem dal poslať.",
+            "elsewhere": "Tento koncept je otvorený na inej karte.",
+            "end_closed": "Tento koncept je vo VS Code zatvorený. Túto kartu môžeš zavrieť.",
+            "end_home": "VS Code už nie je pripojený k tejto domácnosti. Túto kartu môžeš zavrieť.",
+            "end_rights": "Koncept môže vidieť iba administrátor a tým už nie si. Túto kartu môžeš zavrieť.",
+            "end_unsupported": "Spook nevie, ako v tejto verzii Home Assistant koncept zobraziť. VS Code ukazuje jeho náčrt.",
+            "only_looking": "Náhľad konceptu v tvojej domácnosti nič nemení.",
+            "stays": "Náhľad zostáva na tejto nástenke.",
+            "part_include": "Zapísané v inom súbore",
+            "part_held": "Zatiaľ sa nezobrazuje",
+            "refused_elsewhere": "Nezmenené. Toto je zapísané v inom súbore alebo sa používa na viacerých miestach. Zmeň to tam.",
+            "refused_unsafe": "Nezmenené. YAML by o niečo prišiel, napríklad o komentár. Zmeň to vo VS Code.",
+            "refused_alike": "Nezmenené. Niečo iné tu vyzerá rovnako, ale jeho YAML je iný. Zmeň to vo VS Code.",
+            "refused_too_much": "Nezmenené. Je toho naraz priveľa na to, aby sa dalo zistiť, čo v YAML kam patrí. Zmeň to vo VS Code.",
+            "refused_moved_on": "Nezmenené. Tá istá časť sa práve zmenila vo VS Code. Zatvor, čo je tu otvorené, aby si to videl, a skús to znova.",
+            "refused_mistake": "Nezmenené. V YAML je teraz chyba. Najprv ju oprav vo VS Code.",
+            "refused_locked": "Nezmenené. VS Code zmenu neprijal.",
+            "refused_away": "Nezmenené. VS Code teraz nie je pripojený."
         }
     }
 }
