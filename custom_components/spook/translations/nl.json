@@ -66,7 +66,7 @@
             "start": "De installatie van {name} wordt gestart."
         },
         "create_entry": {
-            "welcome": "Ik ben binnen 👻\n\nGeef me een paar minuten om rond te kijken. Ik vind vast een paar dingen. Die waren er al. Er is vandaag niets kapotgegaan. Je vindt ze onder [Reparaties](/config/repairs).\n\nWil je zien hoe het met je huis gaat, met een cijfer? [Open mijn paneel](/spook). Later vind je het als **Spook** in de zijbalk. Staat het daar niet? Ga naar **Instellingen** > **Apparaten & diensten** > **Spook** en selecteer **Spook-instellingen**.\n\nNieuw met mij? [Je eerste tien minuten]({documentation_url}/usage) laat je de weg zien."
+            "welcome": "Ik ben binnen 👻\n\nGeef me een paar minuten om rond te kijken. Ik vind vast een paar dingen. Die waren er al. Er is vandaag niets kapotgegaan. Je vindt ze onder [Reparaties](/config/repairs).\n\nWil je zien hoe het met je huis gaat, met een cijfer? [Open mijn paneel](/spook). Later vind je het als **Spook** in de zijbalk. Staat het daar niet? Ga naar **Instellingen** > **Apparaten & diensten** > **Spook** en selecteer **Spook-instellingen**.\n\nNieuw met mij? [Je eerste tien minuten]({documentation_url}/usage{referral}) laat je de weg zien."
         }
     },
     "entity": {
@@ -1222,6 +1222,114 @@
         },
         "logbook_entities_required": {
             "message": "Zeg van welke entiteiten je de logboekitems wilt."
+        },
+        "history_window_missing": {
+            "message": "Stel het venster in: hoe ver je terugkijkt, met In de afgelopen of met een Periode."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Vul in hoe lang In de afgelopen is, of zet het venster op Periode."
+        },
+        "history_window_period_empty": {
+            "message": "Kies een Periode, of zet het venster op In de afgelopen."
+        },
+        "history_no_recorder": {
+            "message": "De geschiedenis is niet bekend: de recorder draait niet, dus er wordt niets bewaard."
+        },
+        "history_entity_excluded": {
+            "message": "De geschiedenis is niet bekend: de recorder bewaart de geschiedenis van {entity_id} niet. Die is uitgesloten in de instellingen van de recorder."
+        },
+        "history_before_keep_days": {
+            "message": "De geschiedenis is niet zo ver terug bekend: de recorder bewaart {days} dagen geschiedenis. Kies een korter venster, of laat de recorder meer dagen bewaren."
+        },
+        "history_before_recorded": {
+            "message": "De geschiedenis is niet zo ver terug bekend: de recorder heeft geschiedenis vanaf {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "De geschiedenis is nu niet bekend: de recorder antwoordde niet op tijd. Probeer het zo opnieuw."
+        },
+        "history_loading": {
+            "message": "De geschiedenis is nog niet bekend: die wordt nog geladen uit de recorder."
+        },
+        "history_could_not_load": {
+            "message": "De geschiedenis is niet bekend: die kon niet worden geladen uit de recorder. Over een minuut volgt een nieuwe poging."
+        },
+        "history_everything": {
+            "message": "Kan niet de geschiedenis van alles tegelijk bekijken: noem de entiteiten, ruimtes, apparaten, verdiepingen of labels waar het om gaat."
+        },
+        "history_recording_off": {
+            "message": "Het opnemen staat uit, dus de geschiedenis is niet bekend."
+        },
+        "history_state_before_kept": {
+            "message": "De geschiedenis is niet bekend: de entiteit was al onbeschikbaar of onbekend voor de oudste geschiedenis die de recorder bewaart, dus de status van toen is niet bekend."
+        },
+        "value_history_not_yet": {
+            "message": "De waardegeschiedenis is nog niet bekend: die wordt nog berekend uit de statistieken."
+        },
+        "value_history_no_statistics": {
+            "message": "De waardegeschiedenis is niet bekend: {entity_id} heeft geen langetermijnstatistieken. Een sensor krijgt die met een statusklasse, zoals measurement of total."
+        },
+        "value_history_no_usage": {
+            "message": "De waardegeschiedenis is niet bekend: {entity_id} meet, maar telt niet op, dus er is geen verbruik. Gebruik er Hoogste, Laagste of Gemiddelde voor."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "De waardegeschiedenis is niet bekend: {entity_id} telt op, dus er is geen hoogste, laagste of gemiddelde. Gebruik er Verbruik voor."
+        },
+        "value_history_before_statistics": {
+            "message": "De waardegeschiedenis is niet zo ver terug bekend: de statistieken van {entity_id} beginnen op {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "De waardegeschiedenis is niet bekend: {entity_id} heeft geen statistieken van {start} tot {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Waardegeschiedenis kijkt alleen naar sensoren, die houden statistieken bij. {entity_id} is geen sensor."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "De waardegeschiedenis is niet bekend: de drempel {entity_id} heeft geen getal als status."
+        },
+        "forecast_window_missing": {
+            "message": "Stel Wanneer in: met In de komende of met een Periode."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Vul in hoe lang In de komende is, of zet Wanneer op Periode."
+        },
+        "forecast_window_period_empty": {
+            "message": "Kies een Periode, of zet Wanneer op In de komende."
+        },
+        "forecast_no_entity": {
+            "message": "De weersverwachting is niet bekend: de weerentiteit is er niet."
+        },
+        "forecast_not_supported": {
+            "message": "De weersverwachting is niet bekend: deze weerentiteit heeft geen verwachting."
+        },
+        "forecast_none": {
+            "message": "De weersverwachting is niet bekend: de weerentiteit heeft er geen gegeven."
+        },
+        "forecast_field_missing": {
+            "message": "De weersverwachting is niet bekend: er is geen {field} voor dit venster."
+        },
+        "forecast_no_low": {
+            "message": "De weersverwachting is niet bekend: die komt alleen per dag, zonder laagste temperatuur."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "De weersverwachting is niet bekend: die komt per uur, maak het venster minstens een uur."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "De weersverwachting is niet bekend: die komt per halve dag, maak het venster minstens 12 uur of kies een periode."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "De weersverwachting is niet bekend: die komt alleen per dag, maak het venster minstens een dag of kies een periode."
+        },
+        "forecast_past_the_forecast": {
+            "message": "De weersverwachting is niet bekend: het venster loopt verder door dan de verwachting."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "De weersverwachting is niet bekend: de drempel {entity_id} heeft geen getal als status."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Weer verwacht kijkt alleen naar weerentiteiten, want die hebben een verwachting: {entity_id} is er geen."
+        },
+        "forecast_no_weather_window": {
+            "message": "In het venster blijft het nergens lang genoeg droog, binnen de opgegeven temperatuur en wind."
         }
     },
     "issues": {
@@ -1586,9 +1694,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} is meer dan eens een dashboardbron",
-                        "description": "Deze dashboardbron staat er meer dan eens in. Aantal keer: {count}\n\n{resources}\n\nDe browser laadt elke kopie. De kaart registreert zich bij de eerste, en de volgende mislukt, wat eruitziet als een kapotte kaart. Meestal is er een bron voor een nieuwe versie naast de oude toegevoegd.\n\nIk kan de extra kopieën wissen en de laatst toegevoegde houden.\n\nSpook 👻 Je homie.",
+                        "description": "Deze dashboardbron staat er meer dan eens in. Aantal keer: {count}\n\n{resources}\n\nDe browser laadt elke kopie. De kaart registreert zich bij de eerste, en de volgende mislukt, wat eruitziet als een kapotte kaart. Meestal is er een bron voor een nieuwe versie naast de oude toegevoegd.\n\nIk kan de extra kopieën wissen. Ik houd de kopie die de Marketplace bijwerkt, of anders de laatst toegevoegde.\n\nSpook 👻 Je homie.",
                         "menu_options": {
-                            "remove": "Ruim de extra kopieën op, behoud de recentste",
+                            "remove": "Ruim de extra kopieën op, behoud er één",
                             "ignore": "Laat ze staan, zeg er niets meer over",
                             "manage": "Ik los het zelf op"
                         }
@@ -2028,6 +2136,54 @@
                 }
             },
             "title": "Spook is ingetrokken: begin hier"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) heeft onderdelen die nooit kunnen werken, hoe vaak de automatisering ook draait.\n\n{found}\n\nWat elke regel betekent:\n\n- Een actie met `response_variable` erbij geeft geen antwoord, dus erom vragen laat de stap elke keer mislukken. Haal `response_variable` weg.\n- Een actie waar dat niet bij staat, geeft alleen een antwoord, dus hem aanroepen zonder dat antwoord op te vangen laat de stap elke keer mislukken. Voeg `response_variable: result` toe, en gebruik wat erin zit.\n- `above` gelijk aan of hoger dan `below`: geen enkele waarde is allebei, dus de trigger gaat nooit af en de voorwaarde slaagt nooit. Houd voor een bereik `above` lager dan `below`. Gebruik voor onder de ene of boven de andere waarde twee triggers, of een `or`-voorwaarde.\n- `color_temp` of `kelvin`: lampen accepteren die allebei niet meer, dus de lampactie mislukt. Gebruik `color_temp_kelvin`, in kelvin.\n\n[Bewerk de automatisering]({edit}) en pas aan wat er in de lijst staat.\n\nSpook 👻 Je homie.",
+            "title": "{automation} heeft onderdelen die nooit kunnen werken"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) is gemaakt van de blueprint `{blueprint}`. De blueprint heeft onderdelen die nooit kunnen werken, wat je ook invult.\n\n{found}\n\nWat elke regel betekent:\n\n- Een actie met `response_variable` erbij geeft geen antwoord, dus erom vragen laat de stap elke keer mislukken. Haal `response_variable` weg.\n- Een actie waar dat niet bij staat, geeft alleen een antwoord, dus hem aanroepen zonder dat antwoord op te vangen laat de stap elke keer mislukken. Voeg `response_variable: result` toe, en gebruik wat erin zit.\n- `above` gelijk aan of hoger dan `below`: geen enkele waarde is allebei, dus de trigger gaat nooit af en de voorwaarde slaagt nooit. Houd voor een bereik `above` lager dan `below`. Gebruik voor onder de ene of boven de andere waarde twee triggers, of een `or`-voorwaarde.\n- `color_temp` of `kelvin`: lampen accepteren die allebei niet meer, dus de lampactie mislukt. Gebruik `color_temp_kelvin`, in kelvin.\n\nDit kun je niet in de automatisering zelf aanpassen. Zoek naar een nieuwere versie van de blueprint, of vertel het de maker. Ken je de weg in YAML, dan kun je ook zelf [de blueprint aanpassen](/config/blueprint/dashboard).\n\nSpook 👻 Je homie.",
+            "title": "De blueprint van {automation} heeft onderdelen die nooit kunnen werken"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) heeft instellingen die niets doen. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt nooit voor met `mode: restart`: een nieuwe uitvoering wordt dan nooit geweigerd.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\n[Bewerk de automatisering]({edit}) en kies de modus die je bedoelde, geef de wachtstap een time-out, of haal de instelling weg.\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
+            "title": "{automation} heeft instellingen die niets doen"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) is gemaakt van de blueprint `{blueprint}`. De blueprint heeft instellingen die niets doen, wat je ook invult. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt nooit voor met `mode: restart`: een nieuwe uitvoering wordt dan nooit geweigerd.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\nDit kun je niet in de automatisering zelf aanpassen. Zoek naar een nieuwere versie van de blueprint, of vertel het de maker. Ken je de weg in YAML, dan kun je ook zelf [de blueprint aanpassen](/config/blueprint/dashboard).\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
+            "title": "De blueprint van {automation} heeft instellingen die niets doen"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) gebruikt nog de oude namen van entiteiten die zijn hernoemd.\n\n{entities}\n\nDe stappen kloppen, maar Home Assistant zoekt de namen alleen op bij het laden van de automatisering. Tot die tijd kunnen deze stappen hun doel niet meer bereiken.\n\n[Bewerk de automatisering]({edit}), verander iets kleins, zoals de omschrijving, en sla op. Home Assistant herstarten werkt ook. Herladen niet: een automatisering die niet is gewijzigd, wordt dan overgeslagen.\n\nSpook 👻 Je homie.",
+            "title": "{automation} gebruikt nog namen van voor een hernoeming"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) stelt lampen alleen in met `color_temp`, en dat accepteren lampen niet meer.\n\n{found}\n\nDe scène activeren stelt de rest van deze lampen in, en laat hun kleurtemperatuur zoals die was.\n\n[Bewerk de scène]({edit}): stel de kleurtemperatuur van elke lamp opnieuw in, en sla op. Of schrijf het in YAML als `color_temp_kelvin`, in kelvin.\n\nSpook 👻 Je homie.",
+            "title": "{scene} heeft lampen die niet in te stellen zijn"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) heeft onderdelen die nooit kunnen werken, hoe vaak het script ook draait.\n\n{found}\n\nWat elke regel betekent:\n\n- Een actie met `response_variable` erbij geeft geen antwoord, dus erom vragen laat de stap elke keer mislukken. Haal `response_variable` weg.\n- Een actie waar dat niet bij staat, geeft alleen een antwoord, dus hem aanroepen zonder dat antwoord op te vangen laat de stap elke keer mislukken. Voeg `response_variable: result` toe, en gebruik wat erin zit.\n- `above` gelijk aan of hoger dan `below`: geen enkele waarde is allebei, dus de trigger gaat nooit af en de voorwaarde slaagt nooit. Houd voor een bereik `above` lager dan `below`. Gebruik voor onder de ene of boven de andere waarde twee triggers, of een `or`-voorwaarde.\n- `color_temp` of `kelvin`: lampen accepteren die allebei niet meer, dus de lampactie mislukt. Gebruik `color_temp_kelvin`, in kelvin.\n\n[Bewerk het script]({edit}) en pas aan wat er in de lijst staat.\n\nSpook 👻 Je homie.",
+            "title": "{script} heeft onderdelen die nooit kunnen werken"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) is gemaakt van de blueprint `{blueprint}`. De blueprint heeft onderdelen die nooit kunnen werken, wat je ook invult.\n\n{found}\n\nWat elke regel betekent:\n\n- Een actie met `response_variable` erbij geeft geen antwoord, dus erom vragen laat de stap elke keer mislukken. Haal `response_variable` weg.\n- Een actie waar dat niet bij staat, geeft alleen een antwoord, dus hem aanroepen zonder dat antwoord op te vangen laat de stap elke keer mislukken. Voeg `response_variable: result` toe, en gebruik wat erin zit.\n- `above` gelijk aan of hoger dan `below`: geen enkele waarde is allebei, dus de trigger gaat nooit af en de voorwaarde slaagt nooit. Houd voor een bereik `above` lager dan `below`. Gebruik voor onder de ene of boven de andere waarde twee triggers, of een `or`-voorwaarde.\n- `color_temp` of `kelvin`: lampen accepteren die allebei niet meer, dus de lampactie mislukt. Gebruik `color_temp_kelvin`, in kelvin.\n\nDit kun je niet in het script zelf aanpassen. Zoek naar een nieuwere versie van de blueprint, of vertel het de maker. Ken je de weg in YAML, dan kun je ook zelf [de blueprint aanpassen](/config/blueprint/dashboard).\n\nSpook 👻 Je homie.",
+            "title": "De blueprint van {script} heeft onderdelen die nooit kunnen werken"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) heeft instellingen die niets doen. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt nooit voor met `mode: restart`: een nieuwe uitvoering wordt dan nooit geweigerd.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\n[Bewerk het script]({edit}) en kies de modus die je bedoelde, geef de wachtstap een time-out, of haal de instelling weg.\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
+            "title": "{script} heeft instellingen die niets doen"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) is gemaakt van de blueprint `{blueprint}`. De blueprint heeft instellingen die niets doen, wat je ook invult. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt nooit voor met `mode: restart`: een nieuwe uitvoering wordt dan nooit geweigerd.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\nDit kun je niet in het script zelf aanpassen. Zoek naar een nieuwere versie van de blueprint, of vertel het de maker. Ken je de weg in YAML, dan kun je ook zelf [de blueprint aanpassen](/config/blueprint/dashboard).\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
+            "title": "De blueprint van {script} heeft instellingen die niets doen"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) gebruikt nog de oude namen van entiteiten die zijn hernoemd.\n\n{entities}\n\nDe stappen kloppen, maar Home Assistant zoekt de namen alleen op bij het laden van het script. Tot die tijd kunnen deze stappen hun doel niet meer bereiken.\n\n[Bewerk het script]({edit}), verander iets kleins, zoals de omschrijving, en sla op. Home Assistant herstarten werkt ook. Herladen niet: een script dat niet is gewijzigd, wordt dan overgeslagen.\n\nSpook 👻 Je homie.",
+            "title": "{script} gebruikt nog namen van voor een hernoeming"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "services": {
@@ -2357,6 +2513,10 @@
                 "severity": {
                     "description": "De ernst van het probleem. Hiermee wordt de prioriteit van het probleem bepaald. Als je dit niet instelt, wordt \"warning\" gebruikt.",
                     "name": "Ernst"
+                },
+                "fixable": {
+                    "name": "Oplosbaar",
+                    "description": "Als dit aan staat, verwijdert Verzend het probleem. Zet het uit om in plaats daarvan Negeer te tonen. Bij beide kun je repairs.snooze gebruiken om het probleem te snoozen, of repairs.remove om het te verwijderen. Zet Blijvend aan om het na een herstart van Home Assistant te bewaren."
                 }
             },
             "description": "Maak handmatig een probleem aan in Home Assistant Reparaties."
@@ -6320,6 +6480,56 @@
                     "description": "Waar de tag voor is, of waar hij zit. Gebruik null in YAML om hem leeg te maken."
                 }
             }
+        },
+        "history": {
+            "name": "Geschiedenis",
+            "description": "Kijkt terug in de geschiedenis van entiteiten en beantwoordt voor elke entiteit vier vragen tegelijk: of die in een status was, hoe lang, hoe vaak en wanneer voor het laatst.",
+            "fields": {
+                "state": {
+                    "name": "Status",
+                    "description": "De status om naar te zoeken."
+                },
+                "window": {
+                    "name": "Venster",
+                    "description": "Hoe ver er wordt teruggekeken. Geschiedenis wordt standaard 10 dagen bewaard."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Waardegeschiedenis",
+            "description": "Kijkt terug naar de waarden van sensoren en geeft voor elke sensor de hoogste, de laagste, het gemiddelde en het verbruik in het venster. Met Vergeleken met ook die van het eerdere venster, en de verschillen.",
+            "fields": {
+                "window": {
+                    "name": "Venster",
+                    "description": "Hoe ver er wordt teruggekeken. Recente statistieken gaan in stappen van 5 minuten, oudere per uur."
+                },
+                "compared_to": {
+                    "name": "Vergeleken met",
+                    "description": "Vergelijk met een eerder venster: hetzelfde venster een dag, een week of een jaar eerder, of het venster direct ervoor. Een periode die nog loopt, zoals vandaag, wordt vergeleken met hetzelfde deel van de eerdere."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Een weervenster vinden",
+            "description": "Vindt de eerste aaneengesloten periode in het venster waarin het lang genoeg droog blijft, binnen de temperatuur en wind die je opgeeft. Geeft het begin en einde terug, voor elke weerentiteit.",
+            "fields": {
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "dry_for": {
+                    "name": "Droog gedurende minstens",
+                    "description": "Hoe lang het achter elkaar droog moet blijven."
+                },
+                "temperature": {
+                    "name": "Temperatuur",
+                    "description": "De temperatuur waar de hele periode aan moet voldoen."
+                },
+                "wind": {
+                    "name": "Wind",
+                    "description": "De wind waar de hele periode binnen moet blijven. Windvlagen als de verwachting die heeft, anders de windsnelheid."
+                }
+            }
         }
     },
     "conditions": {
@@ -6430,6 +6640,268 @@
                 "within": {
                     "name": "Gebruikt binnen",
                     "description": "Tel alleen een sessie die zo recent een nieuw toegangstoken kreeg. Een browser of app krijgt er een wanneer hij verbinding maakt, of wanneer hij er een nodig heeft nadat de vorige is verlopen, een half uur nadat die werd uitgegeven. Gebruik dus een uur of meer. Een dashboard dat alleen openstaat, kan veel langer zonder. Een sessie zonder geregistreerd gebruik telt niet."
+                }
+            }
+        },
+        "was": {
+            "name": "Was",
+            "description": "Slaagt wanneer uit de geschiedenis blijkt dat een entiteit op enig moment in het venster in de status was. Met alle geldt dat voor elke entiteit.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de entiteiten slaagt, of dat ze allemaal moeten slagen."
+                },
+                "state": {
+                    "name": "Status",
+                    "description": "De status om naar te zoeken."
+                },
+                "window": {
+                    "name": "Venster",
+                    "description": "Hoe ver er wordt teruggekeken. Geschiedenis wordt standaard 10 dagen bewaard."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Hoe lang",
+            "description": "Slaagt wanneer uit de geschiedenis blijkt dat een entiteit binnen het venster minstens, of minder dan, een bepaalde tijd in de status was. Elke entiteit apart, nooit opgeteld.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de entiteiten slaagt, of dat ze allemaal moeten slagen."
+                },
+                "state": {
+                    "name": "Status",
+                    "description": "De status om naar te zoeken."
+                },
+                "window": {
+                    "name": "Venster",
+                    "description": "Hoe ver er wordt teruggekeken. Geschiedenis wordt standaard 10 dagen bewaard."
+                },
+                "comparison": {
+                    "name": "Minstens of minder dan",
+                    "description": "Of de tijd in de status minstens de duur moet zijn, of minder."
+                },
+                "duration": {
+                    "name": "Duur",
+                    "description": "De tijd om mee te vergelijken, opgeteld over het venster."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Hoe vaak",
+            "description": "Slaagt wanneer uit de geschiedenis blijkt dat een entiteit binnen het venster minstens, of hooguit, een bepaald aantal keer in de status kwam. Elke entiteit apart, nooit opgeteld.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de entiteiten slaagt, of dat ze allemaal moeten slagen."
+                },
+                "state": {
+                    "name": "Status",
+                    "description": "De status om naar te zoeken."
+                },
+                "window": {
+                    "name": "Venster",
+                    "description": "Hoe ver er wordt teruggekeken. Geschiedenis wordt standaard 10 dagen bewaard."
+                },
+                "comparison": {
+                    "name": "Minstens of hooguit",
+                    "description": "Of het minstens zo vaak moet zijn, of hooguit."
+                },
+                "times": {
+                    "name": "Aantal keer",
+                    "description": "Het aantal keer om mee te vergelijken."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Laatste keer",
+            "description": "Slaagt wanneer uit de geschiedenis blijkt dat de laatste keer dat een entiteit in de status was, meer of minder dan een bepaalde tijd geleden is. Met alle geldt dat voor elke entiteit.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de entiteiten slaagt, of dat ze allemaal moeten slagen."
+                },
+                "state": {
+                    "name": "Status",
+                    "description": "De status om naar te zoeken."
+                },
+                "comparison": {
+                    "name": "Meer of minder dan",
+                    "description": "Of de laatste keer langer geleden moet zijn dan de opgegeven tijd, of korter."
+                },
+                "how_long_ago": {
+                    "name": "Hoe lang geleden",
+                    "description": "Met hoe lang geleden er wordt vergeleken. Geschiedenis wordt standaard 10 dagen bewaard."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Waardegeschiedenis",
+            "description": "Slaagt wanneer een getal uit de geschiedenis van een sensor boven of onder een drempel ligt. Hoogste temperatuur vandaag, regen deze week, warmer dan gisteren. Gebruik voor dingen die aan of uit zijn de Geschiedenis-voorwaarden.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de entiteiten slaagt, of dat ze allemaal moeten slagen."
+                },
+                "statistic": {
+                    "name": "Wat",
+                    "description": "Welk getal uit het venster telt. Verbruik is voor meters die optellen, zoals energie of regen."
+                },
+                "window": {
+                    "name": "Venster",
+                    "description": "Hoe ver er wordt teruggekeken. Recente statistieken gaan in stappen van 5 minuten, oudere per uur."
+                },
+                "compared_to": {
+                    "name": "Vergeleken met",
+                    "description": "Vergelijk met een eerder venster: hetzelfde venster een dag, een week of een jaar eerder, of het venster direct ervoor. Een periode die nog loopt, zoals vandaag, wordt vergeleken met hetzelfde deel van de eerdere."
+                },
+                "threshold": {
+                    "name": "Drempel",
+                    "description": "Zonder Vergeleken met wordt de waarde zelf gecontroleerd. Met Vergeleken met is dat het verschil: nu min toen. Boven 2 met Een dag eerder betekent 2 meer dan een dag eerder."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Regen verwacht",
+            "description": "Slaagt wanneer er in het venster regen wordt verwacht. Zonder hoeveelheid of kans telt alle regen in de weersverwachting. Regen is alle neerslag, ook sneeuw en hagel.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de weerentiteiten het verwacht, of dat ze het allemaal moeten verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "amount": {
+                    "name": "Hoeveelheid boven",
+                    "description": "Alleen meer regen dan deze hoeveelheid telt."
+                },
+                "chance": {
+                    "name": "Kans boven",
+                    "description": "Alleen regen met een grotere kans dan dit telt. Vul je allebei in, dan moet één tijdvak van de verwachting aan allebei voldoen."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Sneeuw verwacht",
+            "description": "Slaagt wanneer er in het venster sneeuw wordt verwacht, op basis van het weer dat de verwachting per tijdvak geeft.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de weerentiteiten het verwacht, of dat ze het allemaal moeten verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Onweer verwacht",
+            "description": "Slaagt wanneer er in het venster onweer wordt verwacht, op basis van het weer dat de verwachting per tijdvak geeft.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de weerentiteiten het verwacht, of dat ze het allemaal moeten verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatuur verwacht",
+            "description": "Slaagt wanneer er in het venster een temperatuur wordt verwacht die aan de drempel voldoet. Hitte vandaag, vorst vannacht.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de weerentiteiten het verwacht, of dat ze het allemaal moeten verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "threshold": {
+                    "name": "Drempel",
+                    "description": "Boven: ergens in het venster komt het erboven. Onder: ergens in het venster zakt het eronder. Binnen bereik: het hele venster blijft het erbinnen. Buiten bereik: ergens in het venster komt het erbuiten."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Wind verwacht",
+            "description": "Slaagt wanneer er in het venster wind wordt verwacht die aan de drempel voldoet. Windvlagen als de verwachting die heeft, anders de windsnelheid.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de weerentiteiten het verwacht, of dat ze het allemaal moeten verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "threshold": {
+                    "name": "Drempel",
+                    "description": "Boven: ergens in het venster komt het erboven. Onder: ergens in het venster zakt het eronder. Binnen bereik: het hele venster blijft het erbinnen. Buiten bereik: ergens in het venster komt het erbuiten."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV verwacht",
+            "description": "Slaagt wanneer er in het venster een uv-index wordt verwacht die aan de drempel voldoet. Boven 6 is insmeerweer.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de weerentiteiten het verwacht, of dat ze het allemaal moeten verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "threshold": {
+                    "name": "Drempel",
+                    "description": "Boven: ergens in het venster komt het erboven. Onder: ergens in het venster zakt het eronder. Binnen bereik: het hele venster blijft het erbinnen. Buiten bereik: ergens in het venster komt het erbuiten."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Droge periode verwacht",
+            "description": "Slaagt wanneer er in het venster een droge periode wordt verwacht die minstens zo lang is als je vraagt. Voor de was, het gras maaien of schilderen.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de weerentiteiten het verwacht, of dat ze het allemaal moeten verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "dry_for": {
+                    "name": "Droog gedurende minstens",
+                    "description": "Hoe lang het achter elkaar droog moet blijven."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Weer verwacht",
+            "description": "Slaagt wanneer er in het venster een waarde wordt verwacht die aan de drempel voldoet. Voor wat de andere niet noemen, zoals bewolking of luchtvochtigheid.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Of het genoeg is dat een van de weerentiteiten het verwacht, of dat ze het allemaal moeten verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "value": {
+                    "name": "Waarde",
+                    "description": "Welke waarde van de weersverwachting telt."
+                },
+                "threshold": {
+                    "name": "Drempel",
+                    "description": "Boven: ergens in het venster komt het erboven. Onder: ergens in het venster zakt het eronder. Binnen bereik: het hele venster blijft het erbinnen. Buiten bereik: ergens in het venster komt het erbuiten. In de eenheid van de weerentiteit zelf."
                 }
             }
         }
@@ -6756,6 +7228,150 @@
                     "description": "Alleen activeren wanneer een van deze personen inlogt. Laat leeg voor iedereen. Een persoon moet een gekoppeld gebruikersaccount hebben, anders is er niets om mee te vergelijken."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Regen verwacht",
+            "description": "Wordt geactiveerd zodra er in het venster regen wordt verwacht. Zonder hoeveelheid of kans telt alle regen in de weersverwachting. Regen is alle neerslag, ook sneeuw en hagel.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Ga af voor elke weerentiteit, voor de eerste die het verwacht, of zodra ze het allemaal verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "amount": {
+                    "name": "Hoeveelheid boven",
+                    "description": "Alleen meer regen dan deze hoeveelheid telt."
+                },
+                "chance": {
+                    "name": "Kans boven",
+                    "description": "Alleen regen met een grotere kans dan dit telt. Vul je allebei in, dan moet één tijdvak van de verwachting aan allebei voldoen."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Sneeuw verwacht",
+            "description": "Wordt geactiveerd zodra er in het venster sneeuw wordt verwacht, op basis van het weer dat de verwachting per tijdvak geeft.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Ga af voor elke weerentiteit, voor de eerste die het verwacht, of zodra ze het allemaal verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Onweer verwacht",
+            "description": "Wordt geactiveerd zodra er in het venster onweer wordt verwacht, op basis van het weer dat de verwachting per tijdvak geeft.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Ga af voor elke weerentiteit, voor de eerste die het verwacht, of zodra ze het allemaal verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatuur verwacht",
+            "description": "Wordt geactiveerd zodra er in het venster een temperatuur wordt verwacht die aan de drempel voldoet. Hitte vandaag, vorst vannacht.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Ga af voor elke weerentiteit, voor de eerste die het verwacht, of zodra ze het allemaal verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "threshold": {
+                    "name": "Drempel",
+                    "description": "Boven: ergens in het venster komt het erboven. Onder: ergens in het venster zakt het eronder. Binnen bereik: het hele venster blijft het erbinnen. Buiten bereik: ergens in het venster komt het erbuiten."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Wind verwacht",
+            "description": "Wordt geactiveerd zodra er in het venster wind wordt verwacht die aan de drempel voldoet. Windvlagen als de verwachting die heeft, anders de windsnelheid.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Ga af voor elke weerentiteit, voor de eerste die het verwacht, of zodra ze het allemaal verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "threshold": {
+                    "name": "Drempel",
+                    "description": "Boven: ergens in het venster komt het erboven. Onder: ergens in het venster zakt het eronder. Binnen bereik: het hele venster blijft het erbinnen. Buiten bereik: ergens in het venster komt het erbuiten."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV verwacht",
+            "description": "Wordt geactiveerd zodra er in het venster een uv-index wordt verwacht die aan de drempel voldoet. Boven 6 is insmeerweer.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Ga af voor elke weerentiteit, voor de eerste die het verwacht, of zodra ze het allemaal verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "threshold": {
+                    "name": "Drempel",
+                    "description": "Boven: ergens in het venster komt het erboven. Onder: ergens in het venster zakt het eronder. Binnen bereik: het hele venster blijft het erbinnen. Buiten bereik: ergens in het venster komt het erbuiten."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Droge periode verwacht",
+            "description": "Wordt geactiveerd zodra er in het venster een droge periode wordt verwacht die minstens zo lang is als je vraagt. Voor de was, het gras maaien of schilderen.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Ga af voor elke weerentiteit, voor de eerste die het verwacht, of zodra ze het allemaal verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "dry_for": {
+                    "name": "Droog gedurende minstens",
+                    "description": "Hoe lang het achter elkaar droog moet blijven."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Weer verwacht",
+            "description": "Wordt geactiveerd zodra er in het venster een waarde wordt verwacht die aan de drempel voldoet. Voor wat de andere niet noemen, zoals bewolking of luchtvochtigheid.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrag",
+                    "description": "Ga af voor elke weerentiteit, voor de eerste die het verwacht, of zodra ze het allemaal verwachten."
+                },
+                "window": {
+                    "name": "Wanneer",
+                    "description": "Naar welk deel van de weersverwachting er wordt gekeken. Vandaag is de rest van vandaag. Vannacht is vanaf nu, of vanaf 18:00, tot 09:00. Morgen is de hele dag."
+                },
+                "value": {
+                    "name": "Waarde",
+                    "description": "Welke waarde van de weersverwachting telt."
+                },
+                "threshold": {
+                    "name": "Drempel",
+                    "description": "Boven: ergens in het venster komt het erboven. Onder: ergens in het venster zakt het eronder. Binnen bereik: het hele venster blijft het erbinnen. Buiten bereik: ergens in het venster komt het erbuiten. In de eenheid van de weerentiteit zelf."
+                }
+            }
         }
     },
     "selector": {
@@ -6897,6 +7513,70 @@
                 "primary": "Primair",
                 "config": "Configuratie",
                 "diagnostic": "Diagnostisch"
+            }
+        },
+        "history_period": {
+            "options": {
+                "today": "Vandaag",
+                "yesterday": "Gisteren",
+                "this_week": "Deze week",
+                "last_week": "Vorige week",
+                "this_month": "Deze maand",
+                "last_month": "Vorige maand",
+                "this_year": "Dit jaar"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Minstens",
+                "less_than": "Minder dan",
+                "at_most": "Hooguit",
+                "more_than": "Meer dan"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "In de afgelopen",
+                "period": "Periode"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Hoogste",
+                "lowest": "Laagste",
+                "average": "Gemiddelde",
+                "usage": "Verbruik"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Een dag eerder",
+                "week_before": "Een week eerder",
+                "year_before": "Een jaar eerder",
+                "period_before": "Direct ervoor"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "In de komende",
+                "period": "Periode"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Vandaag",
+                "tonight": "Vannacht",
+                "tomorrow": "Morgen"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Luchtvochtigheid",
+                "cloud_coverage": "Bewolking",
+                "dew_point": "Dauwpunt",
+                "pressure": "Luchtdruk",
+                "apparent_temperature": "Gevoelstemperatuur",
+                "precipitation_probability": "Kans op regen"
             }
         }
     },
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Ongebruikte labels",
                 "description": "Vindt labels die nergens op zitten en die nergens worden gebruikt."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Onderdelen die nooit kunnen werken in automatiseringen",
+                "description": "Vindt stappen in automatiseringen die elke keer mislukken, zoals een actie die om een antwoord wordt gevraagd dat hij niet geeft, en triggers en voorwaarden voor een numerieke status waar geen enkele waarde ooit aan kan voldoen."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Instellingen die niets doen in automatiseringen",
+                "description": "Vindt instellingen in automatiseringen die Home Assistant nooit leest op de plek waar ze staan, zoals `max` met de modus Enkelvoudig, of `continue_on_timeout` bij een wachtstap zonder time-out."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Lampen die scènes niet kunnen instellen",
+                "description": "Vindt scènes die een lamp alleen met `color_temp` instellen, en dat accepteren lampen niet meer."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Onderdelen die nooit kunnen werken in scripts",
+                "description": "Vindt stappen in scripts die elke keer mislukken, zoals een actie die om een antwoord wordt gevraagd dat hij niet geeft, en triggers en voorwaarden voor een numerieke status waar geen enkele waarde ooit aan kan voldoen."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Instellingen die niets doen in scripts",
+                "description": "Vindt instellingen in scripts die Home Assistant nooit leest op de plek waar ze staan, zoals `max` met de modus Enkelvoudig, of `continue_on_timeout` bij een wachtstap zonder time-out."
             }
         },
         "action_buttons_feature": {
@@ -7979,14 +8679,15 @@
                     "number": "Het getal bewoog"
                 },
                 "model_versions": {
-                    "1": "De eerste versie."
+                    "1": "De eerste versie.",
+                    "2": "Nieuwe controles: onderdelen van automatiseringen, scripts en scènes die nooit kunnen werken, en instellingen die niets doen."
                 },
                 "model_learn_more": "Alle versies"
             },
             "things": {
                 "title": "Wat elk ding me kost",
                 "intro": "Alles waarin mijn controles iets vinden, per ruimte, en wat rechtzetten bij het getal optelt. Waar ik weet waarom een vondst stukging, zeg ik dat.",
-                "empty": "Niets in je huis kost me nu iets.",
+                "empty": "Wat openstaat kost me niets, of gaat niet over één ding. De andere weergaven laten het zien.",
                 "learn_more": "Hoe ik het optel",
                 "no_area": "Niet in een ruimte",
                 "gain_title": "Ongeveer wat dit rechtzetten bij het getal optelt",
@@ -8025,8 +8726,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Zigbee- en Z-Wave-apparaten offline",
-                    "description": "Zigbee- (ZHA) of Z-Wave-apparaten die hun eigen netwerk offline of dood noemt. Een aandeel van allemaal."
+                    "name": "Zigbee-, Z-Wave- en Matter-apparaten offline",
+                    "description": "Zigbee- (ZHA), Z-Wave- of Matter-apparaten die hun eigen netwerk offline of dood noemt. Een aandeel van allemaal."
                 },
                 "integration_retrying": {
                     "name": "Integraties die het nog opnieuw proberen",
@@ -8038,7 +8739,7 @@
                 },
                 "low_batteries": {
                     "name": "Bijna lege batterijen",
-                    "description": "Een apparaat dat zegt dat zijn batterij bijna leeg is. Een apparaat dat dat zelf niet zegt, is bijna leeg bij 20 procent of lager. Een aandeel van alle apparaten met een batterij. Telefoons, stofzuigers, grasmaaiers, wat zichzelf oplaadt en de thuisbatterijen van het energiedashboard blijven buiten beschouwing."
+                    "description": "Een apparaat dat zegt dat zijn batterij bijna leeg is. Een apparaat dat dat zelf niet zegt, is bijna leeg bij 20 procent of lager. Een aandeel van alle apparaten met een batterij. Telefoons, stofzuigers, grasmaaiers, wat zichzelf oplaadt, thuisbatterijen en wat je overslaat blijven buiten beschouwing."
                 },
                 "home_assistant_age": {
                     "name": "Leeftijd van Home Assistant",
@@ -8066,10 +8767,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Automatische back-ups staan aan",
-                    "description": "Er is een schema, en een plek om de back-up neer te zetten.",
+                    "description": "Een schema of een automatisering maakt ze, en er is een plek om ze neer te zetten.",
                     "failing": {
                         "name": "Nog geen automatische back-ups",
-                        "description": "Niets maakt vanzelf een back-up. Geef het een schema en een plek om ze te bewaren."
+                        "description": "Niets maakt vanzelf een back-up. Geef het een schema, of een automatisering, en een plek om ze te bewaren."
                     }
                 },
                 "automatic_backup_works": {
@@ -8160,6 +8861,16 @@
                 "counts_from": "Telt mee vanaf {when}",
                 "alone_badge": "Telt niet mee",
                 "alone_title": "Eén van minder dan vijf kost op zichzelf niets van mijn geluk. Twee wel."
+            },
+            "found": {
+                "at_least": "al minstens {duration}"
+            },
+            "switch": {
+                "off": "Controle uitzetten",
+                "on": "Controle aanzetten",
+                "switched_off": "Dit tel ik niet meer mee: {check}",
+                "where": "De controle staat uit. Je vindt hem onder Buiten gelaten, in de lens {lens}.",
+                "refused": "Ik kon niet bevestigen dat dit is omgezet. De pagina toont hoe het er nu voor staat."
             }
         },
         "spook_dashboard": {
@@ -8236,14 +8947,14 @@
                 "title": "Batterijen",
                 "level": {
                     "name": "Laag bij",
-                    "description": "Een batterij op of onder dit percentage is bijna leeg. Mijn geluk kijkt hiernaar, en mijn batterijkaart en -badge ook, tenzij die een eigen waarde hebben. Een thuisbatterij van het energiedashboard is nooit bijna leeg: die loopt expres leeg."
+                    "description": "Een batterij op of onder dit percentage is bijna leeg. Mijn geluk kijkt hiernaar, en mijn batterijkaart en -badge ook, tenzij die een eigen waarde hebben. Een thuisbatterij is nooit bijna leeg: die loopt expres leeg."
                 }
             },
             "happiness": {
                 "title": "Geluk",
                 "counts_after": {
                     "name": "Telt mee na",
-                    "description": "Een bijna lege batterij, een Zigbee- of Z-Wave-apparaat dat offline is, een herstart of reboot die wacht, of een integratie die het blijft proberen, krijgt zoveel uur voordat het mijn geluk kost."
+                    "description": "Een bijna lege batterij, een Zigbee-, Z-Wave- of Matter-apparaat dat offline is, een herstart of reboot die wacht, of een integratie die het blijft proberen, krijgt zoveel uur voordat het mijn geluk kost."
                 },
                 "backup_late": {
                     "name": "Back-up te laat",
@@ -8331,7 +9042,7 @@
                 "title": "Code-editor",
                 "help": {
                     "name": "Spook in de code-editor",
-                    "description": "Waar je een template schrijft, zoals in de template-tool of de YAML van een kaart, wijs ik aan wat beter kan, met een knop die het voor je doet. Een template krijgt een knop die hem in één nette stijl opmaakt, en een knop toont elk probleem in de editor. Wat ik zeg, draagt mijn spookje. Staat dit uit, dan is de code-editor weer helemaal van Home Assistant zelf. Het geldt voor jou, in elke browser waarmee je inlogt."
+                    "description": "Waar je een template schrijft, zoals in de template-tool of de YAML van een kaart, wijs ik aan wat beter kan, met een knop die het voor je doet. Een template krijgt een knop die hem in één nette stijl opmaakt, en een knop toont elk probleem in de editor. Wat ik zeg, draagt mijn spookje. Staat dit uit, dan is de code-editor weer helemaal van Home Assistant zelf, en verdwijnt Openen in VS Code mee, ook in de template-tool en in de menu's van je automatiseringen, scripts, scènes en dashboards. Het geldt voor jou, in elke browser waarmee je inlogt."
                 },
                 "theme": {
                     "name": "Editorthema",
@@ -8588,7 +9299,8 @@
                 "visibility": {
                     "name": "Zichtbaarheid",
                     "description": "Toon de badge alleen als al deze voorwaarden kloppen. Zonder voorwaarden is hij altijd zichtbaar.",
-                    "unavailable": "Deze versie van Home Assistant kan de voorwaarden hier niet bewerken. Gebruik de code-editor."
+                    "unavailable": "Deze versie van Home Assistant kan de voorwaarden hier niet bewerken. Gebruik de code-editor.",
+                    "not_read": "Deze versie van Home Assistant kan deze voorwaarden nog niet lezen voor een kaart, dus de badge is altijd zichtbaar. Ze werken vanaf Home Assistant 2027.1."
                 }
             }
         },
@@ -8933,7 +9645,10 @@
                 "thread_network": "Vertellen hoe het met het Thread-netwerk gaat",
                 "thread_set_preferred_network": "Het hoofd-Thread-netwerk kiezen",
                 "mqtt_listen": "Luisteren naar MQTT-berichten",
-                "mqtt_clear_retained": "Bewaarde MQTT-berichten wissen"
+                "mqtt_clear_retained": "Bewaarde MQTT-berichten wissen",
+                "history": "Vertellen of iets in een status was, hoe lang, hoe vaak en wanneer voor het laatst",
+                "value_history": "Het hoogste, laagste, gemiddelde en verbruik van sensoren geven, ook vergeleken met eerder",
+                "weather_forecast": "De weersverwachting lezen, uur voor uur"
             }
         },
         "code_editor": {
@@ -9017,7 +9732,24 @@
                 "state_compared_with_number": "Een status is tekst, nooit een getal, dus {comparison} klopt nooit zoals het er staat. Vergelijk het met tekst, of maak er eerst een getal van.",
                 "never_true": "Dit kan nooit slagen: het rendert nooit true.",
                 "never_fires": "Dit gaat nooit af: het verandert nooit van false naar true.",
-                "never_rendered": "Home Assistant rendert hier nooit een template: het vergelijkt deze tekst zelf met de status, en geen status is ooit deze tekst. Gebruik in plaats daarvan een template-trigger of -voorwaarde."
+                "never_rendered": "Home Assistant rendert hier nooit een template: het vergelijkt deze tekst zelf met de status, en geen status is ooit deze tekst. Gebruik in plaats daarvan een template-trigger of -voorwaarde.",
+                "unknown_state_always_a_number": "{entity_id} is altijd een getal, dus het is nooit {state}."
+            },
+            "vscode": {
+                "label": "Openen in VS Code",
+                "insiders": "Openen in VS Code Insiders",
+                "tooltip": "Open de opgeslagen versie in VS Code. Niet-opgeslagen wijzigingen blijven hier.",
+                "saved": "Dit opent de versie die in Home Assistant is opgeslagen.",
+                "template": "Open deze template in het kladblok van VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "In Studio Code Server moet Spook geïnstalleerd zijn. Dit opent de app in een nieuw tabblad, en het item volgt zodra Spook daar verbonden is.",
+                "studio_sent": "Verstuurd naar Studio Code Server. Ga naar dat tabblad om verder te gaan.",
+                "studio_waiting": "Studio Code Server opent in een nieuw tabblad. Het item volgt daar, als Spook binnen twee minuten verbinding maakt. Dan nog niets? Controleer of Spook in Studio Code Server is geïnstalleerd, en probeer het opnieuw.",
+                "web": "VS Code for the Web",
+                "web_hint": "Verbind Spook in vscode.dev met dit huis, met hetzelfde account, en probeer het hier opnieuw.",
+                "sent": "Verstuurd naar VS Code for the Web. Ga naar dat tabblad om verder te gaan.",
+                "error": "Kon dit niet openen in VS Code. Controleer je verbinding en probeer het opnieuw.",
+                "close": "Sluiten"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} is één ding dat {count} integraties zien. Ik teken het één keer.",
                     "twins_many": "Dingen die meer dan één integratie ziet: {count}. Ik teken ze elk één keer.",
                     "loose": "Entiteiten hier zonder hun apparaat: {count}. Hun apparaat staat in een andere ruimte, of ze hebben er geen, zoals een helper.",
-                    "services": "Diensten hier: {count}. Net als de weersverwachting wonen ze nergens, dus ik laat ze buiten de afbeelding."
+                    "services": "Diensten hier: {count}. Net als de weersverwachting wonen ze nergens, dus ik laat ze buiten de afbeelding.",
+                    "from_whole_title": "De ruimte komt van het apparaat waar het onderdeel van is",
+                    "from_whole": "{device} heeft geen ruimte in Home Assistant. Het apparaat waar het onderdeel van is, staat in deze ruimte, dus ik zet het hier ook neer."
                 },
                 "empty": {
                     "title": "Hier is nog niets",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Toon het in {area}",
                     "alone": "Niets verbindt erdoorheen. Het is nergens onderdeel van, en niets anders ziet het dubbel.",
                     "alone_network": "In Home Assistant verbindt niets erdoorheen. Op het netwerk, apparaten erop of erachter: {count}.",
-                    "alone_passes_on": "In Home Assistant verbindt niets erdoorheen. Op het netwerk geeft het anderen door."
+                    "alone_passes_on": "In Home Assistant verbindt niets erdoorheen. Op het netwerk geeft het anderen door.",
+                    "from_whole": "{device} heeft geen ruimte in Home Assistant. Het apparaat waar het onderdeel van is, heeft er wel een, dus ik zet het daar ook neer."
                 },
                 "missing": {
                     "device_title": "Dat apparaat bestaat niet",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Verbindt via {hub}, in {area}.",
                     "twin": "Eén ding, gezien door {integrations}.",
                     "room_from_twin": "Home Assistant heeft het in geen ruimte. Ik zet het hier neer, waar de tweeling is.",
-                    "twin_without_room": "In Home Assistant heeft de {integration}-kant geen ruimte. Ik ga uit van deze."
+                    "twin_without_room": "In Home Assistant heeft de {integration}-kant geen ruimte. Ik ga uit van deze.",
+                    "room_from_whole": "Home Assistant heeft het in geen ruimte. Ik zet het hier neer, bij het apparaat waar het onderdeel van is."
                 },
                 "badge": {
                     "unreachable": "Niet bereikbaar",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Op {floor}",
                     "only_show": "Ik laat het hier alleen zien.",
-                    "only_show_text": "Een reparatie los je op, of negeer je, op de reparatiepagina van Home Assistant.",
+                    "only_show_text": "Selecteer een reparatie, en Home Assistant opent er zijn eigen dialoog voor.",
                     "summary": "Dingen die aandacht nodig hebben: {count}. Ruimtes: {rooms} van {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Wat de afbeelding laat zien"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Concept uit VS Code",
+            "about": "Dit is een concept. Opslaan doe je in VS Code.",
+            "held": "Iets nieuws laadt vanaf een ander adres, of is code. Toon je het, dan verschijnt wat je hierna typt ook meteen.",
+            "show": "Toon het",
+            "back": "Toon het hier",
+            "away": "VS Code is niet verbonden. Dit is de laatste versie die het stuurde, en wijzigingen hier komen niet in de YAML.",
+            "mistake": "Er zit een fout in de YAML. Dit is de laatste versie die werkte.",
+            "undrawn": "De nieuwste versie kon niet worden getekend, dus wat je ziet kan ouder zijn. Spook probeert het opnieuw als de YAML verandert.",
+            "large": "Het concept is te groot om hierheen te sturen. Dit is de laatste versie die past.",
+            "waiting": "De YAML is gewijzigd in VS Code. Dat zie je hier zodra je sluit wat er open staat.",
+            "none_away": "VS Code toont hier geen concept. Open het voorbeeld vanuit VS Code, en log hier in met hetzelfde account als daar.",
+            "none_mistake": "Er zit een fout in de YAML. Het dashboard verschijnt hier zodra die is opgelost.",
+            "none_undrawn": "Het dashboard kon niet worden getekend. Spook probeert het opnieuw als de YAML verandert.",
+            "none_large": "Het concept is te groot om hierheen te sturen.",
+            "elsewhere": "Dit concept is open in een ander tabblad.",
+            "end_closed": "Dit concept is gesloten in VS Code. Je kunt dit tabblad sluiten.",
+            "end_home": "VS Code is niet meer verbonden met dit huis. Je kunt dit tabblad sluiten.",
+            "end_rights": "Alleen een beheerder kan een concept zien, en dat ben je niet meer. Je kunt dit tabblad sluiten.",
+            "end_unsupported": "Spook weet niet hoe het een concept moet tonen op deze versie van Home Assistant. VS Code toont er een schets van.",
+            "only_looking": "Het voorbeeld van een concept verandert niets in je huis.",
+            "stays": "Het voorbeeld blijft op dit dashboard.",
+            "part_include": "Staat in een ander bestand",
+            "part_held": "Nog niet getoond",
+            "refused_elsewhere": "Niet gewijzigd. Dit staat in een ander bestand, of wordt op meer plekken gebruikt. Wijzig het daar.",
+            "refused_unsafe": "Niet gewijzigd. De YAML zou iets kwijtraken, zoals een opmerking. Wijzig het in VS Code.",
+            "refused_alike": "Niet gewijzigd. Iets anders hier ziet er hetzelfde uit, maar heeft andere YAML. Wijzig het in VS Code.",
+            "refused_too_much": "Niet gewijzigd. Dit is te veel tegelijk om uit te zoeken wat waar in de YAML hoort. Wijzig het in VS Code.",
+            "refused_moved_on": "Niet gewijzigd. Hetzelfde onderdeel is net gewijzigd in VS Code. Sluit wat hier open staat om dat te zien, en probeer het opnieuw.",
+            "refused_mistake": "Niet gewijzigd. Er zit nu een fout in de YAML. Los die eerst op in VS Code.",
+            "refused_locked": "Niet gewijzigd. VS Code nam de wijziging niet aan.",
+            "refused_away": "Niet gewijzigd. VS Code is niet verbonden."
         }
     }
 }
