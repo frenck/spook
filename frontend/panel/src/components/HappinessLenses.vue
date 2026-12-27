@@ -118,7 +118,9 @@ const detail = computed(() => {
 
 <template>
   <QuietSection :title="t('happiness.lenses.title')">
-    <div class="grid gap-1 px-2 min-[480px]:grid-cols-2 sm:grid-cols-3 sm:px-3">
+    <div
+      class="grid gap-1 px-2 min-[480px]:grid-cols-2 sm:grid-cols-3 sm:px-3 2xl:grid-cols-6"
+    >
       <button
         v-for="tile in tiles"
         :key="tile.lens"

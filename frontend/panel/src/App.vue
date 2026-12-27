@@ -239,7 +239,7 @@ const openSidebar = (event: MouseEvent) => {
       <template v-if="loaded">
         <div
           v-if="door === 'spook'"
-          class="mx-auto w-full max-w-230 shrink-0 sm:px-8 sm:pt-4 sm:pb-3"
+          class="mx-auto w-full max-w-230 shrink-0 sm:px-8 sm:pt-4 sm:pb-3 xl:max-w-300 2xl:max-w-360"
         >
           <UTabs
             v-model="tab"
@@ -258,7 +258,7 @@ const openSidebar = (event: MouseEvent) => {
                   'flex min-h-0 flex-1 flex-col',
                   { 'max-sm:pb-20': door === 'spook' },
                 ]
-              : 'mx-auto max-w-230 px-4 pt-4 pb-20 sm:px-8 sm:pb-14'
+              : 'mx-auto max-w-230 px-4 pt-4 pb-20 sm:px-8 sm:pb-14 xl:max-w-300 2xl:max-w-360'
           "
         >
           <nav
