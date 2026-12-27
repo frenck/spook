@@ -273,6 +273,13 @@ def _left_out(
         for device_id in devices
         for entry in er.async_entries_for_device(entity_registry, device_id)
     }
+    # A heat source is left out too, but not the device it is on: that is
+    # often a heat pump, and what it draws is real electrical load.
+    left_out |= {
+        statistic_id
+        for statistic_id, places in on_dashboard(preferences).items()
+        if "heat" in places and not places & DEVICE_PLACES
+    }
 
     for config_entry in hass.config_entries.async_entries():
         counts_from = {

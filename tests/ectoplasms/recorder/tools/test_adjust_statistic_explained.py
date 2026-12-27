@@ -511,3 +511,23 @@ async def test_a_heat_source_leaves_the_meters_of_its_device_alone(
     )
 
     assert set(others) == {"sensor.electricity_used"}
+
+
+async def test_another_heat_source_explains_nothing(hass: HomeAssistant) -> None:
+    """Test a second counter of the heat supply does not explain a heat jump.
+
+    Like a second grid meter, it moves with the meter by what it is.
+    """
+    others = _others(
+        hass,
+        "sensor.heat_supply",
+        {
+            "energy_sources": [
+                {"type": "heat", "stat_energy_from": "sensor.heat_supply"},
+                {"type": "heat", "stat_energy_from": "sensor.heat_supply_too"},
+            ],
+        },
+        {"sensor.heat_supply_too": "recorder", "sensor.kettle": "recorder"},
+    )
+
+    assert set(others) == {"sensor.kettle"}
