@@ -758,16 +758,18 @@ async def test_matter_offline_counts_after_a_day(
     assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
 
 
+@pytest.mark.parametrize("reachable", [(True, False), (False, True)])
 async def test_matter_endpoints_of_one_device_count_once(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, reachable: tuple[bool, bool]
 ) -> None:
-    """Test a device is offline when any of its endpoints is."""
+    """Test a device is offline when any of its endpoints is, whichever it is."""
     matter = _Matter(hass, monkeypatch)
     node = matter.add("1", bridged=True)
+    node.endpoints[0].device_info.reachable = reachable[0]
     node.endpoints[1] = SimpleNamespace(
         key="1",
         is_bridged_device=True,
-        device_info=SimpleNamespace(reachable=False),
+        device_info=SimpleNamespace(reachable=reachable[1]),
     )
 
     assert len(_read(hass, Lasts(hass)).found) == 1
@@ -781,7 +783,10 @@ async def test_a_bridged_matter_device_without_info_is_not_offline(
     node = matter.add("1", bridged=True)
     node.endpoints[0].device_info = None
 
-    assert _read(hass, Lasts(hass)) == PASSED
+    reading = _read(hass, Lasts(hass))
+
+    assert reading == PASSED
+    assert not reading.found
 
 
 async def test_matter_without_server_info_could_not_look(
