@@ -38,6 +38,14 @@ test("find the declared filename of a YAML dashboard by its exact URL path", () 
   });
 });
 
+test("a dashboard keeps a title with a joined emoji", () => {
+  const family = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467} Family";
+  const titled = (title: string) =>
+    dashboardDeclarations(declared.replace("Living room", title))[0].title;
+  assert.equal(titled(family), family);
+  assert.equal(titled("Fam\u202eily"), "living-room");
+});
+
 test("never infer a file for a URL path that is not declared", () => {
   assert.deepEqual(dashboardSource(declared, "living-rooms"), {
     problem: "not-declared",

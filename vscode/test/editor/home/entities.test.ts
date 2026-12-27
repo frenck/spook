@@ -165,6 +165,18 @@ test("retain only bounded literal choices for the entity's domain", () => {
   assert.equal(select.options?.at(-1), "255");
 });
 
+test("an option with a joined emoji is offered, one with hidden characters is not", () => {
+  const family = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467} Family";
+  const [select] = entityCatalog([
+    {
+      entity_id: "input_select.mode",
+      state: "Guests",
+      attributes: { options: ["Guests", family, "Gu\u202eests"] },
+    },
+  ]);
+  assert.deepEqual(select.options, ["Guests", family]);
+});
+
 test("only lights advertise color modes, separate from selectable effects", () => {
   const attributes = {
     supported_color_modes: ["rgb", "color_temp", 1, "rgb", "bad\nmode"],

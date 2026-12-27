@@ -163,10 +163,13 @@ export function dashboardDeclarations(text: string): Declaration[] {
     const source = declaredSource(value);
     if (!source.path || !isMap(value)) continue;
     const title = plainString(value.get("title", true))?.trim();
+    // Joining characters hold emoji like a family together.
+    const odd =
+      !title || /[{}\p{Cc}]|(?![\u200c\u200d])\p{Cf}|\$\(/u.test(title);
     result.push({
       file: source.path,
       path: "/" + id,
-      title: title && !/[{}\p{Cc}\p{Cf}]|\$\(/u.test(title) ? title : id,
+      title: odd ? id : title,
     });
   }
   return result;

@@ -12,11 +12,13 @@ export function configEntries(raw: unknown) {
       !/^[a-zA-Z0-9_-]+$/.test(id) ||
       typeof domain !== "string" ||
       !/^[a-z0-9_]+$/.test(domain) ||
-      typeof title !== "string" ||
-      /[\p{Cc}\p{Cf}]/u.test(title)
+      typeof title !== "string"
     )
       continue;
-    entries.push({ id, title, domain });
+    // The ID works without its title. Joining characters hold emoji like a
+    // family together.
+    const odd = /\p{Cc}|(?![\u200c\u200d])\p{Cf}/u.test(title);
+    entries.push({ id, title: odd ? "" : title, domain });
   }
   return entries;
 }

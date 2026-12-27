@@ -129,11 +129,14 @@ export function optionValues(raw: unknown) {
   let complete = raw.length <= 256;
   const values = new Set<string>();
   for (const value of raw.slice(0, 256)) {
+    // Joining characters hold emoji like a family together.
     if (
       typeof value === "string" &&
       value.length <= 255 &&
       value.trim() &&
-      !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(|\{[{%#]|\[\[\[/u.test(value)
+      !/[\p{Cc}\p{Zl}\p{Zp}]|(?![\u200c\u200d])\p{Cf}|\$\(|\{[{%#]|\[\[\[/u.test(
+        value,
+      )
     )
       values.add(value);
     else complete = false;
