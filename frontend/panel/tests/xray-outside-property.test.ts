@@ -130,6 +130,7 @@ const overviewOf = (
     integration_name: null,
     battery_low: false,
     area_inherited: false,
+    area_from_whole: false,
     icon: null,
     twin_of: null,
   });

@@ -63,6 +63,8 @@ export interface ListDevice {
   seenBy: string[];
   /** Home Assistant has it in no room: it is here because its twin is. */
   roomFromTwin: boolean;
+  /** Home Assistant has it in no room: it is here because its whole is. */
+  roomFromWhole: boolean;
   /** The integration of a twin Home Assistant has in no room, if any. */
   twinWithoutRoom: string | undefined;
 }
@@ -139,6 +141,7 @@ export const saysSomething = (device: ListDevice): boolean =>
   device.via !== undefined ||
   device.seenBy.length > 0 ||
   device.roomFromTwin ||
+  device.roomFromWhole ||
   device.twinWithoutRoom !== undefined;
 
 const countsOf = (
@@ -270,6 +273,7 @@ export const listHome = (home: Home, overview: XrayOverview): ListBranch[] => {
       via,
       seenBy,
       roomFromTwin: row?.area_inherited ?? false,
+      roomFromWhole: row?.area_from_whole ?? false,
       twinWithoutRoom: twins
         .filter((twin) => twin.area_inherited)
         .map(nameOf)[0],
@@ -691,6 +695,9 @@ const deviceSentences = (
   }
   if (device.roomFromTwin) {
     said.push(t("xray.list.device.room_from_twin"));
+  }
+  if (device.roomFromWhole) {
+    said.push(t("xray.list.device.room_from_whole"));
   }
   if (device.twinWithoutRoom !== undefined) {
     said.push(
