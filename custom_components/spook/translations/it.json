@@ -66,7 +66,7 @@
             "start": "Avvio della configurazione di {name}."
         },
         "create_entry": {
-            "welcome": "Sono dentro 👻\n\nDammi qualche minuto per guardarmi intorno. Probabilmente troverò qualcosa. Era già lì. Oggi non si è rotto niente. Lo trovi in [Riparazioni](/config/repairs).\n\nVuoi vedere come sta la tua casa, con un numero? [Apri il mio pannello](/spook). Più avanti lo trovi come **Spook** nella barra laterale. Non c'è? Vai in **Impostazioni** > **Dispositivi e servizi** > **Spook** e seleziona **Impostazioni di Spook**.\n\nSei nuovo? [I tuoi primi dieci minuti]({documentation_url}/usage) ti fa fare un giro."
+            "welcome": "Sono dentro 👻\n\nDammi qualche minuto per guardarmi intorno. Probabilmente troverò qualcosa. Era già lì. Oggi non si è rotto niente. Lo trovi in [Riparazioni](/config/repairs).\n\nVuoi vedere come sta la tua casa, con un numero? [Apri il mio pannello](/spook). Più avanti lo trovi come **Spook** nella barra laterale. Non c'è? Vai in **Impostazioni** > **Dispositivi e servizi** > **Spook** e seleziona **Impostazioni di Spook**.\n\nSei nuovo? [I tuoi primi dieci minuti]({documentation_url}/usage{referral}) ti fa fare un giro."
         }
     },
     "entity": {
@@ -1222,6 +1222,114 @@
         },
         "logbook_entities_required": {
             "message": "Indica di quali entità ottenere le voci del registro."
+        },
+        "history_window_missing": {
+            "message": "Imposta la finestra: quanto indietro guardare, con Nelle ultime o con un Periodo."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Indica la durata di Nelle ultime, oppure passa la finestra a Periodo."
+        },
+        "history_window_period_empty": {
+            "message": "Scegli un Periodo, oppure passa la finestra a Nelle ultime."
+        },
+        "history_no_recorder": {
+            "message": "La cronologia non è nota: il recorder non è in funzione, quindi non viene conservato nulla."
+        },
+        "history_entity_excluded": {
+            "message": "La cronologia non è nota: il recorder non conserva la cronologia di {entity_id}. È esclusa nelle impostazioni del recorder."
+        },
+        "history_before_keep_days": {
+            "message": "La cronologia non è nota così indietro nel tempo: il recorder conserva {days} giorni di cronologia. Scegli una finestra più breve, oppure fai conservare più giorni al recorder."
+        },
+        "history_before_recorded": {
+            "message": "La cronologia non è nota così indietro nel tempo: il recorder ha la cronologia a partire da {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Al momento la cronologia non è nota: il recorder non ha risposto in tempo. Riprova tra un attimo."
+        },
+        "history_loading": {
+            "message": "La cronologia non è ancora nota: è in caricamento dal recorder."
+        },
+        "history_could_not_load": {
+            "message": "La cronologia non è nota: non è stato possibile caricarla dal recorder. Tra un minuto ci sarà un nuovo tentativo."
+        },
+        "history_everything": {
+            "message": "Impossibile guardare la cronologia di tutto in una volta: indica le entità, le aree, i dispositivi, i piani o le etichette da guardare."
+        },
+        "history_recording_off": {
+            "message": "La registrazione è disattivata, quindi la cronologia non è nota."
+        },
+        "history_state_before_kept": {
+            "message": "La cronologia non è nota: l'entità era non disponibile o sconosciuta già da prima della cronologia più vecchia che il recorder conserva, quindi non si sa in che stato fosse allora."
+        },
+        "value_history_not_yet": {
+            "message": "La cronologia dei valori non è ancora nota: è in corso di calcolo dalle statistiche."
+        },
+        "value_history_no_statistics": {
+            "message": "La cronologia dei valori non è nota: {entity_id} non ha statistiche a lungo termine. Un sensore le ottiene con una classe di stato, come measurement o total."
+        },
+        "value_history_no_usage": {
+            "message": "La cronologia dei valori non è nota: {entity_id} misura un valore, non è un contatore che sale sempre, quindi non ha un consumo. Usa Massimo, Minimo o Media."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "La cronologia dei valori non è nota: {entity_id} è un contatore che sale sempre, quindi non ha massimo, minimo o media. Usa Consumo."
+        },
+        "value_history_before_statistics": {
+            "message": "La cronologia dei valori non è nota così indietro nel tempo: le statistiche di {entity_id} iniziano da {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "La cronologia dei valori non è nota: {entity_id} non ha statistiche da {start} a {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "La cronologia dei valori guarda solo i sensori, che conservano statistiche. {entity_id} non è un sensore."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "La cronologia dei valori non è nota: la soglia {entity_id} non ha un numero come stato."
+        },
+        "forecast_window_missing": {
+            "message": "Imposta quando guardare: con Nelle prossime o con un Periodo."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Indica la durata di Nelle prossime, oppure passa Quando a Periodo."
+        },
+        "forecast_window_period_empty": {
+            "message": "Scegli un Periodo, oppure passa Quando a Nelle prossime."
+        },
+        "forecast_no_entity": {
+            "message": "Le previsioni non sono note: l'entità meteo non c'è."
+        },
+        "forecast_not_supported": {
+            "message": "Le previsioni non sono note: questa entità meteo non ha previsioni."
+        },
+        "forecast_none": {
+            "message": "Le previsioni non sono note: l'entità meteo non ne ha fornite."
+        },
+        "forecast_field_missing": {
+            "message": "Le previsioni non sono note: non contengono {field} per questa finestra."
+        },
+        "forecast_no_low": {
+            "message": "Le previsioni non sono note: sono solo giornaliere, senza una temperatura minima."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Le previsioni non sono note: vanno di ora in ora, usa una finestra di almeno un'ora."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Le previsioni non sono note: vanno di mezza giornata in mezza giornata, usa una finestra di almeno 12 ore o scegli un periodo."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Le previsioni non sono note: sono solo giornaliere, usa una finestra di almeno un giorno o scegli un periodo."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Le previsioni non sono note: la finestra va oltre ciò che le previsioni coprono."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Le previsioni non sono note: la soglia {entity_id} non ha un numero come stato."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Meteo previsto guarda solo le entità meteo, che hanno delle previsioni: {entity_id} non lo è."
+        },
+        "forecast_no_weather_window": {
+            "message": "Nessun tratto nella finestra resta asciutto abbastanza a lungo, entro la temperatura e il vento indicati."
         }
     },
     "issues": {
@@ -1594,9 +1702,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} è una risorsa delle plance più di una volta",
-                        "description": "Questa risorsa delle plance è elencata più di una volta. Volte elencata: {count}\n\n{resources}\n\nIl browser carica ogni copia. La scheda si registra con la prima, e la successiva fallisce, il che sembra una scheda rotta. Di solito una risorsa per una nuova versione è stata aggiunta accanto a quella vecchia.\n\nPosso togliere le copie in più e tenere quella aggiunta per ultima.\n\nSpook 👻 Il tuo compare.",
+                        "description": "Questa risorsa delle plance è elencata più di una volta. Volte elencata: {count}\n\n{resources}\n\nIl browser carica ogni copia. La scheda si registra con la prima, e la successiva fallisce, il che sembra una scheda rotta. Di solito una risorsa per una nuova versione è stata aggiunta accanto a quella vecchia.\n\nPosso togliere le copie in più. Tengo quella che il Marketplace mantiene aggiornata o, se non c'è, quella aggiunta per ultima.\n\nSpook 👻 Il tuo compare.",
                         "menu_options": {
-                            "remove": "Ripulisci le copie di troppo e tieni la più recente",
+                            "remove": "Ripulisci le copie di troppo e tienine una",
                             "ignore": "Lasciale stare, e non dirmelo più",
                             "manage": "Lo sistemo da solo"
                         }
@@ -2028,6 +2136,54 @@
                 }
             },
             "title": "Spook si è trasferito: inizia da qui"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) ha parti che non possono mai funzionare, per quante volte si esegua.\n\n{found}\n\nCosa significa ogni riga:\n\n- Un'azione mostrata con `response_variable` non dà una risposta, quindi chiedergliela fa fallire il passo ogni volta. Togli `response_variable`.\n- Un'azione mostrata senza di esso dà solo una risposta, quindi chiamarla senza prenderla fa fallire il passo ogni volta. Aggiungi `response_variable: result`, e usa ciò che contiene.\n- `above` uguale o superiore a `below`: nessun valore soddisfa mai entrambi, quindi l'attivazione non scatta mai e la condizione non si verifica mai. Per un intervallo, tieni `above` più basso di `below`. Per sotto un valore o sopra un altro, usa due attivazioni, oppure una condizione `or`.\n- `color_temp` o `kelvin`: le luci non accettano più nessuno dei due, quindi l'azione della luce fallisce. Usa `color_temp_kelvin`, in kelvin.\n\n[Modifica l'automazione]({edit}) e cambia ciò che è elencato.\n\nSpook 👻 Il tuo compare.",
+            "title": "{automation} ha parti che non possono mai funzionare"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) è creata dal progetto `{blueprint}`. Il progetto ha parti che non possono mai funzionare, qualunque cosa tu inserisca.\n\n{found}\n\nCosa significa ogni riga:\n\n- Un'azione mostrata con `response_variable` non dà una risposta, quindi chiedergliela fa fallire il passo ogni volta. Togli `response_variable`.\n- Un'azione mostrata senza di esso dà solo una risposta, quindi chiamarla senza prenderla fa fallire il passo ogni volta. Aggiungi `response_variable: result`, e usa ciò che contiene.\n- `above` uguale o superiore a `below`: nessun valore soddisfa mai entrambi, quindi l'attivazione non scatta mai e la condizione non si verifica mai. Per un intervallo, tieni `above` più basso di `below`. Per sotto un valore o sopra un altro, usa due attivazioni, oppure una condizione `or`.\n- `color_temp` o `kelvin`: le luci non accettano più nessuno dei due, quindi l'azione della luce fallisce. Usa `color_temp_kelvin`, in kelvin.\n\nNon è qualcosa da cambiare nell'automazione stessa. Cerca una versione più recente del progetto, o avvisa il suo autore. Se te la cavi con lo YAML, puoi anche [modificare il progetto](/config/blueprint/dashboard) da solo.\n\nSpook 👻 Il tuo compare.",
+            "title": "Il progetto di {automation} ha parti che non possono mai funzionare"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) ha impostazioni che non fanno niente. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `max_exceeded` non entra mai in gioco con `mode: restart`: con questa modalità, una nuova esecuzione non viene mai rifiutata.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\n[Modifica l'automazione]({edit}) e scegli la modalità che intendevi, dai un timeout all'attesa, oppure togli l'impostazione.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
+            "title": "{automation} ha impostazioni che non fanno niente"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) è creata dal progetto `{blueprint}`. Il progetto ha impostazioni che non fanno niente, qualunque cosa tu inserisca. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `max_exceeded` non entra mai in gioco con `mode: restart`: con questa modalità, una nuova esecuzione non viene mai rifiutata.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\nNon è qualcosa da cambiare nell'automazione stessa. Cerca una versione più recente del progetto, o avvisa il suo autore. Se te la cavi con lo YAML, puoi anche [modificare il progetto](/config/blueprint/dashboard) da solo.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
+            "title": "Il progetto di {automation} ha impostazioni che non fanno niente"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) usa ancora i vecchi nomi di entità che sono state rinominate.\n\n{entities}\n\nI suoi passi sono giusti, ma Home Assistant cerca i nomi solo quando carica l'automazione. Fino ad allora, questi passi non riescono più a raggiungere i loro destinatari.\n\n[Modifica l'automazione]({edit}), cambia qualcosa di piccolo, come la descrizione, e salva. Funziona anche riavviare Home Assistant. Ricaricare no: salta un'automazione che non è cambiata.\n\nSpook 👻 Il tuo compare.",
+            "title": "{automation} usa ancora nomi di prima di una rinomina"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) imposta delle luci solo con `color_temp`, che le luci non accettano più.\n\n{found}\n\nAttivare la scena imposta il resto di queste luci, e lascia la loro temperatura di colore com'era.\n\n[Modifica la scena]({edit}): imposta di nuovo la temperatura di colore di ogni luce, e salva. Oppure, in YAML, scrivila come `color_temp_kelvin`, in kelvin.\n\nSpook 👻 Il tuo compare.",
+            "title": "{scene} ha luci che non può impostare"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) ha parti che non possono mai funzionare, per quante volte si esegua.\n\n{found}\n\nCosa significa ogni riga:\n\n- Un'azione mostrata con `response_variable` non dà una risposta, quindi chiedergliela fa fallire il passo ogni volta. Togli `response_variable`.\n- Un'azione mostrata senza di esso dà solo una risposta, quindi chiamarla senza prenderla fa fallire il passo ogni volta. Aggiungi `response_variable: result`, e usa ciò che contiene.\n- `above` uguale o superiore a `below`: nessun valore soddisfa mai entrambi, quindi l'attivazione non scatta mai e la condizione non si verifica mai. Per un intervallo, tieni `above` più basso di `below`. Per sotto un valore o sopra un altro, usa due attivazioni, oppure una condizione `or`.\n- `color_temp` o `kelvin`: le luci non accettano più nessuno dei due, quindi l'azione della luce fallisce. Usa `color_temp_kelvin`, in kelvin.\n\n[Modifica lo script]({edit}) e cambia ciò che è elencato.\n\nSpook 👻 Il tuo compare.",
+            "title": "{script} ha parti che non possono mai funzionare"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) è creato dal progetto `{blueprint}`. Il progetto ha parti che non possono mai funzionare, qualunque cosa tu inserisca.\n\n{found}\n\nCosa significa ogni riga:\n\n- Un'azione mostrata con `response_variable` non dà una risposta, quindi chiedergliela fa fallire il passo ogni volta. Togli `response_variable`.\n- Un'azione mostrata senza di esso dà solo una risposta, quindi chiamarla senza prenderla fa fallire il passo ogni volta. Aggiungi `response_variable: result`, e usa ciò che contiene.\n- `above` uguale o superiore a `below`: nessun valore soddisfa mai entrambi, quindi l'attivazione non scatta mai e la condizione non si verifica mai. Per un intervallo, tieni `above` più basso di `below`. Per sotto un valore o sopra un altro, usa due attivazioni, oppure una condizione `or`.\n- `color_temp` o `kelvin`: le luci non accettano più nessuno dei due, quindi l'azione della luce fallisce. Usa `color_temp_kelvin`, in kelvin.\n\nNon è qualcosa da cambiare nello script stesso. Cerca una versione più recente del progetto, o avvisa il suo autore. Se te la cavi con lo YAML, puoi anche [modificare il progetto](/config/blueprint/dashboard) da solo.\n\nSpook 👻 Il tuo compare.",
+            "title": "Il progetto di {script} ha parti che non possono mai funzionare"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) ha impostazioni che non fanno niente. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `max_exceeded` non entra mai in gioco con `mode: restart`: con questa modalità, una nuova esecuzione non viene mai rifiutata.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\n[Modifica lo script]({edit}) e scegli la modalità che intendevi, dai un timeout all'attesa, oppure togli l'impostazione.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
+            "title": "{script} ha impostazioni che non fanno niente"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) è creato dal progetto `{blueprint}`. Il progetto ha impostazioni che non fanno niente, qualunque cosa tu inserisca. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `max_exceeded` non entra mai in gioco con `mode: restart`: con questa modalità, una nuova esecuzione non viene mai rifiutata.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\nNon è qualcosa da cambiare nello script stesso. Cerca una versione più recente del progetto, o avvisa il suo autore. Se te la cavi con lo YAML, puoi anche [modificare il progetto](/config/blueprint/dashboard) da solo.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
+            "title": "Il progetto di {script} ha impostazioni che non fanno niente"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) usa ancora i vecchi nomi di entità che sono state rinominate.\n\n{entities}\n\nI suoi passi sono giusti, ma Home Assistant cerca i nomi solo quando carica lo script. Fino ad allora, questi passi non riescono più a raggiungere i loro destinatari.\n\n[Modifica lo script]({edit}), cambia qualcosa di piccolo, come la descrizione, e salva. Funziona anche riavviare Home Assistant. Ricaricare no: salta uno script che non è cambiato.\n\nSpook 👻 Il tuo compare.",
+            "title": "{script} usa ancora nomi di prima di una rinomina"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "conditions": {
@@ -2138,6 +2294,268 @@
                 "within": {
                     "name": "Usata entro",
                     "description": "Conta solo una sessione che ha ricevuto un nuovo token di accesso così di recente. Un browser o un'app ne riceve uno quando si connette, o quando ne ha bisogno dopo che l'ultimo è scaduto, mezz'ora dopo che gli era stato dato. Quindi usa un'ora o più. Una plancia che resta solo aperta può andare avanti molto più a lungo senza. Una sessione senza nessun utilizzo registrato non conta."
+                }
+            }
+        },
+        "was": {
+            "name": "È stata",
+            "description": "Si verifica quando la cronologia mostra che un'entità è stata nello stato in un qualsiasi momento della finestra. Con tutte, ognuna di esse.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che una qualsiasi delle entità soddisfi la condizione, o se devono soddisfarla tutte."
+                },
+                "state": {
+                    "name": "Stato",
+                    "description": "Lo stato da cercare."
+                },
+                "window": {
+                    "name": "Finestra",
+                    "description": "Quanto indietro guardare. Per impostazione predefinita la cronologia viene conservata per 10 giorni."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Tempo nello stato",
+            "description": "Si verifica quando la cronologia mostra che un'entità ha passato nello stato almeno, o meno di, un certo tempo entro la finestra. Ogni entità per conto suo, mai sommate.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che una qualsiasi delle entità soddisfi la condizione, o se devono soddisfarla tutte."
+                },
+                "state": {
+                    "name": "Stato",
+                    "description": "Lo stato da cercare."
+                },
+                "window": {
+                    "name": "Finestra",
+                    "description": "Quanto indietro guardare. Per impostazione predefinita la cronologia viene conservata per 10 giorni."
+                },
+                "comparison": {
+                    "name": "Almeno o meno di",
+                    "description": "Se il tempo nello stato deve essere almeno pari alla durata, o inferiore."
+                },
+                "duration": {
+                    "name": "Durata",
+                    "description": "Il tempo con cui fare il confronto, sommato lungo la finestra."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Quante volte",
+            "description": "Si verifica quando la cronologia mostra che un'entità è entrata nello stato almeno, o al massimo, un certo numero di volte entro la finestra. Ogni entità per conto suo, mai sommate.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che una qualsiasi delle entità soddisfi la condizione, o se devono soddisfarla tutte."
+                },
+                "state": {
+                    "name": "Stato",
+                    "description": "Lo stato da cercare."
+                },
+                "window": {
+                    "name": "Finestra",
+                    "description": "Quanto indietro guardare. Per impostazione predefinita la cronologia viene conservata per 10 giorni."
+                },
+                "comparison": {
+                    "name": "Almeno o al massimo",
+                    "description": "Se deve essere almeno quel numero di volte, o al massimo."
+                },
+                "times": {
+                    "name": "Volte",
+                    "description": "Il numero di volte con cui fare il confronto."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Ultima volta",
+            "description": "Si verifica quando la cronologia mostra che l'ultima volta che un'entità è stata nello stato risale a più, o a meno, di un certo tempo fa. Con tutte, ognuna di esse.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che una qualsiasi delle entità soddisfi la condizione, o se devono soddisfarla tutte."
+                },
+                "state": {
+                    "name": "Stato",
+                    "description": "Lo stato da cercare."
+                },
+                "comparison": {
+                    "name": "Più di o meno di",
+                    "description": "Se l'ultima volta deve risalire a più del tempo indicato, o a meno."
+                },
+                "how_long_ago": {
+                    "name": "Quanto tempo fa",
+                    "description": "Il tempo trascorso con cui fare il confronto. Per impostazione predefinita la cronologia viene conservata per 10 giorni."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Cronologia dei valori",
+            "description": "Si verifica quando un numero della cronologia di un sensore è sopra o sotto una soglia. La temperatura massima di oggi, la pioggia di questa settimana, più caldo di ieri. Per le cose che sono accese o spente, usa le condizioni di Cronologia.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che una qualsiasi delle entità soddisfi la condizione, o se devono soddisfarla tutte."
+                },
+                "statistic": {
+                    "name": "Cosa",
+                    "description": "Quale numero prendere dalla finestra. Consumo è per i contatori che salgono sempre, come quelli dell'energia o della pioggia."
+                },
+                "window": {
+                    "name": "Finestra",
+                    "description": "Quanto indietro guardare. Le statistiche recenti vanno a passi di 5 minuti, quelle più vecchie di ora in ora."
+                },
+                "compared_to": {
+                    "name": "Rispetto a",
+                    "description": "Confronta con una finestra precedente: la stessa di un giorno, una settimana o un anno prima, oppure quella subito prima. Un periodo ancora in corso, come oggi, viene confrontato con la stessa parte di quello precedente."
+                },
+                "threshold": {
+                    "name": "Soglia",
+                    "description": "Senza Rispetto a, si controlla il valore stesso. Con Rispetto a, si controlla la differenza: adesso meno allora. Sopra 2 con Un giorno prima significa 2 in più rispetto a un giorno prima."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Pioggia prevista",
+            "description": "Si verifica quando le previsioni danno pioggia nella finestra. Senza una quantità o una probabilità, conta qualsiasi pioggia nelle previsioni. Per pioggia si intende qualsiasi precipitazione, neve e grandine comprese.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che la preveda una qualsiasi delle entità meteo, o se devono prevederla tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "amount": {
+                    "name": "Quantità superiore a",
+                    "description": "Conta solo la pioggia superiore a questa quantità."
+                },
+                "chance": {
+                    "name": "Probabilità superiore a",
+                    "description": "Conta solo la pioggia con una probabilità più alta di questa. Con entrambe, una stessa fascia delle previsioni deve soddisfarle tutte e due."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Neve prevista",
+            "description": "Si verifica quando le previsioni danno neve nella finestra, in base al tempo che danno per ogni fascia.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che la preveda una qualsiasi delle entità meteo, o se devono prevederla tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Temporale previsto",
+            "description": "Si verifica quando le previsioni danno un temporale nella finestra, in base al tempo che danno per ogni fascia.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che la preveda una qualsiasi delle entità meteo, o se devono prevederla tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatura prevista",
+            "description": "Si verifica quando le previsioni danno nella finestra una temperatura che soddisfa la soglia. Caldo oggi, gelo stanotte.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che la preveda una qualsiasi delle entità meteo, o se devono prevederla tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "threshold": {
+                    "name": "Soglia",
+                    "description": "Sopra: in qualche momento della finestra si va sopra la soglia. Sotto: in qualche momento si va sotto. Nell'intervallo: l'intera finestra resta al suo interno. Fuori dall'intervallo: in qualche momento se ne esce."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Vento previsto",
+            "description": "Si verifica quando le previsioni danno nella finestra un vento che soddisfa la soglia. Le raffiche se le previsioni le hanno, altrimenti la velocità del vento.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che la preveda una qualsiasi delle entità meteo, o se devono prevederla tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "threshold": {
+                    "name": "Soglia",
+                    "description": "Sopra: in qualche momento della finestra si va sopra la soglia. Sotto: in qualche momento si va sotto. Nell'intervallo: l'intera finestra resta al suo interno. Fuori dall'intervallo: in qualche momento se ne esce."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV previsto",
+            "description": "Si verifica quando le previsioni danno nella finestra un indice UV che soddisfa la soglia. Sopra 6 è tempo da crema solare.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che la preveda una qualsiasi delle entità meteo, o se devono prevederla tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "threshold": {
+                    "name": "Soglia",
+                    "description": "Sopra: in qualche momento della finestra si va sopra la soglia. Sotto: in qualche momento si va sotto. Nell'intervallo: l'intera finestra resta al suo interno. Fuori dall'intervallo: in qualche momento se ne esce."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Tratto asciutto previsto",
+            "description": "Si verifica quando le previsioni danno nella finestra un tratto asciutto, lungo almeno quanto chiedi. Per stendere il bucato, tagliare l'erba o pitturare.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che la preveda una qualsiasi delle entità meteo, o se devono prevederla tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "dry_for": {
+                    "name": "Asciutto per almeno",
+                    "description": "Per quanto tempo di fila deve restare asciutto."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Meteo previsto",
+            "description": "Si verifica quando le previsioni danno nella finestra un valore che soddisfa la soglia. Per ciò che le altre condizioni non coprono, come la copertura nuvolosa o l'umidità.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se basta che la preveda una qualsiasi delle entità meteo, o se devono prevederla tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "value": {
+                    "name": "Valore",
+                    "description": "Quale valore delle previsioni guardare."
+                },
+                "threshold": {
+                    "name": "Soglia",
+                    "description": "Sopra: in qualche momento della finestra si va sopra la soglia. Sotto: in qualche momento si va sotto. Nell'intervallo: l'intera finestra resta al suo interno. Fuori dall'intervallo: in qualche momento se ne esce. Nell'unità dell'entità meteo stessa."
                 }
             }
         }
@@ -3333,6 +3751,10 @@
                 "title": {
                     "description": "Il titolo del problema.",
                     "name": "Titolo"
+                },
+                "fixable": {
+                    "name": "Risolvibile",
+                    "description": "Se attivo, selezionare Invia rimuove il problema. Disattivalo per mostrare invece Ignora. In entrambi i casi, usa repairs.snooze per rimandare il problema o repairs.remove per rimuoverlo. Attiva Persistente per conservarlo dopo i riavvii di Home Assistant."
                 }
             },
             "name": "Crea un problema"
@@ -6432,6 +6854,56 @@
                     "description": "A cosa serve il tag, o dove si trova. Usa null in YAML per svuotarla."
                 }
             }
+        },
+        "history": {
+            "name": "Cronologia",
+            "description": "Guarda indietro nella cronologia delle entità e risponde a quattro domande in una volta, per ognuna: se è stata in uno stato, per quanto tempo, quante volte e quando è stata l'ultima.",
+            "fields": {
+                "state": {
+                    "name": "Stato",
+                    "description": "Lo stato da cercare."
+                },
+                "window": {
+                    "name": "Finestra",
+                    "description": "Quanto indietro guardare. Per impostazione predefinita la cronologia viene conservata per 10 giorni."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Cronologia dei valori",
+            "description": "Guarda indietro nei valori dei sensori e risponde per ognuno: il massimo, il minimo, la media e il consumo nella finestra. Con Rispetto a, lo stesso per la finestra precedente, e le differenze.",
+            "fields": {
+                "window": {
+                    "name": "Finestra",
+                    "description": "Quanto indietro guardare. Le statistiche recenti vanno a passi di 5 minuti, quelle più vecchie di ora in ora."
+                },
+                "compared_to": {
+                    "name": "Rispetto a",
+                    "description": "Confronta con una finestra precedente: la stessa di un giorno, una settimana o un anno prima, oppure quella subito prima. Un periodo ancora in corso, come oggi, viene confrontato con la stessa parte di quello precedente."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Trova una finestra di bel tempo",
+            "description": "Trova il primo tratto nella finestra che resta asciutto abbastanza a lungo, entro la temperatura e il vento che indichi. Ne restituisce l'inizio e la fine, per ogni entità meteo.",
+            "fields": {
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "dry_for": {
+                    "name": "Asciutto per almeno",
+                    "description": "Per quanto tempo di fila deve restare asciutto."
+                },
+                "temperature": {
+                    "name": "Temperatura",
+                    "description": "La temperatura che l'intero tratto deve soddisfare."
+                },
+                "wind": {
+                    "name": "Vento",
+                    "description": "Il vento entro cui deve restare l'intero tratto. Le raffiche se le previsioni le hanno, altrimenti la velocità del vento."
+                }
+            }
         }
     },
     "triggers": {
@@ -6756,6 +7228,150 @@
                     "description": "Si attiva solo quando accede una di queste persone. Lascia vuoto per chiunque. Una persona deve avere un account utente collegato, altrimenti non c'è niente con cui confrontare."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Pioggia prevista",
+            "description": "Si attiva quando le previsioni iniziano a dare pioggia nella finestra. Senza una quantità o una probabilità, conta qualsiasi pioggia nelle previsioni. Per pioggia si intende qualsiasi precipitazione, neve e grandine comprese.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Si attiva per ogni entità meteo, per la prima che la prevede, oppure quando la prevedono tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "amount": {
+                    "name": "Quantità superiore a",
+                    "description": "Conta solo la pioggia superiore a questa quantità."
+                },
+                "chance": {
+                    "name": "Probabilità superiore a",
+                    "description": "Conta solo la pioggia con una probabilità più alta di questa. Con entrambe, una stessa fascia delle previsioni deve soddisfarle tutte e due."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Neve prevista",
+            "description": "Si attiva quando le previsioni iniziano a dare neve nella finestra, in base al tempo che danno per ogni fascia.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Si attiva per ogni entità meteo, per la prima che la prevede, oppure quando la prevedono tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Temporale previsto",
+            "description": "Si attiva quando le previsioni iniziano a dare un temporale nella finestra, in base al tempo che danno per ogni fascia.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Si attiva per ogni entità meteo, per la prima che la prevede, oppure quando la prevedono tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatura prevista",
+            "description": "Si attiva quando le previsioni iniziano a dare nella finestra una temperatura che soddisfa la soglia. Caldo oggi, gelo stanotte.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Si attiva per ogni entità meteo, per la prima che la prevede, oppure quando la prevedono tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "threshold": {
+                    "name": "Soglia",
+                    "description": "Sopra: in qualche momento della finestra si va sopra la soglia. Sotto: in qualche momento si va sotto. Nell'intervallo: l'intera finestra resta al suo interno. Fuori dall'intervallo: in qualche momento se ne esce."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Vento previsto",
+            "description": "Si attiva quando le previsioni iniziano a dare nella finestra un vento che soddisfa la soglia. Le raffiche se le previsioni le hanno, altrimenti la velocità del vento.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Si attiva per ogni entità meteo, per la prima che la prevede, oppure quando la prevedono tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "threshold": {
+                    "name": "Soglia",
+                    "description": "Sopra: in qualche momento della finestra si va sopra la soglia. Sotto: in qualche momento si va sotto. Nell'intervallo: l'intera finestra resta al suo interno. Fuori dall'intervallo: in qualche momento se ne esce."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV previsto",
+            "description": "Si attiva quando le previsioni iniziano a dare nella finestra un indice UV che soddisfa la soglia. Sopra 6 è tempo da crema solare.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Si attiva per ogni entità meteo, per la prima che la prevede, oppure quando la prevedono tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "threshold": {
+                    "name": "Soglia",
+                    "description": "Sopra: in qualche momento della finestra si va sopra la soglia. Sotto: in qualche momento si va sotto. Nell'intervallo: l'intera finestra resta al suo interno. Fuori dall'intervallo: in qualche momento se ne esce."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Tratto asciutto previsto",
+            "description": "Si attiva quando le previsioni iniziano a dare nella finestra un tratto asciutto, lungo almeno quanto chiedi. Per stendere il bucato, tagliare l'erba o pitturare.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Si attiva per ogni entità meteo, per la prima che la prevede, oppure quando la prevedono tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "dry_for": {
+                    "name": "Asciutto per almeno",
+                    "description": "Per quanto tempo di fila deve restare asciutto."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Meteo previsto",
+            "description": "Si attiva quando le previsioni iniziano a dare nella finestra un valore che soddisfa la soglia. Per ciò che le altre attivazioni non coprono, come la copertura nuvolosa o l'umidità.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Si attiva per ogni entità meteo, per la prima che la prevede, oppure quando la prevedono tutte."
+                },
+                "window": {
+                    "name": "Quando",
+                    "description": "Dove guardare nelle previsioni. Oggi è il resto della giornata. Stanotte va da adesso, o dalle 18:00, fino alle 09:00. Domani è la giornata intera."
+                },
+                "value": {
+                    "name": "Valore",
+                    "description": "Quale valore delle previsioni guardare."
+                },
+                "threshold": {
+                    "name": "Soglia",
+                    "description": "Sopra: in qualche momento della finestra si va sopra la soglia. Sotto: in qualche momento si va sotto. Nell'intervallo: l'intera finestra resta al suo interno. Fuori dall'intervallo: in qualche momento se ne esce. Nell'unità dell'entità meteo stessa."
+                }
+            }
         }
     },
     "selector": {
@@ -6897,6 +7513,70 @@
                 "primary": "Principale",
                 "config": "Configurazione",
                 "diagnostic": "Diagnostica"
+            }
+        },
+        "history_period": {
+            "options": {
+                "today": "Oggi",
+                "yesterday": "Ieri",
+                "this_week": "Questa settimana",
+                "last_week": "Settimana scorsa",
+                "this_month": "Questo mese",
+                "last_month": "Mese scorso",
+                "this_year": "Quest'anno"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Almeno",
+                "less_than": "Meno di",
+                "at_most": "Al massimo",
+                "more_than": "Più di"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Nelle ultime",
+                "period": "Periodo"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Massimo",
+                "lowest": "Minimo",
+                "average": "Media",
+                "usage": "Consumo"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Un giorno prima",
+                "week_before": "Una settimana prima",
+                "year_before": "Un anno prima",
+                "period_before": "Subito prima"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Nelle prossime",
+                "period": "Periodo"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Oggi",
+                "tonight": "Stanotte",
+                "tomorrow": "Domani"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Umidità",
+                "cloud_coverage": "Copertura nuvolosa",
+                "dew_point": "Punto di rugiada",
+                "pressure": "Pressione",
+                "apparent_temperature": "Temperatura percepita",
+                "precipitation_probability": "Probabilità di pioggia"
             }
         }
     },
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Etichette non usate",
                 "description": "Trova le etichette che non sono applicate a niente e che niente usa."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Parti che non possono mai funzionare nelle automazioni",
+                "description": "Trova nelle automazioni i passi che falliscono a ogni esecuzione, come un'azione a cui si chiede una risposta che non dà, e le attivazioni e condizioni di stato numerico che nessun valore può mai soddisfare."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Impostazioni che non fanno niente nelle automazioni",
+                "description": "Trova nelle automazioni le impostazioni che Home Assistant non legge mai lì dove sono, come `max` con la modalità singola, o `continue_on_timeout` su un'attesa senza timeout."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Luci che le scene non possono impostare",
+                "description": "Trova le scene che impostano una luce solo con `color_temp`, che le luci non accettano più."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Parti che non possono mai funzionare negli script",
+                "description": "Trova negli script i passi che falliscono a ogni esecuzione, come un'azione a cui si chiede una risposta che non dà, e le attivazioni e condizioni di stato numerico che nessun valore può mai soddisfare."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Impostazioni che non fanno niente negli script",
+                "description": "Trova negli script le impostazioni che Home Assistant non legge mai lì dove sono, come `max` con la modalità singola, o `continue_on_timeout` su un'attesa senza timeout."
             }
         },
         "action_buttons_feature": {
@@ -7979,14 +8679,15 @@
                     "number": "Il numero è cambiato"
                 },
                 "model_versions": {
-                    "1": "La prima versione."
+                    "1": "La prima versione.",
+                    "2": "Nuovi controlli: parti di automazioni, script e scene che non possono mai funzionare, e impostazioni che non fanno niente."
                 },
                 "model_learn_more": "Tutte le versioni"
             },
             "things": {
                 "title": "Quanto mi costa ogni cosa",
                 "intro": "Tutto ciò in cui i miei controlli trovano qualcosa, per area, e quanto aggiunge al numero sistemarlo. Dove so perché una segnalazione si è rotta, lo dico.",
-                "empty": "Al momento niente nella tua casa mi costa qualcosa.",
+                "empty": "Quello che è aperto non mi costa niente, o non riguarda una cosa sola. Le altre viste lo mostrano.",
                 "learn_more": "Come faccio la somma",
                 "no_area": "Non in un'area",
                 "gain_title": "Circa quanto aggiunge al numero sistemare questo",
@@ -8025,8 +8726,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Dispositivi Zigbee e Z-Wave offline",
-                    "description": "Dispositivi Zigbee (ZHA) o Z-Wave che la loro stessa rete considera offline o morti. Una quota sul totale."
+                    "name": "Dispositivi Zigbee, Z-Wave e Matter offline",
+                    "description": "Dispositivi Zigbee (ZHA), Z-Wave o Matter che la loro stessa rete considera offline o morti. Una quota sul totale."
                 },
                 "integration_retrying": {
                     "name": "Integrazioni che riprovano ancora",
@@ -8038,7 +8739,7 @@
                 },
                 "low_batteries": {
                     "name": "Batterie scariche",
-                    "description": "Un dispositivo che dice di avere la batteria scarica. Un dispositivo che non lo dice da solo è scarico al 20 percento o meno. Una quota su tutti i dispositivi a batteria. Telefoni, aspirapolvere, tosaerba, ciò che si ricarica da solo e le batterie domestiche della plancia energia restano fuori."
+                    "description": "Un dispositivo che dice di avere la batteria scarica. Un dispositivo che non lo dice da solo è scarico al 20 percento o meno. Una quota su tutti i dispositivi a batteria. Telefoni, aspirapolvere, tosaerba, ciò che si ricarica da solo, le batterie domestiche e ciò che salti restano fuori."
                 },
                 "home_assistant_age": {
                     "name": "L'età di Home Assistant",
@@ -8066,10 +8767,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "I backup automatici sono attivi",
-                    "description": "C'è una pianificazione, e un posto dove mettere il backup.",
+                    "description": "Li fa una pianificazione o un'automazione, e c'è un posto dove metterli.",
                     "failing": {
                         "name": "Ancora nessun backup automatico",
-                        "description": "Niente fa un backup da solo. Dagli una pianificazione e un posto dove metterli."
+                        "description": "Niente fa un backup da solo. Dagli una pianificazione, o un'automazione, e un posto dove metterli."
                     }
                 },
                 "automatic_backup_works": {
@@ -8160,6 +8861,16 @@
                 "counts_from": "Conta da {when}",
                 "alone_badge": "Non conteggiato",
                 "alone_title": "Uno su meno di cinque non costa da solo la mia felicità. Due sì."
+            },
+            "found": {
+                "at_least": "da almeno {duration}"
+            },
+            "switch": {
+                "off": "Disattiva controllo",
+                "on": "Attiva controllo",
+                "switched_off": "Non conto più: {check}",
+                "where": "Il controllo è disattivato. Lo trovi in Lasciati fuori, nel punto di vista {lens}.",
+                "refused": "Non ho potuto confermare questo cambiamento. La pagina mostra come stanno le cose adesso."
             }
         },
         "spook_dashboard": {
@@ -8236,14 +8947,14 @@
                 "title": "Batterie",
                 "level": {
                     "name": "Scarica sotto",
-                    "description": "Una batteria a questa percentuale o meno è scarica. La mia felicità si basa su questo valore, e così la mia scheda e il mio badge delle batterie, a meno che uno dei due non ne indichi uno suo. Una batteria domestica della plancia energia non è mai scarica: si scarica apposta."
+                    "description": "Una batteria a questa percentuale o meno è scarica. La mia felicità si basa su questo valore, e così la mia scheda e il mio badge delle batterie, a meno che uno dei due non ne indichi uno suo. Una batteria domestica non è mai scarica: si scarica apposta."
                 }
             },
             "happiness": {
                 "title": "Felicità",
                 "counts_after": {
                     "name": "Conta dopo",
-                    "description": "Una batteria scarica, un dispositivo Zigbee o Z-Wave offline, un riavvio in attesa o un'integrazione che continua a riprovare hanno queste ore prima di costarmi felicità."
+                    "description": "Una batteria scarica, un dispositivo Zigbee, Z-Wave o Matter offline, un riavvio in attesa o un'integrazione che continua a riprovare hanno queste ore prima di costarmi felicità."
                 },
                 "backup_late": {
                     "name": "Backup in ritardo",
@@ -8331,7 +9042,7 @@
                 "title": "Editor del codice",
                 "help": {
                     "name": "Spook nell'editor del codice",
-                    "description": "Dove scrivi un modello, come nello strumento dei modelli o nello YAML di una scheda, ti indico cosa si può scrivere meglio, con un pulsante che lo fa per te. Un modello ha un pulsante che lo formatta in uno stile ordinato, e un pulsante elenca ogni problema nell'editor. Quello che dico porta il mio fantasma. Disattivato, l'editor del codice torna tutto di Home Assistant. Vale per te, in ogni browser con cui accedi."
+                    "description": "Dove scrivi un modello, come nello strumento dei modelli o nello YAML di una scheda, ti indico cosa si può scrivere meglio, con un pulsante che lo fa per te. Un modello ha un pulsante che lo formatta in uno stile ordinato, e un pulsante elenca ogni problema nell'editor. Quello che dico porta il mio fantasma. Disattivato, l'editor del codice torna tutto di Home Assistant, e sparisce anche Apri in VS Code, pure nello strumento dei modelli e nei menu delle tue automazioni, dei tuoi script, delle tue scene e delle tue plance. Vale per te, in ogni browser con cui accedi."
                 },
                 "theme": {
                     "name": "Tema dell'editor",
@@ -8588,7 +9299,8 @@
                 "visibility": {
                     "name": "Visibilità",
                     "description": "Mostra il badge solo quando tutte queste condizioni valgono. Senza condizioni, si vede sempre.",
-                    "unavailable": "Questa versione di Home Assistant non può modificare le condizioni qui. Usa l'editor del codice."
+                    "unavailable": "Questa versione di Home Assistant non può modificare le condizioni qui. Usa l'editor del codice.",
+                    "not_read": "Questa versione di Home Assistant non può ancora leggere queste condizioni per una scheda, quindi il badge si vede sempre. Funzionano a partire da Home Assistant 2027.1."
                 }
             }
         },
@@ -8933,7 +9645,10 @@
                 "thread_network": "Racconta come sta la rete Thread",
                 "thread_set_preferred_network": "Scegli la rete Thread principale",
                 "mqtt_listen": "Ascolta i messaggi MQTT",
-                "mqtt_clear_retained": "Cancella i messaggi MQTT conservati"
+                "mqtt_clear_retained": "Cancella i messaggi MQTT conservati",
+                "history": "Rispondi se è stata in uno stato, per quanto, quante volte e quando l'ultima",
+                "value_history": "Rispondi con massimo, minimo, media e consumo dei sensori, anche rispetto a prima",
+                "weather_forecast": "Leggi cosa dicono le previsioni del tempo, ora per ora"
             }
         },
         "code_editor": {
@@ -9017,7 +9732,24 @@
                 "state_compared_with_number": "Uno stato è testo, mai un numero, quindi {comparison} non vale mai come sembra. Confrontalo con del testo, o prima trasformalo in un numero.",
                 "never_true": "Questa non può mai essere superata: non restituisce mai vero.",
                 "never_fires": "Questa non scatta mai: non passa mai da falso a vero.",
-                "never_rendered": "Qui Home Assistant non elabora mai un modello: confronta questo testo così com'è con lo stato, e nessuno stato è mai questo testo. Usa invece un'attivazione o una condizione modello."
+                "never_rendered": "Qui Home Assistant non elabora mai un modello: confronta questo testo così com'è con lo stato, e nessuno stato è mai questo testo. Usa invece un'attivazione o una condizione modello.",
+                "unknown_state_always_a_number": "{entity_id} è sempre un numero, quindi non è mai {state}."
+            },
+            "vscode": {
+                "label": "Apri in VS Code",
+                "insiders": "Apri in VS Code Insiders",
+                "tooltip": "Apri la versione salvata in VS Code. Le modifiche non salvate restano qui.",
+                "saved": "Questo apre la versione salvata in Home Assistant.",
+                "template": "Apri questo modello nel blocco appunti di VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "In Studio Code Server deve essere installato Spook. Questo apre l'applicazione in una nuova scheda, e l'elemento arriva quando Spook è connesso lì.",
+                "studio_sent": "Inviato a Studio Code Server. Passa a quella scheda per continuare.",
+                "studio_waiting": "Studio Code Server si apre in una nuova scheda. L'elemento arriva lì, se Spook si connette entro due minuti. Ancora niente? Controlla che Spook sia installato in Studio Code Server, e riprova.",
+                "web": "VS Code for the Web",
+                "web_hint": "Connetti Spook a questa casa in vscode.dev con lo stesso account, poi riprova qui.",
+                "sent": "Inviato a VS Code for the Web. Passa a quella scheda per continuare.",
+                "error": "Impossibile aprire questo in VS Code. Controlla la connessione e riprova.",
+                "close": "Chiudi"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} è una cosa sola che {count} integrazioni vedono. Lo disegno una volta.",
                     "twins_many": "Cose viste da più di un'integrazione: {count}. Disegno ciascuna una volta.",
                     "loose": "Entità qui senza il loro dispositivo: {count}. Il loro dispositivo è in un'altra stanza, oppure non ne hanno, come un aiutante.",
-                    "services": "Servizi qui: {count}. Come le previsioni del tempo, non vivono da nessuna parte, quindi li lascio fuori dall'immagine."
+                    "services": "Servizi qui: {count}. Come le previsioni del tempo, non vivono da nessuna parte, quindi li lascio fuori dall'immagine.",
+                    "from_whole_title": "La sua stanza viene dal dispositivo di cui fa parte",
+                    "from_whole": "{device} non ha una stanza in Home Assistant. Il dispositivo di cui fa parte è in questa stanza, quindi lo metto anche qui."
                 },
                 "empty": {
                     "title": "Ancora niente qui dentro",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Mostralo in {area}",
                     "alone": "Niente si collega tramite esso. Non fa parte di nulla, e nient'altro lo vede due volte.",
                     "alone_network": "In Home Assistant, niente si collega tramite esso. Sulla sua rete, dispositivi su di esso o dietro di esso: {count}.",
-                    "alone_passes_on": "In Home Assistant, niente si collega tramite esso. Sulla sua rete, fa passare altri dispositivi."
+                    "alone_passes_on": "In Home Assistant, niente si collega tramite esso. Sulla sua rete, fa passare altri dispositivi.",
+                    "from_whole": "{device} non ha una stanza in Home Assistant. Il dispositivo di cui fa parte ne ha una, quindi lo metto anche lì."
                 },
                 "missing": {
                     "device_title": "Questo dispositivo non esiste",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Si collega tramite {hub}, in {area}.",
                     "twin": "Una cosa sola, vista da {integrations}.",
                     "room_from_twin": "Home Assistant non lo ha in nessuna stanza. Lo metto qui, dove c'è il suo gemello.",
-                    "twin_without_room": "In Home Assistant, il suo lato {integration} non ha una stanza. Mi baso su questo."
+                    "twin_without_room": "In Home Assistant, il suo lato {integration} non ha una stanza. Mi baso su questo.",
+                    "room_from_whole": "Home Assistant non lo ha in nessuna stanza. Lo metto qui, dove c'è il dispositivo di cui fa parte."
                 },
                 "badge": {
                     "unreachable": "Non raggiungibile",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Su {floor}",
                     "only_show": "Qui mostro soltanto.",
-                    "only_show_text": "Una riparazione si risolve, o si ignora, nella pagina delle riparazioni di Home Assistant.",
+                    "only_show_text": "Seleziona una riparazione, e Home Assistant apre la sua finestra per gestirla.",
                     "summary": "Cose che meritano un'occhiata: {count}. Stanze: {rooms} su {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Cosa mostra l'immagine"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Bozza da VS Code",
+            "about": "Questa è una bozza. La salvi in VS Code.",
+            "held": "Qualcosa di nuovo si carica da un altro indirizzo, o è codice. Se lo mostri, anche quello che scrivi da lì in poi si vede subito.",
+            "show": "Mostra",
+            "back": "Mostra qui",
+            "away": "VS Code non è connesso. Questa è l'ultima versione che ha inviato, e le modifiche fatte qui non arrivano allo YAML.",
+            "mistake": "Nello YAML c'è un errore. Questa è l'ultima versione che ha funzionato.",
+            "undrawn": "Non è stato possibile disegnare la versione più recente, quindi quello che vedi può essere meno aggiornato. Spook riprova quando lo YAML cambia.",
+            "large": "La bozza è troppo grande per essere inviata qui. Questa è l'ultima versione che ci sta.",
+            "waiting": "Lo YAML è cambiato in VS Code. Lo vedi qui quando chiudi ciò che è aperto.",
+            "none_away": "VS Code non mostra nessuna bozza qui. Apri l'anteprima da VS Code, e accedi qui con lo stesso account che usi lì.",
+            "none_mistake": "Nello YAML c'è un errore. La plancia compare qui quando è corretto.",
+            "none_undrawn": "Non è stato possibile disegnare la plancia. Spook riprova quando lo YAML cambia.",
+            "none_large": "La bozza è troppo grande per essere inviata qui.",
+            "elsewhere": "Questa bozza è aperta in un'altra scheda.",
+            "end_closed": "Questa bozza è stata chiusa in VS Code. Puoi chiudere questa scheda.",
+            "end_home": "VS Code non è più connesso a questa casa. Puoi chiudere questa scheda.",
+            "end_rights": "Solo un amministratore può vedere una bozza, e tu non lo sei più. Puoi chiudere questa scheda.",
+            "end_unsupported": "Spook non sa come mostrare una bozza su questa versione di Home Assistant. VS Code ne mostra uno schizzo.",
+            "only_looking": "L'anteprima di una bozza non cambia niente in casa tua.",
+            "stays": "L'anteprima resta su questa plancia.",
+            "part_include": "Scritto in un altro file",
+            "part_held": "Non ancora mostrato",
+            "refused_elsewhere": "Non modificato. Questo è scritto in un altro file, o è usato in più punti. Modificalo lì.",
+            "refused_unsafe": "Non modificato. Lo YAML perderebbe qualcosa, come un commento. Modificalo in VS Code.",
+            "refused_alike": "Non modificato. Qui c'è qualcos'altro che sembra uguale, ma il suo YAML è diverso. Modificalo in VS Code.",
+            "refused_too_much": "Non modificato. Sono troppe modifiche in una volta per capire cosa va dove nello YAML. Modificalo in VS Code.",
+            "refused_moved_on": "Non modificato. La stessa parte è appena cambiata in VS Code. Chiudi ciò che è aperto qui per vederlo, e riprova.",
+            "refused_mistake": "Non modificato. Al momento nello YAML c'è un errore. Prima correggilo in VS Code.",
+            "refused_locked": "Non modificato. VS Code non ha accettato la modifica.",
+            "refused_away": "Non modificato. VS Code non è connesso."
         }
     }
 }
