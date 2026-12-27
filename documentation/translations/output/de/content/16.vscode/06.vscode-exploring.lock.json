@@ -144,13 +144,13 @@
     },
     {
       "id": "a-terminal-on-your-home",
-      "hash": "9b0b11158a239a86",
-      "source": "c065ae168d80ae0f",
+      "hash": "a751513f3dd6095b",
+      "source": "57e0625e346de5ee",
       "glossary": {
         "icon": "Symbol"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     },
     {
       "id": "home-assistant-itself",

@@ -111,6 +111,8 @@ export class ConnectionScreen implements Disposable {
     // Studio Code Server has the folder itself, so it needs no other way to it.
     void setContext("spook.folderIsLocal", remote?.home === studioHome);
     if (remote) void setContext("spook.panelAvailable", true);
+    // Only the Supervisor has apps, and with those a terminal.
+    void setContext("spook.supervisor", !!remote?.supervisor);
     for (const [key, needed] of Object.entries(abilities))
       void setContext(
         key,

@@ -91,6 +91,27 @@ test("terminal discovery excludes stopped, mismatched and non-Ingress routes", a
   }
 });
 
+test("the only terminal can come from the beta or the edge repository", async () => {
+  const h = fixture();
+  const info = h.state.info;
+  for (const [slug, label] of [
+    ["df843657_ssh", "Advanced SSH & Web Terminal (beta)"],
+    ["40817795_ssh", "Advanced SSH & Web Terminal (edge)"],
+  ]) {
+    h.state.info = (asked) => {
+      if (asked !== slug) throw new Error("not installed");
+      return info(asked);
+    };
+    assert.deepEqual(
+      (await terminals(h.remote)).map((app) => [app.slug, app.label]),
+      [[slug, label]],
+    );
+
+    assert.equal((await h.provide())?.name, "Home Assistant · Canal House");
+    assert.ok(h.messages.at(-1)!.includes(label));
+  }
+});
+
 test("restricted and standalone windows do not probe, declining creates no session", async () => {
   const h = fixture();
   workspace.isTrusted = false;
@@ -105,6 +126,8 @@ test("restricted and standalone windows do not probe, declining creates no sessi
   assert.deepEqual(h.calls, [
     "supervisor/ingress/info core_ssh",
     "supervisor/ingress/info a0d7b954_ssh",
+    "supervisor/ingress/info df843657_ssh",
+    "supervisor/ingress/info 40817795_ssh",
   ]);
   assert.doesNotMatch(JSON.stringify(h.messages), /private_/);
 });
@@ -149,7 +172,9 @@ test("a replacement connection invalidates a terminal before it opens", async ()
   pty.onDidClose!(() => (closed = true));
   pty.open(undefined);
   assert.ok(closed);
-  assert.equal(h.calls.length, 2);
+  assert.ok(
+    h.calls.every((call) => call.startsWith("supervisor/ingress/info ")),
+  );
 });
 
 test(
@@ -336,7 +361,7 @@ for (const mode of ["denied", "route changed", "stopped"]) {
       t.mock.timers.tick(30_000);
       await setImmediate();
       assert.equal(h.calls.at(-1), "supervisor/ingress/info a0d7b954_ssh");
-      assert.equal(h.calls.length, 4);
+      const checked = h.calls.length;
       assert.equal(socket.readyState, socket.OPEN);
       const info = h.state.info;
       h.state.info = (slug) => {
@@ -350,9 +375,9 @@ for (const mode of ["denied", "route changed", "stopped"]) {
       t.mock.timers.tick(30_000);
       await ended;
       assert.equal(h.calls.at(-1), "supervisor/ingress/info a0d7b954_ssh");
-      assert.equal(h.calls.length, 5);
+      assert.equal(h.calls.length, checked + 1);
       t.mock.timers.tick(60_000);
-      assert.equal(h.calls.length, 5);
+      assert.equal(h.calls.length, checked + 1);
       assert.match(h.messages.at(-1)!, /disconnected/);
       assert.doesNotMatch(JSON.stringify(h.messages), /private_/);
     },
