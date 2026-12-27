@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "我來了 👻\n\n給我幾分鐘四處看看。我很可能會發現一些東西。它們本來就存在。今天沒有什麼壞掉。您可以在[修復](/config/repairs)中找到它們。\n\n想用一個數字看看您家的情況嗎？[打開我的面板](/spook)。之後，您可以在側邊欄找到 **Spook**。找不到？前往 **設定** > **裝置與服務** > **Spook**，然後選擇 **Spook 設定**。\n\n第一次見我？[您的最初十分鐘]({documentation_url}/usage)會帶您熟悉一下。"
+            "welcome": "我來了 👻\n\n給我幾分鐘四處看看。我很可能會發現一些東西。它們本來就存在。今天沒有什麼壞掉。您可以在[修復](/config/repairs)中找到它們。\n\n想用一個數字看看您家的情況嗎？[打開我的面板](/spook)。之後，您可以在側邊欄找到 **Spook**。找不到？前往 **設定** > **裝置與服務** > **Spook**，然後選擇 **Spook 設定**。\n\n第一次見我？[您的最初十分鐘]({documentation_url}/usage{referral})會帶您熟悉一下。"
         },
         "error": {
             "not_installed": "{name} 尚未安裝。請先在市場中安裝它，然後選擇「繼續」。"
@@ -1222,6 +1222,114 @@
         },
         "restart_force_safe_mode": {
             "message": "強制重啟無法在安全模式下啟動 Home Assistant。二者選其一，不要同時使用。"
+        },
+        "history_window_missing": {
+            "message": "請設定時間範圍：要往回看多久，可用「最近」或「時間段」。"
+        },
+        "history_window_in_the_last_empty": {
+            "message": "請填寫「最近」的長度，或將時間範圍切換為「時間段」。"
+        },
+        "history_window_period_empty": {
+            "message": "請選擇一個「時間段」，或將時間範圍切換為「最近」。"
+        },
+        "history_no_recorder": {
+            "message": "無法得知歷史記錄：記錄器未執行，因此沒有保留任何內容。"
+        },
+        "history_entity_excluded": {
+            "message": "無法得知歷史記錄：記錄器不保留 {entity_id} 的歷史記錄。它在記錄器的設定中被排除了。"
+        },
+        "history_before_keep_days": {
+            "message": "無法得知那麼久以前的歷史記錄：記錄器保留 {days} 天的歷史記錄。請選擇較短的時間範圍，或讓記錄器保留更多天。"
+        },
+        "history_before_recorded": {
+            "message": "無法得知那麼久以前的歷史記錄：記錄器的歷史記錄從 {known_from} 開始。"
+        },
+        "history_recorder_busy": {
+            "message": "目前無法得知歷史記錄：記錄器沒有及時回應。請稍後再試。"
+        },
+        "history_loading": {
+            "message": "尚無法得知歷史記錄：仍在從記錄器載入。"
+        },
+        "history_could_not_load": {
+            "message": "無法得知歷史記錄：無法從記錄器載入。一分鐘後會再試一次。"
+        },
+        "history_everything": {
+            "message": "無法一次回顧所有項目的歷史記錄：請指定要查看的實體、區域、裝置、樓層或標籤。"
+        },
+        "history_recording_off": {
+            "message": "記錄功能已關閉，因此無法得知歷史記錄。"
+        },
+        "history_state_before_kept": {
+            "message": "無法得知歷史記錄：早在記錄器保留的最早歷史記錄之前，該實體就已處於無法使用或未知狀態，因此無法得知它當時的狀態。"
+        },
+        "value_history_not_yet": {
+            "message": "尚無法得知數值歷史：仍在根據統計資料計算。"
+        },
+        "value_history_no_statistics": {
+            "message": "無法得知數值歷史：{entity_id} 沒有長期統計資料。感測器需要有狀態類別（例如 measurement 或 total）才會有長期統計資料。"
+        },
+        "value_history_no_usage": {
+            "message": "無法得知數值歷史：{entity_id} 是測量值，讀數不會不斷累加，因此沒有用量。請對它使用「最高值」、「最低值」或「平均值」。"
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "無法得知數值歷史：{entity_id} 的讀數不斷累加，因此沒有最高值、最低值或平均值。請對它使用「用量」。"
+        },
+        "value_history_before_statistics": {
+            "message": "無法得知那麼久以前的數值歷史：{entity_id} 的統計資料從 {known_from} 開始。"
+        },
+        "value_history_no_data": {
+            "message": "無法得知數值歷史：{entity_id} 在 {start} 到 {end} 之間沒有統計資料。"
+        },
+        "value_history_not_a_sensor": {
+            "message": "數值歷史只查看保留統計資料的感測器。{entity_id} 不是感測器。"
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "無法得知數值歷史：閾值 {entity_id} 的狀態不是數字。"
+        },
+        "forecast_window_missing": {
+            "message": "請設定要查看的時間：可用「未來」或「時間段」。"
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "請填寫「未來」的長度，或將「何時」切換為「時間段」。"
+        },
+        "forecast_window_period_empty": {
+            "message": "請選擇一個「時間段」，或將「何時」切換為「未來」。"
+        },
+        "forecast_no_entity": {
+            "message": "無法得知預報：該天氣實體不存在。"
+        },
+        "forecast_not_supported": {
+            "message": "無法得知預報：該天氣實體沒有預報。"
+        },
+        "forecast_none": {
+            "message": "無法得知預報：該天氣實體還沒有提供預報。"
+        },
+        "forecast_field_missing": {
+            "message": "無法得知預報：預報中沒有此時間範圍的 {field}。"
+        },
+        "forecast_no_low": {
+            "message": "無法得知預報：它只以天為單位提供，且沒有最低溫度。"
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "無法得知預報：它以小時為單位提供，請將時間範圍設為至少一小時。"
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "無法得知預報：它以半天為單位提供，請將時間範圍設為至少 12 小時，或選擇一個時間段。"
+        },
+        "forecast_too_coarse_daily": {
+            "message": "無法得知預報：它只以天為單位提供，請將時間範圍設為至少一天，或選擇一個時間段。"
+        },
+        "forecast_past_the_forecast": {
+            "message": "無法得知預報：時間範圍超出了預報涵蓋的範圍。"
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "無法得知預報：閾值 {entity_id} 的狀態不是數字。"
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "「預計天氣」只查看有預報的天氣實體：{entity_id} 不是天氣實體。"
+        },
+        "forecast_no_weather_window": {
+            "message": "在指定的溫度和風力條件下，時間範圍內沒有夠長的持續無雨時間。"
         }
     },
     "issues": {
@@ -2028,6 +2136,54 @@
                 }
             },
             "title": "Spook 搬來了：從這裡開始"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) 中有些部分無論執行多少次都永遠無法運作。\n\n{found}\n\n每一行的意思：\n\n- 列出時帶有 `response_variable` 的動作不會提供回應，因此向它要求回應會讓該步驟每次都失敗。請拿掉 `response_variable`。\n- 列出時不帶它的動作只會提供回應，因此呼叫它卻不接收回應會讓該步驟每次都失敗。請加上 `response_variable: result`，並使用其中的內容。\n- `above` 大於或等於 `below`：沒有任何數值能同時符合兩者，因此觸發器永遠不會觸發，條件也永遠不會通過。要表示一個範圍，請讓 `above` 小於 `below`。要表示低於某個值或高於另一個值，請使用兩個觸發器，或一個 `or` 條件。\n- `color_temp` 或 `kelvin`：燈光已不再接受這兩者，因此燈光動作會失敗。請使用 `color_temp_kelvin`，單位為開爾文。\n\n[編輯該自動化]({edit})，修改上面列出的內容。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 中有永遠無法運作的部分"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) 由藍圖 `{blueprint}` 建立。無論您填寫什麼，該藍圖中有些部分都永遠無法運作。\n\n{found}\n\n每一行的意思：\n\n- 列出時帶有 `response_variable` 的動作不會提供回應，因此向它要求回應會讓該步驟每次都失敗。請拿掉 `response_variable`。\n- 列出時不帶它的動作只會提供回應，因此呼叫它卻不接收回應會讓該步驟每次都失敗。請加上 `response_variable: result`，並使用其中的內容。\n- `above` 大於或等於 `below`：沒有任何數值能同時符合兩者，因此觸發器永遠不會觸發，條件也永遠不會通過。要表示一個範圍，請讓 `above` 小於 `below`。要表示低於某個值或高於另一個值，請使用兩個觸發器，或一個 `or` 條件。\n- `color_temp` 或 `kelvin`：燈光已不再接受這兩者，因此燈光動作會失敗。請使用 `color_temp_kelvin`，單位為開爾文。\n\n這不是在自動化本身能改的。請尋找該藍圖的更新版本，或告知其作者。如果您熟悉 YAML，也可以自己[修改藍圖](/config/blueprint/dashboard)。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 的藍圖中有永遠無法運作的部分"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) 中有不起作用的設定。不會造成任何故障，但它們並沒有發揮字面上的作用。\n\n{found}\n\n每一行的意思：\n\n- `max` 只在 `mode: queued` 或 `mode: parallel` 時有效。\n- `max_exceeded` 在 `mode: restart` 時永遠不會用到：該模式從不拒絕新的執行。\n- `continue_on_timeout` 只在等待設有 `timeout` 時有效。沒有它，等待永遠不會逾時。\n\n[編輯該自動化]({edit})，選擇您想要的模式、為等待設定逾時，或拿掉該設定。\n\n覺得這樣沒問題？可以在「檢查」頁面關閉這項檢查。針對永遠無法運作的部分的檢查仍會開啟。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 中有不起作用的設定"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) 由藍圖 `{blueprint}` 建立。無論您填寫什麼，該藍圖中都有不起作用的設定。不會造成任何故障，但它們並沒有發揮字面上的作用。\n\n{found}\n\n每一行的意思：\n\n- `max` 只在 `mode: queued` 或 `mode: parallel` 時有效。\n- `max_exceeded` 在 `mode: restart` 時永遠不會用到：該模式從不拒絕新的執行。\n- `continue_on_timeout` 只在等待設有 `timeout` 時有效。沒有它，等待永遠不會逾時。\n\n這不是在自動化本身能改的。請尋找該藍圖的更新版本，或告知其作者。如果您熟悉 YAML，也可以自己[修改藍圖](/config/blueprint/dashboard)。\n\n覺得這樣沒問題？可以在「檢查」頁面關閉這項檢查。針對永遠無法運作的部分的檢查仍會開啟。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 的藍圖中有不起作用的設定"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) 仍在使用已重新命名實體的舊名稱。\n\n{entities}\n\n它的步驟沒有錯，但 Home Assistant 只在載入自動化時查找這些名稱。在它再次載入之前，這些步驟無法存取其目標。\n\n[編輯該自動化]({edit})，稍作變更（例如修改描述），然後儲存。重新啟動 Home Assistant 也可以。單純重新載入則不行：沒有變更的自動化會被略過。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 仍在使用重新命名之前的名稱"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) 只透過 `color_temp` 設定燈光，而燈光已不再接受它。\n\n{found}\n\n啟用場景時會設定這些燈光的其他屬性，但色溫維持原樣。\n\n[編輯該場景]({edit})：重新設定每盞燈的色溫，然後儲存。或者在 YAML 中將其寫為 `color_temp_kelvin`，單位為開爾文。\n\nSpook 👻 您的好夥伴。",
+            "title": "{scene} 中有它無法設定的燈光"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) 中有些部分無論執行多少次都永遠無法運作。\n\n{found}\n\n每一行的意思：\n\n- 列出時帶有 `response_variable` 的動作不會提供回應，因此向它要求回應會讓該步驟每次都失敗。請拿掉 `response_variable`。\n- 列出時不帶它的動作只會提供回應，因此呼叫它卻不接收回應會讓該步驟每次都失敗。請加上 `response_variable: result`，並使用其中的內容。\n- `above` 大於或等於 `below`：沒有任何數值能同時符合兩者，因此觸發器永遠不會觸發，條件也永遠不會通過。要表示一個範圍，請讓 `above` 小於 `below`。要表示低於某個值或高於另一個值，請使用兩個觸發器，或一個 `or` 條件。\n- `color_temp` 或 `kelvin`：燈光已不再接受這兩者，因此燈光動作會失敗。請使用 `color_temp_kelvin`，單位為開爾文。\n\n[編輯該腳本]({edit})，修改上面列出的內容。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 中有永遠無法運作的部分"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) 由藍圖 `{blueprint}` 建立。無論您填寫什麼，該藍圖中有些部分都永遠無法運作。\n\n{found}\n\n每一行的意思：\n\n- 列出時帶有 `response_variable` 的動作不會提供回應，因此向它要求回應會讓該步驟每次都失敗。請拿掉 `response_variable`。\n- 列出時不帶它的動作只會提供回應，因此呼叫它卻不接收回應會讓該步驟每次都失敗。請加上 `response_variable: result`，並使用其中的內容。\n- `above` 大於或等於 `below`：沒有任何數值能同時符合兩者，因此觸發器永遠不會觸發，條件也永遠不會通過。要表示一個範圍，請讓 `above` 小於 `below`。要表示低於某個值或高於另一個值，請使用兩個觸發器，或一個 `or` 條件。\n- `color_temp` 或 `kelvin`：燈光已不再接受這兩者，因此燈光動作會失敗。請使用 `color_temp_kelvin`，單位為開爾文。\n\n這不是在腳本本身能改的。請尋找該藍圖的更新版本，或告知其作者。如果您熟悉 YAML，也可以自己[修改藍圖](/config/blueprint/dashboard)。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 的藍圖中有永遠無法運作的部分"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) 中有不起作用的設定。不會造成任何故障，但它們並沒有發揮字面上的作用。\n\n{found}\n\n每一行的意思：\n\n- `max` 只在 `mode: queued` 或 `mode: parallel` 時有效。\n- `max_exceeded` 在 `mode: restart` 時永遠不會用到：該模式從不拒絕新的執行。\n- `continue_on_timeout` 只在等待設有 `timeout` 時有效。沒有它，等待永遠不會逾時。\n\n[編輯該腳本]({edit})，選擇您想要的模式、為等待設定逾時，或拿掉該設定。\n\n覺得這樣沒問題？可以在「檢查」頁面關閉這項檢查。針對永遠無法運作的部分的檢查仍會開啟。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 中有不起作用的設定"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) 由藍圖 `{blueprint}` 建立。無論您填寫什麼，該藍圖中都有不起作用的設定。不會造成任何故障，但它們並沒有發揮字面上的作用。\n\n{found}\n\n每一行的意思：\n\n- `max` 只在 `mode: queued` 或 `mode: parallel` 時有效。\n- `max_exceeded` 在 `mode: restart` 時永遠不會用到：該模式從不拒絕新的執行。\n- `continue_on_timeout` 只在等待設有 `timeout` 時有效。沒有它，等待永遠不會逾時。\n\n這不是在腳本本身能改的。請尋找該藍圖的更新版本，或告知其作者。如果您熟悉 YAML，也可以自己[修改藍圖](/config/blueprint/dashboard)。\n\n覺得這樣沒問題？可以在「檢查」頁面關閉這項檢查。針對永遠無法運作的部分的檢查仍會開啟。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 的藍圖中有不起作用的設定"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) 仍在使用已重新命名實體的舊名稱。\n\n{entities}\n\n它的步驟沒有錯，但 Home Assistant 只在載入腳本時查找這些名稱。在它再次載入之前，這些步驟無法存取其目標。\n\n[編輯該腳本]({edit})，稍作變更（例如修改描述），然後儲存。重新啟動 Home Assistant 也可以。單純重新載入則不行：沒有變更的腳本會被略過。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 仍在使用重新命名之前的名稱"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "services": {
@@ -3198,6 +3354,10 @@
                 "persistent": {
                     "name": "持久性",
                     "description": "如果問題應該是持久性的，這意味著它在 Home Assistant 重啟後仍然存在。預設情況下，問題不是持久性的。"
+                },
+                "fixable": {
+                    "name": "可修復",
+                    "description": "開啟時，選擇「傳送」會移除該問題。關閉則改為顯示「忽略」。無論哪種設定，都可以使用 repairs.snooze 延後該問題，或使用 repairs.remove 移除它。啟用「持久性」可讓它在 Home Assistant 重新啟動後仍然保留。"
                 }
             }
         },
@@ -6320,6 +6480,56 @@
                     "description": "標籤的用途，或它所在的位置。在 YAML 中使用 null 可清空。"
                 }
             }
+        },
+        "history": {
+            "name": "歷史",
+            "description": "回顧實體的歷史記錄，並為每個實體一次回答四個問題：是否曾處於某個狀態、持續了多久、出現了多少次，以及上次是什麼時候。",
+            "fields": {
+                "state": {
+                    "name": "狀態",
+                    "description": "要尋找的狀態。"
+                },
+                "window": {
+                    "name": "時間範圍",
+                    "description": "要往回看多久。歷史記錄預設保留 10 天。"
+                }
+            }
+        },
+        "value_history": {
+            "name": "數值歷史",
+            "description": "回顧感測器的數值，並為每個感測器提供時間範圍內的最高值、最低值、平均值和用量。設定「比較對象」後，還會提供更早時間範圍的相同數值以及差值。",
+            "fields": {
+                "window": {
+                    "name": "時間範圍",
+                    "description": "要往回看多久。近期的統計資料以 5 分鐘為間隔，較早的以小時為間隔。"
+                },
+                "compared_to": {
+                    "name": "比較對象",
+                    "description": "與更早的時間範圍比較：一天、一週或一年前的同一範圍，或緊接在前的一段。尚未結束的時間段（例如今天）會與更早那段的相同部分比較。"
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "尋找合適的天氣時段",
+            "description": "在時間範圍內尋找第一段夠長、持續無雨，且符合您指定的溫度和風力條件的時間。為每個天氣實體傳回其開始和結束時間。",
+            "fields": {
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "dry_for": {
+                    "name": "無雨至少持續",
+                    "description": "這段時間必須保持多久無雨。"
+                },
+                "temperature": {
+                    "name": "溫度",
+                    "description": "整段時間都必須符合的溫度。"
+                },
+                "wind": {
+                    "name": "風力",
+                    "description": "整段時間都不得超出的風力範圍。預報提供陣風時使用陣風，否則使用風速。"
+                }
+            }
         }
     },
     "conditions": {
@@ -6430,6 +6640,268 @@
                 "within": {
                     "name": "最近使用",
                     "description": "只統計在這麼近的時間內取得過新訪問令牌的會話。瀏覽器或應用在連接時會取得一個令牌，或在舊令牌過期後（籤發半小時後）需要時取得新的令牌。因此請設定為一小時或更久。只是開著的儀表板，可以很久都不需要新令牌。沒有使用記錄的會話不算數。"
+                }
+            }
+        },
+        "was": {
+            "name": "曾處於某狀態",
+            "description": "當歷史記錄顯示實體在時間範圍內的任何時刻曾處於該狀態時通過。選擇全部時，每個實體都必須如此。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一實體通過即可，還是所有實體都必須通過。"
+                },
+                "state": {
+                    "name": "狀態",
+                    "description": "要尋找的狀態。"
+                },
+                "window": {
+                    "name": "時間範圍",
+                    "description": "要往回看多久。歷史記錄預設保留 10 天。"
+                }
+            }
+        },
+        "time_spent": {
+            "name": "處於某狀態的時間",
+            "description": "當歷史記錄顯示實體在時間範圍內處於該狀態的時間至少達到或少於指定長度時通過。每個實體分開計算，不會加總。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一實體通過即可，還是所有實體都必須通過。"
+                },
+                "state": {
+                    "name": "狀態",
+                    "description": "要尋找的狀態。"
+                },
+                "window": {
+                    "name": "時間範圍",
+                    "description": "要往回看多久。歷史記錄預設保留 10 天。"
+                },
+                "comparison": {
+                    "name": "至少或少於",
+                    "description": "處於該狀態的時間應至少達到指定長度，還是少於它。"
+                },
+                "duration": {
+                    "name": "持續時間",
+                    "description": "用來比較的時間長度，以整個時間範圍累計。"
+                }
+            }
+        },
+        "how_often": {
+            "name": "進入某狀態的次數",
+            "description": "當歷史記錄顯示實體在時間範圍內進入該狀態的次數至少或最多為指定次數時通過。每個實體分開計算，不會加總。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一實體通過即可，還是所有實體都必須通過。"
+                },
+                "state": {
+                    "name": "狀態",
+                    "description": "要尋找的狀態。"
+                },
+                "window": {
+                    "name": "時間範圍",
+                    "description": "要往回看多久。歷史記錄預設保留 10 天。"
+                },
+                "comparison": {
+                    "name": "至少或最多",
+                    "description": "應至少達到這個次數，還是最多不超過它。"
+                },
+                "times": {
+                    "name": "次數",
+                    "description": "用來比較的次數。"
+                }
+            }
+        },
+        "last_time": {
+            "name": "上次處於某狀態",
+            "description": "當歷史記錄顯示實體上次處於該狀態距今超過或少於指定時間時通過。選擇全部時，每個實體都必須如此。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一實體通過即可，還是所有實體都必須通過。"
+                },
+                "state": {
+                    "name": "狀態",
+                    "description": "要尋找的狀態。"
+                },
+                "comparison": {
+                    "name": "超過或少於",
+                    "description": "上次處於該狀態距今應超過指定時間，還是少於它。"
+                },
+                "how_long_ago": {
+                    "name": "多久以前",
+                    "description": "用來比較的距今時間。歷史記錄預設保留 10 天。"
+                }
+            }
+        },
+        "value_history": {
+            "name": "數值歷史",
+            "description": "當感測器歷史記錄中的某個數值高於或低於閾值時通過。像是今天的最高溫度、本週的雨量，或是否比昨天暖和。對於只有開和關的項目，請使用歷史類條件。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一實體通過即可，還是所有實體都必須通過。"
+                },
+                "statistic": {
+                    "name": "取哪個值",
+                    "description": "要從時間範圍中取哪個數值。「用量」適用於讀數不斷累加的計量，例如能源或雨量。"
+                },
+                "window": {
+                    "name": "時間範圍",
+                    "description": "要往回看多久。近期的統計資料以 5 分鐘為間隔，較早的以小時為間隔。"
+                },
+                "compared_to": {
+                    "name": "比較對象",
+                    "description": "與更早的時間範圍比較：一天、一週或一年前的同一範圍，或緊接在前的一段。尚未結束的時間段（例如今天）會與更早那段的相同部分比較。"
+                },
+                "threshold": {
+                    "name": "閾值",
+                    "description": "未設定「比較對象」時，檢查的是數值本身。設定「比較對象」後，檢查的是差值：現在減去當時。高於 2 並選擇「一天前」，表示比一天前多 2 以上。"
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "預計有雨",
+            "description": "當預報顯示時間範圍內有雨時通過。未設定雨量或機率時，預報中的任何降雨都算。雨指任何降水，包括雪和冰雹。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一天氣實體預計會出現即可，還是所有天氣實體都必須如此。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "amount": {
+                    "name": "雨量超過",
+                    "description": "只有雨量超過此值的降雨才算。"
+                },
+                "chance": {
+                    "name": "機率超過",
+                    "description": "只有機率高於此值的降雨才算。如果兩者都設定，同一個預報時段必須同時符合兩者。"
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "預計有雪",
+            "description": "當預報顯示時間範圍內有雪時通過，依據是預報為每個時段提供的天氣。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一天氣實體預計會出現即可，還是所有天氣實體都必須如此。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "預計有雷",
+            "description": "當預報顯示時間範圍內有雷時通過，依據是預報為每個時段提供的天氣。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一天氣實體預計會出現即可，還是所有天氣實體都必須如此。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "預計氣溫",
+            "description": "當預報顯示時間範圍內有符合閾值的溫度時通過。像是今天高溫，今晚結霜。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一天氣實體預計會出現即可，還是所有天氣實體都必須如此。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "threshold": {
+                    "name": "閾值",
+                    "description": "高於：時間範圍內有某個時刻高於它。低於：有某個時刻低於它。在範圍內：整段時間都保持在範圍內。在範圍外：有某個時刻超出範圍。"
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "預計風速",
+            "description": "當預報顯示時間範圍內有符合閾值的風時通過。預報提供陣風時使用陣風，否則使用風速。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一天氣實體預計會出現即可，還是所有天氣實體都必須如此。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "threshold": {
+                    "name": "閾值",
+                    "description": "高於：時間範圍內有某個時刻高於它。低於：有某個時刻低於它。在範圍內：整段時間都保持在範圍內。在範圍外：有某個時刻超出範圍。"
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "預計紫外線",
+            "description": "當預報顯示時間範圍內有符合閾值的紫外線指數時通過。高於 6 就該擦防曬乳了。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一天氣實體預計會出現即可，還是所有天氣實體都必須如此。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "threshold": {
+                    "name": "閾值",
+                    "description": "高於：時間範圍內有某個時刻高於它。低於：有某個時刻低於它。在範圍內：整段時間都保持在範圍內。在範圍外：有某個時刻超出範圍。"
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "預計持續無雨",
+            "description": "當預報顯示時間範圍內有一段持續無雨的時間，且長度不短於您的要求時通過。適合晾衣服、割草或刷油漆。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一天氣實體預計會出現即可，還是所有天氣實體都必須如此。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "dry_for": {
+                    "name": "無雨至少持續",
+                    "description": "這段時間必須保持多久無雨。"
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "預計天氣",
+            "description": "當預報顯示時間範圍內有符合閾值的數值時通過。用於其他條件沒有涵蓋的項目，例如雲量或濕度。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "任一天氣實體預計會出現即可，還是所有天氣實體都必須如此。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "value": {
+                    "name": "數值",
+                    "description": "要查看預報中的哪個數值。"
+                },
+                "threshold": {
+                    "name": "閾值",
+                    "description": "高於：時間範圍內有某個時刻高於它。低於：有某個時刻低於它。在範圍內：整段時間都保持在範圍內。在範圍外：有某個時刻超出範圍。使用天氣實體本身的單位。"
                 }
             }
         }
@@ -6756,6 +7228,150 @@
                     "description": "僅當這些人員之一登錄時才觸發。留空則對任何人都觸發。人員必須關聯了使用者帳戶，否則沒有可匹配的對象。"
                 }
             }
+        },
+        "rain_expected": {
+            "name": "預計有雨",
+            "description": "當預報開始顯示時間範圍內有雨時觸發。未設定雨量或機率時，預報中的任何降雨都算。雨指任何降水，包括雪和冰雹。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "可選擇每個天氣實體分別觸發、第一個天氣實體預計會出現時觸發，或所有天氣實體都預計會出現時觸發一次。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "amount": {
+                    "name": "雨量超過",
+                    "description": "只有雨量超過此值的降雨才算。"
+                },
+                "chance": {
+                    "name": "機率超過",
+                    "description": "只有機率高於此值的降雨才算。如果兩者都設定，同一個預報時段必須同時符合兩者。"
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "預計有雪",
+            "description": "當預報開始顯示時間範圍內有雪時觸發，依據是預報為每個時段提供的天氣。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "可選擇每個天氣實體分別觸發、第一個天氣實體預計會出現時觸發，或所有天氣實體都預計會出現時觸發一次。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "預計有雷",
+            "description": "當預報開始顯示時間範圍內有雷時觸發，依據是預報為每個時段提供的天氣。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "可選擇每個天氣實體分別觸發、第一個天氣實體預計會出現時觸發，或所有天氣實體都預計會出現時觸發一次。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "預計氣溫",
+            "description": "當預報開始顯示時間範圍內有符合閾值的溫度時觸發。像是今天高溫，今晚結霜。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "可選擇每個天氣實體分別觸發、第一個天氣實體預計會出現時觸發，或所有天氣實體都預計會出現時觸發一次。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "threshold": {
+                    "name": "閾值",
+                    "description": "高於：時間範圍內有某個時刻高於它。低於：有某個時刻低於它。在範圍內：整段時間都保持在範圍內。在範圍外：有某個時刻超出範圍。"
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "預計風速",
+            "description": "當預報開始顯示時間範圍內有符合閾值的風時觸發。預報提供陣風時使用陣風，否則使用風速。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "可選擇每個天氣實體分別觸發、第一個天氣實體預計會出現時觸發，或所有天氣實體都預計會出現時觸發一次。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "threshold": {
+                    "name": "閾值",
+                    "description": "高於：時間範圍內有某個時刻高於它。低於：有某個時刻低於它。在範圍內：整段時間都保持在範圍內。在範圍外：有某個時刻超出範圍。"
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "預計紫外線",
+            "description": "當預報開始顯示時間範圍內有符合閾值的紫外線指數時觸發。高於 6 就該擦防曬乳了。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "可選擇每個天氣實體分別觸發、第一個天氣實體預計會出現時觸發，或所有天氣實體都預計會出現時觸發一次。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "threshold": {
+                    "name": "閾值",
+                    "description": "高於：時間範圍內有某個時刻高於它。低於：有某個時刻低於它。在範圍內：整段時間都保持在範圍內。在範圍外：有某個時刻超出範圍。"
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "預計持續無雨",
+            "description": "當預報開始顯示時間範圍內有一段持續無雨的時間，且長度不短於您的要求時觸發。適合晾衣服、割草或刷油漆。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "可選擇每個天氣實體分別觸發、第一個天氣實體預計會出現時觸發，或所有天氣實體都預計會出現時觸發一次。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "dry_for": {
+                    "name": "無雨至少持續",
+                    "description": "這段時間必須保持多久無雨。"
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "預計天氣",
+            "description": "當預報開始顯示時間範圍內有符合閾值的數值時觸發。用於其他觸發器沒有涵蓋的項目，例如雲量或濕度。",
+            "fields": {
+                "behavior": {
+                    "name": "行為",
+                    "description": "可選擇每個天氣實體分別觸發、第一個天氣實體預計會出現時觸發，或所有天氣實體都預計會出現時觸發一次。"
+                },
+                "window": {
+                    "name": "何時",
+                    "description": "要查看預報中的哪一段時間。「今天」指今天剩餘的時間。「今晚」從現在或 18:00 開始，到 09:00 為止。「明天」指一整天。"
+                },
+                "value": {
+                    "name": "數值",
+                    "description": "要查看預報中的哪個數值。"
+                },
+                "threshold": {
+                    "name": "閾值",
+                    "description": "高於：時間範圍內有某個時刻高於它。低於：有某個時刻低於它。在範圍內：整段時間都保持在範圍內。在範圍外：有某個時刻超出範圍。使用天氣實體本身的單位。"
+                }
+            }
         }
     },
     "selector": {
@@ -6897,6 +7513,70 @@
                 "primary": "主要",
                 "config": "設定",
                 "diagnostic": "診斷"
+            }
+        },
+        "history_period": {
+            "options": {
+                "today": "今天",
+                "yesterday": "昨天",
+                "this_week": "本週",
+                "last_week": "上週",
+                "this_month": "本月",
+                "last_month": "上個月",
+                "this_year": "今年"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "至少",
+                "less_than": "少於",
+                "at_most": "最多",
+                "more_than": "超過"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "最近",
+                "period": "時間段"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "最高值",
+                "lowest": "最低值",
+                "average": "平均值",
+                "usage": "用量"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "一天前",
+                "week_before": "一週前",
+                "year_before": "一年前",
+                "period_before": "緊接在前的一段"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "未來",
+                "period": "時間段"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "今天",
+                "tonight": "今晚",
+                "tomorrow": "明天"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "濕度",
+                "cloud_coverage": "雲量",
+                "dew_point": "露點",
+                "pressure": "氣壓",
+                "apparent_temperature": "體感溫度",
+                "precipitation_probability": "降雨機率"
             }
         }
     },
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "未使用的標籤",
                 "description": "查找沒有標在任何東西上、也沒有任何東西使用的標籤。"
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "自動化中永遠無法運作的部分",
+                "description": "查找自動化中每次執行都會失敗的步驟，例如向動作要求它不會提供的回應；以及任何數值都無法符合的數值狀態觸發器和條件。"
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "自動化中不起作用的設定",
+                "description": "查找自動化中因所在位置而永遠不會被 Home Assistant 讀取的設定，例如單一模式下的 `max`，或沒有設定逾時的等待上的 `continue_on_timeout`。"
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "場景無法設定的燈光",
+                "description": "查找只透過 `color_temp` 設定燈光的場景，燈光已不再接受它。"
+            },
+            "script_parts_that_cannot_work": {
+                "name": "腳本中永遠無法運作的部分",
+                "description": "查找腳本中每次執行都會失敗的步驟，例如向動作要求它不會提供的回應；以及任何數值都無法符合的數值狀態觸發器和條件。"
+            },
+            "script_settings_that_do_nothing": {
+                "name": "腳本中不起作用的設定",
+                "description": "查找腳本中因所在位置而永遠不會被 Home Assistant 讀取的設定，例如單一模式下的 `max`，或沒有設定逾時的等待上的 `continue_on_timeout`。"
             }
         },
         "action_buttons_feature": {
@@ -7979,7 +8679,8 @@
                     "number": "數字變了"
                 },
                 "model_versions": {
-                    "1": "第一個版本。"
+                    "1": "第一個版本。",
+                    "2": "新檢查：自動化、腳本和場景中永遠無法運作的部分，以及不起作用的設定。"
                 },
                 "model_learn_more": "所有版本"
             },
@@ -8025,8 +8726,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "離線的 Zigbee 和 Z-Wave 裝置",
-                    "description": "被自身網路判為離線或失聯的 Zigbee（ZHA）或 Z-Wave 裝置。按佔全部此類裝置的比例計算。"
+                    "name": "離線的 Zigbee、Z-Wave 和 Matter 裝置",
+                    "description": "被自身網路判為離線或失聯的 Zigbee（ZHA）、Z-Wave 或 Matter 裝置。按佔全部此類裝置的比例計算。"
                 },
                 "integration_retrying": {
                     "name": "仍在重試的整合",
@@ -8278,7 +8979,7 @@
                 "title": "幸福值",
                 "counts_after": {
                     "name": "經過多久才計算",
-                    "description": "電量低的電池、離線的 Zigbee 或 Z-Wave 裝置、等待中的重啟或重新啟動，以及不斷重試的整合，都要經過這麼多小時才會扣我的幸福值。"
+                    "description": "電量低的電池、離線的 Zigbee、Z-Wave 或 Matter 裝置、等待中的重啟或重新啟動，以及不斷重試的整合，都要經過這麼多小時才會扣我的幸福值。"
                 },
                 "backup_late": {
                     "name": "備份逾期",
@@ -8349,7 +9050,7 @@
                 "title": "程式碼編輯器",
                 "help": {
                     "name": "程式碼編輯器中的 Spook",
-                    "description": "在您編寫模板的地方，比如模板工具或卡片的 YAML 中，我會指出可以寫得更好的地方，並給出一個按鈕幫您改好。模板會多出一個按鈕，用統一的風格格式化它；還有一個按鈕列出編輯器中的所有問題。我的提示帶有我的幽靈標記。關閉後，程式碼編輯器就完全恢復成 Home Assistant 自己的。設定只對您生效，在您登入的每個瀏覽器中都一樣。"
+                    "description": "在您編寫模板的地方，比如模板工具或卡片的 YAML 中，我會指出可以寫得更好的地方，並給出一個按鈕幫您改好。模板會多出一個按鈕，用統一的風格格式化它；還有一個按鈕列出編輯器中的所有問題。我的提示帶有我的幽靈標記。關閉後，程式碼編輯器就完全恢復成 Home Assistant 自己的，「在 VS Code 中開啟」也會消失，模板工具裡以及自動化、腳本、場景和儀表板選單裡的也一樣。設定只對您生效，在您登入的每個瀏覽器中都一樣。"
                 },
                 "refused": "我無法儲存。開關會顯示目前狀態。",
                 "theme": {
@@ -9006,7 +9707,9 @@
                         "name": "這個房間在室外",
                         "description": "比如花園、門廊或工具棚。我會為所有使用這個家的人記住它。",
                         "by_floor": "室外，按樓層"
-                    }
+                    },
+                    "from_whole_title": "它的房間來自它所屬的裝置",
+                    "from_whole": "{device} 在 Home Assistant 裡沒有房間。它所屬的裝置在這個房間，所以我也把它放在這裡。"
                 },
                 "empty": {
                     "title": "這裡還什麼都沒有",
@@ -9141,7 +9844,8 @@
                     "show_in_room": "在 {area} 中顯示",
                     "alone": "沒有東西透過它連接。它不屬於任何東西，也沒有別的東西把它看成兩份。",
                     "alone_network": "在 Home Assistant 中，沒有任何東西透過它連接。在它的網路上，連接到它或位於它後面的裝置：{count} 個。",
-                    "alone_passes_on": "在 Home Assistant 中，沒有任何東西透過它連接。在它的網路上，它幫其他裝置轉發。"
+                    "alone_passes_on": "在 Home Assistant 中，沒有任何東西透過它連接。在它的網路上，它幫其他裝置轉發。",
+                    "from_whole": "{device} 在 Home Assistant 裡沒有房間。它所屬的裝置有房間，所以我也把它放在那裡。"
                 },
                 "missing": {
                     "device_title": "沒有這個裝置",
@@ -9333,7 +10037,8 @@
                     "via_elsewhere": "透過 {area} 的 {hub} 連接。",
                     "twin": "同一個東西，被 {integrations} 看到。",
                     "room_from_twin": "Home Assistant 裡沒有為它分配房間。我把它放在這裡，因為它的孿生裝置也在這裡。",
-                    "twin_without_room": "在 Home Assistant 裡，它屬於 {integration} 的那一側沒有房間。我以這一側為準。"
+                    "twin_without_room": "在 Home Assistant 裡，它屬於 {integration} 的那一側沒有房間。我以這一側為準。",
+                    "room_from_whole": "Home Assistant 裡沒有為它分配房間。我把它放在這裡，因為它所屬的裝置也在這裡。"
                 },
                 "badge": {
                     "unreachable": "連不上",
@@ -10518,7 +11223,8 @@
                 "visibility": {
                     "name": "可見性",
                     "description": "僅當以下條件全部成立時才顯示徽章。沒有任何條件時，始終顯示。",
-                    "unavailable": "這個版本的 Home Assistant 無法在此編輯條件。請使用程式碼編輯器。"
+                    "unavailable": "這個版本的 Home Assistant 無法在此編輯條件。請使用程式碼編輯器。",
+                    "not_read": "這個版本的 Home Assistant 還無法為卡片讀取這些條件，因此徽章始終顯示。這些條件從 Home Assistant 2027.1 起生效。"
                 }
             }
         },
@@ -10655,6 +11361,22 @@
                 "response": "某個動作的傳回值",
                 "field": "腳本的欄位",
                 "every_trigger": "所有觸發器"
+            },
+            "vscode": {
+                "label": "在 VS Code 中開啟",
+                "insiders": "在 VS Code Insiders 中開啟",
+                "tooltip": "在 VS Code 中開啟已儲存的版本。未儲存的變更會留在這裡。",
+                "saved": "這會開啟儲存在 Home Assistant 中的版本。",
+                "template": "在 VS Code 的試寫區中開啟此模板。",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Server 中需要安裝 Spook。這會在新分頁中開啟該應用程式，Spook 在那裡連線後，此項目就會隨之開啟。",
+                "studio_sent": "已傳送到 Studio Code Server。請切換到那個分頁繼續。",
+                "studio_waiting": "Studio Code Server 會在新分頁中開啟。如果 Spook 在兩分鐘內連線，此項目就會在那裡開啟。到時還沒有動靜？請確認 Studio Code Server 中已安裝 Spook，然後重試。",
+                "web": "VS Code for the Web",
+                "web_hint": "請在 vscode.dev 中使用相同的帳號將 Spook 連線到這個家，然後回到這裡重試。",
+                "sent": "已傳送到 VS Code for the Web。請切換到那個分頁繼續。",
+                "error": "無法在 VS Code 中開啟。請檢查連線，然後重試。",
+                "close": "關閉"
             }
         },
         "agents_page": {
@@ -10948,8 +11670,44 @@
                 "mqtt_listen": "監聽 MQTT 消息",
                 "mqtt_clear_retained": "清除已儲存的 MQTT 消息",
                 "xray_uses": "展示什麼在什麼位置被使用",
-                "set_outside": "把位置標記為室外"
+                "set_outside": "把位置標記為室外",
+                "history": "針對一個狀態，回答是否出現過、持續多久、出現多少次以及上次是什麼時候",
+                "value_history": "回答感測器的最高值、最低值、平均值和用量，並與之前比較",
+                "weather_forecast": "逐小時讀取天氣預報"
             }
+        },
+        "draft_preview": {
+            "name": "來自 VS Code 的草稿",
+            "about": "這是草稿。請在 VS Code 中儲存。",
+            "held": "有新內容要從其他位址載入，或者本身就是程式碼。選擇顯示後，您接下來輸入的內容也會立即顯示。",
+            "show": "顯示",
+            "back": "在這裡顯示",
+            "away": "VS Code 目前未連線。這是它傳送的最後一個版本，在這裡所做的變更不會寫入 YAML。",
+            "mistake": "YAML 中有錯誤。這是最後一個可用的版本。",
+            "undrawn": "無法繪製最新版本，因此您看到的可能是舊內容。YAML 變更後，Spook 會再試一次。",
+            "large": "草稿太大，無法傳送到這裡。這是最後一個大小合適的版本。",
+            "waiting": "YAML 已在 VS Code 中變更。關閉目前開啟的內容後，就能在這裡看到變更。",
+            "none_away": "VS Code 沒有在這裡顯示草稿。請從 VS Code 開啟預覽，並在這裡使用與那邊相同的帳號登入。",
+            "none_mistake": "YAML 中有錯誤。修正後，儀表板就會顯示在這裡。",
+            "none_undrawn": "無法繪製儀表板。YAML 變更後，Spook 會再試一次。",
+            "none_large": "草稿太大，無法傳送到這裡。",
+            "elsewhere": "此草稿已在另一個分頁中開啟。",
+            "end_closed": "此草稿已在 VS Code 中關閉。您可以關閉這個分頁。",
+            "end_home": "VS Code 已不再連線到這個家。您可以關閉這個分頁。",
+            "end_rights": "只有管理員能查看草稿，而您已不再是管理員。您可以關閉這個分頁。",
+            "end_unsupported": "Spook 不知道如何在這個版本的 Home Assistant 上顯示草稿。VS Code 會顯示它的示意圖。",
+            "only_looking": "草稿預覽不會改變您家中的任何東西。",
+            "stays": "預覽會停留在這個儀表板上。",
+            "part_include": "寫在另一個檔案中",
+            "part_held": "尚未顯示",
+            "refused_elsewhere": "未變更。這部分寫在另一個檔案中，或在多處使用。請在那裡變更。",
+            "refused_unsafe": "未變更。這樣會讓 YAML 遺失某些內容，例如註解。請在 VS Code 中變更。",
+            "refused_alike": "未變更。這裡有另一個項目看起來相同，但它的 YAML 不同。請在 VS Code 中變更。",
+            "refused_too_much": "未變更。一次改動太多，無法判斷各部分對應 YAML 中的哪個位置。請在 VS Code 中變更。",
+            "refused_moved_on": "未變更。同一部分剛剛在 VS Code 中變更過。請關閉這裡開啟的內容以查看變更，然後重試。",
+            "refused_mistake": "未變更。YAML 中目前有錯誤。請先在 VS Code 中修正。",
+            "refused_locked": "未變更。VS Code 沒有接受這次變更。",
+            "refused_away": "未變更。VS Code 目前未連線。"
         }
     }
 }
