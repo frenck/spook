@@ -8,7 +8,7 @@ import App from "./App.vue";
 import { DOOR, HASS, NARROW, PORTAL, type Door } from "./hass";
 import { createHomeAssistantHistory } from "./history";
 import { followLanguage } from "./language";
-import { followTheme } from "./theme";
+import { followTheme, withShownMode } from "./theme";
 
 export interface SpookPanelApp {
   /** Hands the app the newest `hass`, which Home Assistant sends often. */
@@ -27,7 +27,7 @@ export const createSpookPanel = (
   door: Door = "spook",
   narrow = false,
 ): SpookPanelApp => {
-  const current = shallowRef(hass);
+  const current = shallowRef(withShownMode(hass));
   const isNarrow = ref(narrow);
   // Behind X-ray's door, the panel's pages are X-ray's, at its address.
   const inside = door === "xray" ? "/xray" : "/";
@@ -77,7 +77,7 @@ export const createSpookPanel = (
 
   return {
     setHass(next) {
-      current.value = next;
+      current.value = withShownMode(next);
     },
     setNarrow(next) {
       isNarrow.value = next;
