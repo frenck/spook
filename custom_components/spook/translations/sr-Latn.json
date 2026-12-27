@@ -66,7 +66,7 @@
             "start": "Pokretanje podešavanja integracije {name}."
         },
         "create_entry": {
-            "welcome": "Tu sam 👻\n\nDajte mi nekoliko minuta da razgledam unaokolo. Verovatno ću pronaći ponešto. To je bilo tu i ranije, danas se ništa nije pokvarilo. Pronaći ćete ih u odeljku [Popravke](/config/repairs).\n\nŽelite li da vidite kako vaš dom napreduje, u brojkama? [Otvorite moj panel](/spook). Kasnije ćete ga pronaći kao **Spook** u bočnoj traci. Nije tamo? Idite na **Podešavanja** > **Uređaji i servisi** > **Spook** i izaberite **Podešavanja Spook-a**.\n\nNovi ste ovde? [Vaših prvih deset minuta]({documentation_url}/usage) će vam pokazati put."
+            "welcome": "Tu sam 👻\n\nDajte mi nekoliko minuta da razgledam unaokolo. Verovatno ću pronaći ponešto. To je bilo tu i ranije, danas se ništa nije pokvarilo. Pronaći ćete ih u odeljku [Popravke](/config/repairs).\n\nŽelite li da vidite kako vaš dom napreduje, u brojkama? [Otvorite moj panel](/spook). Kasnije ćete ga pronaći kao **Spook** u bočnoj traci. Nije tamo? Idite na **Podešavanja** > **Uređaji i servisi** > **Spook** i izaberite **Podešavanja Spook-a**.\n\nNovi ste ovde? [Vaših prvih deset minuta]({documentation_url}/usage{referral}) će vam pokazati put."
         }
     },
     "entity": {
@@ -2136,6 +2136,54 @@
                 }
             },
             "title": "Spook se uselio: počnite ovde"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) ima delove koji nikada ne mogu da rade, koliko god puta da se pokrene:\n\n{found}\n\nŠta znači koji red:\n\n- Akcija prikazana sa `response_variable` ne daje odgovor, pa korak koji ga traži svaki put ne uspeva. Uklonite `response_variable`.\n- Akcija prikazana bez toga samo daje odgovor, pa korak koji je poziva, a odgovor ne preuzima, svaki put ne uspeva. Dodajte `response_variable: result` i koristite ono što sadrži.\n- `above` jednako `below` ili veće od njega: nijedna vrednost ne može da ispuni oba, pa se pokretač nikada ne aktivira, a uslov nikada ne prolazi. Za opseg, `above` mora biti manje od `below`. Za vrednost ispod jedne ili iznad druge granice koristite dva pokretača ili uslov `or`.\n- `color_temp` ili `kelvin`: svetla više ne prihvataju nijedno od ta dva, pa akcija za svetlo ne uspeva. Koristite `color_temp_kelvin`, u kelvinima.\n\n[Uredite automatizaciju]({edit}) i izmenite ono što je navedeno.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "{automation} ima delove koji nikada ne mogu da rade"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) koristi nacrt `{blueprint}`. Taj nacrt ima delove koji nikada ne mogu da rade, šta god da unesete:\n\n{found}\n\nŠta znači koji red:\n\n- Akcija prikazana sa `response_variable` ne daje odgovor, pa korak koji ga traži svaki put ne uspeva. Uklonite `response_variable`.\n- Akcija prikazana bez toga samo daje odgovor, pa korak koji je poziva, a odgovor ne preuzima, svaki put ne uspeva. Dodajte `response_variable: result` i koristite ono što sadrži.\n- `above` jednako `below` ili veće od njega: nijedna vrednost ne može da ispuni oba, pa se pokretač nikada ne aktivira, a uslov nikada ne prolazi. Za opseg, `above` mora biti manje od `below`. Za vrednost ispod jedne ili iznad druge granice koristite dva pokretača ili uslov `or`.\n- `color_temp` ili `kelvin`: svetla više ne prihvataju nijedno od ta dva, pa akcija za svetlo ne uspeva. Koristite `color_temp_kelvin`, u kelvinima.\n\nOvo nije nešto što se menja u samoj automatizaciji. Potražite noviju verziju nacrta ili obavestite njegovog autora. Ako se snalazite u YAML-u, možete i sami da [izmenite nacrt](/config/blueprint/dashboard).\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nacrt koji koristi {automation} ima delove koji nikada ne mogu da rade"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) ima podešavanja koja ničemu ne služe. Ništa se zbog njih ne kvari, ali ne rade ono što piše:\n\n{found}\n\nŠta znači koji red:\n\n- `max` važi samo uz `mode: queued` ili `mode: parallel`.\n- `max_exceeded` nikada ne dolazi do izražaja uz `mode: restart`: u tom režimu se novo pokretanje nikada ne odbija.\n- `continue_on_timeout` važi samo kada čekanje ima `timeout`. Bez njega čekanje nikada ne ističe.\n\n[Uredite automatizaciju]({edit}) i izaberite režim na koji ste mislili, dodajte čekanju vremensko ograničenje ili uklonite podešavanje.\n\nU redu je ovako? Isključite ovu proveru na stranici „Provere“. Provera za delove koji nikada ne mogu da rade ostaje uključena.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "{automation} ima podešavanja koja ničemu ne služe"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) koristi nacrt `{blueprint}`. Taj nacrt ima podešavanja koja ničemu ne služe, šta god da unesete. Ništa se zbog njih ne kvari, ali ne rade ono što piše:\n\n{found}\n\nŠta znači koji red:\n\n- `max` važi samo uz `mode: queued` ili `mode: parallel`.\n- `max_exceeded` nikada ne dolazi do izražaja uz `mode: restart`: u tom režimu se novo pokretanje nikada ne odbija.\n- `continue_on_timeout` važi samo kada čekanje ima `timeout`. Bez njega čekanje nikada ne ističe.\n\nOvo nije nešto što se menja u samoj automatizaciji. Potražite noviju verziju nacrta ili obavestite njegovog autora. Ako se snalazite u YAML-u, možete i sami da [izmenite nacrt](/config/blueprint/dashboard).\n\nU redu je ovako? Isključite ovu proveru na stranici „Provere“. Provera za delove koji nikada ne mogu da rade ostaje uključena.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nacrt koji koristi {automation} ima podešavanja koja ničemu ne služe"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) i dalje koristi stare nazive entiteta koji su preimenovani:\n\n{entities}\n\nKoraci su ispravni, ali Home Assistant pronalazi nazive samo kada učitava automatizaciju. Dok se to ne desi, ovi koraci više ne mogu da dopru do svojih ciljeva.\n\n[Uredite automatizaciju]({edit}), promenite neku sitnicu, poput opisa, i sačuvajte. Pomaže i ponovno pokretanje Home Assistant-a. Ponovno učitavanje ne pomaže: ono preskače automatizacije koje se nisu promenile.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "{automation} i dalje koristi nazive od pre preimenovanja"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) podešava svetla samo pomoću `color_temp`, što svetla više ne prihvataju:\n\n{found}\n\nAktiviranje scene podešava sve ostalo na ovim svetlima, a njihovu temperaturu boje ostavlja kakva je bila.\n\n[Uredite scenu]({edit}): ponovo podesite temperaturu boje svakog svetla i sačuvajte. Ili je u YAML-u napišite kao `color_temp_kelvin`, u kelvinima.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "{scene} ima svetla koja ne može da podesi"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) ima delove koji nikada ne mogu da rade, koliko god puta da se pokrene:\n\n{found}\n\nŠta znači koji red:\n\n- Akcija prikazana sa `response_variable` ne daje odgovor, pa korak koji ga traži svaki put ne uspeva. Uklonite `response_variable`.\n- Akcija prikazana bez toga samo daje odgovor, pa korak koji je poziva, a odgovor ne preuzima, svaki put ne uspeva. Dodajte `response_variable: result` i koristite ono što sadrži.\n- `above` jednako `below` ili veće od njega: nijedna vrednost ne može da ispuni oba, pa se pokretač nikada ne aktivira, a uslov nikada ne prolazi. Za opseg, `above` mora biti manje od `below`. Za vrednost ispod jedne ili iznad druge granice koristite dva pokretača ili uslov `or`.\n- `color_temp` ili `kelvin`: svetla više ne prihvataju nijedno od ta dva, pa akcija za svetlo ne uspeva. Koristite `color_temp_kelvin`, u kelvinima.\n\n[Uredite skriptu]({edit}) i izmenite ono što je navedeno.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "{script} ima delove koji nikada ne mogu da rade"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) koristi nacrt `{blueprint}`. Taj nacrt ima delove koji nikada ne mogu da rade, šta god da unesete:\n\n{found}\n\nŠta znači koji red:\n\n- Akcija prikazana sa `response_variable` ne daje odgovor, pa korak koji ga traži svaki put ne uspeva. Uklonite `response_variable`.\n- Akcija prikazana bez toga samo daje odgovor, pa korak koji je poziva, a odgovor ne preuzima, svaki put ne uspeva. Dodajte `response_variable: result` i koristite ono što sadrži.\n- `above` jednako `below` ili veće od njega: nijedna vrednost ne može da ispuni oba, pa se pokretač nikada ne aktivira, a uslov nikada ne prolazi. Za opseg, `above` mora biti manje od `below`. Za vrednost ispod jedne ili iznad druge granice koristite dva pokretača ili uslov `or`.\n- `color_temp` ili `kelvin`: svetla više ne prihvataju nijedno od ta dva, pa akcija za svetlo ne uspeva. Koristite `color_temp_kelvin`, u kelvinima.\n\nOvo nije nešto što se menja u samoj skripti. Potražite noviju verziju nacrta ili obavestite njegovog autora. Ako se snalazite u YAML-u, možete i sami da [izmenite nacrt](/config/blueprint/dashboard).\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nacrt koji koristi {script} ima delove koji nikada ne mogu da rade"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) ima podešavanja koja ničemu ne služe. Ništa se zbog njih ne kvari, ali ne rade ono što piše:\n\n{found}\n\nŠta znači koji red:\n\n- `max` važi samo uz `mode: queued` ili `mode: parallel`.\n- `max_exceeded` nikada ne dolazi do izražaja uz `mode: restart`: u tom režimu se novo pokretanje nikada ne odbija.\n- `continue_on_timeout` važi samo kada čekanje ima `timeout`. Bez njega čekanje nikada ne ističe.\n\n[Uredite skriptu]({edit}) i izaberite režim na koji ste mislili, dodajte čekanju vremensko ograničenje ili uklonite podešavanje.\n\nU redu je ovako? Isključite ovu proveru na stranici „Provere“. Provera za delove koji nikada ne mogu da rade ostaje uključena.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "{script} ima podešavanja koja ničemu ne služe"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) koristi nacrt `{blueprint}`. Taj nacrt ima podešavanja koja ničemu ne služe, šta god da unesete. Ništa se zbog njih ne kvari, ali ne rade ono što piše:\n\n{found}\n\nŠta znači koji red:\n\n- `max` važi samo uz `mode: queued` ili `mode: parallel`.\n- `max_exceeded` nikada ne dolazi do izražaja uz `mode: restart`: u tom režimu se novo pokretanje nikada ne odbija.\n- `continue_on_timeout` važi samo kada čekanje ima `timeout`. Bez njega čekanje nikada ne ističe.\n\nOvo nije nešto što se menja u samoj skripti. Potražite noviju verziju nacrta ili obavestite njegovog autora. Ako se snalazite u YAML-u, možete i sami da [izmenite nacrt](/config/blueprint/dashboard).\n\nU redu je ovako? Isključite ovu proveru na stranici „Provere“. Provera za delove koji nikada ne mogu da rade ostaje uključena.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "Nacrt koji koristi {script} ima podešavanja koja ničemu ne služe"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) i dalje koristi stare nazive entiteta koji su preimenovani:\n\n{entities}\n\nKoraci su ispravni, ali Home Assistant pronalazi nazive samo kada učitava skriptu. Dok se to ne desi, ovi koraci više ne mogu da dopru do svojih ciljeva.\n\n[Uredite skriptu]({edit}), promenite neku sitnicu, poput opisa, i sačuvajte. Pomaže i ponovno pokretanje Home Assistant-a. Ponovno učitavanje ne pomaže: ono preskače skripte koje se nisu promenile.\n\nSpook 👻 Vaš pomoćnik.",
+            "title": "{script} i dalje koristi nazive od pre preimenovanja"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "services": {
@@ -2456,6 +2504,10 @@
                 "title": {
                     "description": "Naslov problema.",
                     "name": "Naslov"
+                },
+                "fixable": {
+                    "name": "Popravljivo",
+                    "description": "Kada je uključeno, izbor opcije „Potvrdi“ uklanja problem. Isključite da bi se umesto toga prikazala opcija „Ignoriši“. U oba slučaja koristite „repairs.snooze“ da odložite problem ili „repairs.remove“ da ga uklonite. Uključite „Trajno“ da bi problem ostao i nakon ponovnog pokretanja Home Assistant-a."
                 }
             },
             "description": "Ručno kreira i prijavljuje problem u odeljku Popravke.",
@@ -8026,6 +8078,26 @@
             "unknown_integration_option_references": {
                 "description": "Pronalazi integracije čije opcije navode entitet koji je Home Assistant obrisao ili koji je preimenovan.",
                 "name": "Nepoznati entiteti u opcijama integracije"
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Delovi koji nikada ne mogu da rade u automatizacijama",
+                "description": "Pronalazi korake u automatizacijama koji ne uspevaju pri svakom pokretanju, poput akcije od koje se traži odgovor koji ona ne daje, kao i pokretače i uslove numeričkog stanja koje nijedna vrednost nikada ne može da ispuni."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Podešavanja koja ničemu ne služe u automatizacijama",
+                "description": "Pronalazi podešavanja u automatizacijama koja Home Assistant nikada ne čita tamo gde se nalaze, poput `max` uz pojedinačni režim ili `continue_on_timeout` na čekanju bez vremenskog ograničenja."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Svetla koja scene ne mogu da podese",
+                "description": "Pronalazi scene koje podešavaju svetlo samo pomoću `color_temp`, što svetla više ne prihvataju."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Delovi koji nikada ne mogu da rade u skriptama",
+                "description": "Pronalazi korake u skriptama koji ne uspevaju pri svakom pokretanju, poput akcije od koje se traži odgovor koji ona ne daje, kao i pokretače i uslove numeričkog stanja koje nijedna vrednost nikada ne može da ispuni."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Podešavanja koja ničemu ne služe u skriptama",
+                "description": "Pronalazi podešavanja u skriptama koja Home Assistant nikada ne čita tamo gde se nalaze, poput `max` uz pojedinačni režim ili `continue_on_timeout` na čekanju bez vremenskog ograničenja."
             }
         },
         "action_buttons_feature": {
@@ -8578,7 +8650,8 @@
                     "number": "Rezultat se promenio"
                 },
                 "model_versions": {
-                    "1": "Prva verzija."
+                    "1": "Prva verzija.",
+                    "2": "Nove provere: delovi automatizacija, skripti i scena koji nikada ne mogu da rade i podešavanja koja ničemu ne služe."
                 },
                 "model_learn_more": "Svaka verzija"
             },
@@ -8612,8 +8685,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Zigbee i Z-Wave uređaji van mreže",
-                    "description": "Zigbee (ZHA) ili Z-Wave uređaji koji su van mreže ili ne rade. Prikazan je njihov udeo u ukupnom broju uređaja."
+                    "name": "Zigbee, Z-Wave i Matter uređaji van mreže",
+                    "description": "Zigbee (ZHA), Z-Wave ili Matter uređaji koji su van mreže ili ne rade. Prikazan je njihov udeo u ukupnom broju uređaja."
                 },
                 "integration_retrying": {
                     "name": "Integracije koje i dalje pokušavaju ponovo",
@@ -8804,7 +8877,7 @@
             },
             "happiness": {
                 "counts_after": {
-                    "description": "Slaba baterija, Zigbee ili Z-Wave uređaj koji je van mreže, ponovno pokretanje Home Assistant-a ili uređaja koje čeka, ili integracija koja stalno pokušava ponovo, dobijaju ovoliko sati pre nego što naruše moje zadovoljstvo.",
+                    "description": "Slaba baterija, Zigbee, Z-Wave ili Matter uređaj koji je van mreže, ponovno pokretanje Home Assistant-a ili uređaja koje čeka, ili integracija koja stalno pokušava ponovo, dobijaju ovoliko sati pre nego što naruše moje zadovoljstvo.",
                     "name": "Računa se nakon"
                 },
                 "title": "Zadovoljstvo",
@@ -8894,7 +8967,7 @@
                 "refused": "Nisam mogao to da sačuvam. Prekidač prikazuje trenutno stanje.",
                 "help": {
                     "name": "Spook u uređivaču koda",
-                    "description": "Tamo gde pišete šablon, na primer u alatu za šablone ili YAML-u kartice, ukazujem na ono što može da se napiše bolje, uz dugme koje to obavlja umesto vas. Šablon dobija dugme koje ga formatira u jedan uredan stil, a drugo dugme prikazuje spisak svih problema u uređivaču. Sve što ja kažem obeleženo je mojim duhom. Kada je isključeno, uređivač koda je ponovo u potpunosti onaj iz Home Assistant-a. Podešavanje važi za vas, u svakom pregledaču u koji se prijavite."
+                    "description": "Tamo gde pišete šablon, na primer u alatu za šablone ili YAML-u kartice, ukazujem na ono što može da se napiše bolje, uz dugme koje to obavlja umesto vas. Šablon dobija dugme koje ga formatira u jedan uredan stil, a drugo dugme prikazuje spisak svih problema u uređivaču. Sve što ja kažem obeleženo je mojim duhom. Kada je isključeno, uređivač koda je ponovo u potpunosti onaj iz Home Assistant-a, a nestaje i stavka „Otvori u VS Code-u“, takođe u alatu za šablone i u menijima vaših automatizacija, skripti, scena i kontrolnih tabli. Podešavanje važi za vas, u svakom pregledaču u koji se prijavite."
                 },
                 "mode": {
                     "description": "Svetli ili tamni uređivač koda, bez obzira na to šta ostatak Home Assistant-a prikazuje. Tema koja ima samo jedan izgled zadržava taj izgled.",
@@ -9221,7 +9294,8 @@
                     "show_in_room": "Prikaži u prostoriji {area}",
                     "way_home": "Put do doma",
                     "alone_network": "U Home Assistant-u ništa se ne povezuje preko njega. Na njegovoj mreži, uređaji na njemu ili iza njega: {count}.",
-                    "alone_passes_on": "U Home Assistant-u ništa se ne povezuje preko njega. Na njegovoj mreži, on prosleđuje druge dalje."
+                    "alone_passes_on": "U Home Assistant-u ništa se ne povezuje preko njega. Na njegovoj mreži, on prosleđuje druge dalje.",
+                    "from_whole": "{device} nema prostoriju u Home Assistant-u. Uređaj čiji je deo je ima, pa sam i njega stavio tamo."
                 },
                 "link": {
                     "through": "Povezuje se preko",
@@ -9488,7 +9562,9 @@
                         "title": "Spolja",
                         "by_floor": "Spolja, prema spratu",
                         "name": "Ova prostorija je spolja"
-                    }
+                    },
+                    "from_whole_title": "Njegova prostorija dolazi od uređaja čiji je deo",
+                    "from_whole": "{device} nema prostoriju u Home Assistant-u. Uređaj čiji je deo je u ovoj prostoriji, pa sam i njega stavio ovde."
                 },
                 "door": {
                     "part_of_many": "Uređaji odavde koji su deo uređaja {parent} tamo: {count}.",
@@ -9534,7 +9610,8 @@
                     "unreachable": "Trenutno nije dostupan.",
                     "twin": "Jedna stvar koju vide integracije: {integrations}.",
                     "off": "Isključeno.",
-                    "low_no_level": "Baterija je slaba."
+                    "low_no_level": "Baterija je slaba.",
+                    "room_from_whole": "Home Assistant ga drži bez prostorije. Smestio sam ga ovde, gde je i uređaj čiji je deo."
                 },
                 "more": "i još {count}",
                 "branch": {
@@ -11154,7 +11231,8 @@
                 "visibility": {
                     "description": "Bedž se prikazuje samo kada važe svi ovi uslovi. Bez uslova se uvek prikazuje.",
                     "unavailable": "Ova verzija Home Assistant-a ne može ovde da uređuje uslove. Koristite uređivač koda.",
-                    "name": "Vidljivost"
+                    "name": "Vidljivost",
+                    "not_read": "Ova verzija Home Assistant-a još ne može da čita ove uslove za karticu, pa se bedž uvek prikazuje. Uslovi rade od verzije Home Assistant 2027.1."
                 },
                 "visual_editor": "Prikaži vizuelni uređivač",
                 "refused": "Vizuelni uređivač ovog bedža ne prihvata njegovu konfiguraciju. Uredite je u YAML-u.",
@@ -11283,6 +11361,22 @@
             },
             "quick_fix": {
                 "replace": "Zameni sa {value}"
+            },
+            "vscode": {
+                "label": "Otvori u VS Code-u",
+                "insiders": "Otvori u VS Code Insiders-u",
+                "tooltip": "Otvorite sačuvanu verziju u VS Code-u. Nesačuvane promene ostaju ovde.",
+                "saved": "Ovo otvara verziju sačuvanu u Home Assistant-u.",
+                "template": "Otvorite ovaj šablon u beležnici VS Code-a.",
+                "studio": "Studio Code Server",
+                "studio_hint": "U Studio Code Server-u mora biti instaliran Spook. Ovo otvara aplikaciju u novoj kartici, a stavka stiže kada se Spook tamo poveže.",
+                "studio_sent": "Poslato u Studio Code Server. Pređite na tu karticu da biste nastavili.",
+                "studio_waiting": "Studio Code Server se otvara u novoj kartici. Stavka stiže tamo ako se Spook poveže u roku od dva minuta. Ni tada ništa? Proverite da li je Spook instaliran u Studio Code Server-u i pokušajte ponovo.",
+                "web": "VS Code for the Web",
+                "web_hint": "Povežite Spook sa ovim domom na vscode.dev istim nalogom, pa pokušajte ponovo ovde.",
+                "sent": "Poslato u VS Code for the Web. Pređite na tu karticu da biste nastavili.",
+                "error": "Nije moguće otvoriti ovo u VS Code-u. Proverite vezu i pokušajte ponovo.",
+                "close": "Zatvori"
             }
         },
         "agents_page": {
@@ -11581,6 +11675,39 @@
             "summary": "Uključeno je {on} od {total} stvari koje AI agenti smeju da rade",
             "search": "Pretraži šta AI agenti smeju da rade",
             "unknown_tool": "Još nešto što AI agenti mogu da rade"
+        },
+        "draft_preview": {
+            "name": "Radna verzija iz VS Code-a",
+            "about": "Ovo je radna verzija. Čuvate je u VS Code-u.",
+            "held": "Nešto novo se učitava sa druge adrese ili je kod. Prikažite ga, pa će se i ono što posle toga unesete prikazivati odmah.",
+            "show": "Prikaži",
+            "back": "Prikaži ovde",
+            "away": "Nema veze sa VS Code-om. Ovo je poslednja verzija koju je poslao, a promene napravljene ovde ne stižu do YAML-a.",
+            "mistake": "U YAML-u postoji greška. Ovo je poslednja verzija koja je radila.",
+            "undrawn": "Najnovija verzija nije mogla da se iscrta, pa ono što vidite može biti starije. Spook pokušava ponovo kada se YAML promeni.",
+            "large": "Radna verzija je prevelika da bi se poslala ovde. Ovo je poslednja verzija koja može da stane.",
+            "waiting": "YAML je promenjen u VS Code-u. To ćete videti ovde kada zatvorite ono što je otvoreno.",
+            "none_away": "VS Code ovde ne prikazuje nijednu radnu verziju. Otvorite pregled iz VS Code-a i prijavite se ovde istim nalogom kao tamo.",
+            "none_mistake": "U YAML-u postoji greška. Kontrolna tabla će se pojaviti ovde kada se ispravi.",
+            "none_undrawn": "Kontrolna tabla nije mogla da se iscrta. Spook pokušava ponovo kada se YAML promeni.",
+            "none_large": "Radna verzija je prevelika da bi se poslala ovde.",
+            "elsewhere": "Ova radna verzija je otvorena u drugoj kartici.",
+            "end_closed": "Ova radna verzija je zatvorena u VS Code-u. Možete da zatvorite ovu karticu.",
+            "end_home": "VS Code više nije povezan sa ovim domom. Možete da zatvorite ovu karticu.",
+            "end_rights": "Samo administrator može da vidi radnu verziju, a vi to više niste. Možete da zatvorite ovu karticu.",
+            "end_unsupported": "Spook ne ume da prikaže radnu verziju na ovoj verziji Home Assistant-a. VS Code prikazuje njenu skicu.",
+            "only_looking": "Pregled radne verzije ne menja ništa u vašem domu.",
+            "stays": "Pregled ostaje na ovoj kontrolnoj tabli.",
+            "part_include": "Napisano u drugoj datoteci",
+            "part_held": "Još nije prikazano",
+            "refused_elsewhere": "Nije promenjeno. Ovo je napisano u drugoj datoteci ili se koristi na više mesta. Promenite ga tamo.",
+            "refused_unsafe": "Nije promenjeno. YAML bi izgubio nešto, na primer komentar. Promenite to u VS Code-u.",
+            "refused_alike": "Nije promenjeno. Još nešto ovde izgleda isto, ali mu je YAML drugačiji. Promenite to u VS Code-u.",
+            "refused_too_much": "Nije promenjeno. Ovo je previše odjednom da bi se utvrdilo šta gde ide u YAML-u. Promenite to u VS Code-u.",
+            "refused_moved_on": "Nije promenjeno. Isti deo je upravo promenjen u VS Code-u. Zatvorite ono što je ovde otvoreno da biste to videli, pa pokušajte ponovo.",
+            "refused_mistake": "Nije promenjeno. U YAML-u trenutno postoji greška. Prvo je ispravite u VS Code-u.",
+            "refused_locked": "Nije promenjeno. VS Code nije prihvatio promenu.",
+            "refused_away": "Nije promenjeno. Nema veze sa VS Code-om."
         }
     }
 }
