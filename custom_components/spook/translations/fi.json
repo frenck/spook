@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Olen sisällä 👻\n\nAnna minulle muutama minuutti katsella ympärilleni. Löydän todennäköisesti muutaman asian. Ne olivat siellä jo ennestään. Mikään ei hajonnut tänään. Löydät ne kohdasta [Korjaukset](/config/repairs).\n\nHaluatko nähdä, miten kotisi voi, numerona? [Avaa paneelini](/spook). Myöhemmin löydät sen sivupalkista nimellä **Spook**. Eikö se ole siellä? Siirry kohtaan **Asetukset** > **Laitteet ja palvelut** > **Spook** ja valitse **Spookin asetukset**.\n\nOlenko sinulle uusi? [Ensimmäiset kymmenen minuuttiasi]({documentation_url}/usage) näyttää paikat."
+            "welcome": "Olen sisällä 👻\n\nAnna minulle muutama minuutti katsella ympärilleni. Löydän todennäköisesti muutaman asian. Ne olivat siellä jo ennestään. Mikään ei hajonnut tänään. Löydät ne kohdasta [Korjaukset](/config/repairs).\n\nHaluatko nähdä, miten kotisi voi, numerona? [Avaa paneelini](/spook). Myöhemmin löydät sen sivupalkista nimellä **Spook**. Eikö se ole siellä? Siirry kohtaan **Asetukset** > **Laitteet ja palvelut** > **Spook** ja valitse **Spookin asetukset**.\n\nOlenko sinulle uusi? [Ensimmäiset kymmenen minuuttiasi]({documentation_url}/usage{referral}) näyttää paikat."
         },
         "error": {
             "not_installed": "{name} ei ole vielä asennettu. Asenna se ensin Marketplacesta ja valitse sitten Jatka."
@@ -1222,6 +1222,114 @@
         },
         "logbook_entities_required": {
             "message": "Kerro, minkä entiteettien lokikirjamerkinnät haetaan."
+        },
+        "history_window_missing": {
+            "message": "Aseta aikaikkuna: kuinka kauas taaksepäin katsotaan, valinnalla \"Viimeiset\" tai \"Jakso\"."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Täytä, kuinka pitkä \"Viimeiset\" on, tai vaihda aikaikkunan valinnaksi \"Jakso\"."
+        },
+        "history_window_period_empty": {
+            "message": "Valitse \"Jakso\" tai vaihda aikaikkunan valinnaksi \"Viimeiset\"."
+        },
+        "history_no_recorder": {
+            "message": "Historiaa ei tiedetä: tallennin ei ole käynnissä, joten mitään ei säilytetä."
+        },
+        "history_entity_excluded": {
+            "message": "Historiaa ei tiedetä: tallennin ei säilytä kohteen {entity_id} historiaa. Se on jätetty pois tallentimen asetuksissa."
+        },
+        "history_before_keep_days": {
+            "message": "Historiaa ei tiedetä niin kaukaa: tallennin säilyttää historiaa näin monta päivää: {days}. Valitse lyhyempi aikaikkuna tai aseta tallennin säilyttämään useampia päiviä."
+        },
+        "history_before_recorded": {
+            "message": "Historiaa ei tiedetä niin kaukaa: tallentimen historia alkaa {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Historiaa ei tiedetä juuri nyt: tallennin ei vastannut ajoissa. Yritä hetken päästä uudelleen."
+        },
+        "history_loading": {
+            "message": "Historiaa ei tiedetä vielä: sitä ladataan yhä tallentimesta."
+        },
+        "history_could_not_load": {
+            "message": "Historiaa ei tiedetä: sitä ei saatu ladattua tallentimesta. Sitä yritetään uudelleen minuutin kuluttua."
+        },
+        "history_everything": {
+            "message": "Kaiken historiaa ei voi katsoa kerralla: nimeä katsottavat entiteetit, alueet, laitteet, kerrokset tai tunnisteet."
+        },
+        "history_recording_off": {
+            "message": "Tallennus on kytketty pois päältä, joten historiaa ei tiedetä."
+        },
+        "history_state_before_kept": {
+            "message": "Historiaa ei tiedetä: entiteetti on ollut tilassa ei saatavilla tai tuntematon jo ennen vanhinta historiaa, jonka tallennin säilyttää, joten sen silloista tilaa ei tiedetä."
+        },
+        "value_history_not_yet": {
+            "message": "Arvohistoriaa ei tiedetä vielä: sitä lasketaan yhä tilastoista."
+        },
+        "value_history_no_statistics": {
+            "message": "Arvohistoriaa ei tiedetä: kohteella {entity_id} ei ole pitkän aikavälin tilastoja. Sensori saa ne tilaluokalla, kuten measurement tai total."
+        },
+        "value_history_no_usage": {
+            "message": "Arvohistoriaa ei tiedetä: {entity_id} mittaa eikä laske ylöspäin, joten sillä ei ole kulutusta. Käytä sille valintaa Korkein, Matalin tai Keskiarvo."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Arvohistoriaa ei tiedetä: {entity_id} laskee ylöspäin, joten sillä ei ole korkeinta, matalinta eikä keskiarvoa. Käytä sille valintaa Kulutus."
+        },
+        "value_history_before_statistics": {
+            "message": "Arvohistoriaa ei tiedetä niin kaukaa: kohteen {entity_id} tilastot alkavat {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Arvohistoriaa ei tiedetä: kohteella {entity_id} ei ole tilastoja aikavälillä {start} - {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Arvohistoria katsoo vain sensoreita, jotka säilyttävät tilastoja. {entity_id} ei ole sensori."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Arvohistoriaa ei tiedetä: kynnysarvon {entity_id} tila ei ole luku."
+        },
+        "forecast_window_missing": {
+            "message": "Aseta, milloin katsotaan: valinnalla \"Seuraavat\" tai \"Jakso\"."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Täytä, kuinka pitkä \"Seuraavat\" on, tai vaihda kohdan \"Milloin\" valinnaksi \"Jakso\"."
+        },
+        "forecast_window_period_empty": {
+            "message": "Valitse \"Jakso\" tai vaihda kohdan \"Milloin\" valinnaksi \"Seuraavat\"."
+        },
+        "forecast_no_entity": {
+            "message": "Ennustetta ei tiedetä: sääentiteettiä ei ole."
+        },
+        "forecast_not_supported": {
+            "message": "Ennustetta ei tiedetä: tällä sääentiteetillä ei ole ennustetta."
+        },
+        "forecast_none": {
+            "message": "Ennustetta ei tiedetä: sääentiteetti ei ole antanut sellaista."
+        },
+        "forecast_field_missing": {
+            "message": "Ennustetta ei tiedetä: siitä puuttuu {field} tälle aikaikkunalle."
+        },
+        "forecast_no_low": {
+            "message": "Ennustetta ei tiedetä: se tulee vain päivittäin, ilman alinta lämpötilaa."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Ennustetta ei tiedetä: se tulee tunneittain, joten tee aikaikkunasta vähintään tunnin pituinen."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Ennustetta ei tiedetä: se tulee puolivuorokausittain, joten tee aikaikkunasta vähintään 12 tunnin pituinen tai valitse jakso."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Ennustetta ei tiedetä: se tulee vain päivittäin, joten tee aikaikkunasta vähintään päivän pituinen tai valitse jakso."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Ennustetta ei tiedetä: aikaikkuna ulottuu pidemmälle kuin ennuste kattaa."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Ennustetta ei tiedetä: kynnysarvon {entity_id} tila ei ole luku."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Odotettu sää katsoo vain sääentiteettejä, joilla on ennuste: {entity_id} ei ole sellainen."
+        },
+        "forecast_no_weather_window": {
+            "message": "Mikään aikaikkunan jakso ei pysy poutaisena riittävän pitkään annetun lämpötilan ja tuulen rajoissa."
         }
     },
     "issues": {
@@ -1590,9 +1698,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} on kojelaudan resurssina useammin kuin kerran",
-                        "description": "Tämä kojelaudan resurssi on luettelossa useammin kuin kerran. Kertoja luettelossa: {count}\n\n{resources}\n\nSelain lataa jokaisen kopion. Kortti rekisteröi itsensä ensimmäisellä, ja seuraava epäonnistuu, mikä näyttää rikkinäiseltä kortilta. Tavallisesti uuden version resurssi lisättiin vanhan viereen.\n\nVoin poistaa ylimääräiset kopiot ja pitää viimeksi lisätyn.\n\nSpook 👻 Kamusi.",
+                        "description": "Tämä kojelaudan resurssi on luettelossa useammin kuin kerran. Kertoja luettelossa: {count}\n\n{resources}\n\nSelain lataa jokaisen kopion. Kortti rekisteröi itsensä ensimmäisellä, ja seuraava epäonnistuu, mikä näyttää rikkinäiseltä kortilta. Tavallisesti uuden version resurssi lisättiin vanhan viereen.\n\nVoin poistaa ylimääräiset kopiot. Pidän sen, jonka Marketplace pitää ajan tasalla, tai muuten viimeksi lisätyn.\n\nSpook 👻 Kamusi.",
                         "menu_options": {
-                            "remove": "Siivoa ylimääräiset kopiot ja jätä tuorein",
+                            "remove": "Siivoa ylimääräiset kopiot ja jätä yksi",
                             "ignore": "Anna niiden olla, äläkä puhu tästä enää",
                             "manage": "Hoidan sen itse"
                         }
@@ -2028,6 +2136,54 @@
                 }
             },
             "title": "Spook muutti taloon: aloita tästä"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) sisältää osia, jotka eivät voi koskaan toimia, suoritettiinpa se kuinka usein tahansa.\n\n{found}\n\nMitä kukin rivi tarkoittaa:\n\n- Toiminto, jonka kohdalla näkyy `response_variable`, ei anna vastausta, joten sen pyytäminen saa askeleen epäonnistumaan joka kerta. Poista `response_variable`.\n- Toiminto, jonka kohdalla sitä ei näy, antaa vain vastauksen, joten sen kutsuminen ottamatta vastausta talteen saa askeleen epäonnistumaan joka kerta. Lisää `response_variable: result` ja käytä sen sisältöä.\n- `above` on yhtä suuri tai suurempi kuin `below`: mikään arvo ei koskaan täytä molempia, joten laukaisin ei koskaan laukea eikä ehto koskaan toteudu. Jos haluat alueen, pidä `above` pienempänä kuin `below`. Jos haluat yhden arvon alle tai toisen yli, käytä kahta laukaisinta tai `or`-ehtoa.\n- `color_temp` tai `kelvin`: valot eivät enää ota vastaan kumpaakaan, joten valotoiminto epäonnistuu. Käytä kohtaa `color_temp_kelvin`, kelvineinä.\n\n[Muokkaa automaatiota]({edit}) ja muuta luetellut kohdat.\n\nSpook 👻 Kamusi.",
+            "title": "{automation} sisältää osia, jotka eivät voi koskaan toimia"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) on tehty piirustuksesta `{blueprint}`. Piirustus sisältää osia, jotka eivät voi koskaan toimia, täytitpä siihen mitä tahansa.\n\n{found}\n\nMitä kukin rivi tarkoittaa:\n\n- Toiminto, jonka kohdalla näkyy `response_variable`, ei anna vastausta, joten sen pyytäminen saa askeleen epäonnistumaan joka kerta. Poista `response_variable`.\n- Toiminto, jonka kohdalla sitä ei näy, antaa vain vastauksen, joten sen kutsuminen ottamatta vastausta talteen saa askeleen epäonnistumaan joka kerta. Lisää `response_variable: result` ja käytä sen sisältöä.\n- `above` on yhtä suuri tai suurempi kuin `below`: mikään arvo ei koskaan täytä molempia, joten laukaisin ei koskaan laukea eikä ehto koskaan toteudu. Jos haluat alueen, pidä `above` pienempänä kuin `below`. Jos haluat yhden arvon alle tai toisen yli, käytä kahta laukaisinta tai `or`-ehtoa.\n- `color_temp` tai `kelvin`: valot eivät enää ota vastaan kumpaakaan, joten valotoiminto epäonnistuu. Käytä kohtaa `color_temp_kelvin`, kelvineinä.\n\nTämä ei ole itse automaatiossa muutettava asia. Etsi piirustuksesta uudempi versio tai kerro asiasta sen tekijälle. Jos YAML on sinulle tuttua, voit myös [muuttaa piirustusta](/config/blueprint/dashboard) itse.\n\nSpook 👻 Kamusi.",
+            "title": "Kohteen {automation} piirustus sisältää osia, jotka eivät voi koskaan toimia"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) sisältää asetuksia, jotka eivät tee mitään. Mikään ei hajoa, mutta ne eivät tee sitä, mitä lupaavat.\n\n{found}\n\nMitä kukin rivi tarkoittaa:\n\n- `max` vaikuttaa vain, kun käytössä on `mode: queued` tai `mode: parallel`.\n- `max_exceeded` ei tule koskaan kyseeseen, kun käytössä on `mode: restart`: silloin uutta suoritusta ei koskaan hylätä.\n- `continue_on_timeout` vaikuttaa vain, kun odotuksella on `timeout`. Ilman sitä odotus ei koskaan pääty aikakatkaisuun.\n\n[Muokkaa automaatiota]({edit}) ja valitse tarkoittamasi tila, anna odotukselle aikakatkaisu tai poista asetus.\n\nOnko se hyvä näin? Kytke tämä tarkistus pois päältä Tarkistukset-sivulla. Tarkistus osille, jotka eivät voi koskaan toimia, pysyy päällä.\n\nSpook 👻 Kamusi.",
+            "title": "{automation} sisältää asetuksia, jotka eivät tee mitään"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) on tehty piirustuksesta `{blueprint}`. Piirustus sisältää asetuksia, jotka eivät tee mitään, täytitpä siihen mitä tahansa. Mikään ei hajoa, mutta ne eivät tee sitä, mitä lupaavat.\n\n{found}\n\nMitä kukin rivi tarkoittaa:\n\n- `max` vaikuttaa vain, kun käytössä on `mode: queued` tai `mode: parallel`.\n- `max_exceeded` ei tule koskaan kyseeseen, kun käytössä on `mode: restart`: silloin uutta suoritusta ei koskaan hylätä.\n- `continue_on_timeout` vaikuttaa vain, kun odotuksella on `timeout`. Ilman sitä odotus ei koskaan pääty aikakatkaisuun.\n\nTämä ei ole itse automaatiossa muutettava asia. Etsi piirustuksesta uudempi versio tai kerro asiasta sen tekijälle. Jos YAML on sinulle tuttua, voit myös [muuttaa piirustusta](/config/blueprint/dashboard) itse.\n\nOnko se hyvä näin? Kytke tämä tarkistus pois päältä Tarkistukset-sivulla. Tarkistus osille, jotka eivät voi koskaan toimia, pysyy päällä.\n\nSpook 👻 Kamusi.",
+            "title": "Kohteen {automation} piirustus sisältää asetuksia, jotka eivät tee mitään"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) käyttää yhä uudelleennimettyjen entiteettien vanhoja nimiä.\n\n{entities}\n\nAskeleet ovat oikein, mutta Home Assistant hakee nimet vain ladatessaan automaation. Siihen asti nämä askeleet eivät enää tavoita kohteitaan.\n\n[Muokkaa automaatiota]({edit}), muuta jotain pientä, kuten kuvausta, ja tallenna. Home Assistantin uudelleenkäynnistys toimii myös. Uudelleenlataus ei: se ohittaa automaation, joka ei ole muuttunut.\n\nSpook 👻 Kamusi.",
+            "title": "{automation} käyttää yhä nimiä ajalta ennen uudelleennimeämistä"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) asettaa valoja vain arvolla `color_temp`, jota valot eivät enää ota vastaan.\n\n{found}\n\nTilanteen aktivointi asettaa näiden valojen muut arvot ja jättää niiden värilämpötilan ennalleen.\n\n[Muokkaa tilannetta]({edit}): aseta jokaisen valon värilämpötila uudelleen ja tallenna. Tai kirjoita se YAML:ssä muotoon `color_temp_kelvin`, kelvineinä.\n\nSpook 👻 Kamusi.",
+            "title": "{scene} sisältää valoja, joita se ei voi asettaa"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) sisältää osia, jotka eivät voi koskaan toimia, suoritettiinpa se kuinka usein tahansa.\n\n{found}\n\nMitä kukin rivi tarkoittaa:\n\n- Toiminto, jonka kohdalla näkyy `response_variable`, ei anna vastausta, joten sen pyytäminen saa askeleen epäonnistumaan joka kerta. Poista `response_variable`.\n- Toiminto, jonka kohdalla sitä ei näy, antaa vain vastauksen, joten sen kutsuminen ottamatta vastausta talteen saa askeleen epäonnistumaan joka kerta. Lisää `response_variable: result` ja käytä sen sisältöä.\n- `above` on yhtä suuri tai suurempi kuin `below`: mikään arvo ei koskaan täytä molempia, joten laukaisin ei koskaan laukea eikä ehto koskaan toteudu. Jos haluat alueen, pidä `above` pienempänä kuin `below`. Jos haluat yhden arvon alle tai toisen yli, käytä kahta laukaisinta tai `or`-ehtoa.\n- `color_temp` tai `kelvin`: valot eivät enää ota vastaan kumpaakaan, joten valotoiminto epäonnistuu. Käytä kohtaa `color_temp_kelvin`, kelvineinä.\n\n[Muokkaa skriptiä]({edit}) ja muuta luetellut kohdat.\n\nSpook 👻 Kamusi.",
+            "title": "{script} sisältää osia, jotka eivät voi koskaan toimia"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) on tehty piirustuksesta `{blueprint}`. Piirustus sisältää osia, jotka eivät voi koskaan toimia, täytitpä siihen mitä tahansa.\n\n{found}\n\nMitä kukin rivi tarkoittaa:\n\n- Toiminto, jonka kohdalla näkyy `response_variable`, ei anna vastausta, joten sen pyytäminen saa askeleen epäonnistumaan joka kerta. Poista `response_variable`.\n- Toiminto, jonka kohdalla sitä ei näy, antaa vain vastauksen, joten sen kutsuminen ottamatta vastausta talteen saa askeleen epäonnistumaan joka kerta. Lisää `response_variable: result` ja käytä sen sisältöä.\n- `above` on yhtä suuri tai suurempi kuin `below`: mikään arvo ei koskaan täytä molempia, joten laukaisin ei koskaan laukea eikä ehto koskaan toteudu. Jos haluat alueen, pidä `above` pienempänä kuin `below`. Jos haluat yhden arvon alle tai toisen yli, käytä kahta laukaisinta tai `or`-ehtoa.\n- `color_temp` tai `kelvin`: valot eivät enää ota vastaan kumpaakaan, joten valotoiminto epäonnistuu. Käytä kohtaa `color_temp_kelvin`, kelvineinä.\n\nTämä ei ole itse skriptissä muutettava asia. Etsi piirustuksesta uudempi versio tai kerro asiasta sen tekijälle. Jos YAML on sinulle tuttua, voit myös [muuttaa piirustusta](/config/blueprint/dashboard) itse.\n\nSpook 👻 Kamusi.",
+            "title": "Kohteen {script} piirustus sisältää osia, jotka eivät voi koskaan toimia"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) sisältää asetuksia, jotka eivät tee mitään. Mikään ei hajoa, mutta ne eivät tee sitä, mitä lupaavat.\n\n{found}\n\nMitä kukin rivi tarkoittaa:\n\n- `max` vaikuttaa vain, kun käytössä on `mode: queued` tai `mode: parallel`.\n- `max_exceeded` ei tule koskaan kyseeseen, kun käytössä on `mode: restart`: silloin uutta suoritusta ei koskaan hylätä.\n- `continue_on_timeout` vaikuttaa vain, kun odotuksella on `timeout`. Ilman sitä odotus ei koskaan pääty aikakatkaisuun.\n\n[Muokkaa skriptiä]({edit}) ja valitse tarkoittamasi tila, anna odotukselle aikakatkaisu tai poista asetus.\n\nOnko se hyvä näin? Kytke tämä tarkistus pois päältä Tarkistukset-sivulla. Tarkistus osille, jotka eivät voi koskaan toimia, pysyy päällä.\n\nSpook 👻 Kamusi.",
+            "title": "{script} sisältää asetuksia, jotka eivät tee mitään"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) on tehty piirustuksesta `{blueprint}`. Piirustus sisältää asetuksia, jotka eivät tee mitään, täytitpä siihen mitä tahansa. Mikään ei hajoa, mutta ne eivät tee sitä, mitä lupaavat.\n\n{found}\n\nMitä kukin rivi tarkoittaa:\n\n- `max` vaikuttaa vain, kun käytössä on `mode: queued` tai `mode: parallel`.\n- `max_exceeded` ei tule koskaan kyseeseen, kun käytössä on `mode: restart`: silloin uutta suoritusta ei koskaan hylätä.\n- `continue_on_timeout` vaikuttaa vain, kun odotuksella on `timeout`. Ilman sitä odotus ei koskaan pääty aikakatkaisuun.\n\nTämä ei ole itse skriptissä muutettava asia. Etsi piirustuksesta uudempi versio tai kerro asiasta sen tekijälle. Jos YAML on sinulle tuttua, voit myös [muuttaa piirustusta](/config/blueprint/dashboard) itse.\n\nOnko se hyvä näin? Kytke tämä tarkistus pois päältä Tarkistukset-sivulla. Tarkistus osille, jotka eivät voi koskaan toimia, pysyy päällä.\n\nSpook 👻 Kamusi.",
+            "title": "Kohteen {script} piirustus sisältää asetuksia, jotka eivät tee mitään"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) käyttää yhä uudelleennimettyjen entiteettien vanhoja nimiä.\n\n{entities}\n\nAskeleet ovat oikein, mutta Home Assistant hakee nimet vain ladatessaan skriptin. Siihen asti nämä askeleet eivät enää tavoita kohteitaan.\n\n[Muokkaa skriptiä]({edit}), muuta jotain pientä, kuten kuvausta, ja tallenna. Home Assistantin uudelleenkäynnistys toimii myös. Uudelleenlataus ei: se ohittaa skriptin, joka ei ole muuttunut.\n\nSpook 👻 Kamusi.",
+            "title": "{script} käyttää yhä nimiä ajalta ennen uudelleennimeämistä"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "services": {
@@ -3198,6 +3354,10 @@
                 "persistent": {
                     "name": "Pysyvä",
                     "description": "Jos ongelman pitäisi olla pysyvä, ts. se selviää Home Assistantin uudelleenkäynnistyksistä. Oletuksena ongelmat eivät ole pysyviä."
+                },
+                "fixable": {
+                    "name": "Korjattavissa",
+                    "description": "Kun tämä on päällä, valinta Lähetä poistaa ongelman. Kytke pois päältä, niin sen tilalla näytetään Sivuta. Kummallakin asetuksella voit torkuttaa ongelman toiminnolla repairs.snooze tai poistaa sen toiminnolla repairs.remove. Ota Pysyvä käyttöön, niin ongelma säilyy Home Assistantin uudelleenkäynnistysten yli."
                 }
             }
         },
@@ -6320,6 +6480,56 @@
                     "description": "Mitä varten tagi on tai missä se on. Käytä YAML:issa null tyhjentääksesi sen."
                 }
             }
+        },
+        "history": {
+            "name": "Historia",
+            "description": "Katsoo entiteettien historiaa taaksepäin ja vastaa kunkin kohdalla neljään kysymykseen kerralla: oliko se tilassa, kuinka kauan, kuinka usein ja milloin viimeksi.",
+            "fields": {
+                "state": {
+                    "name": "Tila",
+                    "description": "Etsittävä tila."
+                },
+                "window": {
+                    "name": "Aikaikkuna",
+                    "description": "Kuinka kauas taaksepäin katsotaan. Historiaa säilytetään oletuksena 10 päivää."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Arvohistoria",
+            "description": "Katsoo sensorien arvoja taaksepäin ja vastaa kunkin kohdalla: korkein, matalin, keskiarvo ja kulutus aikaikkunan ajalta. Kun Vertailukohta on annettu, samat myös aiemmalta aikaikkunalta sekä erot.",
+            "fields": {
+                "window": {
+                    "name": "Aikaikkuna",
+                    "description": "Kuinka kauas taaksepäin katsotaan. Tuoreet tilastot tulevat 5 minuutin välein, vanhemmat tunneittain."
+                },
+                "compared_to": {
+                    "name": "Vertailukohta",
+                    "description": "Vertaa aiempaan aikaikkunaan: samaan päivää, viikkoa tai vuotta aiemmin, tai siihen, joka on juuri sitä ennen. Vielä kesken olevaa jaksoa, kuten tätä päivää, verrataan aiemman jakson samaan osaan."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Etsi sääikkuna",
+            "description": "Etsii aikaikkunasta ensimmäisen jakson, joka pysyy poutaisena riittävän pitkään, antamasi lämpötilan ja tuulen rajoissa. Palauttaa sen alun ja lopun jokaiselle sääentiteetille.",
+            "fields": {
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "dry_for": {
+                    "name": "Poutaa vähintään",
+                    "description": "Kuinka kauan on pysyttävä yhtäjaksoisesti poutaisena."
+                },
+                "temperature": {
+                    "name": "Lämpötila",
+                    "description": "Lämpötila, joka koko jakson on täytettävä."
+                },
+                "wind": {
+                    "name": "Tuuli",
+                    "description": "Tuuli, jonka rajoissa koko jakson on pysyttävä. Puuskat, jos ennusteessa on ne, muuten tuulen nopeus."
+                }
+            }
         }
     },
     "conditions": {
@@ -6430,6 +6640,268 @@
                 "within": {
                     "name": "Käytetty viimeksi",
                     "description": "Laske vain istunto, joka on saanut uuden käyttöoikeustunnuksen näin äskettäin. Selain tai sovellus saa sellaisen yhdistäessään, tai kun se tarvitsee uuden edellisen vanhennuttua, puoli tuntia sen myöntämisen jälkeen. Käytä siis tuntia tai enemmän. Pelkästään auki oleva kojelauta voi olla paljon pidempään ilman uutta. Istuntoa, jonka käytöstä ei ole merkintää, ei lasketa."
+                }
+            }
+        },
+        "was": {
+            "name": "Oli",
+            "description": "Toteutuu, kun historia näyttää, että entiteetti oli tilassa jossain aikaikkunan kohdassa. Kaikki-valinnalla jokaisen niistä on täytynyt olla.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi entiteeteistä täyttää ehdon, vai pitääkö kaikkien täyttää se."
+                },
+                "state": {
+                    "name": "Tila",
+                    "description": "Etsittävä tila."
+                },
+                "window": {
+                    "name": "Aikaikkuna",
+                    "description": "Kuinka kauas taaksepäin katsotaan. Historiaa säilytetään oletuksena 10 päivää."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Tilassa vietetty aika",
+            "description": "Toteutuu, kun historia näyttää, että entiteetti vietti tilassa vähintään annetun ajan, tai sitä vähemmän, aikaikkunan sisällä. Jokainen entiteetti erikseen, niitä ei koskaan lasketa yhteen.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi entiteeteistä täyttää ehdon, vai pitääkö kaikkien täyttää se."
+                },
+                "state": {
+                    "name": "Tila",
+                    "description": "Etsittävä tila."
+                },
+                "window": {
+                    "name": "Aikaikkuna",
+                    "description": "Kuinka kauas taaksepäin katsotaan. Historiaa säilytetään oletuksena 10 päivää."
+                },
+                "comparison": {
+                    "name": "Vähintään tai vähemmän kuin",
+                    "description": "Pitääkö vietetyn ajan olla vähintään keston verran vai sitä vähemmän."
+                },
+                "duration": {
+                    "name": "Kesto",
+                    "description": "Aika, johon verrataan, laskettuna yhteen aikaikkunan ajalta."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Kuinka usein",
+            "description": "Toteutuu, kun historia näyttää, että entiteetti siirtyi tilaan vähintään, tai enintään, annetun määrän kertoja aikaikkunan sisällä. Jokainen entiteetti erikseen, niitä ei koskaan lasketa yhteen.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi entiteeteistä täyttää ehdon, vai pitääkö kaikkien täyttää se."
+                },
+                "state": {
+                    "name": "Tila",
+                    "description": "Etsittävä tila."
+                },
+                "window": {
+                    "name": "Aikaikkuna",
+                    "description": "Kuinka kauas taaksepäin katsotaan. Historiaa säilytetään oletuksena 10 päivää."
+                },
+                "comparison": {
+                    "name": "Vähintään tai enintään",
+                    "description": "Pitääkö kertoja olla vähintään näin monta vai enintään."
+                },
+                "times": {
+                    "name": "Kertoja",
+                    "description": "Kertojen määrä, johon verrataan."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Viime kerta",
+            "description": "Toteutuu, kun historia näyttää, että entiteetti oli tilassa viimeksi enemmän, tai vähemmän, kuin annettu aika sitten. Kaikki-valinnalla tämän on pädettävä jokaiseen niistä.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi entiteeteistä täyttää ehdon, vai pitääkö kaikkien täyttää se."
+                },
+                "state": {
+                    "name": "Tila",
+                    "description": "Etsittävä tila."
+                },
+                "comparison": {
+                    "name": "Enemmän tai vähemmän kuin",
+                    "description": "Pitääkö viime kerran olla annettua aikaa kauempana vai lähempänä."
+                },
+                "how_long_ago": {
+                    "name": "Kuinka kauan sitten",
+                    "description": "Kulunut aika, johon verrataan. Historiaa säilytetään oletuksena 10 päivää."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Arvohistoria",
+            "description": "Toteutuu, kun sensorin historiasta otettu luku on kynnysarvon ylä- tai alapuolella. Tämän päivän korkein lämpötila, tämän viikon sademäärä, lämpimämpää kuin eilen. Asioille, jotka ovat päällä tai pois päältä, käytä historiaehtoja.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi entiteeteistä täyttää ehdon, vai pitääkö kaikkien täyttää se."
+                },
+                "statistic": {
+                    "name": "Mikä",
+                    "description": "Mikä luku aikaikkunasta otetaan. Kulutus on mittareille, jotka laskevat ylöspäin, kuten energialle tai sateelle."
+                },
+                "window": {
+                    "name": "Aikaikkuna",
+                    "description": "Kuinka kauas taaksepäin katsotaan. Tuoreet tilastot tulevat 5 minuutin välein, vanhemmat tunneittain."
+                },
+                "compared_to": {
+                    "name": "Vertailukohta",
+                    "description": "Vertaa aiempaan aikaikkunaan: samaan päivää, viikkoa tai vuotta aiemmin, tai siihen, joka on juuri sitä ennen. Vielä kesken olevaa jaksoa, kuten tätä päivää, verrataan aiemman jakson samaan osaan."
+                },
+                "threshold": {
+                    "name": "Kynnysarvo",
+                    "description": "Ilman kohtaa Vertailukohta tarkistetaan itse arvo. Sen kanssa tarkistetaan ero: nyt miinus silloin. Yli 2 valinnalla Päivää aiemmin tarkoittaa 2 enemmän kuin päivää aiemmin."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Sadetta odotettavissa",
+            "description": "Toteutuu, kun ennusteessa on sadetta aikaikkunan sisällä. Ilman määrää tai todennäköisyyttä mikä tahansa ennusteen sade lasketaan. Sateeksi lasketaan kaikki, mitä taivaalta tulee, myös lumi ja rakeet.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi sääentiteeteistä odottaa sitä, vai pitääkö kaikkien odottaa."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "amount": {
+                    "name": "Määrä yli",
+                    "description": "Vain tätä määrää suurempi sade lasketaan."
+                },
+                "chance": {
+                    "name": "Todennäköisyys yli",
+                    "description": "Vain sade, jonka todennäköisyys on tätä suurempi, lasketaan. Jos molemmat on annettu, saman ennusteen aikavälin on täytettävä molemmat."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Lunta odotettavissa",
+            "description": "Toteutuu, kun ennusteessa on lunta aikaikkunan sisällä, sen sään mukaan, jonka ennuste antaa kullekin aikavälille.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi sääentiteeteistä odottaa sitä, vai pitääkö kaikkien odottaa."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Ukkosta odotettavissa",
+            "description": "Toteutuu, kun ennusteessa on ukkosta aikaikkunan sisällä, sen sään mukaan, jonka ennuste antaa kullekin aikavälille.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi sääentiteeteistä odottaa sitä, vai pitääkö kaikkien odottaa."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Odotettu lämpötila",
+            "description": "Toteutuu, kun ennusteessa on aikaikkunan sisällä lämpötila, joka täyttää kynnysarvon. Hellettä tänään, pakkasta ensi yönä.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi sääentiteeteistä odottaa sitä, vai pitääkö kaikkien odottaa."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "threshold": {
+                    "name": "Kynnysarvo",
+                    "description": "Yläpuolella: jossain aikaikkunan kohdassa arvo nousee sen yli. Alapuolella: jossain kohdassa arvo laskee sen alle. Alueella: arvo pysyy alueella koko aikaikkunan ajan. Alueen ulkopuolella: jossain kohdassa arvo käy alueen ulkopuolella."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Tuulta odotettavissa",
+            "description": "Toteutuu, kun ennusteessa on aikaikkunan sisällä tuulta, joka täyttää kynnysarvon. Puuskat, jos ennusteessa on ne, muuten tuulen nopeus.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi sääentiteeteistä odottaa sitä, vai pitääkö kaikkien odottaa."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "threshold": {
+                    "name": "Kynnysarvo",
+                    "description": "Yläpuolella: jossain aikaikkunan kohdassa arvo nousee sen yli. Alapuolella: jossain kohdassa arvo laskee sen alle. Alueella: arvo pysyy alueella koko aikaikkunan ajan. Alueen ulkopuolella: jossain kohdassa arvo käy alueen ulkopuolella."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Odotettu UV-indeksi",
+            "description": "Toteutuu, kun ennusteessa on aikaikkunan sisällä UV-indeksi, joka täyttää kynnysarvon. Yli 6 on aurinkorasvakeli.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi sääentiteeteistä odottaa sitä, vai pitääkö kaikkien odottaa."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "threshold": {
+                    "name": "Kynnysarvo",
+                    "description": "Yläpuolella: jossain aikaikkunan kohdassa arvo nousee sen yli. Alapuolella: jossain kohdassa arvo laskee sen alle. Alueella: arvo pysyy alueella koko aikaikkunan ajan. Alueen ulkopuolella: jossain kohdassa arvo käy alueen ulkopuolella."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Poutaa odotettavissa",
+            "description": "Toteutuu, kun ennusteessa on aikaikkunan sisällä yhtenäinen poutajakso, joka on vähintään pyytämäsi pituinen. Pyykinkuivaukseen, nurmikonleikkuuseen tai maalaamiseen.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi sääentiteeteistä odottaa sitä, vai pitääkö kaikkien odottaa."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "dry_for": {
+                    "name": "Poutaa vähintään",
+                    "description": "Kuinka kauan on pysyttävä yhtäjaksoisesti poutaisena."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Odotettu sää",
+            "description": "Toteutuu, kun ennusteessa on aikaikkunan sisällä arvo, joka täyttää kynnysarvon. Sille, mitä muut eivät kata, kuten pilvisyydelle tai kosteudelle.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Riittääkö, että yksi sääentiteeteistä odottaa sitä, vai pitääkö kaikkien odottaa."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "value": {
+                    "name": "Arvo",
+                    "description": "Mitä ennusteen arvoa katsotaan."
+                },
+                "threshold": {
+                    "name": "Kynnysarvo",
+                    "description": "Yläpuolella: jossain aikaikkunan kohdassa arvo nousee sen yli. Alapuolella: jossain kohdassa arvo laskee sen alle. Alueella: arvo pysyy alueella koko aikaikkunan ajan. Alueen ulkopuolella: jossain kohdassa arvo käy alueen ulkopuolella. Sääentiteetin omassa yksikössä."
                 }
             }
         }
@@ -6756,6 +7228,150 @@
                     "description": "Laukea vain, kun joku näistä henkilöistä kirjautuu sisään. Jätä tyhjäksi, niin kuka tahansa. Henkilöön on oltava linkitetty käyttäjätili, muuten ei ole mitään, mihin verrata."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Sadetta odotettavissa",
+            "description": "Laukeaa, kun ennusteeseen ilmestyy sadetta aikaikkunan sisälle. Ilman määrää tai todennäköisyyttä mikä tahansa ennusteen sade lasketaan. Sateeksi lasketaan kaikki, mitä taivaalta tulee, myös lumi ja rakeet.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Laukeaa jokaiselle sääentiteetille, ensimmäiselle, joka sitä odottaa, tai kun kaikki odottavat sitä."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "amount": {
+                    "name": "Määrä yli",
+                    "description": "Vain tätä määrää suurempi sade lasketaan."
+                },
+                "chance": {
+                    "name": "Todennäköisyys yli",
+                    "description": "Vain sade, jonka todennäköisyys on tätä suurempi, lasketaan. Jos molemmat on annettu, saman ennusteen aikavälin on täytettävä molemmat."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Lunta odotettavissa",
+            "description": "Laukeaa, kun ennusteeseen ilmestyy lunta aikaikkunan sisälle, sen sään mukaan, jonka ennuste antaa kullekin aikavälille.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Laukeaa jokaiselle sääentiteetille, ensimmäiselle, joka sitä odottaa, tai kun kaikki odottavat sitä."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Ukkosta odotettavissa",
+            "description": "Laukeaa, kun ennusteeseen ilmestyy ukkosta aikaikkunan sisälle, sen sään mukaan, jonka ennuste antaa kullekin aikavälille.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Laukeaa jokaiselle sääentiteetille, ensimmäiselle, joka sitä odottaa, tai kun kaikki odottavat sitä."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Odotettu lämpötila",
+            "description": "Laukeaa, kun ennusteeseen ilmestyy aikaikkunan sisälle lämpötila, joka täyttää kynnysarvon. Hellettä tänään, pakkasta ensi yönä.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Laukeaa jokaiselle sääentiteetille, ensimmäiselle, joka sitä odottaa, tai kun kaikki odottavat sitä."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "threshold": {
+                    "name": "Kynnysarvo",
+                    "description": "Yläpuolella: jossain aikaikkunan kohdassa arvo nousee sen yli. Alapuolella: jossain kohdassa arvo laskee sen alle. Alueella: arvo pysyy alueella koko aikaikkunan ajan. Alueen ulkopuolella: jossain kohdassa arvo käy alueen ulkopuolella."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Tuulta odotettavissa",
+            "description": "Laukeaa, kun ennusteeseen ilmestyy aikaikkunan sisälle tuulta, joka täyttää kynnysarvon. Puuskat, jos ennusteessa on ne, muuten tuulen nopeus.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Laukeaa jokaiselle sääentiteetille, ensimmäiselle, joka sitä odottaa, tai kun kaikki odottavat sitä."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "threshold": {
+                    "name": "Kynnysarvo",
+                    "description": "Yläpuolella: jossain aikaikkunan kohdassa arvo nousee sen yli. Alapuolella: jossain kohdassa arvo laskee sen alle. Alueella: arvo pysyy alueella koko aikaikkunan ajan. Alueen ulkopuolella: jossain kohdassa arvo käy alueen ulkopuolella."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Odotettu UV-indeksi",
+            "description": "Laukeaa, kun ennusteeseen ilmestyy aikaikkunan sisälle UV-indeksi, joka täyttää kynnysarvon. Yli 6 on aurinkorasvakeli.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Laukeaa jokaiselle sääentiteetille, ensimmäiselle, joka sitä odottaa, tai kun kaikki odottavat sitä."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "threshold": {
+                    "name": "Kynnysarvo",
+                    "description": "Yläpuolella: jossain aikaikkunan kohdassa arvo nousee sen yli. Alapuolella: jossain kohdassa arvo laskee sen alle. Alueella: arvo pysyy alueella koko aikaikkunan ajan. Alueen ulkopuolella: jossain kohdassa arvo käy alueen ulkopuolella."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Poutaa odotettavissa",
+            "description": "Laukeaa, kun ennusteeseen ilmestyy aikaikkunan sisälle yhtenäinen poutajakso, joka on vähintään pyytämäsi pituinen. Pyykinkuivaukseen, nurmikonleikkuuseen tai maalaamiseen.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Laukeaa jokaiselle sääentiteetille, ensimmäiselle, joka sitä odottaa, tai kun kaikki odottavat sitä."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "dry_for": {
+                    "name": "Poutaa vähintään",
+                    "description": "Kuinka kauan on pysyttävä yhtäjaksoisesti poutaisena."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Odotettu sää",
+            "description": "Laukeaa, kun ennusteeseen ilmestyy aikaikkunan sisälle arvo, joka täyttää kynnysarvon. Sille, mitä muut eivät kata, kuten pilvisyydelle tai kosteudelle.",
+            "fields": {
+                "behavior": {
+                    "name": "Toiminta",
+                    "description": "Laukeaa jokaiselle sääentiteetille, ensimmäiselle, joka sitä odottaa, tai kun kaikki odottavat sitä."
+                },
+                "window": {
+                    "name": "Milloin",
+                    "description": "Mitä kohtaa ennusteesta katsotaan. Tänään on loppupäivä. Ensi yönä on tästä hetkestä tai klo 18:00 alkaen klo 09:00 asti. Huomenna on koko päivä."
+                },
+                "value": {
+                    "name": "Arvo",
+                    "description": "Mitä ennusteen arvoa katsotaan."
+                },
+                "threshold": {
+                    "name": "Kynnysarvo",
+                    "description": "Yläpuolella: jossain aikaikkunan kohdassa arvo nousee sen yli. Alapuolella: jossain kohdassa arvo laskee sen alle. Alueella: arvo pysyy alueella koko aikaikkunan ajan. Alueen ulkopuolella: jossain kohdassa arvo käy alueen ulkopuolella. Sääentiteetin omassa yksikössä."
+                }
+            }
         }
     },
     "selector": {
@@ -6897,6 +7513,70 @@
                 "primary": "Ensisijainen",
                 "config": "Määritys",
                 "diagnostic": "Diagnostiikka"
+            }
+        },
+        "history_period": {
+            "options": {
+                "today": "Tänään",
+                "yesterday": "Eilen",
+                "this_week": "Tällä viikolla",
+                "last_week": "Viime viikolla",
+                "this_month": "Tässä kuussa",
+                "last_month": "Viime kuussa",
+                "this_year": "Tänä vuonna"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Vähintään",
+                "less_than": "Vähemmän kuin",
+                "at_most": "Enintään",
+                "more_than": "Enemmän kuin"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Viimeiset",
+                "period": "Jakso"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Korkein",
+                "lowest": "Matalin",
+                "average": "Keskiarvo",
+                "usage": "Kulutus"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Päivää aiemmin",
+                "week_before": "Viikkoa aiemmin",
+                "year_before": "Vuotta aiemmin",
+                "period_before": "Juuri sitä ennen"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Seuraavat",
+                "period": "Jakso"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Tänään",
+                "tonight": "Ensi yönä",
+                "tomorrow": "Huomenna"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Kosteus",
+                "cloud_coverage": "Pilvisyys",
+                "dew_point": "Kastepiste",
+                "pressure": "Ilmanpaine",
+                "apparent_temperature": "Tuntuu kuin -lämpötila",
+                "precipitation_probability": "Sateen todennäköisyys"
             }
         }
     },
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Käyttämättömät tunnisteet",
                 "description": "Löytää tunnisteet, jotka eivät ole minkään päällä ja joita mikään ei käytä."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Osat, jotka eivät voi koskaan toimia automaatioissa",
+                "description": "Löytää automaatioiden askeleet, jotka epäonnistuvat joka kerta, kuten toiminnon, jolta pyydetään vastausta, jota se ei anna, sekä numeerisen tilan laukaisimet ja ehdot, joita mikään arvo ei voi koskaan täyttää."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Asetukset, jotka eivät tee mitään automaatioissa",
+                "description": "Löytää automaatioiden asetukset, joita Home Assistant ei koskaan lue siellä, missä ne ovat, kuten `max` tilassa single tai `continue_on_timeout` odotuksessa, jolla ei ole aikakatkaisua."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Valot, joita tilanteet eivät voi asettaa",
+                "description": "Löytää tilanteet, jotka asettavat valon vain arvolla `color_temp`, jota valot eivät enää ota vastaan."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Osat, jotka eivät voi koskaan toimia skripteissä",
+                "description": "Löytää skriptien askeleet, jotka epäonnistuvat joka kerta, kuten toiminnon, jolta pyydetään vastausta, jota se ei anna, sekä numeerisen tilan laukaisimet ja ehdot, joita mikään arvo ei voi koskaan täyttää."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Asetukset, jotka eivät tee mitään skripteissä",
+                "description": "Löytää skriptien asetukset, joita Home Assistant ei koskaan lue siellä, missä ne ovat, kuten `max` tilassa single tai `continue_on_timeout` odotuksessa, jolla ei ole aikakatkaisua."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Näkyvyys",
                     "description": "Näytä merkki vain, kun kaikki nämä ehdot täyttyvät. Ilman ehtoja se näkyy aina.",
-                    "unavailable": "Tämä Home Assistantin versio ei voi muokata ehtoja tässä. Käytä koodieditoria."
+                    "unavailable": "Tämä Home Assistantin versio ei voi muokata ehtoja tässä. Käytä koodieditoria.",
+                    "not_read": "Tämä Home Assistantin versio ei osaa vielä lukea näitä ehtoja kortille, joten merkki näkyy aina. Ne toimivat Home Assistant 2027.1:stä alkaen."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Luku liikkui"
                 },
                 "model_versions": {
-                    "1": "Ensimmäinen versio."
+                    "1": "Ensimmäinen versio.",
+                    "2": "Uusia tarkistuksia: automaatioiden, skriptien ja tilanteiden osat, jotka eivät voi koskaan toimia, ja asetukset, jotka eivät tee mitään."
                 },
                 "model_learn_more": "Jokainen versio"
             },
             "things": {
                 "title": "Mitä kukin asia maksaa minulle",
                 "intro": "Kaikki, mistä tarkistukseni löytävät jotain, alueittain, ja mitä sen korjaaminen lisää lukuun. Missä tiedän, miksi löydös hajosi, kerron sen.",
-                "empty": "Mikään kodissasi ei maksa minulle mitään juuri nyt.",
+                "empty": "Se, mikä on avoinna, ei maksa minulle mitään tai ei koske yhtä asiaa. Muut näkymät näyttävät sen.",
                 "learn_more": "Miten lasken sen yhteen",
                 "no_area": "Ei alueessa",
                 "gain_title": "Noin paljon tämän korjaaminen lisää lukuun",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Zigbee- ja Z-Wave-laitteet offline-tilassa",
-                    "description": "Zigbee- (ZHA) tai Z-Wave-laitteet, joita niiden oma verkko kutsuu offline-tilaisiksi tai kuolleiksi. Osuus kaikista niistä."
+                    "name": "Zigbee-, Z-Wave- ja Matter-laitteet offline-tilassa",
+                    "description": "Zigbee- (ZHA), Z-Wave- tai Matter-laitteet, joita niiden oma verkko kutsuu offline-tilaisiksi tai kuolleiksi. Osuus kaikista niistä."
                 },
                 "integration_retrying": {
                     "name": "Integraatiot, jotka yrittävät yhä uudelleen",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Vähissä olevat akut",
-                    "description": "Laite, joka sanoo akkunsa olevan vähissä. Laite, joka ei itse kerro sitä, on vähissä 20 prosentissa tai alle. Osuus kaikista akkulaitteista. Puhelimet, imurit, ruohonleikkurit, itsensä lataavat ja energiakojelaudan kotiakut jätetään pois."
+                    "description": "Laite, joka sanoo akkunsa olevan vähissä. Laite, joka ei itse kerro sitä, on vähissä 20 prosentissa tai alle. Osuus kaikista akkulaitteista. Puhelimet, imurit, ruohonleikkurit, itsensä lataavat, kotiakut ja ohittamasi jätetään pois."
                 },
                 "home_assistant_age": {
                     "name": "Home Assistantin ikä",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Automaattiset varmuuskopiot ovat päällä",
-                    "description": "On aikataulu ja paikka, johon varmuuskopio tallennetaan.",
+                    "description": "Aikataulu tai automaatio tekee ne, ja niille on tallennuspaikka.",
                     "failing": {
                         "name": "Ei vielä automaattisia varmuuskopioita",
-                        "description": "Mikään ei tee varmuuskopiota itsestään. Anna sille aikataulu ja paikka, johon ne tallennetaan."
+                        "description": "Mikään ei tee varmuuskopiota itsestään. Anna sille aikataulu tai automaatio ja paikka, johon ne tallennetaan."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Aika ei ole synkronoitu",
                     "description": "Järjestelmän aika ei ole synkronoitu."
                 }
+            },
+            "found": {
+                "at_least": "vähintään {duration}"
+            },
+            "switch": {
+                "off": "Kytke tarkistus pois päältä",
+                "on": "Kytke tarkistus päälle",
+                "switched_off": "En laske enää mukaan: {check}",
+                "where": "Tarkistus on pois päältä. Löydät sen kohdasta Jätetty pois, linssissä {lens}.",
+                "refused": "En voinut vahvistaa tuota muutosta. Sivu näyttää, miten asiat ovat nyt."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Kerro, miten Thread-verkko voi",
                 "thread_set_preferred_network": "Valitse pääasiallinen Thread-verkko",
                 "mqtt_listen": "Kuuntele MQTT-viestejä",
-                "mqtt_clear_retained": "Tyhjennä tallennetut MQTT-viestit"
+                "mqtt_clear_retained": "Tyhjennä tallennetut MQTT-viestit",
+                "history": "Vastaa, oliko niin, kuinka kauan, kuinka usein ja milloin viimeksi, yhdelle tilalle",
+                "value_history": "Vastaa sensorien korkein, matalin, keskiarvo ja kulutus, myös aiempaan verrattuna",
+                "weather_forecast": "Lue, mitä sääennuste sanoo, tunti tunnilta"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Akut",
                 "level": {
                     "name": "Vähissä alle",
-                    "description": "Akku, jonka varaus on tämä prosentti tai alle, on vähissä. Onnellisuuteni määräytyy sen mukaan, samoin akkukorttini ja -merkkini, ellei niissä ole omaa arvoa. Energiakojelaudan kotiakku ei ole koskaan vähissä: se purkautuu tarkoituksella."
+                    "description": "Akku, jonka varaus on tämä prosentti tai alle, on vähissä. Onnellisuuteni määräytyy sen mukaan, samoin akkukorttini ja -merkkini, ellei niissä ole omaa arvoa. Kotiakku ei ole koskaan vähissä: se purkautuu tarkoituksella."
                 }
             },
             "happiness": {
                 "title": "Onnellisuus",
                 "counts_after": {
                     "name": "Lasketaan jälkeen",
-                    "description": "Vähissä oleva akku, offline-tilassa oleva Zigbee- tai Z-Wave-laite, odottava uudelleenkäynnistys tai integraatio, joka yrittää yhä uudelleen, saa näin monta tuntia ennen kuin se maksaa onnellisuuttani."
+                    "description": "Vähissä oleva akku, offline-tilassa oleva Zigbee-, Z-Wave- tai Matter-laite, odottava uudelleenkäynnistys tai integraatio, joka yrittää yhä uudelleen, saa näin monta tuntia ennen kuin se maksaa onnellisuuttani."
                 },
                 "backup_late": {
                     "name": "Varmuuskopio myöhässä",
@@ -8739,7 +9454,7 @@
                 "title": "Koodieditori",
                 "help": {
                     "name": "Spook koodieditorissa",
-                    "description": "Kun kirjoitat templaattia, kuten templaattityökalussa tai kortin YAML:ssa, osoitan mitä voi kirjoittaa paremmin, ja painike tekee sen puolestasi. Templaatti saa painikkeen, joka muotoilee sen yhteen siistiin tyyliin, ja yksi painike listaa kaikki ongelmat editorissa. Mitä sanon, sen mukana on kummitukseni. Pois kytkettynä koodieditori on taas kokonaan Home Assistantin oma. Asetus koskee sinua, jokaisessa selaimessa, jolla kirjaudut."
+                    "description": "Kun kirjoitat templaattia, kuten templaattityökalussa tai kortin YAML:ssa, osoitan mitä voi kirjoittaa paremmin, ja painike tekee sen puolestasi. Templaatti saa painikkeen, joka muotoilee sen yhteen siistiin tyyliin, ja yksi painike listaa kaikki ongelmat editorissa. Mitä sanon, sen mukana on kummitukseni. Pois kytkettynä koodieditori on taas kokonaan Home Assistantin oma, ja myös ”Avaa VS Codessa” poistuu, samoin templaattityökalusta ja automaatioidesi, skriptiesi, tilanteidesi ja kojelautojesi valikoista. Asetus koskee sinua, jokaisessa selaimessa, jolla kirjaudut."
                 },
                 "theme": {
                     "name": "Editorin teema",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Tila on tekstiä, ei koskaan numero, joten {comparison} ei koskaan päde niin kuin se näyttää. Vertaa sitä tekstiin tai muuta se ensin numeroksi.",
                 "never_true": "Tämä ei voi koskaan toteutua: se ei koskaan renderöidy todeksi.",
                 "never_fires": "Tämä ei laukea koskaan: se ei koskaan muutu epätodesta todeksi.",
-                "never_rendered": "Home Assistant ei koskaan renderöi templaattia tässä: se vertaa tätä tekstiä sellaisenaan tilaan, eikä mikään tila ole koskaan tämä teksti. Käytä sen sijaan templaattilaukaisinta tai -ehtoa."
+                "never_rendered": "Home Assistant ei koskaan renderöi templaattia tässä: se vertaa tätä tekstiä sellaisenaan tilaan, eikä mikään tila ole koskaan tämä teksti. Käytä sen sijaan templaattilaukaisinta tai -ehtoa.",
+                "unknown_state_always_a_number": "{entity_id} on aina luku, joten se ei ole koskaan {state}."
+            },
+            "vscode": {
+                "label": "Avaa VS Codessa",
+                "insiders": "Avaa VS Code Insidersissa",
+                "tooltip": "Avaa tallennettu versio VS Codessa. Tallentamattomat muutokset pysyvät täällä.",
+                "saved": "Tämä avaa Home Assistantiin tallennetun version.",
+                "template": "Avaa tämä templaatti VS Coden luonnoslehtiössä.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Spookin on oltava asennettuna Studio Code Serveriin. Tämä avaa sovelluksen uuteen välilehteen, ja kohde seuraa perässä, kun Spook on yhdistetty siellä.",
+                "studio_sent": "Lähetetty Studio Code Serveriin. Jatka siirtymällä sen välilehteen.",
+                "studio_waiting": "Studio Code Server avautuu uuteen välilehteen. Kohde seuraa sinne perässä, jos Spook yhdistyy kahden minuutin sisällä. Eikö mitään siihen mennessä? Tarkista, että Spook on asennettu Studio Code Serveriin, ja yritä uudelleen.",
+                "web": "VS Code for the Web",
+                "web_hint": "Yhdistä Spook tähän kotiin osoitteessa vscode.dev samalla tilillä ja yritä sitten täällä uudelleen.",
+                "sent": "Lähetetty: VS Code for the Web. Jatka siirtymällä sen välilehteen.",
+                "error": "Tätä ei voitu avata VS Codessa. Tarkista yhteytesi ja yritä uudelleen.",
+                "close": "Sulje"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} on yksi asia, jonka {count} integraatiota näkee. Piirrän sen kerran.",
                     "twins_many": "Asiat, jotka useampi kuin yksi integraatio näkee: {count}. Piirrän kunkin kerran.",
                     "loose": "Entiteetit täällä ilman laitettaan: {count}. Niiden laite on toisessa huoneessa, tai niillä ei ole laitetta, kuten apurilla.",
-                    "services": "Palveluita täällä: {count}. Kuten sääennuste, ne eivät asu missään, joten jätän ne pois kuvasta."
+                    "services": "Palveluita täällä: {count}. Kuten sääennuste, ne eivät asu missään, joten jätän ne pois kuvasta.",
+                    "from_whole_title": "Sen huone tulee laitteelta, jonka osa se on",
+                    "from_whole": "Laitteella {device} ei ole huonetta Home Assistantissa. Laite, jonka osa se on, on tässä huoneessa, joten laitoin sen tänne myös."
                 },
                 "empty": {
                     "title": "Täällä ei ole vielä mitään",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Näytä se alueella {area}",
                     "alone": "Mikään ei yhdisty sen kautta. Se ei ole osa mitään, eikä mikään muu näe sitä kahdesti.",
                     "alone_network": "Home Assistantissa mikään ei yhdisty sen kautta. Sen verkossa laitteita siinä tai sen takana: {count}.",
-                    "alone_passes_on": "Home Assistantissa mikään ei yhdisty sen kautta. Sen verkossa se välittää muita eteenpäin."
+                    "alone_passes_on": "Home Assistantissa mikään ei yhdisty sen kautta. Sen verkossa se välittää muita eteenpäin.",
+                    "from_whole": "Laitteella {device} ei ole huonetta Home Assistantissa. Laitteella, jonka osa se on, on sellainen, joten laitoin sen sinne myös."
                 },
                 "missing": {
                     "device_title": "Tällaista laitetta ei ole",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Yhdistyy keskittimen {hub} kautta, alueella {area}.",
                     "twin": "Yksi asia, jonka näkevät {integrations}.",
                     "room_from_twin": "Home Assistantissa se ei ole missään huoneessa. Laitoin sen tänne, missä sen kaksonen on.",
-                    "twin_without_room": "Home Assistantissa sen {integration}-puolella ei ole huonetta. Menen tämän mukaan."
+                    "twin_without_room": "Home Assistantissa sen {integration}-puolella ei ole huonetta. Menen tämän mukaan.",
+                    "room_from_whole": "Home Assistantissa se ei ole missään huoneessa. Laitoin sen tänne, missä on laite, jonka osa se on."
                 },
                 "badge": {
                     "unreachable": "Ei tavoitettavissa",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Kerroksessa {floor}",
                     "only_show": "Näytän vain täällä.",
-                    "only_show_text": "Korjaus korjataan tai sivuutetaan Home Assistantin korjaukset-sivulla.",
+                    "only_show_text": "Valitse korjaus, niin Home Assistant avaa sille oman valintaikkunansa.",
                     "summary": "Katsomista kaipaavat asiat: {count}. Huoneet: {rooms}/{total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Mitä kuva näyttää"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Luonnos VS Codesta",
+            "about": "Tämä on luonnos. Tallennat sen VS Codessa.",
+            "held": "Jotain uutta ladataan toisesta osoitteesta, tai se on koodia. Näytä se, niin myös se, mitä kirjoitat tämän jälkeen, näkyy heti.",
+            "show": "Näytä se",
+            "back": "Näytä se täällä",
+            "away": "VS Code on poissa. Tämä on viimeisin sen lähettämä versio, eivätkä täällä tehdyt muutokset päädy YAML:ään.",
+            "mistake": "YAML:ssä on virhe. Tämä on viimeisin toiminut versio.",
+            "undrawn": "Uusinta versiota ei voitu piirtää, joten näkemäsi voi olla vanhempi. Spook yrittää uudelleen, kun YAML muuttuu.",
+            "large": "Luonnos on liian suuri lähetettäväksi tänne. Tämä on viimeisin versio, joka mahtuu.",
+            "waiting": "YAML muuttui VS Codessa. Näet sen täällä, kun suljet sen, mikä on auki.",
+            "none_away": "VS Code ei näytä täällä luonnosta. Avaa esikatselu VS Codesta ja kirjaudu täällä sisään samalla tilillä kuin siellä.",
+            "none_mistake": "YAML:ssä on virhe. Kojelauta ilmestyy tänne, kun se on korjattu.",
+            "none_undrawn": "Kojelautaa ei voitu piirtää. Spook yrittää uudelleen, kun YAML muuttuu.",
+            "none_large": "Luonnos on liian suuri lähetettäväksi tänne.",
+            "elsewhere": "Tämä luonnos on auki toisessa välilehdessä.",
+            "end_closed": "Tämä luonnos on suljettu VS Codessa. Voit sulkea tämän välilehden.",
+            "end_home": "VS Code ei ole enää yhteydessä tähän kotiin. Voit sulkea tämän välilehden.",
+            "end_rights": "Vain järjestelmänvalvoja voi nähdä luonnoksen, etkä sinä ole enää sellainen. Voit sulkea tämän välilehden.",
+            "end_unsupported": "Spook ei tiedä, miten luonnos näytetään tässä Home Assistantin versiossa. VS Code näyttää siitä hahmotelman.",
+            "only_looking": "Luonnoksen esikatselu ei muuta mitään kodissasi.",
+            "stays": "Esikatselu pysyy tällä kojelaudalla.",
+            "part_include": "Kirjoitettu toiseen tiedostoon",
+            "part_held": "Ei näytetä vielä",
+            "refused_elsewhere": "Ei muutettu. Tämä on kirjoitettu toiseen tiedostoon tai sitä käytetään useammassa paikassa. Muuta sitä siellä.",
+            "refused_unsafe": "Ei muutettu. YAML:stä katoaisi jotain, kuten kommentti. Muuta sitä VS Codessa.",
+            "refused_alike": "Ei muutettu. Jokin muu täällä näyttää samalta, mutta sen YAML on erilainen. Muuta sitä VS Codessa.",
+            "refused_too_much": "Ei muutettu. Tässä on liikaa kerralla, jotta selviäisi, mikä kuuluu mihinkin YAML:ssä. Muuta sitä VS Codessa.",
+            "refused_moved_on": "Ei muutettu. Sama osa muuttui juuri VS Codessa. Sulje täällä se, mikä on auki, niin näet muutoksen, ja yritä uudelleen.",
+            "refused_mistake": "Ei muutettu. YAML:ssä on juuri nyt virhe. Korjaa se ensin VS Codessa.",
+            "refused_locked": "Ei muutettu. VS Code ei hyväksynyt muutosta.",
+            "refused_away": "Ei muutettu. VS Code on poissa."
         }
     }
 }
