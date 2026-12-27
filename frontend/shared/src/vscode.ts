@@ -23,9 +23,6 @@ export type VSCodeApp = (typeof VSCODE_APPS)[number];
 // Spook keeps a ticket for a minute.
 const TICKET_LIFETIME = 60_000;
 
-/** Where Home Assistant shows the app Studio Code Server. */
-export const STUDIO_PATH = "/app/a0d7b954_vscode";
-
 /** A ticket, and where it can go besides the apps. */
 export interface VSCodeHandoff {
   ticket: string;
@@ -33,9 +30,17 @@ export interface VSCodeHandoff {
   windows: string[];
   /** Those of Studio Code Server. Undefined when that app is not there. */
   studio?: string[];
+  /** Where Home Assistant shows that app. */
+  studioPath?: string;
   /** When the ticket stops working, on the clock of this browser. */
   expires: number;
 }
+
+/** Where Home Assistant shows an app, for what looks like the slug of one. */
+const appPath = (slug: unknown): string | undefined =>
+  typeof slug === "string" && /^[a-z0-9_]+$/.test(slug)
+    ? `/app/${slug}`
+    : undefined;
 
 /** What looks like the code of a window, each once. */
 const windowCodes = (sessions: unknown): string[] => {
@@ -53,13 +58,18 @@ export const askForVSCode = async (
   issueId?: string,
 ): Promise<VSCodeHandoff> => {
   const expires = Date.now() + TICKET_LIFETIME;
-  const answer: { ticket: unknown; sessions?: unknown; studio?: unknown } =
+  const answer: {
+    ticket: unknown;
+    sessions?: unknown;
+    studio?: unknown;
+    studio_app?: unknown;
+  } =
     target.kind === "template"
       ? await requestSpookTemplateHandoff(hass, target)
       : await requestSpookHandoff(hass, target, issueId);
 
   // It ends up in an address, so only what looks like a ticket will do.
-  const { ticket, sessions, studio } = answer;
+  const { ticket, sessions, studio, studio_app: studioApp } = answer;
   if (typeof ticket !== "string" || !/^[a-f0-9]{48}$/.test(ticket)) {
     throw new Error("Invalid ticket");
   }
@@ -68,6 +78,7 @@ export const askForVSCode = async (
     ticket,
     windows: windowCodes(sessions),
     studio: Array.isArray(studio) ? windowCodes(studio) : undefined,
+    studioPath: appPath(studioApp),
     expires,
   };
 };

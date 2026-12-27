@@ -43,6 +43,7 @@ function page(
       ticket: string;
       sessions?: unknown;
       studio?: unknown;
+      studio_app?: unknown;
     }> => ({ ticket }),
   );
   const hass = { callWS } as unknown as Pick<HomeAssistant, "callWS">;
@@ -229,11 +230,15 @@ describe("Open in VS Code", () => {
 
   it("links to Studio Code Server when none is connected, and lets it wait", async () => {
     const { keep, action, callWS } = page();
-    callWS.mockResolvedValueOnce({ ticket, studio: [] });
+    callWS.mockResolvedValueOnce({
+      ticket,
+      studio: [],
+      studio_app: "40817795_vscode",
+    });
     await keep();
     await action();
     const link = document.querySelector<HTMLAnchorElement>("dialog a")!;
-    expect(link.getAttribute("href")).toBe("/app/a0d7b954_vscode");
+    expect(link.getAttribute("href")).toBe("/app/40817795_vscode");
     expect(link.target).toBe("_blank");
     expect(link.rel).toBe("noopener noreferrer");
     expect(link.previousElementSibling?.textContent).toContain("studio_hint");
@@ -252,7 +257,11 @@ describe("Open in VS Code", () => {
 
   it("does not open Studio Code Server with a ticket that is too old", async () => {
     const { keep, action, callWS } = page();
-    callWS.mockResolvedValueOnce({ ticket, studio: [] });
+    callWS.mockResolvedValueOnce({
+      ticket,
+      studio: [],
+      studio_app: "40817795_vscode",
+    });
     await keep();
     await action();
     vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);

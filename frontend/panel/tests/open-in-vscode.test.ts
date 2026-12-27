@@ -277,10 +277,14 @@ describe("the dialog", () => {
 
   it("links to Studio Code Server when none is connected, and lets it wait", async () => {
     const fake = house();
-    fake.state.handoff = { ticket: TICKET, studio: [] };
+    fake.state.handoff = {
+      ticket: TICKET,
+      studio: [],
+      studio_app: "40817795_vscode",
+    };
     await opened(fake);
     const link = inDialog("a[data-studio]")!;
-    expect(link.getAttribute("href")).toBe("/app/a0d7b954_vscode");
+    expect(link.getAttribute("href")).toBe("/app/40817795_vscode");
     expect(link.getAttribute("target")).toBe("_blank");
 
     // There is no app to open here.
@@ -300,7 +304,11 @@ describe("the dialog", () => {
   it("does not open Studio Code Server with a ticket that is too old", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const fake = house();
-    fake.state.handoff = { ticket: TICKET, studio: [] };
+    fake.state.handoff = {
+      ticket: TICKET,
+      studio: [],
+      studio_app: "40817795_vscode",
+    };
     await opened(fake);
 
     vi.setSystemTime(Date.now() + 61_000);

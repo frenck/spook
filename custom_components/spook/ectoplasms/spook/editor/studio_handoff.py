@@ -22,7 +22,9 @@ from .web_handoff import dispatch, sessions
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-_APP: Final = "a0d7b954_vscode"
+# The name of an app starts with a hash of the repository it comes from. So the
+# same app has another name from the beta and the edge repository.
+_APPS: Final = ("a0d7b954_vscode", "df843657_vscode", "40817795_vscode")
 
 # The app takes a while to load, and Spook to connect in it. The dialog of Open
 # in VS Code names this too.
@@ -39,8 +41,9 @@ def _supervisor(hass: HomeAssistant) -> str | None:
     return user.id if user else None
 
 
-def _app_runs(hass: HomeAssistant) -> bool:
-    """Return whether the app runs, by what Home Assistant knows already.
+@callback
+def studio_app(hass: HomeAssistant) -> str | None:
+    """Return the slug of the app that runs, by what Home Assistant knows already.
 
     The Supervisor tells it about every app that starts or stops, so the
     dialog has nothing to wait for.
@@ -50,20 +53,22 @@ def _app_runs(hass: HomeAssistant) -> bool:
     from homeassistant.components import hassio  # noqa: PLC0415
 
     try:
-        return any(
-            app["slug"] == _APP and app["state"] == "started"
+        running = {
+            app["slug"]
             for app in hassio.get_apps_list(hass)
-        )
+            if app["slug"] in _APPS and app["state"] == "started"
+        }
     except hassio.HassioNotReadyError, AttributeError, KeyError, TypeError:
         # The other places to open something do not depend on this.
-        return False
+        return None
+    return next((slug for slug in _APPS if slug in running), None)
 
 
 @callback
 def studio_windows(hass: HomeAssistant) -> list[str] | None:
     """Return the windows with Spook connected, or None if the app is not there."""
     supervisor = _supervisor(hass)
-    if supervisor is None or not _app_runs(hass):
+    if supervisor is None or studio_app(hass) is None:
         return None
     return sessions(hass, supervisor)
 
