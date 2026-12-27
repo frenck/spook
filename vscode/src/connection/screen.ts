@@ -69,7 +69,7 @@ export class ConnectionScreen implements Disposable {
   }
 
   update(remote?: Remote, away?: Away, unready?: Unready) {
-    const { folder, status, updateDetails, updateWelcome, updateDocuments } =
+    const { status, updateDetails, updateWelcome, updateDocuments } =
       this.parts;
     this.noSpook = unready;
     status.show(remote, away, unready);
@@ -77,12 +77,6 @@ export class ConnectionScreen implements Disposable {
     void setContext(
       "spook.notAnswering",
       away?.state === "unanswered" || away?.state === "stopped",
-    );
-    // Only the Supervisor has apps, and with those a terminal. Without a
-    // connection this is not known, and the terminal waits for one by itself.
-    void setContext(
-      "spook.noHomeTerminal",
-      !!remote && !(remote.supervisor && remote.home === folder?.home),
     );
     updateDetails(remote, away);
     updateWelcome(remote, away);

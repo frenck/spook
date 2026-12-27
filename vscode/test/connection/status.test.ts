@@ -584,35 +584,6 @@ test("a goodbye takes the views away, also while the home is away", () => {
   assert.deepEqual(session.live.at(-1), [undefined, undefined]);
 });
 
-test("the key for the terminal of the home goes by what is known of it", (t) => {
-  const home = "https://home.example/";
-  session.folder = { home, root: { authority: "Lake house" } };
-  t.after(() => delete session.folder);
-  const { contexts } = start(home);
-  const { current: remote } = session;
-  const none = (...now: unknown[]) => {
-    session.current = now[0];
-    session.display(...now);
-    return contexts.get("spook.noHomeTerminal");
-  };
-
-  assert.equal(none({ ...remote, supervisor: true }), false);
-  assert.equal(none({ ...remote, supervisor: false }), true);
-  // The folder can be of another home than the one that is connected.
-  const other = { ...remote, home: "https://lake.example/", supervisor: true };
-  assert.equal(none(other), true);
-
-  // Without a connection nobody knows, and the terminal waits for one.
-  const away = { home, name: "Lake house", since: 0, state: "reconnecting" };
-  assert.equal(none(undefined, away), false);
-
-  // The Supervisor can turn up during the start, on the same connection.
-  const starting = { ...remote, supervisor: false, starting: true };
-  assert.equal(none(starting), true);
-  Object.assign(starting, { supervisor: true, starting: false });
-  assert.equal(none(starting), false);
-});
-
 test("waiting for the first connection shows no views yet", () => {
   start();
   session.current = undefined;

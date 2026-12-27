@@ -3369,7 +3369,10 @@
       {
         "command": "spook.openHomeTerminal",
         "key": "ctrl+`",
-        "when": "!isWeb && isWorkspaceTrusted && virtualWorkspace == spook-config && workspaceFolderCount == 1 && !spook.noHomeTerminal && !terminalCount"
+        "args": {
+          "usualKey": true
+        },
+        "when": "!isWeb && isWorkspaceTrusted && virtualWorkspace == spook-config && workspaceFolderCount == 1 && !terminalCount"
       },
       {
         "command": "spook.renameExplorerDocument",

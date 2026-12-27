@@ -596,20 +596,19 @@ test("the usual key opens a terminal on the home as the first one of its window"
     (item) => item.key === "ctrl+`",
   );
   assert.equal(usual?.command, "spook.openHomeTerminal");
+  assert.deepEqual(usual.args, { usualKey: true });
 
   const home = {
     isWorkspaceTrusted: true,
     virtualWorkspace: "spook-config",
     workspaceFolderCount: 1,
   };
-  // Also while the home is still coming back: the terminal waits for it.
   assert.ok(applies(usual.when, home));
   // After that, the key of VS Code shows and hides the panel like it always did.
   for (const other of [
     { terminalCount: 1 },
     { virtualWorkspace: "" },
     { workspaceFolderCount: 2 },
-    { "spook.noHomeTerminal": true },
     { isWorkspaceTrusted: false },
     { isWeb: true },
   ])
