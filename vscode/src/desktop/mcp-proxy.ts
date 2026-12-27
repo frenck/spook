@@ -7,6 +7,7 @@ import {
 } from "node:http";
 import { pipeline } from "node:stream/promises";
 
+import type { Address } from "../connection/home.ts";
 import { mcpAddress } from "../connection/mcp/endpoint.ts";
 import type { Remote } from "../connection/session.ts";
 import { homeFetch } from "./pass.ts";
@@ -14,15 +15,16 @@ import { desktopMcpGrant, mcpReady, onMcpReady } from "./session-watch.ts";
 
 // One private, stateless HTTP endpoint per desktop connection. VS Code
 // gets only a random local capability. The upstream URL is never selected
-// by an incoming request.
+// by an incoming request, only by which saved address the grant is for.
 export async function desktopMcpProxy(
   remote: Remote,
   signal: AbortSignal,
   active: () => boolean,
 ) {
-  const target = mcpAddress(remote.address, remote.client.homeassistant);
-  if ("skipped" in target || signal.aborted || !active()) return;
-  const upstream = target.url;
+  const endpoint = (address: Address) =>
+    mcpAddress(address, remote.client.homeassistant, true);
+  if ("skipped" in endpoint(remote.address) || signal.aborted || !active())
+    return;
   const authorization = "Bearer " + randomBytes(32).toString("hex");
   let host: string;
   async function forward(req: IncomingMessage, res: ServerResponse) {
@@ -71,6 +73,11 @@ export async function desktopMcpProxy(
       res.writeHead(503).end();
       return;
     }
+    const upstream = endpoint(grant.address);
+    if ("skipped" in upstream) {
+      res.writeHead(503).end();
+      return;
+    }
     const headers: Record<string, string> = {
       Authorization: "Bearer " + grant.accessToken,
       Accept: "application/json, text/event-stream",
@@ -79,15 +86,20 @@ export async function desktopMcpProxy(
     const version = req.headers["mcp-protocol-version"];
     if (typeof version === "string") headers["MCP-Protocol-Version"] = version;
     // Never replay a tool call, even on an ambiguous upstream failure.
-    const response = await homeFetch(upstream, {
+    const response = await homeFetch(upstream.url, {
       method: "POST",
       headers,
       body: Buffer.concat(chunks),
       signal: requestSignal,
       redirect: "error",
+    }).catch((error: unknown) => {
+      if (!requestSignal.aborted) grant.avoid();
+      throw error;
     });
     if (!response.ok) {
       if (response.status === 401) grant.invalidate();
+      // Something on the way answered, and could not reach Home Assistant.
+      if (response.status > 500) grant.avoid();
       await response.body?.cancel();
       res.writeHead(502).end();
       return;

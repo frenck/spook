@@ -145,8 +145,8 @@ export function registerMcp(
     if (!workspace.isTrusted) return { status: "untrusted" };
     if (!remote || disposed) return { status: "failed" };
     if (loaded === false) return { status: inactive ? "inactive" : "missing" };
-    if (proxy && remote.home !== studioHome && !proxy.ready(remote))
-      return { status: "signin" };
+    const bySpook = !!proxy && remote.home !== studioHome;
+    if (bySpook && !proxy.ready(remote)) return { status: "signin" };
     let home: Address | undefined = remote.address;
     if (remote.home === studioHome) {
       const settings = workspace.getConfiguration("spook.studio");
@@ -158,7 +158,7 @@ export function registerMcp(
       }
     }
     if (!home) return { status: "studio" };
-    const address = mcpAddress(home, remote.client.homeassistant);
+    const address = mcpAddress(home, remote.client.homeassistant, bySpook);
     if ("skipped" in address) return { status: address.skipped };
     if (await configured(address.url)) return { status: "duplicate" };
     if (offered !== remote || disposed || !enabled() || !workspace.isTrusted)

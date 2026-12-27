@@ -6,11 +6,21 @@ import test, { type TestContext } from "node:test";
 import { desktopMcpProxy } from "../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
 import { fakeRemote } from "../home.ts";
-import { proofFrom } from "./street.ts";
+import { at, proofFrom } from "./street.ts";
+
+type Street = {
+  host?: string;
+  knows?: string[];
+  // Other addresses that are saved for the home.
+  also?: string[];
+  // What a request gets when it does not make it to the home.
+  instead?: (to: URL) => Response | undefined;
+};
 
 async function fixture(
   t: TestContext,
   respond: (id: number, res: ServerResponse) => Promise<void>,
+  { host = "127.0.0.1", knows = ["saved"], also = [], instead }: Street = {},
 ) {
   let exchanges = 0;
   const calls: string[] = [];
@@ -28,7 +38,11 @@ async function fixture(
     let text = "";
     for await (const part of req) text += part;
     if (req.url === "/prefix/api/spook/editor/proof") {
-      res.end(JSON.stringify(proofFrom(["saved"], text)));
+      res.end(JSON.stringify(proofFrom(knows, text) ?? {}));
+      return;
+    }
+    if (req.url === "/prefix/api/repairs/issues/fix") {
+      res.end("{}");
       return;
     }
     assert.equal(req.url, "/prefix/api/mcp");
@@ -47,12 +61,34 @@ async function fixture(
   await once(home, "listening");
   const address = home.address();
   assert.ok(address && typeof address !== "string");
-  const url = "http://127.0.0.1:" + address.port + "/prefix/";
+  const url = "http://" + host + ":" + address.port + "/prefix/";
+  // The other names only exist in a test.
+  const real = globalThis.fetch;
+  const origin = "http://127.0.0.1:" + address.port;
+  const asked: string[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (to: string | URL, init?: RequestInit) => {
+      const target = new URL(to);
+      // The endpoint of the proxy itself.
+      if (target.hostname === "127.0.0.1" && target.port !== `${address.port}`)
+        return real(to, init);
+
+      asked.push(target.protocol + "//" + target.hostname + target.pathname);
+      return instead?.(target) ?? real(origin + target.pathname, init);
+    },
+  );
   const remote = fakeRemote({
     home: url,
     client: { homeassistant: "2026.12.1" },
   });
-  const saved = { home: url, clientId: "editor", refreshToken: "saved" };
+  const saved = {
+    home: url,
+    clientId: "editor",
+    refreshToken: "saved",
+    addresses: [url, ...also].map(at),
+  };
   const sub = await sessionWatch(
     { onDidChange: () => ({ dispose() {} }) },
     { get: async () => saved },
@@ -74,7 +110,16 @@ async function fixture(
       body: JSON.stringify({ id, jsonrpc: "2.0", method: "tools/call" }),
     });
 
-  return { post, sub, lifetime, calls, exchanges: () => exchanges };
+  return {
+    post,
+    sub,
+    lifetime,
+    calls,
+    asked,
+    saved,
+    remote,
+    exchanges: () => exchanges,
+  };
 }
 
 test(
@@ -199,6 +244,127 @@ test(
     assert.equal((await response.json()).result.length, 5 * 1024 * 1024);
   },
 );
+
+test(
+  "over plain HTTP, only a home that proves itself gets a token and a call",
+  { timeout: 10000 },
+  async (t) => {
+    const answer = async (id: number, res: ServerResponse) => {
+      res.end(JSON.stringify({ id }));
+    };
+    const host = "homeassistant.local";
+    const home = await fixture(t, answer, { host });
+    assert.deepEqual(await (await home.post(1)).json(), { id: 1 });
+    assert.deepEqual(home.calls, ["1 Bearer access-1"]);
+    t.mock.restoreAll();
+
+    const stranger = await fixture(t, answer, { host, knows: [] });
+    assert.equal((await stranger.post(1)).status, 502);
+    assert.equal(stranger.exchanges(), 0);
+    assert.deepEqual(stranger.calls, []);
+  },
+);
+
+const overHTTP = "homeassistant.local";
+const overHTTPS = "https://house.example/prefix/";
+const echo = async (id: number, res: ServerResponse) => {
+  res.end(JSON.stringify({ id }));
+};
+
+test(
+  "connected over plain HTTP, a call goes to the saved address with HTTPS",
+  { timeout: 10000 },
+  async (t) => {
+    const { post, asked, saved, remote } = await fixture(t, echo, {
+      host: overHTTP,
+      also: [overHTTPS],
+    });
+    assert.deepEqual(await (await post(1)).json(), { id: 1 });
+    assert.deepEqual(asked, [
+      "https://house.example/prefix/auth/token",
+      "https://house.example/prefix/api/mcp",
+    ]);
+
+    // What this window asks for itself stays with the address it is on.
+    asked.length = 0;
+    await remote.repairRequest!(undefined, {}, AbortSignal.timeout(5000)).catch(
+      () => undefined,
+    );
+    assert.ok(asked.length);
+    assert.ok(asked.every((url) => url.startsWith("http://" + overHTTP)));
+
+    // Taken away from the home, so nothing goes there any more.
+    asked.length = 0;
+    saved.addresses.pop();
+    assert.deepEqual(await (await post(2)).json(), { id: 2 });
+    assert.ok(asked.every((url) => url.startsWith("http://" + overHTTP)));
+  },
+);
+
+test(
+  "connected over HTTPS or on the computer itself, a call stays there",
+  { timeout: 10000 },
+  async (t) => {
+    const { post, asked } = await fixture(t, echo, { also: [overHTTPS] });
+    assert.deepEqual(await (await post(1)).json(), { id: 1 });
+    assert.ok(asked.every((url) => url.startsWith("http://127.0.0.1")));
+  },
+);
+
+test(
+  "without an answer over HTTPS, a call goes over plain HTTP from then on",
+  { timeout: 10000 },
+  async (t) => {
+    const { post, asked, calls } = await fixture(t, echo, {
+      host: overHTTP,
+      also: [overHTTPS],
+      instead(to) {
+        if (to.protocol === "https:") throw new TypeError("fetch failed");
+        return undefined;
+      },
+    });
+    assert.deepEqual(await (await post(1)).json(), { id: 1 });
+    assert.deepEqual(await (await post(2)).json(), { id: 2 });
+    assert.equal(calls.length, 2);
+    assert.deepEqual(
+      asked.filter((url) => url.startsWith("https:")),
+      ["https://house.example/prefix/auth/token"],
+    );
+  },
+);
+
+for (const [what, answer, next] of [
+  ["never arrives", undefined, "http:"],
+  ["stops at a gateway", 502, "http:"],
+  ["is refused by Home Assistant", 400, "https:"],
+] as const) {
+  test(
+    "a call over HTTPS that " +
+      what +
+      " is not sent again, the next goes over " +
+      next,
+    { timeout: 10000 },
+    async (t) => {
+      let failing = true;
+      const { post, asked, calls } = await fixture(t, echo, {
+        host: overHTTP,
+        also: [overHTTPS],
+        instead(to) {
+          if (!failing || to.protocol !== "https:") return undefined;
+          if (!to.pathname.endsWith("/api/mcp")) return undefined;
+          if (!answer) throw new TypeError("fetch failed");
+          return new Response(null, { status: answer });
+        },
+      });
+      assert.equal((await post(1)).status, 502);
+      assert.deepEqual(calls, []);
+
+      failing = false;
+      assert.deepEqual(await (await post(2)).json(), { id: 2 });
+      assert.equal(asked.at(-1)!.split("//")[0], next);
+    },
+  );
+}
 
 for (const mode of ["client cancellation", "home switch"]) {
   test(

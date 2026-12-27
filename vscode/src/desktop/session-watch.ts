@@ -2,14 +2,20 @@ import { EventEmitter } from "node:events";
 
 import type { SecretStorage } from "vscode";
 
-import type { Address } from "../connection/home.ts";
+import { type Address, plainLAN } from "../connection/home.ts";
 import { allowPlainHTTP } from "../connection/reconnect.ts";
 import type { Remote } from "../connection/session.ts";
 import { t } from "../i18n.ts";
 import { editorError } from "../protocol/client.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
 import { repairRequests } from "../protocol/repair-flow.ts";
-import { has, type Homes, sessionKey, stillSaved } from "./homes.ts";
+import {
+  addressesOf,
+  has,
+  type Homes,
+  sessionKey,
+  stillSaved,
+} from "./homes.ts";
 import { mcpGrant } from "./oauth.ts";
 import { homeFetch } from "./pass.ts";
 
@@ -18,6 +24,11 @@ import { homeFetch } from "./pass.ts";
 type Grant = NonNullable<Awaited<ReturnType<typeof mcpGrant>>> & {
   invalidate(): void;
 };
+
+// Which address it is for. Once that one lets Copilot down, `avoid` leaves it
+// alone for as long as this connection lasts.
+type McpGrant = Grant & { address: Address; avoid(): void };
+
 const verified = new EventEmitter<{ ready: [Remote] }>();
 export function onMcpReady(listener: (remote: Remote) => void) {
   verified.on("ready", listener);
@@ -35,9 +46,12 @@ const sessions = new WeakMap<
   Remote,
   {
     current: () => ReturnType<Homes["get"]>;
-    grant: (signal: AbortSignal) => Promise<Grant | undefined>;
+    grant: (signal: AbortSignal) => Promise<McpGrant | undefined>;
   }
 >();
+
+// Looking for a better way must not keep Copilot waiting.
+const detour = 5000;
 
 // A URL alone cannot identify the account shown in Connection Details.
 // Recheck the watched login even before a keychain change notification arrives.
@@ -47,6 +61,12 @@ export function watchedLogin(remote: Remote) {
 
 export async function desktopMcpGrant(remote: Remote, signal: AbortSignal) {
   return sessions.get(remote)?.grant(signal);
+}
+
+function forAddress(grant: Grant, address: Address, avoid: () => void) {
+  const { accessToken, expiresAt } = grant;
+  const invalidate = () => grant.invalidate();
+  return { accessToken, expiresAt, invalidate, address, avoid };
 }
 
 // Listen before reading so a change during the handshake is not missed.
@@ -98,26 +118,17 @@ export function sessionWatch(
       const saved = await stillSaved(homes, signIn, address);
       if (!disposed && remote.home === home) return saved;
     }
-    const mayAsk = () => current(remote.address);
-    try {
-      const saved = await current();
-      if (!saved)
-        throw new AuthenticationError(
-          t("The saved Home Assistant sign-in changed."),
-        );
-      // It was removed while this was connecting, or while a question was open.
-      if (!has(saved, remote.address)) {
-        comeBack();
-        throw editorError("disconnected");
-      }
+
+    // Every address has a grant of its own, as each has to prove itself.
+    function grantFor(address: Address) {
       let cached: Grant | undefined;
       let renewing: Promise<Grant | undefined> | undefined;
-      async function grant(signal: AbortSignal) {
-        if (!(await mayAsk()) || signal.aborted) return;
+      return async function grant(signal: AbortSignal) {
+        if (!(await current(address)) || signal.aborted) return;
         if (cached && cached.expiresAt > Date.now()) return cached;
         // Concurrent requests share one exchange. A caller that already
         // started its HTTP request keeps its original Authorization header.
-        renewing ??= mcpGrant(homes, signIn, remote.address, lifetime.signal)
+        renewing ??= mcpGrant(homes, signIn, address, lifetime.signal)
           .then((grant) => {
             if (!grant) return;
             const remaining = grant.expiresAt - Date.now();
@@ -147,11 +158,54 @@ export function sessionWatch(
           },
         );
         if (!grant) return;
-        if (!(await mayAsk()) || signal.aborted) return;
+        if (!(await current(address)) || signal.aborted) return;
         return grant;
+      };
+    }
+
+    const direct = grantFor(remote.address);
+    const others = new Map<Address, typeof direct>();
+    const avoided = new Set<Address>();
+
+    // Others on the network can read along on plain HTTP. So Copilot goes over
+    // HTTPS when the home has a saved address for that, also when this window
+    // does not.
+    async function forCopilot(signal: AbortSignal) {
+      const saved = await current(remote.address);
+      if (!saved || signal.aborted) return;
+
+      const better = plainLAN(new URL(remote.address))
+        ? addressesOf(saved).filter((address) => address.startsWith("https:"))
+        : [];
+      for (const address of better) {
+        if (avoided.has(address)) continue;
+        const grant = others.get(address) ?? grantFor(address);
+        others.set(address, grant);
+        const avoid = () => void avoided.add(address);
+        const soon = AbortSignal.any([signal, AbortSignal.timeout(detour)]);
+        const found = await grant(soon).catch(() => undefined);
+        if (signal.aborted) return;
+        if (found) return forAddress(found, address, avoid);
+        avoid();
       }
-      sessions.set(remote, { current: () => current(), grant });
-      remote.repairRequest = repairRequests(remote.address, grant, homeFetch);
+
+      const found = await direct(signal);
+      return found && forAddress(found, remote.address, () => undefined);
+    }
+
+    try {
+      const saved = await current();
+      if (!saved)
+        throw new AuthenticationError(
+          t("The saved Home Assistant sign-in changed."),
+        );
+      // It was removed while this was connecting, or while a question was open.
+      if (!has(saved, remote.address)) {
+        comeBack();
+        throw editorError("disconnected");
+      }
+      sessions.set(remote, { current: () => current(), grant: forCopilot });
+      remote.repairRequest = repairRequests(remote.address, direct, homeFetch);
       verified.emit("ready", remote);
       return { dispose };
     } catch (error) {

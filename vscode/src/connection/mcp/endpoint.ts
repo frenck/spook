@@ -14,9 +14,12 @@ const internalHosts = new Set(["supervisor", "hassio", "homeassistant"]);
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 // Where the MCP server of Home Assistant listens, or why we leave it alone.
+// Spook can go there itself, over the address it is connected to. Then the agent
+// needs no way of its own, and the person allowed plain HTTP for it already.
 export function mcpAddress(
   address: Address,
   homeassistant: string,
+  bySpook = false,
 ): { url: string } | { skipped: SkipReason } {
   let base: URL;
   try {
@@ -32,12 +35,14 @@ export function mcpAddress(
   if (host === "invalid" || host.endsWith(".invalid"))
     return { skipped: "synthetic" };
 
-  if (internalHosts.has(host) || host.endsWith(".hass.io"))
-    return { skipped: "internal" };
+  if (!bySpook) {
+    if (internalHosts.has(host) || host.endsWith(".hass.io"))
+      return { skipped: "internal" };
 
-  // Whatever the agent sends over a plain connection can be read on the way.
-  if (base.protocol !== "https:" && !loopbackHosts.has(host))
-    return { skipped: "insecure" };
+    // Whatever the agent sends over a plain connection can be read on the way.
+    if (base.protocol !== "https:" && !loopbackHosts.has(host))
+      return { skipped: "insecure" };
+  }
 
   if (!meetsMin(homeassistant, mcpMinimum)) return { skipped: "outdated" };
 

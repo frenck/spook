@@ -75,6 +75,25 @@ test("leave unreachable, plain and synthetic addresses alone", () => {
   });
 });
 
+test("take the address Spook is connected to when it goes there itself", () => {
+  const where = (home: string, version = mcpMinimum) =>
+    mcpAddress(home as Address, version, true);
+
+  for (const home of [
+    "http://192.168.1.10:8123/",
+    "http://homeassistant:8123/",
+    "http://homeassistant.local:8123/",
+    "https://home.example.org/",
+  ])
+    assert.deepEqual(where(home), { url: home + "api/mcp" });
+
+  assert.deepEqual(where("http://example.org"), { skipped: "address" });
+  assert.deepEqual(where("https://home.invalid"), { skipped: "synthetic" });
+  assert.deepEqual(where("http://192.168.1.10:8123", "2026.12.0"), {
+    skipped: "outdated",
+  });
+});
+
 test("recognize an endpoint that somebody added by hand", () => {
   const endpoint = "https://home.example.org/api/mcp";
   for (const text of [

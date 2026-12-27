@@ -560,6 +560,21 @@ test("desktop discovery works without resolve and reuses the proxy until disconn
   mcp.connect(undefined);
   assert.equal(lifetime.aborted, true);
 });
+
+test("on a computer, a home on plain HTTP is offered through Spook", async (t) => {
+  const mcp = host({
+    proxy: async () => ({
+      url: "http://127.0.0.1:12345/api/mcp",
+      authorization: "Bearer local-only",
+    }),
+  });
+  t.after(() => mcp.dispose());
+  mcp.connect(remote("http://192.168.1.10:8123/"));
+  assert.equal(await mcp.status(), "offered");
+  const [server] = await mcp.definitions();
+  assert.equal(server.uri.toString(), "http://127.0.0.1:12345/api/mcp");
+});
+
 test("desktop rejects late authorization after account replacement, opt-out or disconnect", async () => {
   for (const mode of ["replace", "disable", "disconnect"]) {
     let enter!: (signal: AbortSignal) => void;
