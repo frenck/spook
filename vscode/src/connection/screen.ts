@@ -69,7 +69,7 @@ export class ConnectionScreen implements Disposable {
   }
 
   update(remote?: Remote, away?: Away, unready?: Unready) {
-    const { status, updateDetails, updateWelcome, updateDocuments } =
+    const { folder, status, updateDetails, updateWelcome, updateDocuments } =
       this.parts;
     this.noSpook = unready;
     status.show(remote, away, unready);
@@ -77,6 +77,12 @@ export class ConnectionScreen implements Disposable {
     void setContext(
       "spook.notAnswering",
       away?.state === "unanswered" || away?.state === "stopped",
+    );
+    // Only the Supervisor has apps, and with those a terminal. Without a
+    // connection this is not known, and the terminal waits for one by itself.
+    void setContext(
+      "spook.noHomeTerminal",
+      !!remote && !(remote.supervisor && remote.home === folder?.home),
     );
     updateDetails(remote, away);
     updateWelcome(remote, away);
@@ -111,8 +117,6 @@ export class ConnectionScreen implements Disposable {
     // Studio Code Server has the folder itself, so it needs no other way to it.
     void setContext("spook.folderIsLocal", remote?.home === studioHome);
     if (remote) void setContext("spook.panelAvailable", true);
-    // Only the Supervisor has apps, and with those a terminal.
-    void setContext("spook.supervisor", !!remote?.supervisor);
     for (const [key, needed] of Object.entries(abilities))
       void setContext(
         key,

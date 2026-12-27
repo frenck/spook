@@ -59,15 +59,13 @@ export async function connectSocket(
     const mcpServer =
       Array.isArray(config?.components) &&
       config.components.includes("mcp_server");
-    const supervisor =
-      Array.isArray(config?.components) && config.components.includes("hassio");
     return {
       home,
       address,
       client,
       name: remoteName(config),
       mcpServer,
-      supervisor,
+      supervisor: hasSupervisor(config),
       timeZone: knownZone(config?.time_zone),
       starting: isStarting(config),
     };
@@ -204,6 +202,12 @@ export class Session {
 
 export function isStarting(config: { state?: unknown } | undefined) {
   return config?.state === "NOT_RUNNING" || config?.state === "STARTING";
+}
+
+export function hasSupervisor(config: { components?: unknown } | undefined) {
+  return (
+    Array.isArray(config?.components) && config.components.includes("hassio")
+  );
 }
 
 // This computer has a list of its own, and a name that is not on it would stop

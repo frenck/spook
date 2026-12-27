@@ -1035,26 +1035,32 @@ test("a home on plain HTTP asks before it connects again, so nothing is tried", 
 
 test("a home that is still starting says so until it is done", async (t) => {
   let state = "RUNNING";
+  let components = ["hassio"];
   const { controller, drop, up, shown } = switchable(t, (m) =>
     m.type === "get_config"
-      ? { type: "result", success: true, result: { state } }
+      ? { type: "result", success: true, result: { state, components } }
       : undefined,
   );
   const first = await controller.select({ home });
   assert.equal(first?.starting, false);
+  assert.equal(first?.supervisor, true);
   drop();
   state = "STARTING";
+  components = [];
   up();
   await seconds(t, 1);
   const remote = controller.session.current;
   assert.equal(remote?.starting, true);
+  assert.equal(remote?.supervisor, false);
 
   await seconds(t, 30);
   assert.equal(remote?.starting, true);
   const before = shown.length;
   state = "RUNNING";
+  components = ["hassio"];
   await seconds(t, 3);
   assert.equal(remote?.starting, false);
+  assert.equal(remote?.supervisor, true);
   assert.deepEqual(shown.slice(before), [{ remote, away: undefined }]);
   await seconds(t, 30);
   assert.equal(shown.length, before + 1);
