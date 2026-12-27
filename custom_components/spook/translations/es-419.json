@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Ya estoy dentro 👻\n\nDame unos minutos para echar un vistazo. Seguramente encontraré algunas cosas. Ya estaban ahí. Hoy no se ha roto nada. Las encuentras en [Reparaciones](/config/repairs).\n\n¿Quieres ver cómo va tu casa, con un número? [Abre mi panel](/spook). Más adelante lo encuentras como **Spook** en el panel lateral. ¿No está ahí? Ve a **Ajustes** > **Dispositivos y servicios** > **Spook** y selecciona **Ajustes de Spook**.\n\n¿Nuevo conmigo? [Tus primeros diez minutos]({documentation_url}/usage) te enseña todo."
+            "welcome": "Ya estoy dentro 👻\n\nDame unos minutos para echar un vistazo. Seguramente encontraré algunas cosas. Ya estaban ahí. Hoy no se ha roto nada. Las encuentras en [Reparaciones](/config/repairs).\n\n¿Quieres ver cómo va tu casa, con un número? [Abre mi panel](/spook). Más adelante lo encuentras como **Spook** en el panel lateral. ¿No está ahí? Ve a **Ajustes** > **Dispositivos y servicios** > **Spook** y selecciona **Ajustes de Spook**.\n\n¿Nuevo conmigo? [Tus primeros diez minutos]({documentation_url}/usage{referral}) te enseña todo."
         },
         "error": {
             "not_installed": "{name} todavía no está instalado. Instálalo primero en el Marketplace y luego selecciona Continuar."
@@ -1222,6 +1222,114 @@
         },
         "logbook_entities_required": {
             "message": "Di de qué entidades quieres las entradas del registro."
+        },
+        "history_window_missing": {
+            "message": "Indica la ventana: hasta dónde mirar atrás, con «En los últimos» o con un «Periodo»."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Indica cuánto dura «En los últimos», o cambia la ventana a «Periodo»."
+        },
+        "history_window_period_empty": {
+            "message": "Elige un «Periodo», o cambia la ventana a «En los últimos»."
+        },
+        "history_no_recorder": {
+            "message": "No se conoce el historial: el registrador no está en marcha, así que no se guarda nada."
+        },
+        "history_entity_excluded": {
+            "message": "No se conoce el historial: el registrador no guarda el historial de {entity_id}. Está excluida en los ajustes del registrador."
+        },
+        "history_before_keep_days": {
+            "message": "No se conoce el historial de hace tanto tiempo: el registrador guarda {days} días de historial. Elige una ventana más corta, o haz que el registrador guarde más días."
+        },
+        "history_before_recorded": {
+            "message": "No se conoce el historial de hace tanto tiempo: el registrador tiene historial a partir de {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Ahora mismo no se conoce el historial: el registrador no ha respondido a tiempo. Vuelve a intentarlo dentro de un momento."
+        },
+        "history_loading": {
+            "message": "Todavía no se conoce el historial: aún se está cargando desde el registrador."
+        },
+        "history_could_not_load": {
+            "message": "No se conoce el historial: no se ha podido cargar desde el registrador. Se volverá a intentar dentro de un minuto."
+        },
+        "history_everything": {
+            "message": "No se puede mirar el historial de todo a la vez: indica las entidades, áreas, dispositivos, plantas o etiquetas que mirar."
+        },
+        "history_recording_off": {
+            "message": "El guardado del historial está desactivado, así que no se conoce el historial."
+        },
+        "history_state_before_kept": {
+            "message": "No se conoce el historial: la entidad estaba no disponible o en estado desconocido desde antes del historial más antiguo que guarda el registrador, así que no se sabe en qué estado estaba entonces."
+        },
+        "value_history_not_yet": {
+            "message": "Todavía no se conoce el historial de valores: aún se está calculando a partir de las estadísticas."
+        },
+        "value_history_no_statistics": {
+            "message": "No se conoce el historial de valores: {entity_id} no tiene estadísticas a largo plazo. Un sensor las obtiene con una clase de estado, como measurement o total."
+        },
+        "value_history_no_usage": {
+            "message": "No se conoce el historial de valores: {entity_id} mide, no va sumando, así que no tiene consumo. Usa «Máximo», «Mínimo» o «Media»."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "No se conoce el historial de valores: {entity_id} va sumando, así que no tiene máximo, mínimo ni media. Usa «Consumo»."
+        },
+        "value_history_before_statistics": {
+            "message": "No se conoce el historial de valores de hace tanto tiempo: las estadísticas de {entity_id} empiezan en {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "No se conoce el historial de valores: {entity_id} no tiene estadísticas de {start} a {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "El historial de valores solo mira sensores, que guardan estadísticas. {entity_id} no es un sensor."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "No se conoce el historial de valores: el estado del umbral {entity_id} no es un número."
+        },
+        "forecast_window_missing": {
+            "message": "Indica cuándo mirar: con «En los próximos» o con un «Periodo»."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Indica cuánto dura «En los próximos», o cambia «Cuándo» a «Periodo»."
+        },
+        "forecast_window_period_empty": {
+            "message": "Elige un «Periodo», o cambia «Cuándo» a «En los próximos»."
+        },
+        "forecast_no_entity": {
+            "message": "No se conoce la previsión: la entidad meteorológica no está."
+        },
+        "forecast_not_supported": {
+            "message": "No se conoce la previsión: esta entidad meteorológica no tiene previsión."
+        },
+        "forecast_none": {
+            "message": "No se conoce la previsión: la entidad meteorológica no ha dado ninguna."
+        },
+        "forecast_field_missing": {
+            "message": "No se conoce la previsión: no tiene {field} para esta ventana."
+        },
+        "forecast_no_low": {
+            "message": "No se conoce la previsión: solo viene por días, sin temperatura mínima."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "No se conoce la previsión: viene por horas, haz que la ventana sea de al menos una hora."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "No se conoce la previsión: viene por medios días, haz que la ventana sea de al menos 12 horas o elige un periodo."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "No se conoce la previsión: solo viene por días, haz que la ventana sea de al menos un día o elige un periodo."
+        },
+        "forecast_past_the_forecast": {
+            "message": "No se conoce la previsión: la ventana va más allá de lo que cubre la previsión."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "No se conoce la previsión: el estado del umbral {entity_id} no es un número."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "«Tiempo meteorológico previsto» solo mira entidades meteorológicas, que tienen una previsión: {entity_id} no lo es."
+        },
+        "forecast_no_weather_window": {
+            "message": "Ningún tramo de la ventana se mantiene seco el tiempo suficiente, dentro de la temperatura y el viento indicados."
         }
     },
     "issues": {
@@ -1594,9 +1702,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} está más de una vez como recurso de panel de control",
-                        "description": "Este recurso de panel de control aparece más de una vez. Veces que aparece: {count}\n\n{resources}\n\nEl navegador carga todas las copias. La tarjeta se registra con la primera, y la siguiente falla, lo que parece una tarjeta rota. Normalmente se añadió un recurso para una versión nueva junto al antiguo.\n\nPuedo quitar las copias que sobran y quedarme con la última que se añadió.\n\nSpook 👻 Tu colega.",
+                        "description": "Este recurso de panel de control aparece más de una vez. Veces que aparece: {count}\n\n{resources}\n\nEl navegador carga todas las copias. La tarjeta se registra con la primera, y la siguiente falla, lo que parece una tarjeta rota. Normalmente se añadió un recurso para una versión nueva junto al antiguo.\n\nPuedo quitar las copias que sobran. Me quedo con la que el Marketplace mantiene actualizada o, si no la hay, con la última que se añadió.\n\nSpook 👻 Tu colega.",
                         "menu_options": {
-                            "remove": "Limpiar las copias sobrantes y quedarse con la más reciente",
+                            "remove": "Limpiar las copias sobrantes y quedarse con una",
                             "ignore": "Dejarlas, y que no me lo digas más",
                             "manage": "Lo arreglo yo mismo"
                         }
@@ -2028,6 +2136,54 @@
                 }
             },
             "title": "Spook se ha mudado: empieza aquí"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) tiene partes que nunca pueden funcionar, por muchas veces que se ejecute.\n\n{found}\n\nQué significa cada línea:\n\n- Una acción que aparece con `response_variable` no da ninguna respuesta, así que pedírsela hace fallar el paso siempre. Quita `response_variable`.\n- Una acción que aparece sin él solo sirve para dar una respuesta, así que llamarla sin recogerla hace fallar el paso siempre. Añade `response_variable: result` y usa lo que contiene.\n- `above` igual o mayor que `below`: ningún valor cumple nunca las dos cosas, así que el disparador nunca se activa y la condición nunca se cumple. Para un rango, haz que `above` sea menor que `below`. Si buscas por debajo de un valor o por encima de otro, usa dos disparadores, o una condición `or`.\n- `color_temp` o `kelvin`: las luces ya no aceptan ninguno de los dos, así que la acción de luz falla. Usa `color_temp_kelvin`, en kelvin.\n\n[Edita la automatización]({edit}) y cambia lo que aparece en la lista.\n\nSpook 👻 Tu colega.",
+            "title": "{automation} tiene partes que nunca pueden funcionar"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) está hecha a partir del blueprint `{blueprint}`. El blueprint tiene partes que nunca pueden funcionar, rellenes lo que rellenes.\n\n{found}\n\nQué significa cada línea:\n\n- Una acción que aparece con `response_variable` no da ninguna respuesta, así que pedírsela hace fallar el paso siempre. Quita `response_variable`.\n- Una acción que aparece sin él solo sirve para dar una respuesta, así que llamarla sin recogerla hace fallar el paso siempre. Añade `response_variable: result` y usa lo que contiene.\n- `above` igual o mayor que `below`: ningún valor cumple nunca las dos cosas, así que el disparador nunca se activa y la condición nunca se cumple. Para un rango, haz que `above` sea menor que `below`. Si buscas por debajo de un valor o por encima de otro, usa dos disparadores, o una condición `or`.\n- `color_temp` o `kelvin`: las luces ya no aceptan ninguno de los dos, así que la acción de luz falla. Usa `color_temp_kelvin`, en kelvin.\n\nEsto no es algo que cambiar en la propia automatización. Busca una versión más reciente del blueprint, o avisa a su autor. Si te manejas con YAML, también puedes [cambiar el blueprint](/config/blueprint/dashboard) por tu cuenta.\n\nSpook 👻 Tu colega.",
+            "title": "El blueprint de {automation} tiene partes que nunca pueden funcionar"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) tiene ajustes que no hacen nada. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `max_exceeded` nunca llega a usarse con `mode: restart`: ese modo nunca rechaza una ejecución.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\n[Edita la automatización]({edit}) y elige el modo que querías, ponle un tiempo límite a la espera, o quita el ajuste.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
+            "title": "{automation} tiene ajustes que no hacen nada"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) está hecha a partir del blueprint `{blueprint}`. El blueprint tiene ajustes que no hacen nada, rellenes lo que rellenes. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `max_exceeded` nunca llega a usarse con `mode: restart`: ese modo nunca rechaza una ejecución.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\nEsto no es algo que cambiar en la propia automatización. Busca una versión más reciente del blueprint, o avisa a su autor. Si te manejas con YAML, también puedes [cambiar el blueprint](/config/blueprint/dashboard) por tu cuenta.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
+            "title": "El blueprint de {automation} tiene ajustes que no hacen nada"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) sigue usando los nombres antiguos de entidades a las que se les cambió el nombre.\n\n{entities}\n\nSus pasos están bien, pero Home Assistant solo busca los nombres cuando carga la automatización. Hasta que lo haga, estos pasos ya no pueden llegar a sus objetivos.\n\n[Edita la automatización]({edit}), cambia algo pequeño, como su descripción, y guarda. Reiniciar Home Assistant también funciona. Recargar no: eso se salta una automatización que no ha cambiado.\n\nSpook 👻 Tu colega.",
+            "title": "{automation} sigue usando nombres de antes de un cambio de nombre"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) ajusta luces solo con `color_temp`, que las luces ya no aceptan.\n\n{found}\n\nActivar la escena ajusta el resto de estas luces, y deja su temperatura de color como estaba.\n\n[Edita la escena]({edit}): vuelve a ajustar la temperatura de color de cada luz, y guarda. O, en YAML, escríbela como `color_temp_kelvin`, en kelvin.\n\nSpook 👻 Tu colega.",
+            "title": "{scene} tiene luces que no puede ajustar"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) tiene partes que nunca pueden funcionar, por muchas veces que se ejecute.\n\n{found}\n\nQué significa cada línea:\n\n- Una acción que aparece con `response_variable` no da ninguna respuesta, así que pedírsela hace fallar el paso siempre. Quita `response_variable`.\n- Una acción que aparece sin él solo sirve para dar una respuesta, así que llamarla sin recogerla hace fallar el paso siempre. Añade `response_variable: result` y usa lo que contiene.\n- `above` igual o mayor que `below`: ningún valor cumple nunca las dos cosas, así que el disparador nunca se activa y la condición nunca se cumple. Para un rango, haz que `above` sea menor que `below`. Si buscas por debajo de un valor o por encima de otro, usa dos disparadores, o una condición `or`.\n- `color_temp` o `kelvin`: las luces ya no aceptan ninguno de los dos, así que la acción de luz falla. Usa `color_temp_kelvin`, en kelvin.\n\n[Edita el script]({edit}) y cambia lo que aparece en la lista.\n\nSpook 👻 Tu colega.",
+            "title": "{script} tiene partes que nunca pueden funcionar"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) está hecho a partir del blueprint `{blueprint}`. El blueprint tiene partes que nunca pueden funcionar, rellenes lo que rellenes.\n\n{found}\n\nQué significa cada línea:\n\n- Una acción que aparece con `response_variable` no da ninguna respuesta, así que pedírsela hace fallar el paso siempre. Quita `response_variable`.\n- Una acción que aparece sin él solo sirve para dar una respuesta, así que llamarla sin recogerla hace fallar el paso siempre. Añade `response_variable: result` y usa lo que contiene.\n- `above` igual o mayor que `below`: ningún valor cumple nunca las dos cosas, así que el disparador nunca se activa y la condición nunca se cumple. Para un rango, haz que `above` sea menor que `below`. Si buscas por debajo de un valor o por encima de otro, usa dos disparadores, o una condición `or`.\n- `color_temp` o `kelvin`: las luces ya no aceptan ninguno de los dos, así que la acción de luz falla. Usa `color_temp_kelvin`, en kelvin.\n\nEsto no es algo que cambiar en el propio script. Busca una versión más reciente del blueprint, o avisa a su autor. Si te manejas con YAML, también puedes [cambiar el blueprint](/config/blueprint/dashboard) por tu cuenta.\n\nSpook 👻 Tu colega.",
+            "title": "El blueprint de {script} tiene partes que nunca pueden funcionar"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) tiene ajustes que no hacen nada. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `max_exceeded` nunca llega a usarse con `mode: restart`: ese modo nunca rechaza una ejecución.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\n[Edita el script]({edit}) y elige el modo que querías, ponle un tiempo límite a la espera, o quita el ajuste.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
+            "title": "{script} tiene ajustes que no hacen nada"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) está hecho a partir del blueprint `{blueprint}`. El blueprint tiene ajustes que no hacen nada, rellenes lo que rellenes. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `max_exceeded` nunca llega a usarse con `mode: restart`: ese modo nunca rechaza una ejecución.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\nEsto no es algo que cambiar en el propio script. Busca una versión más reciente del blueprint, o avisa a su autor. Si te manejas con YAML, también puedes [cambiar el blueprint](/config/blueprint/dashboard) por tu cuenta.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
+            "title": "El blueprint de {script} tiene ajustes que no hacen nada"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) sigue usando los nombres antiguos de entidades a las que se les cambió el nombre.\n\n{entities}\n\nSus pasos están bien, pero Home Assistant solo busca los nombres cuando carga el script. Hasta que lo haga, estos pasos ya no pueden llegar a sus objetivos.\n\n[Edita el script]({edit}), cambia algo pequeño, como su descripción, y guarda. Reiniciar Home Assistant también funciona. Recargar no: eso se salta un script que no ha cambiado.\n\nSpook 👻 Tu colega.",
+            "title": "{script} sigue usando nombres de antes de un cambio de nombre"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "conditions": {
@@ -2138,6 +2294,268 @@
                 "within": {
                     "name": "Usada en los últimos",
                     "description": "Contar solo una sesión que haya recibido un token de acceso nuevo así de recientemente. Un navegador o una app recibe uno cuando se conecta, o cuando lo necesita después de que caducara el anterior, media hora después de recibirlo. Así que usa una hora o más. Un panel de control que solo está abierto puede pasar mucho más tiempo sin uno. Una sesión sin ningún uso registrado no cuenta."
+                }
+            }
+        },
+        "was": {
+            "name": "Estuvo en un estado",
+            "description": "Se cumple cuando el historial muestra que una entidad estuvo en el estado en cualquier momento de la ventana. Con todas, cada una de ellas.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que una de las entidades lo cumpla, o tienen que cumplirlo todas."
+                },
+                "state": {
+                    "name": "Estado",
+                    "description": "El estado que buscar."
+                },
+                "window": {
+                    "name": "Ventana de tiempo",
+                    "description": "Hasta dónde mirar atrás. De forma predeterminada, el historial se guarda 10 días."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Tiempo en un estado",
+            "description": "Se cumple cuando el historial muestra que una entidad pasó en el estado al menos, o menos de, un tiempo determinado dentro de la ventana. Cada entidad por separado, nunca sumadas.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que una de las entidades lo cumpla, o tienen que cumplirlo todas."
+                },
+                "state": {
+                    "name": "Estado",
+                    "description": "El estado que buscar."
+                },
+                "window": {
+                    "name": "Ventana de tiempo",
+                    "description": "Hasta dónde mirar atrás. De forma predeterminada, el historial se guarda 10 días."
+                },
+                "comparison": {
+                    "name": "Al menos o menos de",
+                    "description": "Si el tiempo en el estado debe ser al menos la duración, o menos que ella."
+                },
+                "duration": {
+                    "name": "Duración",
+                    "description": "El tiempo con el que comparar, sumado a lo largo de la ventana."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Cuántas veces",
+            "description": "Se cumple cuando el historial muestra que una entidad pasó al estado al menos, o como máximo, un número determinado de veces dentro de la ventana. Cada entidad por separado, nunca sumadas.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que una de las entidades lo cumpla, o tienen que cumplirlo todas."
+                },
+                "state": {
+                    "name": "Estado",
+                    "description": "El estado que buscar."
+                },
+                "window": {
+                    "name": "Ventana de tiempo",
+                    "description": "Hasta dónde mirar atrás. De forma predeterminada, el historial se guarda 10 días."
+                },
+                "comparison": {
+                    "name": "Al menos o como máximo",
+                    "description": "Si deben ser al menos esas veces, o como máximo esas."
+                },
+                "times": {
+                    "name": "Veces",
+                    "description": "El número de veces con el que comparar."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Última vez",
+            "description": "Se cumple cuando el historial muestra que la última vez que una entidad estuvo en el estado fue hace más, o menos, de un tiempo determinado. Con todas, cada una de ellas.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que una de las entidades lo cumpla, o tienen que cumplirlo todas."
+                },
+                "state": {
+                    "name": "Estado",
+                    "description": "El estado que buscar."
+                },
+                "comparison": {
+                    "name": "Más o menos de",
+                    "description": "Si la última vez debe ser hace más del tiempo indicado, o hace menos."
+                },
+                "how_long_ago": {
+                    "name": "Hace cuánto",
+                    "description": "El tiempo transcurrido con el que comparar. De forma predeterminada, el historial se guarda 10 días."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Historial de valores",
+            "description": "Se cumple cuando un número del historial de un sensor está por encima o por debajo de un umbral. La temperatura máxima de hoy, la lluvia de esta semana, más calor que ayer. Para cosas que están encendidas o apagadas, usa las condiciones de Historial.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que una de las entidades lo cumpla, o tienen que cumplirlo todas."
+                },
+                "statistic": {
+                    "name": "Qué",
+                    "description": "Qué número tomar de la ventana. Consumo es para medidores que van sumando, como los de energía o lluvia."
+                },
+                "window": {
+                    "name": "Ventana de tiempo",
+                    "description": "Hasta dónde mirar atrás. Las estadísticas recientes van en pasos de 5 minutos, las más antiguas por horas."
+                },
+                "compared_to": {
+                    "name": "Comparado con",
+                    "description": "Compara con una ventana anterior: la misma de un día, una semana o un año antes, o la que va justo antes. Un periodo que aún no ha terminado, como hoy, se compara con la misma parte del anterior."
+                },
+                "threshold": {
+                    "name": "Umbral",
+                    "description": "Sin «Comparado con», se comprueba el propio valor. Con «Comparado con», se comprueba la diferencia: ahora menos entonces. Por encima de 2 con «Un día antes» significa 2 más que un día antes."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Lluvia prevista",
+            "description": "Se cumple cuando la previsión tiene lluvia en la ventana. Sin cantidad ni probabilidad, cuenta cualquier lluvia de la previsión. Lluvia es cualquier precipitación, incluidas la nieve y el granizo.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que lo prevea una de las entidades meteorológicas, o tienen que preverlo todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "amount": {
+                    "name": "Cantidad superior a",
+                    "description": "Solo cuenta la lluvia que supere esta cantidad."
+                },
+                "chance": {
+                    "name": "Probabilidad superior a",
+                    "description": "Solo cuenta la lluvia con una probabilidad mayor que esta. Si pones las dos, una misma franja de la previsión tiene que cumplir ambas."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Nieve prevista",
+            "description": "Se cumple cuando la previsión tiene nieve en la ventana, según el tiempo que da la previsión para cada franja.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que lo prevea una de las entidades meteorológicas, o tienen que preverlo todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Tormenta prevista",
+            "description": "Se cumple cuando la previsión tiene tormenta en la ventana, según el tiempo que da la previsión para cada franja.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que lo prevea una de las entidades meteorológicas, o tienen que preverlo todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatura prevista",
+            "description": "Se cumple cuando la previsión tiene en la ventana una temperatura que cumple el umbral. Calor hoy, helada esta noche.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que lo prevea una de las entidades meteorológicas, o tienen que preverlo todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "threshold": {
+                    "name": "Umbral",
+                    "description": "Por encima: en algún momento de la ventana lo supera. Por debajo: en algún momento baja de él. Dentro del rango: toda la ventana se mantiene en él. Fuera del rango: en algún momento se sale de él."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Viento previsto",
+            "description": "Se cumple cuando la previsión tiene en la ventana un viento que cumple el umbral. Las rachas si la previsión las tiene, si no, la velocidad del viento.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que lo prevea una de las entidades meteorológicas, o tienen que preverlo todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "threshold": {
+                    "name": "Umbral",
+                    "description": "Por encima: en algún momento de la ventana lo supera. Por debajo: en algún momento baja de él. Dentro del rango: toda la ventana se mantiene en él. Fuera del rango: en algún momento se sale de él."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV previsto",
+            "description": "Se cumple cuando la previsión tiene en la ventana un índice UV que cumple el umbral. Por encima de 6, toca crema solar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que lo prevea una de las entidades meteorológicas, o tienen que preverlo todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "threshold": {
+                    "name": "Umbral",
+                    "description": "Por encima: en algún momento de la ventana lo supera. Por debajo: en algún momento baja de él. Dentro del rango: toda la ventana se mantiene en él. Fuera del rango: en algún momento se sale de él."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Tramo seco previsto",
+            "description": "Se cumple cuando la previsión tiene un tramo seco en la ventana, al menos tan largo como pidas. Para la colada, cortar el césped o pintar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que lo prevea una de las entidades meteorológicas, o tienen que preverlo todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "dry_for": {
+                    "name": "Seco durante al menos",
+                    "description": "Cuánto tiempo tiene que mantenerse seco el tramo."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Tiempo meteorológico previsto",
+            "description": "Se cumple cuando la previsión tiene en la ventana un valor que cumple el umbral. Para lo que no cubren las demás, como la nubosidad o la humedad.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Si basta con que lo prevea una de las entidades meteorológicas, o tienen que preverlo todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "value": {
+                    "name": "Valor",
+                    "description": "Qué valor de la previsión mirar."
+                },
+                "threshold": {
+                    "name": "Umbral",
+                    "description": "Por encima: en algún momento de la ventana lo supera. Por debajo: en algún momento baja de él. Dentro del rango: toda la ventana se mantiene en él. Fuera del rango: en algún momento se sale de él. En la unidad de la propia entidad meteorológica."
                 }
             }
         }
@@ -3333,6 +3751,10 @@
                 "title": {
                     "description": "El título del problema.",
                     "name": "Título"
+                },
+                "fixable": {
+                    "name": "Reparable",
+                    "description": "Si está activado, seleccionar Enviar quita el problema. Desactívalo para mostrar Ignorar en su lugar. En ambos casos, usa repairs.snooze para posponer el problema o repairs.remove para quitarlo. Activa Persistente para conservarlo tras los reinicios de Home Assistant."
                 }
             },
             "name": "Crear un problema"
@@ -6432,6 +6854,56 @@
                     "description": "Para qué sirve la etiqueta NFC, o dónde está. Usa null en YAML para vaciarla."
                 }
             }
+        },
+        "history": {
+            "name": "Historial",
+            "description": "Mira atrás en el historial de las entidades y responde a cuatro preguntas a la vez, para cada una: si estuvo en un estado, durante cuánto tiempo, cuántas veces y cuándo fue la última.",
+            "fields": {
+                "state": {
+                    "name": "Estado",
+                    "description": "El estado que buscar."
+                },
+                "window": {
+                    "name": "Ventana de tiempo",
+                    "description": "Hasta dónde mirar atrás. De forma predeterminada, el historial se guarda 10 días."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Historial de valores",
+            "description": "Mira atrás en los valores de los sensores y responde para cada uno: el máximo, el mínimo, la media y el consumo en la ventana. Con «Comparado con», lo mismo para la ventana anterior, y las diferencias.",
+            "fields": {
+                "window": {
+                    "name": "Ventana de tiempo",
+                    "description": "Hasta dónde mirar atrás. Las estadísticas recientes van en pasos de 5 minutos, las más antiguas por horas."
+                },
+                "compared_to": {
+                    "name": "Comparado con",
+                    "description": "Compara con una ventana anterior: la misma de un día, una semana o un año antes, o la que va justo antes. Un periodo que aún no ha terminado, como hoy, se compara con la misma parte del anterior."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Encontrar un hueco de buen tiempo",
+            "description": "Encuentra el primer tramo de la ventana que se mantiene seco el tiempo suficiente, dentro de la temperatura y el viento que indiques. Devuelve su inicio y su fin, para cada entidad meteorológica.",
+            "fields": {
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "dry_for": {
+                    "name": "Seco durante al menos",
+                    "description": "Cuánto tiempo tiene que mantenerse seco el tramo."
+                },
+                "temperature": {
+                    "name": "Temperatura",
+                    "description": "La temperatura que tiene que cumplir todo el tramo."
+                },
+                "wind": {
+                    "name": "Viento",
+                    "description": "El viento dentro del que tiene que mantenerse todo el tramo. Las rachas si la previsión las tiene, si no, la velocidad del viento."
+                }
+            }
         }
     },
     "triggers": {
@@ -6756,6 +7228,150 @@
                     "description": "Activar solo cuando inicia sesión una de estas personas. Déjalo vacío para cualquiera. Una persona tiene que tener una cuenta de usuario vinculada, si no, no hay nada con lo que comparar."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Lluvia prevista",
+            "description": "Se activa cuando la previsión empieza a tener lluvia en la ventana. Sin cantidad ni probabilidad, cuenta cualquier lluvia de la previsión. Lluvia es cualquier precipitación, incluidas la nieve y el granizo.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Activarse por cada entidad meteorológica, por la primera que lo prevea, o cuando lo prevean todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "amount": {
+                    "name": "Cantidad superior a",
+                    "description": "Solo cuenta la lluvia que supere esta cantidad."
+                },
+                "chance": {
+                    "name": "Probabilidad superior a",
+                    "description": "Solo cuenta la lluvia con una probabilidad mayor que esta. Si pones las dos, una misma franja de la previsión tiene que cumplir ambas."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Nieve prevista",
+            "description": "Se activa cuando la previsión empieza a tener nieve en la ventana, según el tiempo que da la previsión para cada franja.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Activarse por cada entidad meteorológica, por la primera que lo prevea, o cuando lo prevean todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Tormenta prevista",
+            "description": "Se activa cuando la previsión empieza a tener tormenta en la ventana, según el tiempo que da la previsión para cada franja.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Activarse por cada entidad meteorológica, por la primera que lo prevea, o cuando lo prevean todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatura prevista",
+            "description": "Se activa cuando la previsión empieza a tener en la ventana una temperatura que cumple el umbral. Calor hoy, helada esta noche.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Activarse por cada entidad meteorológica, por la primera que lo prevea, o cuando lo prevean todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "threshold": {
+                    "name": "Umbral",
+                    "description": "Por encima: en algún momento de la ventana lo supera. Por debajo: en algún momento baja de él. Dentro del rango: toda la ventana se mantiene en él. Fuera del rango: en algún momento se sale de él."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Viento previsto",
+            "description": "Se activa cuando la previsión empieza a tener en la ventana un viento que cumple el umbral. Las rachas si la previsión las tiene, si no, la velocidad del viento.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Activarse por cada entidad meteorológica, por la primera que lo prevea, o cuando lo prevean todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "threshold": {
+                    "name": "Umbral",
+                    "description": "Por encima: en algún momento de la ventana lo supera. Por debajo: en algún momento baja de él. Dentro del rango: toda la ventana se mantiene en él. Fuera del rango: en algún momento se sale de él."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV previsto",
+            "description": "Se activa cuando la previsión empieza a tener en la ventana un índice UV que cumple el umbral. Por encima de 6, toca crema solar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Activarse por cada entidad meteorológica, por la primera que lo prevea, o cuando lo prevean todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "threshold": {
+                    "name": "Umbral",
+                    "description": "Por encima: en algún momento de la ventana lo supera. Por debajo: en algún momento baja de él. Dentro del rango: toda la ventana se mantiene en él. Fuera del rango: en algún momento se sale de él."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Tramo seco previsto",
+            "description": "Se activa cuando la previsión empieza a tener un tramo seco en la ventana, al menos tan largo como pidas. Para la colada, cortar el césped o pintar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Activarse por cada entidad meteorológica, por la primera que lo prevea, o cuando lo prevean todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "dry_for": {
+                    "name": "Seco durante al menos",
+                    "description": "Cuánto tiempo tiene que mantenerse seco el tramo."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Tiempo meteorológico previsto",
+            "description": "Se activa cuando la previsión empieza a tener en la ventana un valor que cumple el umbral. Para lo que no cubren los demás, como la nubosidad o la humedad.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamiento",
+                    "description": "Activarse por cada entidad meteorológica, por la primera que lo prevea, o cuando lo prevean todas."
+                },
+                "window": {
+                    "name": "Cuándo",
+                    "description": "Qué parte de la previsión mirar. Hoy es lo que queda de hoy. Esta noche es desde ahora, o desde las 18:00, hasta las 09:00. Mañana es el día entero."
+                },
+                "value": {
+                    "name": "Valor",
+                    "description": "Qué valor de la previsión mirar."
+                },
+                "threshold": {
+                    "name": "Umbral",
+                    "description": "Por encima: en algún momento de la ventana lo supera. Por debajo: en algún momento baja de él. Dentro del rango: toda la ventana se mantiene en él. Fuera del rango: en algún momento se sale de él. En la unidad de la propia entidad meteorológica."
+                }
+            }
         }
     },
     "selector": {
@@ -6897,6 +7513,70 @@
                 "primary": "Principal",
                 "config": "Configuración",
                 "diagnostic": "Diagnóstico"
+            }
+        },
+        "history_period": {
+            "options": {
+                "today": "Hoy",
+                "yesterday": "Ayer",
+                "this_week": "Esta semana",
+                "last_week": "La semana pasada",
+                "this_month": "Este mes",
+                "last_month": "El mes pasado",
+                "this_year": "Este año"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Al menos",
+                "less_than": "Menos de",
+                "at_most": "Como máximo",
+                "more_than": "Más de"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "En los últimos",
+                "period": "Periodo"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Máximo",
+                "lowest": "Mínimo",
+                "average": "Media",
+                "usage": "Consumo"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Un día antes",
+                "week_before": "Una semana antes",
+                "year_before": "Un año antes",
+                "period_before": "Justo antes"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "En los próximos",
+                "period": "Periodo"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Hoy",
+                "tonight": "Esta noche",
+                "tomorrow": "Mañana"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Humedad",
+                "cloud_coverage": "Nubosidad",
+                "dew_point": "Punto de rocío",
+                "pressure": "Presión",
+                "apparent_temperature": "Sensación térmica",
+                "precipitation_probability": "Probabilidad de lluvia"
             }
         }
     },
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Etiquetas sin usar",
                 "description": "Encuentra etiquetas que no están puestas en nada y que nada usa."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Partes que nunca pueden funcionar en automatizaciones",
+                "description": "Encuentra pasos en automatizaciones que fallan cada vez que se ejecutan, como una acción a la que se le pide una respuesta que no da, y disparadores y condiciones de estado numérico que ningún valor puede cumplir nunca."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Ajustes que no hacen nada en automatizaciones",
+                "description": "Encuentra ajustes en automatizaciones que Home Assistant nunca lee donde están, como `max` con el modo único, o `continue_on_timeout` en una espera sin tiempo límite."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Luces que las escenas no pueden ajustar",
+                "description": "Encuentra escenas que ajustan una luz solo con `color_temp`, que las luces ya no aceptan."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Partes que nunca pueden funcionar en scripts",
+                "description": "Encuentra pasos en scripts que fallan cada vez que se ejecutan, como una acción a la que se le pide una respuesta que no da, y disparadores y condiciones de estado numérico que ningún valor puede cumplir nunca."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Ajustes que no hacen nada en scripts",
+                "description": "Encuentra ajustes en scripts que Home Assistant nunca lee donde están, como `max` con el modo único, o `continue_on_timeout` en una espera sin tiempo límite."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Visibilidad",
                     "description": "Muestra la insignia solo cuando se cumplen todas estas condiciones. Sin ninguna, se muestra siempre.",
-                    "unavailable": "Esta versión de Home Assistant no puede editar las condiciones aquí. Usa el editor de código."
+                    "unavailable": "Esta versión de Home Assistant no puede editar las condiciones aquí. Usa el editor de código.",
+                    "not_read": "Esta versión de Home Assistant todavía no puede leer estas condiciones para una tarjeta, así que la insignia se muestra siempre. Funcionan a partir de Home Assistant 2027.1."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "El número se ha movido"
                 },
                 "model_versions": {
-                    "1": "La primera versión."
+                    "1": "La primera versión.",
+                    "2": "Comprobaciones nuevas: partes de automatizaciones, scripts y escenas que nunca pueden funcionar, y ajustes que no hacen nada."
                 },
                 "model_learn_more": "Todas las versiones"
             },
             "things": {
                 "title": "Lo que me cuesta cada cosa",
                 "intro": "Todo aquello en lo que mis comprobaciones encuentran algo, por área, y lo que suma al número arreglarlo. Cuando sé por qué se estropeó un hallazgo, lo digo.",
-                "empty": "Ahora mismo nada de tu casa me cuesta nada.",
+                "empty": "Lo que está pendiente no me cuesta nada, o no se refiere a una sola cosa. Las otras vistas lo muestran.",
                 "learn_more": "Cómo lo sumo",
                 "no_area": "Fuera de un área",
                 "gain_title": "Más o menos lo que suma al número arreglar esto",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Dispositivos Zigbee y Z-Wave sin conexión",
-                    "description": "Dispositivos Zigbee (ZHA) o Z-Wave que su propia red da por desconectados o muertos. Una proporción del total."
+                    "name": "Dispositivos Zigbee, Z-Wave y Matter sin conexión",
+                    "description": "Dispositivos Zigbee (ZHA), Z-Wave o Matter que su propia red da por desconectados o muertos. Una proporción del total."
                 },
                 "integration_retrying": {
                     "name": "Integraciones que siguen reintentando",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Baterías bajas",
-                    "description": "Un dispositivo que dice que su batería está baja. Uno que no lo dice por sí mismo está bajo al 20 por ciento o menos. Una proporción de todos los dispositivos con batería. Se dejan fuera los teléfonos, las aspiradoras, los cortacéspedes, lo que se carga solo y las baterías domésticas del panel de energía."
+                    "description": "Un dispositivo que dice que su batería está baja. Uno que no lo dice por sí mismo está bajo al 20 por ciento o menos. Una proporción de todos los dispositivos con batería. Se dejan fuera los teléfonos, las aspiradoras, los cortacéspedes, lo que se carga solo, las baterías domésticas y lo que omitas."
                 },
                 "home_assistant_age": {
                     "name": "La edad de Home Assistant",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Las copias de seguridad automáticas están activadas",
-                    "description": "Hay una programación, y un sitio donde guardar la copia de seguridad.",
+                    "description": "Las hace una programación o una automatización, y hay un sitio donde guardarlas.",
                     "failing": {
                         "name": "Todavía no hay copias de seguridad automáticas",
-                        "description": "Nada hace una copia de seguridad por sí solo. Dale una programación y un sitio donde guardarlas."
+                        "description": "Nada hace una copia de seguridad por sí solo. Dale una programación, o una automatización, y un sitio donde guardarlas."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Hora sin sincronizar",
                     "description": "La hora del sistema no está sincronizada."
                 }
+            },
+            "found": {
+                "at_least": "desde hace al menos {duration}"
+            },
+            "switch": {
+                "off": "Desactivar comprobación",
+                "on": "Activar comprobación",
+                "switched_off": "Ya no cuento: {check}",
+                "where": "La comprobación está desactivada. La encuentras en Dejadas fuera, en la lente {lens}.",
+                "refused": "No he podido confirmar ese interruptor. La página muestra cómo están las cosas ahora."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Contar cómo va la red Thread",
                 "thread_set_preferred_network": "Elegir la red Thread principal",
                 "mqtt_listen": "Escuchar mensajes MQTT",
-                "mqtt_clear_retained": "Borrar los mensajes MQTT guardados"
+                "mqtt_clear_retained": "Borrar los mensajes MQTT guardados",
+                "history": "Responder si estuvo en un estado, cuánto tiempo, cuántas veces y cuándo fue la última",
+                "value_history": "Responder el máximo, el mínimo, la media y el consumo de sensores, y compararlos con antes",
+                "weather_forecast": "Leer lo que dice la previsión del tiempo, hora a hora"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Baterías",
                 "level": {
                     "name": "Baja a partir de",
-                    "description": "Una batería en este porcentaje o por debajo está baja. Mi felicidad se rige por esto, y también mi tarjeta y mi insignia de baterías, salvo que una indique el suyo propio. Una batería doméstica del panel de energía nunca está baja: se descarga a propósito."
+                    "description": "Una batería en este porcentaje o por debajo está baja. Mi felicidad se rige por esto, y también mi tarjeta y mi insignia de baterías, salvo que una indique el suyo propio. Una batería doméstica nunca está baja: se descarga a propósito."
                 }
             },
             "happiness": {
                 "title": "Felicidad",
                 "counts_after": {
                     "name": "Cuenta después de",
-                    "description": "Una batería baja, un dispositivo Zigbee o Z-Wave sin conexión, un reinicio pendiente o una integración que sigue reintentando tienen estas horas antes de costarle a mi felicidad."
+                    "description": "Una batería baja, un dispositivo Zigbee, Z-Wave o Matter sin conexión, un reinicio pendiente o una integración que sigue reintentando tienen estas horas antes de costarle a mi felicidad."
                 },
                 "backup_late": {
                     "name": "Copia de seguridad con retraso",
@@ -8739,7 +9454,7 @@
                 "title": "Editor de código",
                 "help": {
                     "name": "Spook en el editor de código",
-                    "description": "Donde escribes una plantilla, como en la herramienta de plantillas o en el YAML de una tarjeta, te señalo lo que se puede escribir mejor, con un botón que lo hace por ti. Una plantilla tiene un botón que le da un formato ordenado, y un botón enumera todos los problemas en el editor. Lo que digo lleva mi fantasma. Desactivado, el editor de código vuelve a ser solo de Home Assistant. Vale para ti, en todos los navegadores con los que inicias sesión."
+                    "description": "Donde escribes una plantilla, como en la herramienta de plantillas o en el YAML de una tarjeta, te señalo lo que se puede escribir mejor, con un botón que lo hace por ti. Una plantilla tiene un botón que le da un formato ordenado, y un botón enumera todos los problemas en el editor. Lo que digo lleva mi fantasma. Desactivado, el editor de código vuelve a ser solo de Home Assistant, y Abrir en VS Code también desaparece, incluso en la herramienta de plantillas y en los menús de tus automatizaciones, scripts, escenas y paneles de control. Vale para ti, en todos los navegadores con los que inicias sesión."
                 },
                 "theme": {
                     "name": "Tema del editor",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Un estado es texto, nunca un número, así que {comparison} nunca se cumple como parece. Compáralo con texto, o conviértelo antes en número.",
                 "never_true": "Esto nunca puede cumplirse: nunca da verdadero.",
                 "never_fires": "Esto nunca se dispara: nunca pasa de falso a verdadero.",
-                "never_rendered": "Home Assistant nunca procesa una plantilla aquí: compara este texto tal cual con el estado, y ningún estado es nunca este texto. Usa un disparador o una condición de plantilla en su lugar."
+                "never_rendered": "Home Assistant nunca procesa una plantilla aquí: compara este texto tal cual con el estado, y ningún estado es nunca este texto. Usa un disparador o una condición de plantilla en su lugar.",
+                "unknown_state_always_a_number": "{entity_id} siempre es un número, así que nunca está en {state}."
+            },
+            "vscode": {
+                "label": "Abrir en VS Code",
+                "insiders": "Abrir en VS Code Insiders",
+                "tooltip": "Abre la versión guardada en VS Code. Los cambios sin guardar se quedan aquí.",
+                "saved": "Esto abre la versión guardada en Home Assistant.",
+                "template": "Abre esta plantilla en el bloc de pruebas de VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Server necesita tener Spook instalado. Esto abre la aplicación en una pestaña nueva, y el elemento llega cuando Spook esté conectado allí.",
+                "studio_sent": "Enviado a Studio Code Server. Cambia a esa pestaña para continuar.",
+                "studio_waiting": "Studio Code Server se abre en una pestaña nueva. El elemento llega allí después, si Spook se conecta en menos de dos minutos. ¿Nada para entonces? Comprueba que Spook esté instalado en Studio Code Server y vuelve a intentarlo.",
+                "web": "VS Code for the Web",
+                "web_hint": "Conecta Spook a esta casa en vscode.dev con la misma cuenta, y luego vuelve a intentarlo aquí.",
+                "sent": "Enviado a VS Code for the Web. Cambia a esa pestaña para continuar.",
+                "error": "No se ha podido abrir esto en VS Code. Comprueba tu conexión y vuelve a intentarlo.",
+                "close": "Cerrar"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} es una sola cosa que ven {count} integraciones. Lo dibujo una vez.",
                     "twins_many": "Cosas que ve más de una integración: {count}. Dibujo cada una una vez.",
                     "loose": "Entidades de aquí sin su dispositivo: {count}. Su dispositivo está en otra habitación, o no tienen ninguno, como un ayudante.",
-                    "services": "Servicios de aquí: {count}. Como la previsión del tiempo, no viven en ningún sitio, así que los dejo fuera del dibujo."
+                    "services": "Servicios de aquí: {count}. Como la previsión del tiempo, no viven en ningún sitio, así que los dejo fuera del dibujo.",
+                    "from_whole_title": "Su habitación viene del dispositivo del que forma parte",
+                    "from_whole": "{device} no tiene habitación en Home Assistant. El dispositivo del que forma parte está en esta habitación, así que también lo pongo aquí."
                 },
                 "empty": {
                     "title": "Aquí aún no hay nada",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Mostrarlo en {area}",
                     "alone": "Nada se conecta a través de él. No forma parte de nada, y nada más lo ve dos veces.",
                     "alone_network": "En Home Assistant, nada se conecta a través de él. En su red, dispositivos en él o detrás de él: {count}.",
-                    "alone_passes_on": "En Home Assistant, nada se conecta a través de él. En su red, pasa a otros."
+                    "alone_passes_on": "En Home Assistant, nada se conecta a través de él. En su red, pasa a otros.",
+                    "from_whole": "{device} no tiene habitación en Home Assistant. El dispositivo del que forma parte tiene una, así que también lo pongo ahí."
                 },
                 "missing": {
                     "device_title": "Ese dispositivo no existe",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Se conecta a través de {hub}, en {area}.",
                     "twin": "Una sola cosa, vista por {integrations}.",
                     "room_from_twin": "Home Assistant no lo tiene en ninguna habitación. Lo pongo aquí, donde está su gemelo.",
-                    "twin_without_room": "En Home Assistant, su lado de {integration} no tiene habitación. Me guío por este."
+                    "twin_without_room": "En Home Assistant, su lado de {integration} no tiene habitación. Me guío por este.",
+                    "room_from_whole": "Home Assistant no lo tiene en ninguna habitación. Lo pongo aquí, donde está el dispositivo del que forma parte."
                 },
                 "badge": {
                     "unreachable": "No accesible",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "En {floor}",
                     "only_show": "Aquí solo muestro.",
-                    "only_show_text": "Una reparación se arregla, o se ignora, en la página de reparaciones de Home Assistant.",
+                    "only_show_text": "Selecciona una reparación y Home Assistant abre su propio diálogo para ella.",
                     "summary": "Cosas que merecen un vistazo: {count}. Habitaciones: {rooms} de {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Qué muestra el dibujo"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Borrador de VS Code",
+            "about": "Esto es un borrador. Se guarda en VS Code.",
+            "held": "Hay algo nuevo que se carga desde otra dirección, o que es código. Muéstralo, y lo que escribas después también se mostrará enseguida.",
+            "show": "Mostrarlo",
+            "back": "Mostrarlo aquí",
+            "away": "VS Code no está conectado. Esta es la última versión que envió, y los cambios que hagas aquí no llegan al YAML.",
+            "mistake": "El YAML tiene un error. Esta es la última versión que funcionaba.",
+            "undrawn": "No se ha podido dibujar la versión más reciente, así que lo que ves puede ser anterior. Spook lo vuelve a intentar cuando cambia el YAML.",
+            "large": "El borrador es demasiado grande para enviarlo aquí. Esta es la última versión que cabe.",
+            "waiting": "El YAML ha cambiado en VS Code. Lo verás aquí cuando cierres lo que tienes abierto.",
+            "none_away": "VS Code no muestra ningún borrador aquí. Abre la vista previa desde VS Code, e inicia sesión aquí con la misma cuenta que allí.",
+            "none_mistake": "El YAML tiene un error. El panel de control aparecerá aquí cuando se corrija.",
+            "none_undrawn": "No se ha podido dibujar el panel de control. Spook lo vuelve a intentar cuando cambia el YAML.",
+            "none_large": "El borrador es demasiado grande para enviarlo aquí.",
+            "elsewhere": "Este borrador está abierto en otra pestaña.",
+            "end_closed": "Este borrador se ha cerrado en VS Code. Puedes cerrar esta pestaña.",
+            "end_home": "VS Code ya no está conectado a esta casa. Puedes cerrar esta pestaña.",
+            "end_rights": "Solo un administrador puede ver un borrador, y tú ya no lo eres. Puedes cerrar esta pestaña.",
+            "end_unsupported": "Spook no sabe cómo mostrar un borrador en esta versión de Home Assistant. VS Code muestra un boceto.",
+            "only_looking": "La vista previa de un borrador no cambia nada en tu casa.",
+            "stays": "La vista previa se queda en este panel de control.",
+            "part_include": "Escrito en otro archivo",
+            "part_held": "Aún no se muestra",
+            "refused_elsewhere": "No se ha cambiado. Esto está escrito en otro archivo, o se usa en más sitios. Cámbialo allí.",
+            "refused_unsafe": "No se ha cambiado. El YAML perdería algo, como un comentario. Cámbialo en VS Code.",
+            "refused_alike": "No se ha cambiado. Hay otra cosa aquí que se ve igual, pero su YAML es distinto. Cámbialo en VS Code.",
+            "refused_too_much": "No se ha cambiado. Es demasiado de una vez para averiguar qué va dónde en el YAML. Cámbialo en VS Code.",
+            "refused_moved_on": "No se ha cambiado. Esa misma parte acaba de cambiar en VS Code. Cierra lo que tienes abierto aquí para verlo, y vuelve a intentarlo.",
+            "refused_mistake": "No se ha cambiado. El YAML tiene un error ahora mismo. Corrígelo antes en VS Code.",
+            "refused_locked": "No se ha cambiado. VS Code no ha aceptado el cambio.",
+            "refused_away": "No se ha cambiado. VS Code no está conectado."
         }
     }
 }
