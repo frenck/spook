@@ -403,7 +403,7 @@ class UnreachableKeptOut:
     those. A hub that is off on purpose takes what is behind it along, gone
     or not.
 
-    Not for the Zigbee and Z-Wave check of the happiness: it goes by
+    Not for the Zigbee, Z-Wave and Matter check of the happiness: it goes by
     `is_excluded("device", ...)`, without the hubs. A skipped coordinator
     would take every device of its network out of that check.
 
