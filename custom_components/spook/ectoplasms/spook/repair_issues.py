@@ -98,4 +98,5 @@ def payload(issue: ir.IssueEntry) -> dict[str, Any]:
         "breaks_in_ha_version": issue.breaks_in_ha_version,
         "learn_more_url": issue.learn_more_url,
         "translation_key": issue.translation_key,
+        "translation_placeholders": dict(issue.translation_placeholders or {}),
     }
