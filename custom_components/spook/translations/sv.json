@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Jag är inne 👻\n\nGe mig några minuter att se mig omkring. Jag kommer förmodligen att hitta en del saker. De fanns redan där. Inget gick sönder i dag. Du hittar dem under [Reparationer](/config/repairs).\n\nVill du se hur ditt hem mår, med en siffra? [Öppna min panel](/spook). Senare hittar du den som **Spook** i sidofältet. Finns den inte där? Gå till **Inställningar** > **Enheter och tjänster** > **Spook** och välj **Spook-inställningar**.\n\nNy här? [Dina första tio minuter]({documentation_url}/usage) visar dig runt."
+            "welcome": "Jag är inne 👻\n\nGe mig några minuter att se mig omkring. Jag kommer förmodligen att hitta en del saker. De fanns redan där. Inget gick sönder i dag. Du hittar dem under [Reparationer](/config/repairs).\n\nVill du se hur ditt hem mår, med en siffra? [Öppna min panel](/spook). Senare hittar du den som **Spook** i sidofältet. Finns den inte där? Gå till **Inställningar** > **Enheter och tjänster** > **Spook** och välj **Spook-inställningar**.\n\nNy här? [Dina första tio minuter]({documentation_url}/usage{referral}) visar dig runt."
         },
         "error": {
             "not_installed": "{name} är inte installerad än. Installera den i Marketplace först och välj sedan Fortsätt."
@@ -1222,6 +1222,114 @@
         },
         "logbook_entities_required": {
             "message": "Ange vilka entiteter loggboksposterna ska hämtas för."
+        },
+        "history_window_missing": {
+            "message": "Ange tidsfönstret: hur långt bakåt jag ska titta, med ”De senaste” eller som en ”Period”."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Fyll i hur länge ”De senaste” är, eller byt tidsfönstret till ”Period”."
+        },
+        "history_window_period_empty": {
+            "message": "Välj en ”Period”, eller byt tidsfönstret till ”De senaste”."
+        },
+        "history_no_recorder": {
+            "message": "Historiken är inte känd: inspelaren körs inte, så inget sparas."
+        },
+        "history_entity_excluded": {
+            "message": "Historiken är inte känd: inspelaren sparar inte historiken för {entity_id}. Den är utesluten i inspelarens inställningar."
+        },
+        "history_before_keep_days": {
+            "message": "Historiken är inte känd så långt tillbaka: inspelaren sparar {days} dagars historik. Välj ett kortare tidsfönster, eller låt inspelaren spara fler dagar."
+        },
+        "history_before_recorded": {
+            "message": "Historiken är inte känd så långt tillbaka: inspelaren har historik från och med {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Historiken är inte känd just nu: inspelaren svarade inte i tid. Försök igen om en stund."
+        },
+        "history_loading": {
+            "message": "Historiken är inte känd än: den hämtas fortfarande från inspelaren."
+        },
+        "history_could_not_load": {
+            "message": "Historiken är inte känd: den kunde inte hämtas från inspelaren. Ett nytt försök görs om en minut."
+        },
+        "history_everything": {
+            "message": "Kan inte titta bakåt i historiken för allt på en gång: ange vilka entiteter, områden, enheter, våningar eller etiketter det gäller."
+        },
+        "history_recording_off": {
+            "message": "Inspelningen är avstängd, så historiken är inte känd."
+        },
+        "history_state_before_kept": {
+            "message": "Historiken är inte känd: entiteten har varit otillgänglig eller okänd sedan före den äldsta historiken som inspelaren sparar, så det går inte att veta vilket tillstånd den var i då."
+        },
+        "value_history_not_yet": {
+            "message": "Värdehistoriken är inte känd än: den räknas fortfarande fram ur statistiken."
+        },
+        "value_history_no_statistics": {
+            "message": "Värdehistoriken är inte känd: {entity_id} har ingen långtidsstatistik. En sensor får det med en tillståndsklass, som measurement eller total."
+        },
+        "value_history_no_usage": {
+            "message": "Värdehistoriken är inte känd: {entity_id} mäter, den räknar inte uppåt, så den har ingen förbrukning. Använd Högsta, Lägsta eller Genomsnitt för den."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Värdehistoriken är inte känd: {entity_id} räknar uppåt, så den har inget högsta, lägsta eller genomsnitt. Använd Förbrukning för den."
+        },
+        "value_history_before_statistics": {
+            "message": "Värdehistoriken är inte känd så långt tillbaka: statistiken för {entity_id} börjar {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Värdehistoriken är inte känd: {entity_id} har ingen statistik från {start} till {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Värdehistorik tittar bara på sensorer, som sparar statistik. {entity_id} är ingen sensor."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Värdehistoriken är inte känd: tröskelvärdet {entity_id} har inget tal som tillstånd."
+        },
+        "forecast_window_missing": {
+            "message": "Ange när jag ska titta: med ”De närmaste” eller som en ”Period”."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Fyll i hur länge ”De närmaste” är, eller byt ”När” till ”Period”."
+        },
+        "forecast_window_period_empty": {
+            "message": "Välj en ”Period”, eller byt ”När” till ”De närmaste”."
+        },
+        "forecast_no_entity": {
+            "message": "Prognosen är inte känd: väderentiteten finns inte."
+        },
+        "forecast_not_supported": {
+            "message": "Prognosen är inte känd: den här väderentiteten har ingen prognos."
+        },
+        "forecast_none": {
+            "message": "Prognosen är inte känd: väderentiteten har inte gett någon."
+        },
+        "forecast_field_missing": {
+            "message": "Prognosen är inte känd: den saknar {field} för det här tidsfönstret."
+        },
+        "forecast_no_low": {
+            "message": "Prognosen är inte känd: den kommer bara per dag, utan lägsta temperatur."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Prognosen är inte känd: den kommer per timme, så gör tidsfönstret minst en timme långt."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Prognosen är inte känd: den kommer per halvt dygn, så gör tidsfönstret minst 12 timmar långt eller välj en period."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Prognosen är inte känd: den kommer bara per dag, så gör tidsfönstret minst en dag långt eller välj en period."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Prognosen är inte känd: tidsfönstret sträcker sig längre än prognosen gör."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Prognosen är inte känd: tröskelvärdet {entity_id} har inget tal som tillstånd."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Väder väntas tittar bara på väderentiteter, som har en prognos: {entity_id} är ingen sådan."
+        },
+        "forecast_no_weather_window": {
+            "message": "Ingen del av tidsfönstret håller sig torr tillräckligt länge, inom den temperatur och vind som angetts."
         }
     },
     "issues": {
@@ -1594,9 +1702,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} är en kontrollpanelsresurs mer än en gång",
-                        "description": "Denna kontrollpanelsresurs finns listad mer än en gång. Antal gånger listad: {count}\n\n{resources}\n\nWebbläsaren laddar varje kopia. Kortet registrerar sig på den första, och nästa misslyckas, vilket ser ut som ett trasigt kort. Oftast har en resurs för en ny version lagts till bredvid den gamla.\n\nJag kan städa bort de överflödiga kopiorna och behålla den som lades till sist.\n\nSpook 👻 Din polare.",
+                        "description": "Denna kontrollpanelsresurs finns listad mer än en gång. Antal gånger listad: {count}\n\n{resources}\n\nWebbläsaren laddar varje kopia. Kortet registrerar sig på den första, och nästa misslyckas, vilket ser ut som ett trasigt kort. Oftast har en resurs för en ny version lagts till bredvid den gamla.\n\nJag kan städa bort de överflödiga kopiorna. Jag behåller den som Marketplace håller uppdaterad, eller annars den som lades till sist.\n\nSpook 👻 Din polare.",
                         "menu_options": {
-                            "remove": "Städa bort de överflödiga kopiorna och behåll den senaste",
+                            "remove": "Städa bort de överflödiga kopiorna och behåll en",
                             "ignore": "Låt dem vara, och säg inget mer om det",
                             "manage": "Jag fixar det själv"
                         }
@@ -2028,6 +2136,54 @@
                 }
             },
             "title": "Spook har flyttat in: börja här"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) har delar som aldrig kan fungera, hur ofta den än körs.\n\n{found}\n\nVad varje rad betyder:\n\n- En åtgärd som visas med `response_variable` ger inget svar, så att be den om ett gör att steget misslyckas varje gång. Ta bort `response_variable`.\n- En åtgärd som visas utan ger bara ett svar, så att anropa den utan att ta emot svaret gör att steget misslyckas varje gång. Lägg till `response_variable: result` och använd det den innehåller.\n- `above` lika med eller högre än `below`: inget värde är någonsin båda, så utlösaren utlöses aldrig och villkoret uppfylls aldrig. För ett intervall håller du `above` lägre än `below`. För under ett värde eller över ett annat använder du två utlösare, eller ett `or`-villkor.\n- `color_temp` eller `kelvin`: lampor tar inte längre emot någon av dem, så lampåtgärden misslyckas. Använd `color_temp_kelvin`, i kelvin.\n\n[Redigera automatiseringen]({edit}) och ändra det som listas.\n\nSpook 👻 Din polare.",
+            "title": "{automation} har delar som aldrig kan fungera"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) är skapad från blueprinten `{blueprint}`. Blueprinten har delar som aldrig kan fungera, vad du än fyller i.\n\n{found}\n\nVad varje rad betyder:\n\n- En åtgärd som visas med `response_variable` ger inget svar, så att be den om ett gör att steget misslyckas varje gång. Ta bort `response_variable`.\n- En åtgärd som visas utan ger bara ett svar, så att anropa den utan att ta emot svaret gör att steget misslyckas varje gång. Lägg till `response_variable: result` och använd det den innehåller.\n- `above` lika med eller högre än `below`: inget värde är någonsin båda, så utlösaren utlöses aldrig och villkoret uppfylls aldrig. För ett intervall håller du `above` lägre än `below`. För under ett värde eller över ett annat använder du två utlösare, eller ett `or`-villkor.\n- `color_temp` eller `kelvin`: lampor tar inte längre emot någon av dem, så lampåtgärden misslyckas. Använd `color_temp_kelvin`, i kelvin.\n\nDet här är inget att ändra i själva automatiseringen. Leta efter en nyare version av blueprinten, eller berätta för den som har gjort den. Om du är hemma i YAML kan du också [ändra blueprinten](/config/blueprint/dashboard) själv.\n\nSpook 👻 Din polare.",
+            "title": "Blueprinten för {automation} har delar som aldrig kan fungera"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) har inställningar som inte gör något. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` blir aldrig aktuellt med `mode: restart`: då avvisas aldrig en ny körning.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\n[Redigera automatiseringen]({edit}) och välj läget du menade, ge väntan en tidsgräns, eller ta bort inställningen.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
+            "title": "{automation} har inställningar som inte gör något"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) är skapad från blueprinten `{blueprint}`. Blueprinten har inställningar som inte gör något, vad du än fyller i. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` blir aldrig aktuellt med `mode: restart`: då avvisas aldrig en ny körning.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\nDet här är inget att ändra i själva automatiseringen. Leta efter en nyare version av blueprinten, eller berätta för den som har gjort den. Om du är hemma i YAML kan du också [ändra blueprinten](/config/blueprint/dashboard) själv.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
+            "title": "Blueprinten för {automation} har inställningar som inte gör något"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) använder fortfarande de gamla namnen på entiteter som har bytt namn.\n\n{entities}\n\nStegen är rätt, men Home Assistant slår bara upp namnen när automatiseringen laddas. Tills dess kan de här stegen inte längre nå sina mål.\n\n[Redigera automatiseringen]({edit}), ändra något litet, som beskrivningen, och spara. Att starta om Home Assistant fungerar också. Att ladda om gör det inte: det hoppar över en automatisering som inte har ändrats.\n\nSpook 👻 Din polare.",
+            "title": "{automation} använder fortfarande namn från före ett namnbyte"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) ställer in lampor enbart med `color_temp`, vilket lampor inte längre tar emot.\n\n{found}\n\nAtt aktivera scenen ställer in resten av de här lamporna, och lämnar deras färgtemperatur som den var.\n\n[Redigera scenen]({edit}): ställ in färgtemperaturen för varje lampa igen, och spara. Eller skriv den i YAML som `color_temp_kelvin`, i kelvin.\n\nSpook 👻 Din polare.",
+            "title": "{scene} har lampor som den inte kan ställa in"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) har delar som aldrig kan fungera, hur ofta det än körs.\n\n{found}\n\nVad varje rad betyder:\n\n- En åtgärd som visas med `response_variable` ger inget svar, så att be den om ett gör att steget misslyckas varje gång. Ta bort `response_variable`.\n- En åtgärd som visas utan ger bara ett svar, så att anropa den utan att ta emot svaret gör att steget misslyckas varje gång. Lägg till `response_variable: result` och använd det den innehåller.\n- `above` lika med eller högre än `below`: inget värde är någonsin båda, så utlösaren utlöses aldrig och villkoret uppfylls aldrig. För ett intervall håller du `above` lägre än `below`. För under ett värde eller över ett annat använder du två utlösare, eller ett `or`-villkor.\n- `color_temp` eller `kelvin`: lampor tar inte längre emot någon av dem, så lampåtgärden misslyckas. Använd `color_temp_kelvin`, i kelvin.\n\n[Redigera skriptet]({edit}) och ändra det som listas.\n\nSpook 👻 Din polare.",
+            "title": "{script} har delar som aldrig kan fungera"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) är skapad från blueprinten `{blueprint}`. Blueprinten har delar som aldrig kan fungera, vad du än fyller i.\n\n{found}\n\nVad varje rad betyder:\n\n- En åtgärd som visas med `response_variable` ger inget svar, så att be den om ett gör att steget misslyckas varje gång. Ta bort `response_variable`.\n- En åtgärd som visas utan ger bara ett svar, så att anropa den utan att ta emot svaret gör att steget misslyckas varje gång. Lägg till `response_variable: result` och använd det den innehåller.\n- `above` lika med eller högre än `below`: inget värde är någonsin båda, så utlösaren utlöses aldrig och villkoret uppfylls aldrig. För ett intervall håller du `above` lägre än `below`. För under ett värde eller över ett annat använder du två utlösare, eller ett `or`-villkor.\n- `color_temp` eller `kelvin`: lampor tar inte längre emot någon av dem, så lampåtgärden misslyckas. Använd `color_temp_kelvin`, i kelvin.\n\nDet här är inget att ändra i själva skriptet. Leta efter en nyare version av blueprinten, eller berätta för den som har gjort den. Om du är hemma i YAML kan du också [ändra blueprinten](/config/blueprint/dashboard) själv.\n\nSpook 👻 Din polare.",
+            "title": "Blueprinten för {script} har delar som aldrig kan fungera"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) har inställningar som inte gör något. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` blir aldrig aktuellt med `mode: restart`: då avvisas aldrig en ny körning.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\n[Redigera skriptet]({edit}) och välj läget du menade, ge väntan en tidsgräns, eller ta bort inställningen.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
+            "title": "{script} har inställningar som inte gör något"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) är skapad från blueprinten `{blueprint}`. Blueprinten har inställningar som inte gör något, vad du än fyller i. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` blir aldrig aktuellt med `mode: restart`: då avvisas aldrig en ny körning.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\nDet här är inget att ändra i själva skriptet. Leta efter en nyare version av blueprinten, eller berätta för den som har gjort den. Om du är hemma i YAML kan du också [ändra blueprinten](/config/blueprint/dashboard) själv.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
+            "title": "Blueprinten för {script} har inställningar som inte gör något"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) använder fortfarande de gamla namnen på entiteter som har bytt namn.\n\n{entities}\n\nStegen är rätt, men Home Assistant slår bara upp namnen när skriptet laddas. Tills dess kan de här stegen inte längre nå sina mål.\n\n[Redigera skriptet]({edit}), ändra något litet, som beskrivningen, och spara. Att starta om Home Assistant fungerar också. Att ladda om gör det inte: det hoppar över ett skript som inte har ändrats.\n\nSpook 👻 Din polare.",
+            "title": "{script} använder fortfarande namn från före ett namnbyte"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "services": {
@@ -2459,6 +2615,10 @@
                 "title": {
                     "description": "Problemets titel.",
                     "name": "Titel"
+                },
+                "fixable": {
+                    "name": "Går att åtgärda",
+                    "description": "När det är på tar Bekräfta bort problemet. Stäng av för att visa Ignorera i stället. Oavsett vilket kan du använda repairs.snooze för att snooza problemet eller repairs.remove för att ta bort det. Slå på Beständigt för att behålla det när Home Assistant startas om."
                 }
             },
             "description": "Skapar manuellt ett problem i Home Assistant Repairs."
@@ -6320,6 +6480,56 @@
                     "description": "Vad taggen är till för, eller var den finns. Använd null i YAML för att tömma den."
                 }
             }
+        },
+        "history": {
+            "name": "Historik",
+            "description": "Tittar bakåt i entiteters historik och svarar på fyra frågor på en gång, för var och en: om den var i ett tillstånd, hur länge, hur ofta och när det senast var så.",
+            "fields": {
+                "state": {
+                    "name": "Tillstånd",
+                    "description": "Tillståndet att leta efter."
+                },
+                "window": {
+                    "name": "Tidsfönster",
+                    "description": "Hur långt bakåt jag ska titta. Historiken sparas i 10 dagar som standard."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Värdehistorik",
+            "description": "Tittar bakåt på sensorers värden och svarar för var och en: det högsta, det lägsta, genomsnittet och förbrukningen i tidsfönstret. Med Jämfört med får du samma sak för det tidigare tidsfönstret, och skillnaderna.",
+            "fields": {
+                "window": {
+                    "name": "Tidsfönster",
+                    "description": "Hur långt bakåt jag ska titta. Färsk statistik kommer i steg om 5 minuter, äldre per timme."
+                },
+                "compared_to": {
+                    "name": "Jämfört med",
+                    "description": "Jämför med ett tidigare tidsfönster: samma fönster en dag, en vecka eller ett år tidigare, eller det direkt före. En period som fortfarande pågår, som i dag, jämförs med samma del av den tidigare."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Hitta ett väderfönster",
+            "description": "Hittar den första stunden i tidsfönstret som håller sig torr tillräckligt länge, inom den temperatur och vind du anger. Returnerar dess start och slut, för varje väderentitet.",
+            "fields": {
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "dry_for": {
+                    "name": "Torrt i minst",
+                    "description": "Hur länge det måste hålla sig torrt i sträck."
+                },
+                "temperature": {
+                    "name": "Temperatur",
+                    "description": "Temperaturen som hela stunden måste uppfylla."
+                },
+                "wind": {
+                    "name": "Vind",
+                    "description": "Vinden som hela stunden måste hålla sig inom. Vindbyar när prognosen har dem, annars vindhastigheten."
+                }
+            }
         }
     },
     "conditions": {
@@ -6430,6 +6640,268 @@
                 "within": {
                     "name": "Använd inom",
                     "description": "Räkna bara en session som fått en ny åtkomsttoken så här nyligen. En webbläsare eller app får en när den ansluter, eller när den behöver en efter att den förra gått ut, en halvtimme efter att den delades ut. Använd alltså en timme eller mer. En instrumentpanel som bara står öppen kan klara sig mycket längre utan. En session utan registrerad användning räknas inte."
+                }
+            }
+        },
+        "was": {
+            "name": "Har varit",
+            "description": "Uppfylls när historiken visar att en entitet var i tillståndet någon gång i tidsfönstret. Med alla: varenda en av dem.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av entiteterna uppfyller det, eller om alla måste göra det."
+                },
+                "state": {
+                    "name": "Tillstånd",
+                    "description": "Tillståndet att leta efter."
+                },
+                "window": {
+                    "name": "Tidsfönster",
+                    "description": "Hur långt bakåt jag ska titta. Historiken sparas i 10 dagar som standard."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Tid i tillståndet",
+            "description": "Uppfylls när historiken visar att en entitet var i tillståndet minst, eller mindre än, en viss tid inom tidsfönstret. Varje entitet för sig, de läggs aldrig ihop.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av entiteterna uppfyller det, eller om alla måste göra det."
+                },
+                "state": {
+                    "name": "Tillstånd",
+                    "description": "Tillståndet att leta efter."
+                },
+                "window": {
+                    "name": "Tidsfönster",
+                    "description": "Hur långt bakåt jag ska titta. Historiken sparas i 10 dagar som standard."
+                },
+                "comparison": {
+                    "name": "Minst eller mindre än",
+                    "description": "Om tiden i tillståndet ska vara minst varaktigheten, eller mindre än den."
+                },
+                "duration": {
+                    "name": "Varaktighet",
+                    "description": "Tiden att jämföra med, sammanlagt över tidsfönstret."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Hur ofta",
+            "description": "Uppfylls när historiken visar att en entitet gick in i tillståndet minst, eller högst, ett visst antal gånger inom tidsfönstret. Varje entitet för sig, de läggs aldrig ihop.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av entiteterna uppfyller det, eller om alla måste göra det."
+                },
+                "state": {
+                    "name": "Tillstånd",
+                    "description": "Tillståndet att leta efter."
+                },
+                "window": {
+                    "name": "Tidsfönster",
+                    "description": "Hur långt bakåt jag ska titta. Historiken sparas i 10 dagar som standard."
+                },
+                "comparison": {
+                    "name": "Minst eller högst",
+                    "description": "Om det ska vara minst så många gånger, eller högst."
+                },
+                "times": {
+                    "name": "Gånger",
+                    "description": "Antalet gånger att jämföra med."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Senaste gången",
+            "description": "Uppfylls när historiken visar att den senaste gången en entitet var i tillståndet var för mer, eller mindre, än en viss tid sedan. Med alla: varenda en av dem.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av entiteterna uppfyller det, eller om alla måste göra det."
+                },
+                "state": {
+                    "name": "Tillstånd",
+                    "description": "Tillståndet att leta efter."
+                },
+                "comparison": {
+                    "name": "Mer eller mindre än",
+                    "description": "Om den senaste gången ska vara för mer än den angivna tiden sedan, eller mindre."
+                },
+                "how_long_ago": {
+                    "name": "Hur länge sedan",
+                    "description": "Tiden bakåt att jämföra med. Historiken sparas i 10 dagar som standard."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Värdehistorik",
+            "description": "Uppfylls när ett tal ur en sensors historik är över eller under ett tröskelvärde. Högsta temperaturen i dag, regnet den här veckan, varmare än i går. För saker som är på eller av använder du historikvillkoren.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av entiteterna uppfyller det, eller om alla måste göra det."
+                },
+                "statistic": {
+                    "name": "Vad",
+                    "description": "Vilket tal som ska hämtas ur tidsfönstret. Förbrukning är för mätare som räknar uppåt, som energi eller regn."
+                },
+                "window": {
+                    "name": "Tidsfönster",
+                    "description": "Hur långt bakåt jag ska titta. Färsk statistik kommer i steg om 5 minuter, äldre per timme."
+                },
+                "compared_to": {
+                    "name": "Jämfört med",
+                    "description": "Jämför med ett tidigare tidsfönster: samma fönster en dag, en vecka eller ett år tidigare, eller det direkt före. En period som fortfarande pågår, som i dag, jämförs med samma del av den tidigare."
+                },
+                "threshold": {
+                    "name": "Tröskelvärde",
+                    "description": "Utan Jämfört med kontrolleras själva värdet. Med Jämfört med är det skillnaden: nu minus då. Över 2 med En dag tidigare betyder 2 mer än en dag tidigare."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Regn väntas",
+            "description": "Uppfylls när prognosen visar regn i tidsfönstret. Utan en mängd eller en sannolikhet räknas allt regn i prognosen. Regn är all nederbörd, även snö och hagel.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av väderentiteterna väntar sig det, eller om alla måste göra det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "amount": {
+                    "name": "Mängd över",
+                    "description": "Bara regn på mer än den här mängden räknas."
+                },
+                "chance": {
+                    "name": "Sannolikhet över",
+                    "description": "Bara regn med högre sannolikhet än så här räknas. Med båda måste ett och samma steg i prognosen uppfylla båda."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Snö väntas",
+            "description": "Uppfylls när prognosen visar snö i tidsfönstret, utifrån vädret som prognosen anger för varje steg.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av väderentiteterna väntar sig det, eller om alla måste göra det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Åska väntas",
+            "description": "Uppfylls när prognosen visar åska i tidsfönstret, utifrån vädret som prognosen anger för varje steg.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av väderentiteterna väntar sig det, eller om alla måste göra det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatur väntas",
+            "description": "Uppfylls när prognosen visar en temperatur i tidsfönstret som uppfyller tröskelvärdet. Värme i dag, frost i natt.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av väderentiteterna väntar sig det, eller om alla måste göra det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "threshold": {
+                    "name": "Tröskelvärde",
+                    "description": "Över: någon gång i tidsfönstret går det över värdet. Under: någon gång går det under värdet. Inom intervallet: hela tidsfönstret håller sig inom det. Utanför intervallet: någon gång går det utanför."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Vind väntas",
+            "description": "Uppfylls när prognosen visar vind i tidsfönstret som uppfyller tröskelvärdet. Vindbyar när prognosen har dem, annars vindhastigheten.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av väderentiteterna väntar sig det, eller om alla måste göra det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "threshold": {
+                    "name": "Tröskelvärde",
+                    "description": "Över: någon gång i tidsfönstret går det över värdet. Under: någon gång går det under värdet. Inom intervallet: hela tidsfönstret håller sig inom det. Utanför intervallet: någon gång går det utanför."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV väntas",
+            "description": "Uppfylls när prognosen visar ett UV-index i tidsfönstret som uppfyller tröskelvärdet. Över 6 är det dags för solkräm.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av väderentiteterna väntar sig det, eller om alla måste göra det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "threshold": {
+                    "name": "Tröskelvärde",
+                    "description": "Över: någon gång i tidsfönstret går det över värdet. Under: någon gång går det under värdet. Inom intervallet: hela tidsfönstret håller sig inom det. Utanför intervallet: någon gång går det utanför."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Uppehållsväder väntas",
+            "description": "Uppfylls när prognosen visar en sammanhängande torr stund i tidsfönstret, minst så lång som du anger. För tvätten, gräsklippningen eller målningen.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av väderentiteterna väntar sig det, eller om alla måste göra det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "dry_for": {
+                    "name": "Torrt i minst",
+                    "description": "Hur länge det måste hålla sig torrt i sträck."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Väder väntas",
+            "description": "Uppfylls när prognosen visar ett värde i tidsfönstret som uppfyller tröskelvärdet. För det som de andra inte täcker, som molntäcke eller luftfuktighet.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Om det räcker att någon av väderentiteterna väntar sig det, eller om alla måste göra det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "value": {
+                    "name": "Värde",
+                    "description": "Vilket värde i prognosen jag ska titta på."
+                },
+                "threshold": {
+                    "name": "Tröskelvärde",
+                    "description": "Över: någon gång i tidsfönstret går det över värdet. Under: någon gång går det under värdet. Inom intervallet: hela tidsfönstret håller sig inom det. Utanför intervallet: någon gång går det utanför. I väderentitetens egen enhet."
                 }
             }
         }
@@ -6756,6 +7228,150 @@
                     "description": "Utlös bara när en av dessa personer loggar in. Lämna tomt för vem som helst. En person måste ha ett användarkonto kopplat till sig, annars finns det inget att matcha mot."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Regn väntas",
+            "description": "Utlöses när prognosen börjar visa regn i tidsfönstret. Utan en mängd eller en sannolikhet räknas allt regn i prognosen. Regn är all nederbörd, även snö och hagel.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Utlös för varje väderentitet, för den första som väntar sig det, eller när alla gör det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "amount": {
+                    "name": "Mängd över",
+                    "description": "Bara regn på mer än den här mängden räknas."
+                },
+                "chance": {
+                    "name": "Sannolikhet över",
+                    "description": "Bara regn med högre sannolikhet än så här räknas. Med båda måste ett och samma steg i prognosen uppfylla båda."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Snö väntas",
+            "description": "Utlöses när prognosen börjar visa snö i tidsfönstret, utifrån vädret som prognosen anger för varje steg.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Utlös för varje väderentitet, för den första som väntar sig det, eller när alla gör det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Åska väntas",
+            "description": "Utlöses när prognosen börjar visa åska i tidsfönstret, utifrån vädret som prognosen anger för varje steg.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Utlös för varje väderentitet, för den första som väntar sig det, eller när alla gör det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatur väntas",
+            "description": "Utlöses när prognosen börjar visa en temperatur i tidsfönstret som uppfyller tröskelvärdet. Värme i dag, frost i natt.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Utlös för varje väderentitet, för den första som väntar sig det, eller när alla gör det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "threshold": {
+                    "name": "Tröskelvärde",
+                    "description": "Över: någon gång i tidsfönstret går det över värdet. Under: någon gång går det under värdet. Inom intervallet: hela tidsfönstret håller sig inom det. Utanför intervallet: någon gång går det utanför."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Vind väntas",
+            "description": "Utlöses när prognosen börjar visa vind i tidsfönstret som uppfyller tröskelvärdet. Vindbyar när prognosen har dem, annars vindhastigheten.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Utlös för varje väderentitet, för den första som väntar sig det, eller när alla gör det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "threshold": {
+                    "name": "Tröskelvärde",
+                    "description": "Över: någon gång i tidsfönstret går det över värdet. Under: någon gång går det under värdet. Inom intervallet: hela tidsfönstret håller sig inom det. Utanför intervallet: någon gång går det utanför."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV väntas",
+            "description": "Utlöses när prognosen börjar visa ett UV-index i tidsfönstret som uppfyller tröskelvärdet. Över 6 är det dags för solkräm.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Utlös för varje väderentitet, för den första som väntar sig det, eller när alla gör det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "threshold": {
+                    "name": "Tröskelvärde",
+                    "description": "Över: någon gång i tidsfönstret går det över värdet. Under: någon gång går det under värdet. Inom intervallet: hela tidsfönstret håller sig inom det. Utanför intervallet: någon gång går det utanför."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Uppehållsväder väntas",
+            "description": "Utlöses när prognosen börjar visa en sammanhängande torr stund i tidsfönstret, minst så lång som du anger. För tvätten, gräsklippningen eller målningen.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Utlös för varje väderentitet, för den första som väntar sig det, eller när alla gör det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "dry_for": {
+                    "name": "Torrt i minst",
+                    "description": "Hur länge det måste hålla sig torrt i sträck."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Väder väntas",
+            "description": "Utlöses när prognosen börjar visa ett värde i tidsfönstret som uppfyller tröskelvärdet. För det som de andra inte täcker, som molntäcke eller luftfuktighet.",
+            "fields": {
+                "behavior": {
+                    "name": "Beteende",
+                    "description": "Utlös för varje väderentitet, för den första som väntar sig det, eller när alla gör det."
+                },
+                "window": {
+                    "name": "När",
+                    "description": "Var i prognosen jag ska titta. I dag är resten av dagen. I natt är från nu, eller från 18:00, till 09:00. I morgon är hela dagen."
+                },
+                "value": {
+                    "name": "Värde",
+                    "description": "Vilket värde i prognosen jag ska titta på."
+                },
+                "threshold": {
+                    "name": "Tröskelvärde",
+                    "description": "Över: någon gång i tidsfönstret går det över värdet. Under: någon gång går det under värdet. Inom intervallet: hela tidsfönstret håller sig inom det. Utanför intervallet: någon gång går det utanför. I väderentitetens egen enhet."
+                }
+            }
         }
     },
     "selector": {
@@ -6897,6 +7513,70 @@
                 "primary": "Primär",
                 "config": "Konfiguration",
                 "diagnostic": "Diagnostik"
+            }
+        },
+        "history_period": {
+            "options": {
+                "today": "I dag",
+                "yesterday": "I går",
+                "this_week": "Den här veckan",
+                "last_week": "Förra veckan",
+                "this_month": "Den här månaden",
+                "last_month": "Förra månaden",
+                "this_year": "I år"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Minst",
+                "less_than": "Mindre än",
+                "at_most": "Högst",
+                "more_than": "Mer än"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "De senaste",
+                "period": "Period"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Högsta",
+                "lowest": "Lägsta",
+                "average": "Genomsnitt",
+                "usage": "Förbrukning"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "En dag tidigare",
+                "week_before": "En vecka tidigare",
+                "year_before": "Ett år tidigare",
+                "period_before": "Direkt före"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "De närmaste",
+                "period": "Period"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "I dag",
+                "tonight": "I natt",
+                "tomorrow": "I morgon"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Luftfuktighet",
+                "cloud_coverage": "Molntäcke",
+                "dew_point": "Daggpunkt",
+                "pressure": "Lufttryck",
+                "apparent_temperature": "Känns som-temperatur",
+                "precipitation_probability": "Sannolikhet för regn"
             }
         }
     },
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Oanvända etiketter",
                 "description": "Hittar etiketter som inte sitter på något och som inget använder."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Delar som aldrig kan fungera i automatiseringar",
+                "description": "Hittar steg i automatiseringar som misslyckas varje gång de körs, som en åtgärd som ombeds om ett svar den inte ger, och utlösare och villkor för numeriskt tillstånd som inget värde någonsin kan uppfylla."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Inställningar som inte gör något i automatiseringar",
+                "description": "Hittar inställningar i automatiseringar som Home Assistant aldrig läser där de står, som `max` med läget single, eller `continue_on_timeout` på en väntan utan tidsgräns."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Lampor som scener inte kan ställa in",
+                "description": "Hittar scener som ställer in en lampa enbart med `color_temp`, vilket lampor inte längre tar emot."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Delar som aldrig kan fungera i skript",
+                "description": "Hittar steg i skript som misslyckas varje gång de körs, som en åtgärd som ombeds om ett svar den inte ger, och utlösare och villkor för numeriskt tillstånd som inget värde någonsin kan uppfylla."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Inställningar som inte gör något i skript",
+                "description": "Hittar inställningar i skript som Home Assistant aldrig läser där de står, som `max` med läget single, eller `continue_on_timeout` på en väntan utan tidsgräns."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Synlighet",
                     "description": "Visa brickan bara när alla dessa villkor är uppfyllda. Utan några visas den alltid.",
-                    "unavailable": "Den här versionen av Home Assistant kan inte redigera villkoren här. Använd kodredigeraren."
+                    "unavailable": "Den här versionen av Home Assistant kan inte redigera villkoren här. Använd kodredigeraren.",
+                    "not_read": "Den här versionen av Home Assistant kan inte läsa de här villkoren för ett kort än, så brickan visas alltid. De fungerar från och med Home Assistant 2027.1."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Siffran flyttades"
                 },
                 "model_versions": {
-                    "1": "Den första versionen."
+                    "1": "Den första versionen.",
+                    "2": "Nya kontroller: delar av automatiseringar, skript och scener som aldrig kan fungera, och inställningar som inte gör något."
                 },
                 "model_learn_more": "Varje version"
             },
             "things": {
                 "title": "Vad varje sak kostar mig",
                 "intro": "Allt som mina kontroller hittar något i, per område, och vad det lägger till siffran att rätta till det. Där jag vet varför ett fynd gick sönder säger jag det.",
-                "empty": "Det som är öppet kostar mig ingenting, eller handlar inte om en sak. De andra åsikterna visar det.",
+                "empty": "Det som är öppet kostar mig ingenting, eller handlar inte om en sak. De andra vyerna visar det.",
                 "learn_more": "Hur jag räknar ihop det",
                 "no_area": "Inte i ett område",
                 "gain_title": "Ungefär vad det lägger till siffran att rätta till det här",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Zigbee- och Z-Wave-enheter offline",
-                    "description": "Zigbee- (ZHA) eller Z-Wave-enheter som deras eget nätverk kallar offline eller döda. En andel av dem alla."
+                    "name": "Zigbee-, Z-Wave- och Matter-enheter offline",
+                    "description": "Zigbee- (ZHA), Z-Wave- eller Matter-enheter som deras eget nätverk kallar offline eller döda. En andel av dem alla."
                 },
                 "integration_retrying": {
                     "name": "Integrationer som fortfarande försöker",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Låga batterier",
-                    "description": "En enhet som säger att dess batteri är lågt. En enhet som inte själv säger det är låg vid 20 procent eller lägre. En andel av alla batterienheter. Telefoner, dammsugare, gräsklippare, det som laddar sig självt och hembatterierna på energipanelen utelämnas."
+                    "description": "En enhet som säger att dess batteri är lågt. En enhet som inte själv säger det är låg vid 20 procent eller lägre. En andel av alla batterienheter. Telefoner, dammsugare, gräsklippare, det som laddar sig självt, hembatterier och det du hoppar över utelämnas."
                 },
                 "home_assistant_age": {
                     "name": "Home Assistants ålder",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Automatiska säkerhetskopior är på",
-                    "description": "Det finns ett schema, och någonstans att lägga säkerhetskopian.",
+                    "description": "Ett schema eller en automatisering gör dem, och det finns någonstans att lägga dem.",
                     "failing": {
                         "name": "Inga automatiska säkerhetskopior än",
-                        "description": "Inget gör en säkerhetskopia av sig självt. Ge det ett schema och en plats att lägga dem på."
+                        "description": "Inget gör en säkerhetskopia av sig självt. Ge det ett schema, eller en automatisering, och en plats att lägga dem på."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Tiden är inte synkroniserad",
                     "description": "Systemets tid är inte synkroniserad."
                 }
+            },
+            "found": {
+                "at_least": "i minst {duration}"
+            },
+            "switch": {
+                "off": "Stäng av kontrollen",
+                "on": "Slå på kontrollen",
+                "switched_off": "Jag räknar inte längre: {check}",
+                "where": "Kontrollen är avstängd. Du hittar den under Utelämnade, i linsen {lens}.",
+                "refused": "Jag kunde inte bekräfta den ändringen. Sidan visar hur det är nu."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Berätta hur Thread-nätverket mår",
                 "thread_set_preferred_network": "Välj det huvudsakliga Thread-nätverket",
                 "mqtt_listen": "Lyssna på MQTT-meddelanden",
-                "mqtt_clear_retained": "Rensa lagrade MQTT-meddelanden"
+                "mqtt_clear_retained": "Rensa lagrade MQTT-meddelanden",
+                "history": "Svara på om det var så, hur länge, hur ofta och när senast, för ett tillstånd",
+                "value_history": "Svara med högsta, lägsta, genomsnitt och förbrukning för sensorer, även jämfört med tidigare",
+                "weather_forecast": "Läs vad väderprognosen säger, timme för timme"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Batterier",
                 "level": {
                     "name": "Lågt vid",
-                    "description": "Ett batteri på eller under den här procentsatsen är lågt. Min lycka går efter det, och det gör även mitt batterikort och märke, om inte något av dem anger ett eget. Ett hembatteri i energipanelen är aldrig lågt: det laddas ur med flit."
+                    "description": "Ett batteri på eller under den här procentsatsen är lågt. Min lycka går efter det, och det gör även mitt batterikort och märke, om inte något av dem anger ett eget. Ett hembatteri är aldrig lågt: det laddas ur med flit."
                 }
             },
             "happiness": {
                 "title": "Lycka",
                 "counts_after": {
                     "name": "Räknas efter",
-                    "description": "Ett lågt batteri, en Zigbee- eller Z-Wave-enhet som är offline, en omstart som väntar, eller en integration som fortsätter att försöka igen får så här många timmar innan det kostar min lycka."
+                    "description": "Ett lågt batteri, en Zigbee-, Z-Wave- eller Matter-enhet som är offline, en omstart som väntar, eller en integration som fortsätter att försöka igen får så här många timmar innan det kostar min lycka."
                 },
                 "backup_late": {
                     "name": "Säkerhetskopia sen",
@@ -8739,7 +9454,7 @@
                 "title": "Kodredigerare",
                 "help": {
                     "name": "Spook i kodredigeraren",
-                    "description": "Där du skriver en mall, som i mallverktyget eller i YAML för ett kort, pekar jag ut det som kan skrivas bättre, med en knapp som gör det åt dig. En mall får en knapp som formaterar den i en prydlig stil, och en knapp listar alla problem i redigeraren. Det jag säger bär mitt spöke. Avstängd är kodredigeraren helt Home Assistants egen igen. Det gäller för dig, i varje webbläsare du loggar in med."
+                    "description": "Där du skriver en mall, som i mallverktyget eller i YAML för ett kort, pekar jag ut det som kan skrivas bättre, med en knapp som gör det åt dig. En mall får en knapp som formaterar den i en prydlig stil, och en knapp listar alla problem i redigeraren. Det jag säger bär mitt spöke. Avstängd är kodredigeraren helt Home Assistants egen igen, och Öppna i VS Code försvinner också, även i mallverktyget och i menyerna för dina automatiseringar, skript, scener och instrumentpaneler. Det gäller för dig, i varje webbläsare du loggar in med."
                 },
                 "theme": {
                     "name": "Redigerartema",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Ett tillstånd är text, aldrig ett tal, så {comparison} stämmer aldrig så som det ser ut. Jämför med text, eller gör om det till ett tal först.",
                 "never_true": "Det här kan aldrig uppfyllas: det renderas aldrig som sant.",
                 "never_fires": "Den här utlöses aldrig: den ändras aldrig från falskt till sant.",
-                "never_rendered": "Home Assistant renderar aldrig en mall här: det jämför själva texten med tillståndet, och inget tillstånd är någonsin den här texten. Använd en mallutlösare eller ett mallvillkor i stället."
+                "never_rendered": "Home Assistant renderar aldrig en mall här: det jämför själva texten med tillståndet, och inget tillstånd är någonsin den här texten. Använd en mallutlösare eller ett mallvillkor i stället.",
+                "unknown_state_always_a_number": "{entity_id} är alltid ett tal, så den är aldrig {state}."
+            },
+            "vscode": {
+                "label": "Öppna i VS Code",
+                "insiders": "Öppna i VS Code Insiders",
+                "tooltip": "Öppna den sparade versionen i VS Code. Osparade ändringar stannar här.",
+                "saved": "Det här öppnar versionen som är sparad i Home Assistant.",
+                "template": "Öppna den här mallen i kladdblocket i VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Server behöver ha Spook installerat. Det här öppnar appen i en ny flik, och objektet följer efter när Spook är anslutet där.",
+                "studio_sent": "Skickat till Studio Code Server. Byt till den fliken för att fortsätta.",
+                "studio_waiting": "Studio Code Server öppnas i en ny flik. Objektet följer efter dit, om Spook ansluter inom två minuter. Inget då? Kontrollera att Spook är installerat i Studio Code Server och försök igen.",
+                "web": "VS Code for the Web",
+                "web_hint": "Anslut Spook till det här hemmet i vscode.dev med samma konto, och försök sedan igen här.",
+                "sent": "Skickat till VS Code for the Web. Byt till den fliken för att fortsätta.",
+                "error": "Kunde inte öppna det här i VS Code. Kontrollera din anslutning och försök igen.",
+                "close": "Stäng"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} är en sak som {count} integrationer ser. Jag ritar den en gång.",
                     "twins_many": "Saker som mer än en integration ser: {count}. Jag ritar var och en en gång.",
                     "loose": "Entiteter här utan sin enhet: {count}. Deras enhet finns i ett annat rum, eller så har de ingen, som en hjälpare.",
-                    "services": "Tjänster här: {count}. Som väderprognosen bor de ingenstans, så jag lämnar dem utanför bilden."
+                    "services": "Tjänster här: {count}. Som väderprognosen bor de ingenstans, så jag lämnar dem utanför bilden.",
+                    "from_whole_title": "Dess rum kommer från enheten som den är en del av",
+                    "from_whole": "{device} har inget rum i Home Assistant. Enheten som den är en del av finns i det här rummet, så jag lägger den här också."
                 },
                 "empty": {
                     "title": "Inget här inne än",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Visa den i {area}",
                     "alone": "Inget ansluter genom den. Den är inte en del av något, och inget annat ser den två gånger.",
                     "alone_network": "I Home Assistant ansluter inget genom den. På dess nätverk, enheter på den eller bakom den: {count}.",
-                    "alone_passes_on": "I Home Assistant ansluter inget genom den. På dess nätverk skickar den andra vidare."
+                    "alone_passes_on": "I Home Assistant ansluter inget genom den. På dess nätverk skickar den andra vidare.",
+                    "from_whole": "{device} har inget rum i Home Assistant. Enheten som den är en del av har ett, så jag lägger den där också."
                 },
                 "missing": {
                     "device_title": "Det finns ingen sådan enhet",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Ansluter genom {hub}, i {area}.",
                     "twin": "En sak, sedd av {integrations}.",
                     "room_from_twin": "Home Assistant har den i inget rum. Jag lägger den här, där dess tvilling är.",
-                    "twin_without_room": "I Home Assistant har dess {integration}-sida inget rum. Jag går efter den här."
+                    "twin_without_room": "I Home Assistant har dess {integration}-sida inget rum. Jag går efter den här.",
+                    "room_from_whole": "Home Assistant har den i inget rum. Jag lägger den här, där enheten som den är en del av finns."
                 },
                 "badge": {
                     "unreachable": "Går inte att nå",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "På {floor}",
                     "only_show": "Jag visar bara här.",
-                    "only_show_text": "En reparation åtgärdas, eller ignoreras, på reparationssidan i Home Assistant.",
+                    "only_show_text": "Välj en reparation, så öppnar Home Assistant sin egen dialogruta för den.",
                     "summary": "Saker som vill ha en titt: {count}. Rum: {rooms} av {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Vad bilden visar"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Utkast från VS Code",
+            "about": "Det här är ett utkast. Du sparar det i VS Code.",
+            "held": "Något nytt laddas från en annan adress, eller är kod. Visa det, så visas även det du skriver efter det här direkt.",
+            "show": "Visa det",
+            "back": "Visa det här",
+            "away": "VS Code är borta. Det här är den senaste versionen som skickades, och ändringar här når inte YAML-koden.",
+            "mistake": "Det finns ett fel i YAML-koden. Det här är den senaste versionen som fungerade.",
+            "undrawn": "Den nyaste versionen kunde inte ritas upp, så det du ser kan vara äldre. Spook försöker igen när YAML-koden ändras.",
+            "large": "Utkastet är för stort för att skickas hit. Det här är den senaste versionen som får plats.",
+            "waiting": "YAML-koden ändrades i VS Code. Du ser det här när du har stängt det som är öppet.",
+            "none_away": "VS Code visar inget utkast här. Öppna förhandsvisningen från VS Code och logga in här med samma konto som där.",
+            "none_mistake": "Det finns ett fel i YAML-koden. Instrumentpanelen visas här när det är rättat.",
+            "none_undrawn": "Instrumentpanelen kunde inte ritas upp. Spook försöker igen när YAML-koden ändras.",
+            "none_large": "Utkastet är för stort för att skickas hit.",
+            "elsewhere": "Det här utkastet är öppet i en annan flik.",
+            "end_closed": "Det här utkastet är stängt i VS Code. Du kan stänga den här fliken.",
+            "end_home": "VS Code är inte längre anslutet till det här hemmet. Du kan stänga den här fliken.",
+            "end_rights": "Bara en administratör kan se ett utkast, och det är du inte längre. Du kan stänga den här fliken.",
+            "end_unsupported": "Spook vet inte hur ett utkast ska visas i den här versionen av Home Assistant. VS Code visar en skiss av det.",
+            "only_looking": "Förhandsvisningen av ett utkast ändrar inget i ditt hem.",
+            "stays": "Förhandsvisningen stannar på den här instrumentpanelen.",
+            "part_include": "Skrivet i en annan fil",
+            "part_held": "Visas inte än",
+            "refused_elsewhere": "Inte ändrat. Det här är skrivet i en annan fil, eller används på fler ställen. Ändra det där.",
+            "refused_unsafe": "Inte ändrat. YAML-koden skulle förlora något, som en kommentar. Ändra det i VS Code.",
+            "refused_alike": "Inte ändrat. Något annat här ser likadant ut, men har annan YAML-kod. Ändra det i VS Code.",
+            "refused_too_much": "Inte ändrat. Det här är för mycket på en gång för att lista ut vad som hör hemma var i YAML-koden. Ändra det i VS Code.",
+            "refused_moved_on": "Inte ändrat. Samma del ändrades precis i VS Code. Stäng det som är öppet här för att se det, och försök igen.",
+            "refused_mistake": "Inte ändrat. Det finns ett fel i YAML-koden just nu. Rätta det i VS Code först.",
+            "refused_locked": "Inte ändrat. VS Code tog inte emot ändringen.",
+            "refused_away": "Inte ändrat. VS Code är borta."
         }
     }
 }
