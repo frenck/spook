@@ -321,6 +321,150 @@
                     "description": "Suveikti tik tada, kai prisijungia vienas iš šių asmenų. Palikite tuščią, jei tinka bet kas. Asmuo turi turėti susietą naudotojo paskyrą, kitaip nėra su kuo lyginti."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Numatomas lietus",
+            "description": "Suveikia, kai prognozėje laiko lange atsiranda lietus. Nenurodžius kiekio ar tikimybės, tinka bet koks prognozuojamas lietus. Lietumi laikomi bet kokie krituliai, taip pat sniegas ir kruša.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Suveikti kiekvienam orų subjektui, pirmajam, kuris to laukia, arba tada, kai to laukia visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "amount": {
+                    "name": "Kiekis didesnis nei",
+                    "description": "Skaičiuojamas tik lietus, kurio kiekis didesnis nei šis."
+                },
+                "chance": {
+                    "name": "Tikimybė didesnė nei",
+                    "description": "Skaičiuojamas tik lietus, kurio tikimybė didesnė nei ši. Nurodžius abu, tas pats prognozės intervalas turi atitikti abu."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Numatomas sniegas",
+            "description": "Suveikia, kai prognozėje laiko lange atsiranda sniegas, pagal orus, kuriuos prognozė nurodo kiekvienam intervalui.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Suveikti kiekvienam orų subjektui, pirmajam, kuris to laukia, arba tada, kai to laukia visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Numatoma perkūnija",
+            "description": "Suveikia, kai prognozėje laiko lange atsiranda perkūnija, pagal orus, kuriuos prognozė nurodo kiekvienam intervalui.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Suveikti kiekvienam orų subjektui, pirmajam, kuris to laukia, arba tada, kai to laukia visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Numatoma temperatūra",
+            "description": "Suveikia, kai prognozėje laiko lange atsiranda slenkstį atitinkanti temperatūra. Karštis šiandien, šalna šiąnakt.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Suveikti kiekvienam orų subjektui, pirmajam, kuris to laukia, arba tada, kai to laukia visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "threshold": {
+                    "name": "Slenkstis",
+                    "description": "Aukščiau: kuriuo nors laiko lango momentu reikšmė pakyla virš jo. Žemiau: kuriuo nors momentu nukrenta žemiau jo. Diapazone: visą laiko langą lieka jame. Už diapazono ribų: kuriuo nors momentu išeina iš jo."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Numatomas vėjas",
+            "description": "Suveikia, kai prognozėje laiko lange atsiranda slenkstį atitinkantis vėjas. Vertinami gūsiai, jei prognozėje jų yra, kitaip vėjo greitis.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Suveikti kiekvienam orų subjektui, pirmajam, kuris to laukia, arba tada, kai to laukia visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "threshold": {
+                    "name": "Slenkstis",
+                    "description": "Aukščiau: kuriuo nors laiko lango momentu reikšmė pakyla virš jo. Žemiau: kuriuo nors momentu nukrenta žemiau jo. Diapazone: visą laiko langą lieka jame. Už diapazono ribų: kuriuo nors momentu išeina iš jo."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Numatomas UV indeksas",
+            "description": "Suveikia, kai prognozėje laiko lange atsiranda slenkstį atitinkantis UV indeksas. Kai jis didesnis nei 6, metas kremui nuo saulės.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Suveikti kiekvienam orų subjektui, pirmajam, kuris to laukia, arba tada, kai to laukia visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "threshold": {
+                    "name": "Slenkstis",
+                    "description": "Aukščiau: kuriuo nors laiko lango momentu reikšmė pakyla virš jo. Žemiau: kuriuo nors momentu nukrenta žemiau jo. Diapazone: visą laiko langą lieka jame. Už diapazono ribų: kuriuo nors momentu išeina iš jo."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Numatomas sausas metas",
+            "description": "Suveikia, kai prognozėje laiko lange atsiranda ištisinis sausas metas, ne trumpesnis, nei prašote. Skalbiniams džiovinti, vejai pjauti ar dažyti.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Suveikti kiekvienam orų subjektui, pirmajam, kuris to laukia, arba tada, kai to laukia visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "dry_for": {
+                    "name": "Sausa bent",
+                    "description": "Kiek laiko be pertraukos turi būti sausa."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Numatomi orai",
+            "description": "Suveikia, kai prognozėje laiko lange atsiranda slenkstį atitinkanti reikšmė. Tam, ko kiti neįvardija, pavyzdžiui, debesuotumui ar drėgmei.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Suveikti kiekvienam orų subjektui, pirmajam, kuris to laukia, arba tada, kai to laukia visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "value": {
+                    "name": "Reikšmė",
+                    "description": "Kurią prognozės reikšmę žiūrėti."
+                },
+                "threshold": {
+                    "name": "Slenkstis",
+                    "description": "Aukščiau: kuriuo nors laiko lango momentu reikšmė pakyla virš jo. Žemiau: kuriuo nors momentu nukrenta žemiau jo. Diapazone: visą laiko langą lieka jame. Už diapazono ribų: kuriuo nors momentu išeina iš jo. Orų subjekto vienetais."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "Konfigūracija",
                 "diagnostic": "Diagnostika"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Šiandien",
+                "yesterday": "Vakar",
+                "this_week": "Šią savaitę",
+                "last_week": "Praėjusią savaitę",
+                "this_month": "Šį mėnesį",
+                "last_month": "Praėjusį mėnesį",
+                "this_year": "Šiais metais"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Bent",
+                "less_than": "Mažiau nei",
+                "at_most": "Daugiausia",
+                "more_than": "Daugiau nei"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Per pastarąsias",
+                "period": "Laikotarpis"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Didžiausia",
+                "lowest": "Mažiausia",
+                "average": "Vidurkis",
+                "usage": "Suvartojimas"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Diena anksčiau",
+                "week_before": "Savaite anksčiau",
+                "year_before": "Metais anksčiau",
+                "period_before": "Iškart prieš tai"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Per artimiausias",
+                "period": "Laikotarpis"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Šiandien",
+                "tonight": "Šiąnakt",
+                "tomorrow": "Rytoj"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Drėgmė",
+                "cloud_coverage": "Debesuotumas",
+                "dew_point": "Rasos taškas",
+                "pressure": "Slėgis",
+                "apparent_temperature": "Jutiminė temperatūra",
+                "precipitation_probability": "Lietaus tikimybė"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "Skaičiuoti tik seansą, kuris naują prieigos raktą gavo per tiek laiko. Naršyklė ar programėlė jį gauna prisijungdama arba kai jo prireikia pasibaigus ankstesniam, praėjus pusvalandžiui nuo jo išdavimo. Todėl naudokite valandą ar daugiau. Tiesiog atidarytas prietaisų skydelis be naujo gali išbūti daug ilgiau. Seansas be užfiksuoto naudojimo nesiskaito."
                 }
             }
+        },
+        "was": {
+            "name": "Buvo būsenoje",
+            "description": "Tenkinama, kai istorija rodo, kad subjektas kuriuo nors laiko lango momentu buvo šioje būsenoje. Pasirinkus visus, joje turi būti buvęs kiekvienas.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad sąlygą tenkintų bet kuris subjektas, ar turi visi."
+                },
+                "state": {
+                    "name": "Būsena",
+                    "description": "Ieškoma būsena."
+                },
+                "window": {
+                    "name": "Laiko langas",
+                    "description": "Kiek toli žiūrėti atgal. Numatytai istorija saugoma 10 dienų."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Praleistas laikas",
+            "description": "Tenkinama, kai istorija rodo, kad subjektas per laiko langą būsenoje praleido bent nurodytą laiką arba mažiau už jį. Kiekvienas subjektas vertinamas atskirai, laikas niekada nesudedamas.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad sąlygą tenkintų bet kuris subjektas, ar turi visi."
+                },
+                "state": {
+                    "name": "Būsena",
+                    "description": "Ieškoma būsena."
+                },
+                "window": {
+                    "name": "Laiko langas",
+                    "description": "Kiek toli žiūrėti atgal. Numatytai istorija saugoma 10 dienų."
+                },
+                "comparison": {
+                    "name": "Bent arba mažiau nei",
+                    "description": "Ar praleistas laikas turi būti bent tokios trukmės, ar trumpesnis."
+                },
+                "duration": {
+                    "name": "Trukmė",
+                    "description": "Laikas, su kuriuo lyginama, sudėtas per visą laiko langą."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Kaip dažnai",
+            "description": "Tenkinama, kai istorija rodo, kad subjektas per laiko langą į būseną perėjo bent arba daugiausia nurodytą kartų skaičių. Kiekvienas subjektas vertinamas atskirai, kartai niekada nesudedami.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad sąlygą tenkintų bet kuris subjektas, ar turi visi."
+                },
+                "state": {
+                    "name": "Būsena",
+                    "description": "Ieškoma būsena."
+                },
+                "window": {
+                    "name": "Laiko langas",
+                    "description": "Kiek toli žiūrėti atgal. Numatytai istorija saugoma 10 dienų."
+                },
+                "comparison": {
+                    "name": "Bent arba daugiausia",
+                    "description": "Ar turi būti bent tiek kartų, ar daugiausia tiek."
+                },
+                "times": {
+                    "name": "Kartai",
+                    "description": "Kartų skaičius, su kuriuo lyginama."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Paskutinis kartas",
+            "description": "Tenkinama, kai istorija rodo, kad paskutinį kartą subjektas būsenoje buvo seniau arba vėliau nei prieš nurodytą laiką. Pasirinkus visus, tai turi galioti kiekvienam.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad sąlygą tenkintų bet kuris subjektas, ar turi visi."
+                },
+                "state": {
+                    "name": "Būsena",
+                    "description": "Ieškoma būsena."
+                },
+                "comparison": {
+                    "name": "Daugiau arba mažiau nei",
+                    "description": "Ar nuo paskutinio karto turi būti praėję daugiau nei nurodytas laikas, ar mažiau."
+                },
+                "how_long_ago": {
+                    "name": "Prieš kiek laiko",
+                    "description": "Praėjęs laikas, su kuriuo lyginama. Numatytai istorija saugoma 10 dienų."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Reikšmių istorija",
+            "description": "Tenkinama, kai skaičius iš jutiklio istorijos yra virš slenksčio arba žemiau jo. Aukščiausia šios dienos temperatūra, šios savaitės lietus, šilčiau nei vakar. Tam, kas būna įjungta arba išjungta, naudokite istorijos sąlygas.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad sąlygą tenkintų bet kuris subjektas, ar turi visi."
+                },
+                "statistic": {
+                    "name": "Kas",
+                    "description": "Kurį laiko lango skaičių imti. Suvartojimas skirtas skaitikliams, kurių reikšmė tik didėja, pavyzdžiui, energijos ar lietaus."
+                },
+                "window": {
+                    "name": "Laiko langas",
+                    "description": "Kiek toli žiūrėti atgal. Naujausia statistika kaupiama kas 5 minutes, senesnė kas valandą."
+                },
+                "compared_to": {
+                    "name": "Palyginti su",
+                    "description": "Lyginti su ankstesniu laiko langu: tokiu pat diena, savaite ar metais anksčiau arba su tuo, kuris buvo iškart prieš šį. Dar nesibaigęs laikotarpis, pavyzdžiui, šiandien, lyginamas su tokia pat ankstesniojo dalimi."
+                },
+                "threshold": {
+                    "name": "Slenkstis",
+                    "description": "Be „Palyginti su“ tikrinama pati reikšmė. Su „Palyginti su“ tikrinamas skirtumas: dabar minus tada. Aukščiau 2 pasirinkus „Diena anksčiau“ reiškia 2 daugiau nei diena anksčiau."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Numatomas lietus",
+            "description": "Tenkinama, kai prognozėje laiko lange yra lietaus. Nenurodžius kiekio ar tikimybės, tinka bet koks prognozuojamas lietus. Lietumi laikomi bet kokie krituliai, taip pat sniegas ir kruša.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad to lauktų bet kuris orų subjektas, ar turi visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "amount": {
+                    "name": "Kiekis didesnis nei",
+                    "description": "Skaičiuojamas tik lietus, kurio kiekis didesnis nei šis."
+                },
+                "chance": {
+                    "name": "Tikimybė didesnė nei",
+                    "description": "Skaičiuojamas tik lietus, kurio tikimybė didesnė nei ši. Nurodžius abu, tas pats prognozės intervalas turi atitikti abu."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Numatomas sniegas",
+            "description": "Tenkinama, kai prognozėje laiko lange yra sniego, pagal orus, kuriuos prognozė nurodo kiekvienam intervalui.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad to lauktų bet kuris orų subjektas, ar turi visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Numatoma perkūnija",
+            "description": "Tenkinama, kai prognozėje laiko lange yra perkūnija, pagal orus, kuriuos prognozė nurodo kiekvienam intervalui.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad to lauktų bet kuris orų subjektas, ar turi visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Numatoma temperatūra",
+            "description": "Tenkinama, kai prognozėje laiko lange yra slenkstį atitinkanti temperatūra. Karštis šiandien, šalna šiąnakt.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad to lauktų bet kuris orų subjektas, ar turi visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "threshold": {
+                    "name": "Slenkstis",
+                    "description": "Aukščiau: kuriuo nors laiko lango momentu reikšmė pakyla virš jo. Žemiau: kuriuo nors momentu nukrenta žemiau jo. Diapazone: visą laiko langą lieka jame. Už diapazono ribų: kuriuo nors momentu išeina iš jo."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Numatomas vėjas",
+            "description": "Tenkinama, kai prognozėje laiko lange yra slenkstį atitinkantis vėjas. Vertinami gūsiai, jei prognozėje jų yra, kitaip vėjo greitis.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad to lauktų bet kuris orų subjektas, ar turi visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "threshold": {
+                    "name": "Slenkstis",
+                    "description": "Aukščiau: kuriuo nors laiko lango momentu reikšmė pakyla virš jo. Žemiau: kuriuo nors momentu nukrenta žemiau jo. Diapazone: visą laiko langą lieka jame. Už diapazono ribų: kuriuo nors momentu išeina iš jo."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Numatomas UV indeksas",
+            "description": "Tenkinama, kai prognozėje laiko lange yra slenkstį atitinkantis UV indeksas. Kai jis didesnis nei 6, metas kremui nuo saulės.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad to lauktų bet kuris orų subjektas, ar turi visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "threshold": {
+                    "name": "Slenkstis",
+                    "description": "Aukščiau: kuriuo nors laiko lango momentu reikšmė pakyla virš jo. Žemiau: kuriuo nors momentu nukrenta žemiau jo. Diapazone: visą laiko langą lieka jame. Už diapazono ribų: kuriuo nors momentu išeina iš jo."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Numatomas sausas metas",
+            "description": "Tenkinama, kai prognozėje laiko lange yra ištisinis sausas metas, ne trumpesnis, nei prašote. Skalbiniams džiovinti, vejai pjauti ar dažyti.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad to lauktų bet kuris orų subjektas, ar turi visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "dry_for": {
+                    "name": "Sausa bent",
+                    "description": "Kiek laiko be pertraukos turi būti sausa."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Numatomi orai",
+            "description": "Tenkinama, kai prognozėje laiko lange yra slenkstį atitinkanti reikšmė. Tam, ko kiti neįvardija, pavyzdžiui, debesuotumui ar drėgmei.",
+            "fields": {
+                "behavior": {
+                    "name": "Elgesys",
+                    "description": "Ar pakanka, kad to lauktų bet kuris orų subjektas, ar turi visi."
+                },
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "value": {
+                    "name": "Reikšmė",
+                    "description": "Kurią prognozės reikšmę žiūrėti."
+                },
+                "threshold": {
+                    "name": "Slenkstis",
+                    "description": "Aukščiau: kuriuo nors laiko lango momentu reikšmė pakyla virš jo. Žemiau: kuriuo nors momentu nukrenta žemiau jo. Diapazone: visą laiko langą lieka jame. Už diapazono ribų: kuriuo nors momentu išeina iš jo. Orų subjekto vienetais."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Aš jau viduje 👻\n\nDuokite man kelias minutes apsidairyti. Greičiausiai šį bei tą rasiu. Visa tai jau buvo ir anksčiau. Šiandien niekas nesugedo. Radinius rasite skiltyje [Remontai](/config/repairs).\n\nNorite pamatyti, kaip laikosi jūsų namai, išreikšta skaičiumi? [Atidarykite mano skydelį](/spook). Vėliau jį rasite šoninėje juostoje pavadinimu **Spook**. Jo ten nėra? Eikite į **Nustatymai** > **Prietaisai ir paslaugos** > **Spook** ir pasirinkite **Spook nustatymai**.\n\nDar manęs nepažįstate? [Jūsų pirmos dešimt minučių]({documentation_url}/usage) viską aprodys."
+            "welcome": "Aš jau viduje 👻\n\nDuokite man kelias minutes apsidairyti. Greičiausiai šį bei tą rasiu. Visa tai jau buvo ir anksčiau. Šiandien niekas nesugedo. Radinius rasite skiltyje [Remontai](/config/repairs).\n\nNorite pamatyti, kaip laikosi jūsų namai, išreikšta skaičiumi? [Atidarykite mano skydelį](/spook). Vėliau jį rasite šoninėje juostoje pavadinimu **Spook**. Jo ten nėra? Eikite į **Nustatymai** > **Prietaisai ir paslaugos** > **Spook** ir pasirinkite **Spook nustatymai**.\n\nDar manęs nepažįstate? [Jūsų pirmos dešimt minučių]({documentation_url}/usage{referral}) viską aprodys."
         },
         "error": {
             "not_installed": "Integracija {name} dar neįdiegta. Pirmiausia įdiekite ją Marketplace, tada pasirinkite „Tęsti“."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "Nurodykite, kurių subjektų žurnalo įrašus gauti."
+        },
+        "history_window_missing": {
+            "message": "Nustatykite laiko langą: kiek toli žiūrėti atgal, kaip „Per pastarąsias“ arba kaip „Laikotarpis“."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Įrašykite „Per pastarąsias“ trukmę arba perjunkite laiko langą į „Laikotarpis“."
+        },
+        "history_window_period_empty": {
+            "message": "Pasirinkite „Laikotarpis“ reikšmę arba perjunkite laiko langą į „Per pastarąsias“."
+        },
+        "history_no_recorder": {
+            "message": "Istorija nežinoma: įrašiklis neveikia, todėl niekas nesaugoma."
+        },
+        "history_entity_excluded": {
+            "message": "Istorija nežinoma: įrašiklis nesaugo {entity_id} istorijos. Šis subjektas neįtrauktas įrašiklio nustatymuose."
+        },
+        "history_before_keep_days": {
+            "message": "Taip toli istorija nežinoma: įrašiklis ją saugo tiek dienų: {days}. Pasirinkite trumpesnį laiko langą arba nustatykite, kad įrašiklis saugotų daugiau dienų."
+        },
+        "history_before_recorded": {
+            "message": "Taip toli istorija nežinoma: įrašiklis ją turi nuo {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Istorija šiuo metu nežinoma: įrašiklis laiku neatsakė. Po akimirkos bandykite dar kartą."
+        },
+        "history_loading": {
+            "message": "Istorija dar nežinoma: ji vis dar įkeliama iš įrašiklio."
+        },
+        "history_could_not_load": {
+            "message": "Istorija nežinoma: jos nepavyko įkelti iš įrašiklio. Po minutės bus bandoma dar kartą."
+        },
+        "history_everything": {
+            "message": "Negalima iš karto peržiūrėti visko istorijos: nurodykite subjektus, sritis, prietaisus, aukštus ar etiketes, kuriuos peržiūrėti."
+        },
+        "history_recording_off": {
+            "message": "Įrašymas išjungtas, todėl istorija nežinoma."
+        },
+        "history_state_before_kept": {
+            "message": "Istorija nežinoma: subjektas buvo nepasiekiamas arba nežinomas dar prieš seniausią įrašiklio saugomą istoriją, todėl nežinoma, kokios būsenos jis tada buvo."
+        },
+        "value_history_not_yet": {
+            "message": "Reikšmių istorija dar nežinoma: ji vis dar skaičiuojama iš statistikos."
+        },
+        "value_history_no_statistics": {
+            "message": "Reikšmių istorija nežinoma: {entity_id} neturi ilgalaikės statistikos. Jutiklis ją gauna turėdamas būsenos klasę, pavyzdžiui, measurement ar total."
+        },
+        "value_history_no_usage": {
+            "message": "Reikšmių istorija nežinoma: {entity_id} matuoja, o ne nuolat didėja, todėl suvartojimo neturi. Naudokite „Didžiausia“, „Mažiausia“ arba „Vidurkis“."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Reikšmių istorija nežinoma: {entity_id} reikšmė nuolat didėja, todėl neturi didžiausios, mažiausios reikšmės ar vidurkio. Naudokite „Suvartojimas“."
+        },
+        "value_history_before_statistics": {
+            "message": "Taip toli reikšmių istorija nežinoma: {entity_id} statistika prasideda {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Reikšmių istorija nežinoma: {entity_id} neturi statistikos nuo {start} iki {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Reikšmių istorija žiūri tik jutiklius, nes jie turi statistiką. {entity_id} nėra jutiklis."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Reikšmių istorija nežinoma: slenksčio {entity_id} būsena nėra skaičius."
+        },
+        "forecast_window_missing": {
+            "message": "Nustatykite, kada žiūrėti: kaip „Per artimiausias“ arba kaip „Laikotarpis“."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Įrašykite „Per artimiausias“ trukmę arba perjunkite „Kada“ į „Laikotarpis“."
+        },
+        "forecast_window_period_empty": {
+            "message": "Pasirinkite „Laikotarpis“ reikšmę arba perjunkite „Kada“ į „Per artimiausias“."
+        },
+        "forecast_no_entity": {
+            "message": "Prognozė nežinoma: orų subjekto nėra."
+        },
+        "forecast_not_supported": {
+            "message": "Prognozė nežinoma: šis orų subjektas prognozės neturi."
+        },
+        "forecast_none": {
+            "message": "Prognozė nežinoma: orų subjektas jos nepateikė."
+        },
+        "forecast_field_missing": {
+            "message": "Prognozė nežinoma: šiam laiko langui joje nėra {field}."
+        },
+        "forecast_no_low": {
+            "message": "Prognozė nežinoma: ji pateikiama tik dienomis, be žemiausios temperatūros."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Prognozė nežinoma: ji pateikiama valandomis, todėl laiko langas turi būti bent valandos."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Prognozė nežinoma: ji pateikiama kas pusę paros, todėl laiko langas turi būti bent 12 valandų arba pasirinkite laikotarpį."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Prognozė nežinoma: ji pateikiama tik dienomis, todėl laiko langas turi būti bent paros arba pasirinkite laikotarpį."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Prognozė nežinoma: laiko langas tęsiasi ilgiau, nei apima prognozė."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Prognozė nežinoma: slenksčio {entity_id} būsena nėra skaičius."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "„Numatomi orai“ žiūri tik orų subjektus, nes jie turi prognozę: {entity_id} toks nėra."
+        },
+        "forecast_no_weather_window": {
+            "message": "Laiko lange nėra pakankamai ilgo sauso meto, kurio metu temperatūra ir vėjas atitiktų nurodytas ribas."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} yra prietaisų skydelio išteklius daugiau nei kartą",
-                        "description": "Šis prietaisų skydelio išteklius nurodytas daugiau nei kartą. Kiek kartų: {count}\n\n{resources}\n\nNaršyklė įkelia kiekvieną kopiją. Kortelė užsiregistruoja su pirmąja, o kita nepavyksta, ir tai atrodo kaip sugedusi kortelė. Dažniausiai naujos versijos išteklius buvo pridėtas greta senojo.\n\nGaliu išvalyti papildomas kopijas ir palikti paskutinę pridėtą.\n\nSpook 👻 Jūsų bičiulis.",
+                        "description": "Šis prietaisų skydelio išteklius nurodytas daugiau nei kartą. Kiek kartų: {count}\n\n{resources}\n\nNaršyklė įkelia kiekvieną kopiją. Kortelė užsiregistruoja su pirmąja, o kita nepavyksta, ir tai atrodo kaip sugedusi kortelė. Dažniausiai naujos versijos išteklius buvo pridėtas greta senojo.\n\nGaliu išvalyti papildomas kopijas. Palieku tą, kurią atnaujina Marketplace, o jei tokios nėra, paskutinę pridėtą.\n\nSpook 👻 Jūsų bičiulis.",
                         "menu_options": {
-                            "remove": "Išvalyti papildomas kopijas, palikti naujausią",
+                            "remove": "Išvalyti papildomas kopijas, palikti vieną",
                             "ignore": "Palikti, nebeprimink",
                             "manage": "Sutvarkysiu savarankiškai"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Spook įsikraustė: pradėkite čia"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) turi dalių, kurios niekada negali veikti, kad ir kiek kartų būtų vykdoma.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- Su `response_variable` parodytas veiksmas atsako neduoda, todėl jo paprašius žingsnis kaskart nepavyksta. Išimkite `response_variable`.\n- Be jo parodytas veiksmas tik pateikia atsaką, todėl iškvietus jį ir atsako nepaėmus žingsnis kaskart nepavyksta. Pridėkite `response_variable: result` ir naudokite tai, kas jame yra.\n- `above` lygus `below` arba didesnis už jį: jokia reikšmė negali atitikti abiejų, todėl sukėliklis niekada nesuveikia, o sąlyga niekada netenkinama. Norėdami diapazono, `above` nurodykite mažesnį už `below`. Jei reikia žemiau vienos reikšmės arba aukščiau kitos, naudokite du sukėliklius arba `or` sąlygą.\n- `color_temp` arba `kelvin`: šviestuvai nebepriima nė vieno iš jų, todėl šviestuvo veiksmas nepavyksta. Naudokite `color_temp_kelvin`, kelvinais.\n\n[Redaguokite automatizaciją]({edit}) ir pakeiskite tai, kas išvardyta.\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{automation} turi dalių, kurios niekada negali veikti"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) sukurta pagal brėžinį `{blueprint}`. Brėžinys turi dalių, kurios niekada negali veikti, kad ir ką įrašytumėte.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- Su `response_variable` parodytas veiksmas atsako neduoda, todėl jo paprašius žingsnis kaskart nepavyksta. Išimkite `response_variable`.\n- Be jo parodytas veiksmas tik pateikia atsaką, todėl iškvietus jį ir atsako nepaėmus žingsnis kaskart nepavyksta. Pridėkite `response_variable: result` ir naudokite tai, kas jame yra.\n- `above` lygus `below` arba didesnis už jį: jokia reikšmė negali atitikti abiejų, todėl sukėliklis niekada nesuveikia, o sąlyga niekada netenkinama. Norėdami diapazono, `above` nurodykite mažesnį už `below`. Jei reikia žemiau vienos reikšmės arba aukščiau kitos, naudokite du sukėliklius arba `or` sąlygą.\n- `color_temp` arba `kelvin`: šviestuvai nebepriima nė vieno iš jų, todėl šviestuvo veiksmas nepavyksta. Naudokite `color_temp_kelvin`, kelvinais.\n\nTai keisti reikia ne pačioje automatizacijoje. Paieškokite naujesnės brėžinio versijos arba praneškite jo autoriui. Jei gerai išmanote YAML, galite ir patys [pakeisti brėžinį](/config/blueprint/dashboard).\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{automation} brėžinys turi dalių, kurios niekada negali veikti"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) turi nustatymų, kurie nieko nedaro. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `max_exceeded` niekada nepanaudojamas su `mode: restart`: šiuo režimu naujas vykdymas niekada neatmetamas.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\n[Redaguokite automatizaciją]({edit}) ir pasirinkite režimą, kurį turėjote omenyje, nustatykite laukimui laukimo laiką arba išimkite nustatymą.\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{automation} turi nustatymų, kurie nieko nedaro"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) sukurta pagal brėžinį `{blueprint}`. Brėžinys turi nustatymų, kurie nieko nedaro, kad ir ką įrašytumėte. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `max_exceeded` niekada nepanaudojamas su `mode: restart`: šiuo režimu naujas vykdymas niekada neatmetamas.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\nTai keisti reikia ne pačioje automatizacijoje. Paieškokite naujesnės brėžinio versijos arba praneškite jo autoriui. Jei gerai išmanote YAML, galite ir patys [pakeisti brėžinį](/config/blueprint/dashboard).\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{automation} brėžinys turi nustatymų, kurie nieko nedaro"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) vis dar naudoja senus pervadintų subjektų pavadinimus.\n\n{entities}\n\nŽingsniai teisingi, bet Home Assistant pavadinimus susiranda tik įkeldama automatizaciją. Kol tai neįvyks, šie žingsniai nebepasiekia savo tikslų.\n\n[Redaguokite automatizaciją]({edit}), pakeiskite ką nors smulkaus, pavyzdžiui, aprašymą, ir išsaugokite. Tinka ir Home Assistant paleidimas iš naujo. Įkėlimas iš naujo netinka: jis praleidžia nepasikeitusią automatizaciją.\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{automation} vis dar naudoja pavadinimus, buvusius iki pervadinimo"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) šviestuvus nustato tik per `color_temp`, o šviestuvai to nebepriima.\n\n{found}\n\nSuaktyvinus sceną, nustatomi visi kiti šių šviestuvų parametrai, o spalvos temperatūra lieka tokia, kokia buvo.\n\n[Redaguokite sceną]({edit}): iš naujo nustatykite kiekvieno šviestuvo spalvos temperatūrą ir išsaugokite. Arba YAML įrašykite ją kaip `color_temp_kelvin`, kelvinais.\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{scene} turi šviestuvų, kurių negali nustatyti"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) turi dalių, kurios niekada negali veikti, kad ir kiek kartų būtų vykdomas.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- Su `response_variable` parodytas veiksmas atsako neduoda, todėl jo paprašius žingsnis kaskart nepavyksta. Išimkite `response_variable`.\n- Be jo parodytas veiksmas tik pateikia atsaką, todėl iškvietus jį ir atsako nepaėmus žingsnis kaskart nepavyksta. Pridėkite `response_variable: result` ir naudokite tai, kas jame yra.\n- `above` lygus `below` arba didesnis už jį: jokia reikšmė negali atitikti abiejų, todėl sukėliklis niekada nesuveikia, o sąlyga niekada netenkinama. Norėdami diapazono, `above` nurodykite mažesnį už `below`. Jei reikia žemiau vienos reikšmės arba aukščiau kitos, naudokite du sukėliklius arba `or` sąlygą.\n- `color_temp` arba `kelvin`: šviestuvai nebepriima nė vieno iš jų, todėl šviestuvo veiksmas nepavyksta. Naudokite `color_temp_kelvin`, kelvinais.\n\n[Redaguokite scenarijų]({edit}) ir pakeiskite tai, kas išvardyta.\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{script} turi dalių, kurios niekada negali veikti"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) sukurtas pagal brėžinį `{blueprint}`. Brėžinys turi dalių, kurios niekada negali veikti, kad ir ką įrašytumėte.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- Su `response_variable` parodytas veiksmas atsako neduoda, todėl jo paprašius žingsnis kaskart nepavyksta. Išimkite `response_variable`.\n- Be jo parodytas veiksmas tik pateikia atsaką, todėl iškvietus jį ir atsako nepaėmus žingsnis kaskart nepavyksta. Pridėkite `response_variable: result` ir naudokite tai, kas jame yra.\n- `above` lygus `below` arba didesnis už jį: jokia reikšmė negali atitikti abiejų, todėl sukėliklis niekada nesuveikia, o sąlyga niekada netenkinama. Norėdami diapazono, `above` nurodykite mažesnį už `below`. Jei reikia žemiau vienos reikšmės arba aukščiau kitos, naudokite du sukėliklius arba `or` sąlygą.\n- `color_temp` arba `kelvin`: šviestuvai nebepriima nė vieno iš jų, todėl šviestuvo veiksmas nepavyksta. Naudokite `color_temp_kelvin`, kelvinais.\n\nTai keisti reikia ne pačiame scenarijuje. Paieškokite naujesnės brėžinio versijos arba praneškite jo autoriui. Jei gerai išmanote YAML, galite ir patys [pakeisti brėžinį](/config/blueprint/dashboard).\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{script} brėžinys turi dalių, kurios niekada negali veikti"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) turi nustatymų, kurie nieko nedaro. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `max_exceeded` niekada nepanaudojamas su `mode: restart`: šiuo režimu naujas vykdymas niekada neatmetamas.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\n[Redaguokite scenarijų]({edit}) ir pasirinkite režimą, kurį turėjote omenyje, nustatykite laukimui laukimo laiką arba išimkite nustatymą.\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{script} turi nustatymų, kurie nieko nedaro"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) sukurtas pagal brėžinį `{blueprint}`. Brėžinys turi nustatymų, kurie nieko nedaro, kad ir ką įrašytumėte. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `max_exceeded` niekada nepanaudojamas su `mode: restart`: šiuo režimu naujas vykdymas niekada neatmetamas.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\nTai keisti reikia ne pačiame scenarijuje. Paieškokite naujesnės brėžinio versijos arba praneškite jo autoriui. Jei gerai išmanote YAML, galite ir patys [pakeisti brėžinį](/config/blueprint/dashboard).\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{script} brėžinys turi nustatymų, kurie nieko nedaro"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) vis dar naudoja senus pervadintų subjektų pavadinimus.\n\n{entities}\n\nŽingsniai teisingi, bet Home Assistant pavadinimus susiranda tik įkeldama scenarijų. Kol tai neįvyks, šie žingsniai nebepasiekia savo tikslų.\n\n[Redaguokite scenarijų]({edit}), pakeiskite ką nors smulkaus, pavyzdžiui, aprašymą, ir išsaugokite. Tinka ir Home Assistant paleidimas iš naujo. Įkėlimas iš naujo netinka: jis praleidžia nepasikeitusį scenarijų.\n\nSpook 👻 Jūsų bičiulis.",
+            "title": "{script} vis dar naudoja pavadinimus, buvusius iki pervadinimo"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "Nuolatinė",
                     "description": "Ar problema turėtų būti nuolatinė, tai yra išlikti po Home Assistant paleidimo iš naujo. Numatytai problemos nėra nuolatinės."
+                },
+                "fixable": {
+                    "name": "Pataisoma",
+                    "description": "Kai įjungta, pasirinkus „Pateikti“ problema pašalinama. Išjunkite, jei vietoj to turi būti rodoma „Ignoruoti“. Abiem atvejais problemą galite atidėti veiksmu repairs.snooze arba pašalinti veiksmu repairs.remove. Įjunkite „Nuolatinė“, kad ji išliktų ir Home Assistant paleidus iš naujo."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Kam žyma skirta arba kur ji yra. Kad ištuštintumėte, YAML naudokite null."
                 }
             }
+        },
+        "history": {
+            "name": "Istorija",
+            "description": "Peržiūri subjektų istoriją ir apie kiekvieną iš karto atsako į keturis klausimus: ar jis buvo tam tikroje būsenoje, kiek laiko, kaip dažnai ir kada paskutinį kartą.",
+            "fields": {
+                "state": {
+                    "name": "Būsena",
+                    "description": "Ieškoma būsena."
+                },
+                "window": {
+                    "name": "Laiko langas",
+                    "description": "Kiek toli žiūrėti atgal. Numatytai istorija saugoma 10 dienų."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Reikšmių istorija",
+            "description": "Peržiūri jutiklių reikšmes ir apie kiekvieną atsako: didžiausia ir mažiausia reikšmė, vidurkis ir suvartojimas laiko lange. Su „Palyginti su“ tas pats pateikiama ir ankstesniam laiko langui, kartu su skirtumais.",
+            "fields": {
+                "window": {
+                    "name": "Laiko langas",
+                    "description": "Kiek toli žiūrėti atgal. Naujausia statistika kaupiama kas 5 minutes, senesnė kas valandą."
+                },
+                "compared_to": {
+                    "name": "Palyginti su",
+                    "description": "Lyginti su ankstesniu laiko langu: tokiu pat diena, savaite ar metais anksčiau arba su tuo, kuris buvo iškart prieš šį. Dar nesibaigęs laikotarpis, pavyzdžiui, šiandien, lyginamas su tokia pat ankstesniojo dalimi."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Rasti tinkamą orų metą",
+            "description": "Laiko lange randa pirmą pakankamai ilgą sausą metą, kurio metu temperatūra ir vėjas atitinka jūsų nurodytas ribas. Kiekvienam orų subjektui grąžina jo pradžią ir pabaigą.",
+            "fields": {
+                "window": {
+                    "name": "Kada",
+                    "description": "Kurią prognozės dalį žiūrėti. Šiandien yra likusi šios dienos dalis. Šiąnakt yra nuo dabar arba nuo 18:00 iki 09:00. Rytoj yra visa diena."
+                },
+                "dry_for": {
+                    "name": "Sausa bent",
+                    "description": "Kiek laiko be pertraukos turi būti sausa."
+                },
+                "temperature": {
+                    "name": "Temperatūra",
+                    "description": "Temperatūra, kuri turi būti tenkinama visą šį metą."
+                },
+                "wind": {
+                    "name": "Vėjas",
+                    "description": "Vėjo ribos, kurių turi būti laikomasi visą šį metą. Vertinami gūsiai, jei prognozėje jų yra, kitaip vėjo greitis."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Nenaudojamos etiketės",
                 "description": "Randa etiketes, kurios niekam nepriskirtos ir kurių niekas nenaudoja."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Dalys, kurios niekada negali veikti, automatizacijose",
+                "description": "Randa automatizacijų žingsnius, kurie nepavyksta kaskart juos vykdant, pavyzdžiui, veiksmą, kurio prašoma atsako, nors jis jo neduoda, taip pat skaitinės būsenos sukėliklius ir sąlygas, kurių jokia reikšmė niekada negali atitikti."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Nieko nedarantys nustatymai automatizacijose",
+                "description": "Randa automatizacijų nustatymus, kurių Home Assistant ten, kur jie yra, niekada neskaito, pavyzdžiui, `max` su režimu „Vienas“ arba `continue_on_timeout` prie laukimo be laukimo laiko."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Šviestuvai, kurių scenos negali nustatyti",
+                "description": "Randa scenas, kurios šviestuvą nustato tik per `color_temp`, o šviestuvai to nebepriima."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Dalys, kurios niekada negali veikti, scenarijuose",
+                "description": "Randa scenarijų žingsnius, kurie nepavyksta kaskart juos vykdant, pavyzdžiui, veiksmą, kurio prašoma atsako, nors jis jo neduoda, taip pat skaitinės būsenos sukėliklius ir sąlygas, kurių jokia reikšmė niekada negali atitikti."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Nieko nedarantys nustatymai scenarijuose",
+                "description": "Randa scenarijų nustatymus, kurių Home Assistant ten, kur jie yra, niekada neskaito, pavyzdžiui, `max` su režimu „Vienas“ arba `continue_on_timeout` prie laukimo be laukimo laiko."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Matomumas",
                     "description": "Rodyti ženklelį tik tada, kai tenkinamos visos šios sąlygos. Jei jų nėra, jis rodomas visada.",
-                    "unavailable": "Ši Home Assistant versija čia negali redaguoti sąlygų. Naudokite kodo redaktorių."
+                    "unavailable": "Ši Home Assistant versija čia negali redaguoti sąlygų. Naudokite kodo redaktorių.",
+                    "not_read": "Ši Home Assistant versija dar negali nuskaityti šių sąlygų kortelei, todėl ženklelis rodomas visada. Jos veikia nuo Home Assistant 2027.1."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Skaičius pajudėjo"
                 },
                 "model_versions": {
-                    "1": "Pirmoji versija."
+                    "1": "Pirmoji versija.",
+                    "2": "Naujos patikros: automatizacijų, scenarijų ir scenų dalys, kurios niekada negali veikti, ir nieko nedarantys nustatymai."
                 },
                 "model_learn_more": "Visos versijos"
             },
             "things": {
                 "title": "Kiek man kainuoja kiekvienas dalykas",
                 "intro": "Viskas, kur mano patikros ką nors randa, pagal sritis, ir kiek sutvarkius pridedama prie skaičiaus. Kur žinau, kodėl radinys sugedo, pasakau.",
-                "empty": "Niekas jūsų namuose dabar man nieko nekainuoja.",
+                "empty": "Tai, kas dar atvira, man nieko nekainuoja arba yra ne apie vieną dalyką. Tai rodo kiti rodiniai.",
                 "learn_more": "Kaip viską sudedu",
                 "no_area": "Ne srityje",
                 "gain_title": "Maždaug kiek sutvarkius pridedama prie skaičiaus",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Atsijungę Zigbee ir Z-Wave prietaisai",
-                    "description": "Zigbee (ZHA) ar Z-Wave prietaisai, kuriuos jų pačių tinklas vadina atsijungusiais ar mirusiais. Skaičiuojama dalis nuo visų."
+                    "name": "Atsijungę Zigbee, Z-Wave ir Matter prietaisai",
+                    "description": "Zigbee (ZHA), Z-Wave ar Matter prietaisai, kuriuos jų pačių tinklas vadina atsijungusiais ar mirusiais. Skaičiuojama dalis nuo visų."
                 },
                 "integration_retrying": {
                     "name": "Vis dar bandančios integracijos",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Senkančios baterijos",
-                    "description": "Prietaisas, kuris sako, kad jo baterija senka. Prietaiso, kuris to pats nepasako, baterija senka ties 20 procentų ar mažiau. Skaičiuojama dalis nuo visų baterinių prietaisų. Telefonai, siurbliai, vejapjovės, viskas, kas įsikrauna pats, ir energijos skydelio namų baterijos neįtraukiami."
+                    "description": "Prietaisas, kuris sako, kad jo baterija senka. Prietaiso, kuris to pats nepasako, baterija senka ties 20 procentų ar mažiau. Skaičiuojama dalis nuo visų baterinių prietaisų. Telefonai, siurbliai, vejapjovės, viskas, kas įsikrauna pats, namų baterijos ir tai, ką praleidžiate, neįtraukiami."
                 },
                 "home_assistant_age": {
                     "name": "Home Assistant amžius",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Automatinės atsarginės kopijos įjungtos",
-                    "description": "Yra tvarkaraštis ir kur dėti atsarginę kopiją.",
+                    "description": "Atsargines kopijas kuria tvarkaraštis arba automatizacija, ir yra kur jas dėti.",
                     "failing": {
                         "name": "Automatinių atsarginių kopijų dar nėra",
-                        "description": "Niekas savaime nekuria atsarginių kopijų. Nustatykite tvarkaraštį ir vietą, kur jas dėti."
+                        "description": "Niekas savaime nekuria atsarginių kopijų. Nustatykite tvarkaraštį arba automatizaciją ir vietą, kur jas dėti."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Laikas nesinchronizuotas",
                     "description": "Sistemos laikas nesinchronizuotas."
                 }
+            },
+            "found": {
+                "at_least": "bent {duration}"
+            },
+            "switch": {
+                "off": "Išjungti patikrą",
+                "on": "Įjungti patikrą",
+                "switched_off": "Šios patikros nebeskaičiuoju: {check}",
+                "where": "Patikra išjungta. Ją rasite grupėje „Neįtraukta“, lęšyje {lens}.",
+                "refused": "Nepavyko patvirtinti šio perjungimo. Puslapis rodo, kaip yra dabar."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Pasakyti, kaip laikosi Thread tinklas",
                 "thread_set_preferred_network": "Pasirinkti pagrindinį Thread tinklą",
                 "mqtt_listen": "Klausytis MQTT pranešimų",
-                "mqtt_clear_retained": "Išvalyti saugomus MQTT pranešimus"
+                "mqtt_clear_retained": "Išvalyti saugomus MQTT pranešimus",
+                "history": "Atsakyti apie vieną būseną: ar buvo, kiek laiko, kaip dažnai ir kada paskutinį kartą",
+                "value_history": "Pateikti didžiausią, mažiausią jutiklių reikšmę, vidurkį ir suvartojimą, taip pat palyginti su ankstesniais",
+                "weather_forecast": "Perskaityti, ką valanda po valandos sako orų prognozė"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Baterijos",
                 "level": {
                     "name": "Senka nuo",
-                    "description": "Baterija, kurios lygis yra šis procentas arba mažesnis, laikoma senkančia. Pagal tai sprendžia mano laimė, taip pat mano baterijų kortelė ir ženklelis, nebent juose nurodyta kitaip. Energijos skydelio namų baterija niekada nelaikoma senkančia: ji išsikrauna tyčia."
+                    "description": "Baterija, kurios lygis yra šis procentas arba mažesnis, laikoma senkančia. Pagal tai sprendžia mano laimė, taip pat mano baterijų kortelė ir ženklelis, nebent juose nurodyta kitaip. Namų baterija niekada nelaikoma senkančia: ji išsikrauna tyčia."
                 }
             },
             "happiness": {
                 "title": "Laimė",
                 "counts_after": {
                     "name": "Skaičiuojama po",
-                    "description": "Senkanti baterija, neprisijungęs Zigbee ar Z-Wave prietaisas, laukiantis programos ar sistemos paleidimas iš naujo arba vis iš naujo bandanti integracija gauna tiek valandų, kol ima kainuoti man laimės."
+                    "description": "Senkanti baterija, neprisijungęs Zigbee, Z-Wave ar Matter prietaisas, laukiantis programos ar sistemos paleidimas iš naujo arba vis iš naujo bandanti integracija gauna tiek valandų, kol ima kainuoti man laimės."
                 },
                 "backup_late": {
                     "name": "Atsarginė kopija vėluoja",
@@ -8739,7 +9454,7 @@
                 "title": "Kodo redaktorius",
                 "help": {
                     "name": "Spook kodo redaktoriuje",
-                    "description": "Ten, kur rašote šabloną, pavyzdžiui, šablonų įrankyje ar kortelės YAML, parodau, ką galima parašyti geriau, ir duodu mygtuką, kuris tai padaro už jus. Šablonas gauna mygtuką, kuris suformatuoja jį vienu tvarkingu stiliumi, o dar vienas mygtukas išvardija visas redaktoriaus problemas. Tai, ką sakau, pažymėta mano vaiduokliu. Išjungus, kodo redaktorius vėl visiškai paties Home Assistant. Tai galioja jums, kiekvienoje naršyklėje, kurioje prisijungiate."
+                    "description": "Ten, kur rašote šabloną, pavyzdžiui, šablonų įrankyje ar kortelės YAML, parodau, ką galima parašyti geriau, ir duodu mygtuką, kuris tai padaro už jus. Šablonas gauna mygtuką, kuris suformatuoja jį vienu tvarkingu stiliumi, o dar vienas mygtukas išvardija visas redaktoriaus problemas. Tai, ką sakau, pažymėta mano vaiduokliu. Išjungus, kodo redaktorius vėl visiškai paties Home Assistant, dingsta ir „Atidaryti VS Code“, taip pat šablonų įrankyje ir jūsų automatizacijų, scenarijų, scenų bei prietaisų skydelių meniu. Tai galioja jums, kiekvienoje naršyklėje, kurioje prisijungiate."
                 },
                 "theme": {
                     "name": "Redaktoriaus tema",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Būsena yra tekstas, niekada ne skaičius, todėl {comparison} niekada neveikia taip, kaip atrodo. Lyginkite su tekstu arba pirma paverskite ją skaičiumi.",
                 "never_true": "Tai niekada negali praeiti: rezultatas niekada nebūna tiesa.",
                 "never_fires": "Tai niekada nesuveikia: niekada nepasikeičia iš netiesos į tiesą.",
-                "never_rendered": "Home Assistant čia niekada neapdoroja šablono: su būsena lyginamas pats šis tekstas, o tokia būsena niekada nebūna. Vietoje to naudokite šablono sukėliklį ar sąlygą."
+                "never_rendered": "Home Assistant čia niekada neapdoroja šablono: su būsena lyginamas pats šis tekstas, o tokia būsena niekada nebūna. Vietoje to naudokite šablono sukėliklį ar sąlygą.",
+                "unknown_state_always_a_number": "{entity_id} visada yra skaičius, todėl niekada nebūna {state}."
+            },
+            "vscode": {
+                "label": "Atidaryti VS Code",
+                "insiders": "Atidaryti VS Code Insiders",
+                "tooltip": "Atidaryti išsaugotą versiją VS Code. Neišsaugoti pakeitimai lieka čia.",
+                "saved": "Bus atidaryta Home Assistant sistemoje išsaugota versija.",
+                "template": "Atidaryti šį šabloną VS Code juodraštinėje.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Server turi būti įdiegtas Spook. Programėlė atidaroma naujoje kortelėje, o elementas atsiranda, kai Spook ten prisijungia.",
+                "studio_sent": "Išsiųsta į Studio Code Server. Norėdami tęsti, pereikite į tą kortelę.",
+                "studio_waiting": "Studio Code Server atidaroma naujoje kortelėje. Elementas ten atsiras, jei Spook prisijungs per dvi minutes. Iki tol nieko? Patikrinkite, ar Studio Code Server įdiegtas Spook, ir bandykite dar kartą.",
+                "web": "VS Code for the Web",
+                "web_hint": "Svetainėje vscode.dev prijunkite Spook prie šių namų ta pačia paskyra, tada bandykite čia dar kartą.",
+                "sent": "Išsiųsta į VS Code for the Web. Norėdami tęsti, pereikite į tą kortelę.",
+                "error": "Nepavyko to atidaryti VS Code. Patikrinkite ryšį ir bandykite dar kartą.",
+                "close": "Uždaryti"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} yra vienas daiktas. Jį matančios integracijos: {count}. Piešiu jį vieną kartą.",
                     "twins_many": "Daiktai, kuriuos mato daugiau nei viena integracija: {count}. Kiekvieną piešiu vieną kartą.",
                     "loose": "Subjektai čia be savo prietaiso: {count}. Jų prietaisas yra kitame kambaryje arba jie jo neturi, kaip pagalbininkas.",
-                    "services": "Paslaugos čia: {count}. Kaip ir orų prognozė, jos niekur negyvena, todėl į paveikslėlį jų nededu."
+                    "services": "Paslaugos čia: {count}. Kaip ir orų prognozė, jos niekur negyvena, todėl į paveikslėlį jų nededu.",
+                    "from_whole_title": "Kambarį jis gauna iš prietaiso, kurio dalis yra",
+                    "from_whole": "{device} Home Assistant sistemoje kambario neturi. Prietaisas, kurio dalis jis yra, stovi šiame kambaryje, todėl ir jį padėjau čia."
                 },
                 "empty": {
                     "title": "Čia dar nieko nėra",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Rodyti kambaryje {area}",
                     "alone": "Per jį niekas nesijungia. Jis nėra nieko dalis, ir niekas kitas nemato jo antrą kartą.",
                     "alone_network": "Home Assistant sistemoje per jį niekas nesijungia. Jo tinkle prie jo arba už jo esantys prietaisai: {count}.",
-                    "alone_passes_on": "Home Assistant sistemoje per jį niekas nesijungia. Savo tinkle jis perduoda kitų pranešimus."
+                    "alone_passes_on": "Home Assistant sistemoje per jį niekas nesijungia. Savo tinkle jis perduoda kitų pranešimus.",
+                    "from_whole": "{device} Home Assistant sistemoje kambario neturi. Prietaisas, kurio dalis jis yra, turi, todėl ir jį padėjau ten."
                 },
                 "missing": {
                     "device_title": "Tokio prietaiso nėra",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Jungiasi per {hub}, kambarys: {area}.",
                     "twin": "Vienas daiktas, kurį mato {integrations}.",
                     "room_from_twin": "Home Assistant sistemoje jis be kambario. Padėjau jį čia, kur yra jo dvynys.",
-                    "twin_without_room": "Home Assistant sistemoje jo {integration} pusė neturi kambario. Vadovaujuosi šia."
+                    "twin_without_room": "Home Assistant sistemoje jo {integration} pusė neturi kambario. Vadovaujuosi šia.",
+                    "room_from_whole": "Home Assistant sistemoje jis be kambario. Padėjau jį čia, kur yra prietaisas, kurio dalis jis yra."
                 },
                 "badge": {
                     "unreachable": "Nepasiekiamas",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Aukštas: {floor}",
                     "only_show": "Čia tik rodau.",
-                    "only_show_text": "Remontas sutvarkomas arba ignoruojamas Home Assistant remontų puslapyje.",
+                    "only_show_text": "Pasirinkite remontą, ir Home Assistant atidarys jam savo dialogo langą.",
                     "summary": "Dalykai, į kuriuos verta žvilgtelėti: {count}. Kambariai: {rooms} iš {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Ką rodo paveikslėlis"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Juodraštis iš VS Code",
+            "about": "Tai juodraštis. Jį išsaugosite VS Code.",
+            "held": "Kažkas naujo įkeliama iš kito adreso arba yra kodas. Parodžius, tai, ką įvesite vėliau, taip pat bus rodoma iškart.",
+            "show": "Parodyti",
+            "back": "Parodyti čia",
+            "away": "Su VS Code dabar nėra ryšio. Tai paskutinė jos atsiųsta versija, o čia atlikti pakeitimai YAML nepasiekia.",
+            "mistake": "YAML yra klaida. Tai paskutinė veikusi versija.",
+            "undrawn": "Naujausios versijos nupiešti nepavyko, todėl tai, ką matote, gali būti senesnė versija. Spook bandys dar kartą, kai YAML pasikeis.",
+            "large": "Juodraštis per didelis, kad būtų atsiųstas čia. Tai paskutinė tilpusi versija.",
+            "waiting": "YAML pasikeitė VS Code. Čia tai pamatysite, kai uždarysite tai, kas atidaryta.",
+            "none_away": "VS Code čia nerodo jokio juodraščio. Atidarykite peržiūrą iš VS Code ir prisijunkite čia ta pačia paskyra kaip ten.",
+            "none_mistake": "YAML yra klaida. Prietaisų skydelis atsiras čia, kai ją ištaisysite.",
+            "none_undrawn": "Prietaisų skydelio nupiešti nepavyko. Spook bandys dar kartą, kai YAML pasikeis.",
+            "none_large": "Juodraštis per didelis, kad būtų atsiųstas čia.",
+            "elsewhere": "Šis juodraštis atidarytas kitoje kortelėje.",
+            "end_closed": "Šis juodraštis uždarytas VS Code. Šią kortelę galite uždaryti.",
+            "end_home": "VS Code nebėra prijungta prie šių namų. Šią kortelę galite uždaryti.",
+            "end_rights": "Juodraštį gali matyti tik administratorius, o jūs juo nebesate. Šią kortelę galite uždaryti.",
+            "end_unsupported": "Spook nežino, kaip rodyti juodraštį šioje Home Assistant versijoje. VS Code rodo jo eskizą.",
+            "only_looking": "Juodraščio peržiūra jūsų namuose nieko nekeičia.",
+            "stays": "Peržiūra lieka šiame prietaisų skydelyje.",
+            "part_include": "Aprašyta kitame faile",
+            "part_held": "Dar nerodoma",
+            "refused_elsewhere": "Nepakeista. Tai aprašyta kitame faile arba naudojama keliose vietose. Pakeiskite ten.",
+            "refused_unsafe": "Nepakeista. YAML kažką prarastų, pavyzdžiui, komentarą. Pakeiskite VS Code.",
+            "refused_alike": "Nepakeista. Čia yra kažkas kita, kas atrodo taip pat, bet jo YAML skiriasi. Pakeiskite VS Code.",
+            "refused_too_much": "Nepakeista. Vienu metu tai per daug, kad būtų aišku, kas kur YAML turi atsidurti. Pakeiskite VS Code.",
+            "refused_moved_on": "Nepakeista. Ta pati dalis ką tik pasikeitė VS Code. Uždarykite tai, kas čia atidaryta, kad tai pamatytumėte, ir bandykite dar kartą.",
+            "refused_mistake": "Nepakeista. Šiuo metu YAML yra klaida. Pirmiausia ištaisykite ją VS Code.",
+            "refused_locked": "Nepakeista. VS Code pakeitimo nepriėmė.",
+            "refused_away": "Nepakeista. Su VS Code dabar nėra ryšio."
         }
     }
 }
