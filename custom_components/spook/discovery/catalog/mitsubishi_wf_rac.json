@@ -6,12 +6,12 @@
   "name": "Mitsubishi WF-RAC",
   "device": "Mitsubishi WF-RAC air conditioner",
   "reviewed": {
-    "ref": "2026.12.1",
-    "manifest_sha256": "ab1c29c9f784cbe80222ed6dc9503be57cfd04f375048537cb4318665827a54f",
-    "config_flow_sha256": "4538234793bc68ee4435e8699b3453cc965215ee21774a1d9088f377052b791a",
-    "date": "2026-12-14",
+    "ref": "2026.12.2",
+    "manifest_sha256": "18ac7ba4ef03484fa5a93b2e277c3e749c390839d5d8c913bfd257b58a00897b",
+    "config_flow_sha256": "dfc07b69381bd9f9b3c1f966abea1e24bcb3bc771469161fe5d5facf6a432ae3",
+    "date": "2026-12-27",
     "by": "frenck",
-    "evidence": "manifest.json:22-24 announces only _beaver._tcp. config_flow.py:544-605 takes every announcement of it: the unique ID is the host name, the port defaults when missing, and only an already configured unit aborts"
+    "evidence": "manifest.json:26-28 announces only _beaver._tcp. config_flow.py:814-875 takes every announcement of it: the unique ID is the host name, the port defaults when missing, and only an already configured unit aborts"
   },
   "rules": [
     {
