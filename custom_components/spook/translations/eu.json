@@ -321,6 +321,150 @@
                     "description": "Abiarazi pertsona hauetako batek saioa hasten duenean bakarrik. Utzi hutsik edonorentzat. Pertsona batek erabiltzaile-kontu bat izan behar du lotuta, bestela ez dago zerekin alderatu."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Euria aurreikusita",
+            "description": "Iragarpenean denbora-leihoaren barruan euria agertzen denean abiarazten da. Kantitaterik edo probabilitaterik gabe, iragarritako edozein eurik balio du. Prezipitazio oro hartzen da euritzat, elurra eta kazkabarra barne.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Abiarazi eguraldi-entitate bakoitzeko, espero duen lehenengoarekin, edo guztiek espero dutenean."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "amount": {
+                    "name": "Kantitatea honen gainetik",
+                    "description": "Kantitate hau baino gehiagoko euriak bakarrik balio du."
+                },
+                "chance": {
+                    "name": "Probabilitatea honen gainetik",
+                    "description": "Hau baino probabilitate handiagoko euriak bakarrik balio du. Biak emanda, iragarpenaren tarte berak bete behar ditu biak."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Elurra aurreikusita",
+            "description": "Iragarpenean denbora-leihoaren barruan elurra agertzen denean abiarazten da, iragarpenak tarte bakoitzari ematen dion eguraldiaren arabera.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Abiarazi eguraldi-entitate bakoitzeko, espero duen lehenengoarekin, edo guztiek espero dutenean."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Trumoiak aurreikusita",
+            "description": "Iragarpenean denbora-leihoaren barruan trumoiak agertzen direnean abiarazten da, iragarpenak tarte bakoitzari ematen dion eguraldiaren arabera.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Abiarazi eguraldi-entitate bakoitzeko, espero duen lehenengoarekin, edo guztiek espero dutenean."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Tenperatura aurreikusita",
+            "description": "Iragarpenean denbora-leihoaren barruan atalasea betetzen duen tenperatura bat agertzen denean abiarazten da. Beroa gaur, izotza gaur gauean.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Abiarazi eguraldi-entitate bakoitzeko, espero duen lehenengoarekin, edo guztiek espero dutenean."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "threshold": {
+                    "name": "Atalasea",
+                    "description": "Goian: leihoko uneren batean haren gainetik igotzen da. Behean: uneren batean haren azpitik jaisten da. Eremuan: leiho osoan haren barruan geratzen da. Eremutik kanpo: uneren batean hartatik ateratzen da."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Haizea aurreikusita",
+            "description": "Iragarpenean denbora-leihoaren barruan atalasea betetzen duen haizea agertzen denean abiarazten da. Haize-boladak hartzen dira kontuan iragarpenak baditu, bestela haizearen abiadura.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Abiarazi eguraldi-entitate bakoitzeko, espero duen lehenengoarekin, edo guztiek espero dutenean."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "threshold": {
+                    "name": "Atalasea",
+                    "description": "Goian: leihoko uneren batean haren gainetik igotzen da. Behean: uneren batean haren azpitik jaisten da. Eremuan: leiho osoan haren barruan geratzen da. Eremutik kanpo: uneren batean hartatik ateratzen da."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV indizea aurreikusita",
+            "description": "Iragarpenean denbora-leihoaren barruan atalasea betetzen duen UV indize bat agertzen denean abiarazten da. 6tik gora, eguzkitako krema behar da.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Abiarazi eguraldi-entitate bakoitzeko, espero duen lehenengoarekin, edo guztiek espero dutenean."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "threshold": {
+                    "name": "Atalasea",
+                    "description": "Goian: leihoko uneren batean haren gainetik igotzen da. Behean: uneren batean haren azpitik jaisten da. Eremuan: leiho osoan haren barruan geratzen da. Eremutik kanpo: uneren batean hartatik ateratzen da."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Tarte lehorra aurreikusita",
+            "description": "Iragarpenean denbora-leihoaren barruan, gutxienez eskatzen duzun iraupeneko tarte lehor bat agertzen denean abiarazten da. Arropa lehortzeko, belarra mozteko edo margotzeko.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Abiarazi eguraldi-entitate bakoitzeko, espero duen lehenengoarekin, edo guztiek espero dutenean."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "dry_for": {
+                    "name": "Lehor gutxienez",
+                    "description": "Zenbat denboraz egon behar duen lehor etenik gabe."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Eguraldia aurreikusita",
+            "description": "Iragarpenean denbora-leihoaren barruan atalasea betetzen duen balio bat agertzen denean abiarazten da. Besteek aipatzen ez dutenerako, adibidez hodeitasunerako edo hezetasunerako.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Abiarazi eguraldi-entitate bakoitzeko, espero duen lehenengoarekin, edo guztiek espero dutenean."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "value": {
+                    "name": "Balioa",
+                    "description": "Iragarpenaren zein balio begiratu."
+                },
+                "threshold": {
+                    "name": "Atalasea",
+                    "description": "Goian: leihoko uneren batean haren gainetik igotzen da. Behean: uneren batean haren azpitik jaisten da. Eremuan: leiho osoan haren barruan geratzen da. Eremutik kanpo: uneren batean hartatik ateratzen da. Eguraldi-entitatearen beraren unitatean."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "Konfigurazioa",
                 "diagnostic": "Diagnostikoa"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Gaur",
+                "yesterday": "Atzo",
+                "this_week": "Aste honetan",
+                "last_week": "Joan den astean",
+                "this_month": "Hilabete honetan",
+                "last_month": "Joan den hilabetean",
+                "this_year": "Aurten"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Gutxienez",
+                "less_than": "Baino gutxiago",
+                "at_most": "Gehienez",
+                "more_than": "Baino gehiago"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Azken",
+                "period": "Aldia"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Handiena",
+                "lowest": "Txikiena",
+                "average": "Batez bestekoa",
+                "usage": "Kontsumoa"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Egun bat lehenago",
+                "week_before": "Astebete lehenago",
+                "year_before": "Urtebete lehenago",
+                "period_before": "Justu aurretik"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Hurrengo",
+                "period": "Aldia"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Gaur",
+                "tonight": "Gaur gauean",
+                "tomorrow": "Bihar"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Hezetasuna",
+                "cloud_coverage": "Hodeitasuna",
+                "dew_point": "Ihintz-puntua",
+                "pressure": "Presioa",
+                "apparent_temperature": "Sentsazio termikoa",
+                "precipitation_probability": "Euri-probabilitatea"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "Kontuan hartu bakarrik orain dela denbora-tarte honen barruan sarbide-token berria jaso duen saioa. Nabigatzaile edo aplikazio batek konektatzean jasotzen du bat, edo azkena iraungi ondoren behar duenean, eman eta ordu erdira. Beraz, jarri ordubete edo gehiago. Irekita besterik ez dagoen aginte-panel batek askoz denbora gehiago eman dezake tokenik gabe. Erabileraren erregistrorik ez duen saioa ez da kontuan hartzen."
                 }
             }
+        },
+        "was": {
+            "name": "Egoeran egon da",
+            "description": "Historiaren arabera entitate bat denbora-leihoaren edozein unetan egoera horretan egon bada betetzen da. Denak hautatuta, guztiek egon behar izan dute.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Entitateetako batek betetzea nahikoa den, edo denek bete behar duten."
+                },
+                "state": {
+                    "name": "Egoera",
+                    "description": "Bilatu beharreko egoera."
+                },
+                "window": {
+                    "name": "Denbora-leihoa",
+                    "description": "Noraino begiratu atzera. Historia 10 egunez gordetzen da lehenespenez."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Emandako denbora",
+            "description": "Historiaren arabera entitate batek denbora-leihoaren barruan egoera horretan gutxienez emandako denbora, edo hori baino gutxiago, egin badu betetzen da. Entitate bakoitza bere aldetik, inoiz ez batuta.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Entitateetako batek betetzea nahikoa den, edo denek bete behar duten."
+                },
+                "state": {
+                    "name": "Egoera",
+                    "description": "Bilatu beharreko egoera."
+                },
+                "window": {
+                    "name": "Denbora-leihoa",
+                    "description": "Noraino begiratu atzera. Historia 10 egunez gordetzen da lehenespenez."
+                },
+                "comparison": {
+                    "name": "Gutxienez edo baino gutxiago",
+                    "description": "Egoeran egindako denborak gutxienez iraupen hori izan behar duen, edo hori baino gutxiago."
+                },
+                "duration": {
+                    "name": "Iraupena",
+                    "description": "Alderatzeko denbora, leiho osoan batuta."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Zenbatetan",
+            "description": "Historiaren arabera entitate bat denbora-leihoaren barruan egoera horretara gutxienez, edo gehienez, emandako aldi kopuruan sartu bada betetzen da. Entitate bakoitza bere aldetik, inoiz ez batuta.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Entitateetako batek betetzea nahikoa den, edo denek bete behar duten."
+                },
+                "state": {
+                    "name": "Egoera",
+                    "description": "Bilatu beharreko egoera."
+                },
+                "window": {
+                    "name": "Denbora-leihoa",
+                    "description": "Noraino begiratu atzera. Historia 10 egunez gordetzen da lehenespenez."
+                },
+                "comparison": {
+                    "name": "Gutxienez edo gehienez",
+                    "description": "Gutxienez hainbat aldiz izan behar duen, edo gehienez."
+                },
+                "times": {
+                    "name": "Aldi kopurua",
+                    "description": "Alderatzeko aldi kopurua."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Azken aldia",
+            "description": "Historiaren arabera entitate bat egoera horretan azken aldiz egon zenetik emandako denbora baino gehiago, edo gutxiago, igaro bada betetzen da. Denak hautatuta, guztiek bete behar dute.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Entitateetako batek betetzea nahikoa den, edo denek bete behar duten."
+                },
+                "state": {
+                    "name": "Egoera",
+                    "description": "Bilatu beharreko egoera."
+                },
+                "comparison": {
+                    "name": "Baino gehiago edo gutxiago",
+                    "description": "Azken alditik emandako denbora baino gehiago igaro behar den, edo gutxiago."
+                },
+                "how_long_ago": {
+                    "name": "Duela zenbat",
+                    "description": "Alderatzeko, ordutik igarotako denbora. Historia 10 egunez gordetzen da lehenespenez."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Balioen historia",
+            "description": "Sentsore baten historiako zenbaki bat atalase baten gainetik edo azpitik dagoenean betetzen da. Gaurko tenperatura handiena, aste honetako euria, atzo baino beroago. Piztuta edo itzalita dauden gauzetarako, erabili Historia taldeko baldintzak.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Entitateetako batek betetzea nahikoa den, edo denek bete behar duten."
+                },
+                "statistic": {
+                    "name": "Zer",
+                    "description": "Leihotik zein zenbaki hartu. Kontsumoa beti gora doazen neurgailuetarako da, adibidez energiarako edo eurirako."
+                },
+                "window": {
+                    "name": "Denbora-leihoa",
+                    "description": "Noraino begiratu atzera. Azken estatistikak 5 minutuko urratsetan daude, zaharragoak orduka."
+                },
+                "compared_to": {
+                    "name": "Honekin alderatuta",
+                    "description": "Alderatu lehenagoko leiho batekin: leiho bera egun bat, astebete edo urtebete lehenago, edo honen justu aurrekoa. Oraindik amaitu gabeko aldi bat, gaur bezala, aurrekoaren zati berarekin alderatzen da."
+                },
+                "threshold": {
+                    "name": "Atalasea",
+                    "description": "\"Honekin alderatuta\" gabe, balioa bera egiaztatzen da. \"Honekin alderatuta\" erabilita, aldea: oraingoa ken ordukoa. 2tik gora izateak, \"Egun bat lehenago\" aukerarekin, egun bat lehenago baino 2 gehiago esan nahi du."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Euria aurreikusita",
+            "description": "Iragarpenak denbora-leihoaren barruan euria duenean betetzen da. Kantitaterik edo probabilitaterik gabe, iragarritako edozein eurik balio du. Prezipitazio oro hartzen da euritzat, elurra eta kazkabarra barne.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Eguraldi-entitateetako batek espero izatea nahikoa den, edo denek espero behar duten."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "amount": {
+                    "name": "Kantitatea honen gainetik",
+                    "description": "Kantitate hau baino gehiagoko euriak bakarrik balio du."
+                },
+                "chance": {
+                    "name": "Probabilitatea honen gainetik",
+                    "description": "Hau baino probabilitate handiagoko euriak bakarrik balio du. Biak emanda, iragarpenaren tarte berak bete behar ditu biak."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Elurra aurreikusita",
+            "description": "Iragarpenak denbora-leihoaren barruan elurra duenean betetzen da, tarte bakoitzari ematen dion eguraldiaren arabera.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Eguraldi-entitateetako batek espero izatea nahikoa den, edo denek espero behar duten."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Trumoiak aurreikusita",
+            "description": "Iragarpenak denbora-leihoaren barruan trumoiak dituenean betetzen da, tarte bakoitzari ematen dion eguraldiaren arabera.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Eguraldi-entitateetako batek espero izatea nahikoa den, edo denek espero behar duten."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Tenperatura aurreikusita",
+            "description": "Iragarpenak denbora-leihoaren barruan atalasea betetzen duen tenperatura bat duenean betetzen da. Beroa gaur, izotza gaur gauean.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Eguraldi-entitateetako batek espero izatea nahikoa den, edo denek espero behar duten."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "threshold": {
+                    "name": "Atalasea",
+                    "description": "Goian: leihoko uneren batean haren gainetik igotzen da. Behean: uneren batean haren azpitik jaisten da. Eremuan: leiho osoan haren barruan geratzen da. Eremutik kanpo: uneren batean hartatik ateratzen da."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Haizea aurreikusita",
+            "description": "Iragarpenak denbora-leihoaren barruan atalasea betetzen duen haizea duenean betetzen da. Haize-boladak hartzen dira kontuan iragarpenak baditu, bestela haizearen abiadura.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Eguraldi-entitateetako batek espero izatea nahikoa den, edo denek espero behar duten."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "threshold": {
+                    "name": "Atalasea",
+                    "description": "Goian: leihoko uneren batean haren gainetik igotzen da. Behean: uneren batean haren azpitik jaisten da. Eremuan: leiho osoan haren barruan geratzen da. Eremutik kanpo: uneren batean hartatik ateratzen da."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV indizea aurreikusita",
+            "description": "Iragarpenak denbora-leihoaren barruan atalasea betetzen duen UV indize bat duenean betetzen da. 6tik gora, eguzkitako krema behar da.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Eguraldi-entitateetako batek espero izatea nahikoa den, edo denek espero behar duten."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "threshold": {
+                    "name": "Atalasea",
+                    "description": "Goian: leihoko uneren batean haren gainetik igotzen da. Behean: uneren batean haren azpitik jaisten da. Eremuan: leiho osoan haren barruan geratzen da. Eremutik kanpo: uneren batean hartatik ateratzen da."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Tarte lehorra aurreikusita",
+            "description": "Iragarpenak denbora-leihoaren barruan, gutxienez eskatzen duzun iraupeneko tarte lehor bat duenean betetzen da. Arropa lehortzeko, belarra mozteko edo margotzeko.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Eguraldi-entitateetako batek espero izatea nahikoa den, edo denek espero behar duten."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "dry_for": {
+                    "name": "Lehor gutxienez",
+                    "description": "Zenbat denboraz egon behar duen lehor etenik gabe."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Eguraldia aurreikusita",
+            "description": "Iragarpenak denbora-leihoaren barruan atalasea betetzen duen balio bat duenean betetzen da. Besteek aipatzen ez dutenerako, adibidez hodeitasunerako edo hezetasunerako.",
+            "fields": {
+                "behavior": {
+                    "name": "Portaera",
+                    "description": "Eguraldi-entitateetako batek espero izatea nahikoa den, edo denek espero behar duten."
+                },
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "value": {
+                    "name": "Balioa",
+                    "description": "Iragarpenaren zein balio begiratu."
+                },
+                "threshold": {
+                    "name": "Atalasea",
+                    "description": "Goian: leihoko uneren batean haren gainetik igotzen da. Behean: uneren batean haren azpitik jaisten da. Eremuan: leiho osoan haren barruan geratzen da. Eremutik kanpo: uneren batean hartatik ateratzen da. Eguraldi-entitatearen beraren unitatean."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Barruan nago 👻\n\nEman minutu batzuk inguruan begiratzeko. Ziurrenik gauza batzuk aurkituko ditut. Lehendik zeuden hor. Gaur ez da ezer hautsi. [Konponketak](/config/repairs) atalean aurkituko dituzu.\n\nZure etxea zer moduz dagoen ikusi nahi duzu, zenbaki batekin? [Ireki nire panela](/spook). Gero, alboko barran aurkituko duzu, **Spook** izenarekin. Ez dago hor? Joan **Ezarpenak** > **Gailuak eta zerbitzuak** > **Spook** atalera eta hautatu **Spooken ezarpenak**.\n\nBerria naiz zuretzat? [Zure lehen hamar minutuak]({documentation_url}/usage) gidak erakutsiko dizu dena."
+            "welcome": "Barruan nago 👻\n\nEman minutu batzuk inguruan begiratzeko. Ziurrenik gauza batzuk aurkituko ditut. Lehendik zeuden hor. Gaur ez da ezer hautsi. [Konponketak](/config/repairs) atalean aurkituko dituzu.\n\nZure etxea zer moduz dagoen ikusi nahi duzu, zenbaki batekin? [Ireki nire panela](/spook). Gero, alboko barran aurkituko duzu, **Spook** izenarekin. Ez dago hor? Joan **Ezarpenak** > **Gailuak eta zerbitzuak** > **Spook** atalera eta hautatu **Spooken ezarpenak**.\n\nBerria naiz zuretzat? [Zure lehen hamar minutuak]({documentation_url}/usage{referral}) gidak erakutsiko dizu dena."
         },
         "error": {
             "not_installed": "{name} ez dago oraindik instalatuta. Instalatu lehenik Marketplace-n, eta gero hautatu Jarraitu."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "Esan zein entitateren egunkari-sarrerak eskuratu."
+        },
+        "history_window_missing": {
+            "message": "Ezarri denbora-leihoa: noraino begiratu atzera, \"Azken\" edo \"Aldia\" aukerarekin."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Bete zenbatekoa den \"Azken\", edo aldatu denbora-leihoa \"Aldia\" aukerara."
+        },
+        "history_window_period_empty": {
+            "message": "Aukeratu balio bat \"Aldia\" aukeran, edo aldatu denbora-leihoa \"Azken\" aukerara."
+        },
+        "history_no_recorder": {
+            "message": "Historia ez da ezagutzen: erregistratzailea ez dago martxan, beraz ez da ezer gordetzen."
+        },
+        "history_entity_excluded": {
+            "message": "Historia ez da ezagutzen: erregistratzaileak ez du {entity_id} entitatearen historia gordetzen. Erregistratzailearen ezarpenetan baztertuta dago."
+        },
+        "history_before_keep_days": {
+            "message": "Historia ez da hain atzera ezagutzen: erregistratzaileak {days} eguneko historia gordetzen du. Aukeratu leiho laburrago bat, edo ezarri erregistratzaileak egun gehiago gordetzea."
+        },
+        "history_before_recorded": {
+            "message": "Historia ez da hain atzera ezagutzen: erregistratzailearen historiaren hasiera: {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Historia ez da ezagutzen une honetan: erregistratzaileak ez du garaiz erantzun. Saiatu berriro une bat barru."
+        },
+        "history_loading": {
+            "message": "Historia ez da oraindik ezagutzen: erregistratzailetik kargatzen ari da."
+        },
+        "history_could_not_load": {
+            "message": "Historia ez da ezagutzen: ezin izan da erregistratzailetik kargatu. Minutu bat barru saiatuko da berriro."
+        },
+        "history_everything": {
+            "message": "Ezin da denaren historia aldi berean begiratu: izendatu begiratu beharreko entitateak, guneak, gailuak, solairuak edo etiketak."
+        },
+        "history_recording_off": {
+            "message": "Grabaketa itzalita dago, beraz historia ez da ezagutzen."
+        },
+        "history_state_before_kept": {
+            "message": "Historia ez da ezagutzen: entitatea eskuragarri ez edo ezezagun zegoen erregistratzaileak gordetzen duen historiarik zaharrena baino lehenagotik, beraz ez da ezagutzen orduan zein egoeratan zegoen."
+        },
+        "value_history_not_yet": {
+            "message": "Balioen historia ez da oraindik ezagutzen: estatistiketatik kalkulatzen ari da."
+        },
+        "value_history_no_statistics": {
+            "message": "Balioen historia ez da ezagutzen: {entity_id} entitateak ez du epe luzeko estatistikarik. Sentsore batek egoera-klase batekin lortzen ditu, adibidez measurement edo total."
+        },
+        "value_history_no_usage": {
+            "message": "Balioen historia ez da ezagutzen: {entity_id} entitateak neurtu egiten du, ez doa beti gora, beraz ez du kontsumorik. Erabili \"Handiena\", \"Txikiena\" edo \"Batez bestekoa\"."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Balioen historia ez da ezagutzen: {entity_id} entitatea beti gora doa, beraz ez du handienik, txikienik edo batez bestekorik. Erabili \"Kontsumoa\"."
+        },
+        "value_history_before_statistics": {
+            "message": "Balioen historia ez da hain atzera ezagutzen: {entity_id} entitatearen estatistiken hasiera: {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Balioen historia ez da ezagutzen: {entity_id} entitateak ez du estatistikarik tarte honetan. Hasiera: {start}. Amaiera: {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Balioen historiak sentsoreak bakarrik begiratzen ditu, haiek baitituzte estatistikak. {entity_id} ez da sentsore bat."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Balioen historia ez da ezagutzen: {entity_id} atalasearen egoera ez da zenbaki bat."
+        },
+        "forecast_window_missing": {
+            "message": "Ezarri noiz begiratu: \"Hurrengo\" edo \"Aldia\" aukerarekin."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Bete zenbatekoa den \"Hurrengo\", edo aldatu \"Noiz\" eremua \"Aldia\" aukerara."
+        },
+        "forecast_window_period_empty": {
+            "message": "Aukeratu balio bat \"Aldia\" aukeran, edo aldatu \"Noiz\" eremua \"Hurrengo\" aukerara."
+        },
+        "forecast_no_entity": {
+            "message": "Iragarpena ez da ezagutzen: eguraldi-entitatea ez dago hor."
+        },
+        "forecast_not_supported": {
+            "message": "Iragarpena ez da ezagutzen: eguraldi-entitate honek ez du iragarpenik."
+        },
+        "forecast_none": {
+            "message": "Iragarpena ez da ezagutzen: eguraldi-entitateak ez du bat ere eman."
+        },
+        "forecast_field_missing": {
+            "message": "Iragarpena ez da ezagutzen: datu hau falta zaio leiho honetarako: {field}."
+        },
+        "forecast_no_low": {
+            "message": "Iragarpena ez da ezagutzen: egunka bakarrik dator, tenperatura baxuenik gabe."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Iragarpena ez da ezagutzen: orduka dator, beraz leihoak gutxienez ordubetekoa izan behar du."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Iragarpena ez da ezagutzen: egun-erdika dator, beraz leihoak gutxienez 12 ordukoa izan behar du, edo aukeratu aldi bat."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Iragarpena ez da ezagutzen: egunka bakarrik dator, beraz leihoak gutxienez egun batekoa izan behar du, edo aukeratu aldi bat."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Iragarpena ez da ezagutzen: leihoa iragarpenak hartzen duena baino harago doa."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Iragarpena ez da ezagutzen: {entity_id} atalasearen egoera ez da zenbaki bat."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "\"Eguraldia aurreikusita\" abiarazleak eta baldintzak iragarpena duten eguraldi-entitateak bakarrik begiratzen dituzte: {entity_id} ez da horietako bat."
+        },
+        "forecast_no_weather_window": {
+            "message": "Leihoan ez dago behar bezain luzea den tarte lehorrik, emandako tenperatura eta haizearen barruan."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} behin baino gehiagotan dago aginte-panelaren baliabide gisa",
-                        "description": "Aginte-panelaren baliabide hau behin baino gehiagotan dago zerrendatuta. Zenbat aldiz: {count}\n\n{resources}\n\nNabigatzaileak kopia guztiak kargatzen ditu. Txartelak lehenengoan erregistratzen du bere burua, eta hurrengoak huts egiten du; horrek txartel hautsi baten itxura du. Normalean, bertsio berri baterako baliabide bat gehitu da zaharraren ondoan.\n\nKopia gehigarriak garbi ditzaket eta azken gehitutakoa mantendu.\n\nSpook 👻 Zure laguna.",
+                        "description": "Aginte-panelaren baliabide hau behin baino gehiagotan dago zerrendatuta. Zenbat aldiz: {count}\n\n{resources}\n\nNabigatzaileak kopia guztiak kargatzen ditu. Txartelak lehenengoan erregistratzen du bere burua, eta hurrengoak huts egiten du; horrek txartel hautsi baten itxura du. Normalean, bertsio berri baterako baliabide bat gehitu da zaharraren ondoan.\n\nKopia gehigarriak garbi ditzaket. Marketplace-k eguneratuta mantentzen duena gordetzen dut, edo, halakorik ez badago, azken gehitutakoa.\n\nSpook 👻 Zure laguna.",
                         "menu_options": {
-                            "remove": "Garbitu kopia gehigarriak, mantendu azkena",
+                            "remove": "Garbitu kopia gehigarriak, mantendu bat",
                             "ignore": "Utzi horrela, ez esan gehiago",
                             "manage": "Utzi nik neuk konpontzen"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Spook etxera etorri da: hasi hemendik"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) automatizazioak inoiz funtzionatu ezin duten zatiak ditu, edozenbat aldiz exekutatuta ere.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `response_variable` jarrita agertzen den ekintza batek ez du erantzunik ematen, beraz erantzuna eskatzeak urratsari huts eragiten dio beti. Kendu `response_variable`.\n- Hori gabe agertzen den ekintza batek erantzuna baino ez du ematen, beraz erantzuna hartu gabe deitzeak urratsari huts eragiten dio beti. Gehitu `response_variable: result`, eta erabili hark daukana.\n- `above` balioa `below` balioaren berdina edo handiagoa: inolako baliok ez ditu inoiz biak betetzen, beraz abiarazlea ez da inoiz abiarazten eta baldintza ez da inoiz betetzen. Tarte baterako, mantendu `above` hau baino txikiago: `below`. Balio baten azpitik edo beste baten gainetik egoteko, erabili bi abiarazle, edo `or` baldintza bat.\n- `color_temp` edo `kelvin`: argiek jada ez dute bata ez bestea onartzen, beraz argiaren ekintzak huts egiten du. Erabili `color_temp_kelvin`, kelvinetan.\n\n[Editatu automatizazioa]({edit}) eta aldatu zerrendan dagoena.\n\nSpook 👻 Zure laguna.",
+            "title": "{automation} automatizazioak inoiz funtzionatu ezin duten zatiak ditu"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) automatizazioa `{blueprint}` mapatik sortuta dago. Mapak inoiz funtzionatu ezin duten zatiak ditu, betetzen duzuna betetzen duzula.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `response_variable` jarrita agertzen den ekintza batek ez du erantzunik ematen, beraz erantzuna eskatzeak urratsari huts eragiten dio beti. Kendu `response_variable`.\n- Hori gabe agertzen den ekintza batek erantzuna baino ez du ematen, beraz erantzuna hartu gabe deitzeak urratsari huts eragiten dio beti. Gehitu `response_variable: result`, eta erabili hark daukana.\n- `above` balioa `below` balioaren berdina edo handiagoa: inolako baliok ez ditu inoiz biak betetzen, beraz abiarazlea ez da inoiz abiarazten eta baldintza ez da inoiz betetzen. Tarte baterako, mantendu `above` hau baino txikiago: `below`. Balio baten azpitik edo beste baten gainetik egoteko, erabili bi abiarazle, edo `or` baldintza bat.\n- `color_temp` edo `kelvin`: argiek jada ez dute bata ez bestea onartzen, beraz argiaren ekintzak huts egiten du. Erabili `color_temp_kelvin`, kelvinetan.\n\nHau ez da automatizazioan bertan aldatzeko gauza bat. Bilatu maparen bertsio berriago bat, edo jakinarazi egileari. YAMLekin moldatzen bazara, zuk zeuk ere [alda dezakezu mapa](/config/blueprint/dashboard).\n\nSpook 👻 Zure laguna.",
+            "title": "{automation} automatizazioaren mapak inoiz funtzionatu ezin duten zatiak ditu"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) automatizazioak ezer egiten ez duten ezarpenak ditu. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `max_exceeded` ez da inoiz erabiltzen `mode: restart` moduarekin: modu horrek ez du inoiz exekuziorik baztertzen.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\n[Editatu automatizazioa]({edit}) eta aukeratu nahi zenuen modua, eman denbora-muga bat itxaronaldiari, edo kendu ezarpena.\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
+            "title": "{automation} automatizazioak ezer egiten ez duten ezarpenak ditu"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) automatizazioa `{blueprint}` mapatik sortuta dago. Mapak ezer egiten ez duten ezarpenak ditu, betetzen duzuna betetzen duzula. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `max_exceeded` ez da inoiz erabiltzen `mode: restart` moduarekin: modu horrek ez du inoiz exekuziorik baztertzen.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\nHau ez da automatizazioan bertan aldatzeko gauza bat. Bilatu maparen bertsio berriago bat, edo jakinarazi egileari. YAMLekin moldatzen bazara, zuk zeuk ere [alda dezakezu mapa](/config/blueprint/dashboard).\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
+            "title": "{automation} automatizazioaren mapak ezer egiten ez duten ezarpenak ditu"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) automatizazioak izenez aldatutako entitateen izen zaharrak erabiltzen ditu oraindik.\n\n{entities}\n\nUrratsak zuzenak dira, baina Home Assistant-ek automatizazioa kargatzean bakarrik bilatzen ditu izenak. Hori egin arte, urrats hauek ezin dira jada beren helburuetara iritsi.\n\n[Editatu automatizazioa]({edit}), aldatu zerbait txikia, deskribapena adibidez, eta gorde. Home Assistant berrabiarazteak ere balio du. Birkargatzeak ez: aldatu ez den automatizazioa saltatzen du.\n\nSpook 👻 Zure laguna.",
+            "title": "{automation} automatizazioak izen-aldaketa baten aurreko izenak erabiltzen ditu oraindik"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) eszenak `color_temp` bidez bakarrik ezartzen ditu argi batzuk, eta argiek jada ez dute hori onartzen.\n\n{found}\n\nEszena aktibatzeak argi hauen gainerako guztia ezartzen du, eta kolore-tenperatura zegoen bezala uzten du.\n\n[Editatu eszena]({edit}): ezarri berriro argi bakoitzaren kolore-tenperatura, eta gorde. Edo, YAMLean, idatzi `color_temp_kelvin` gisa, kelvinetan.\n\nSpook 👻 Zure laguna.",
+            "title": "{scene} eszenak ezarri ezin dituen argiak ditu"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) scriptak inoiz funtzionatu ezin duten zatiak ditu, edozenbat aldiz exekutatuta ere.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `response_variable` jarrita agertzen den ekintza batek ez du erantzunik ematen, beraz erantzuna eskatzeak urratsari huts eragiten dio beti. Kendu `response_variable`.\n- Hori gabe agertzen den ekintza batek erantzuna baino ez du ematen, beraz erantzuna hartu gabe deitzeak urratsari huts eragiten dio beti. Gehitu `response_variable: result`, eta erabili hark daukana.\n- `above` balioa `below` balioaren berdina edo handiagoa: inolako baliok ez ditu inoiz biak betetzen, beraz abiarazlea ez da inoiz abiarazten eta baldintza ez da inoiz betetzen. Tarte baterako, mantendu `above` hau baino txikiago: `below`. Balio baten azpitik edo beste baten gainetik egoteko, erabili bi abiarazle, edo `or` baldintza bat.\n- `color_temp` edo `kelvin`: argiek jada ez dute bata ez bestea onartzen, beraz argiaren ekintzak huts egiten du. Erabili `color_temp_kelvin`, kelvinetan.\n\n[Editatu scripta]({edit}) eta aldatu zerrendan dagoena.\n\nSpook 👻 Zure laguna.",
+            "title": "{script} scriptak inoiz funtzionatu ezin duten zatiak ditu"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) scripta `{blueprint}` mapatik sortuta dago. Mapak inoiz funtzionatu ezin duten zatiak ditu, betetzen duzuna betetzen duzula.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `response_variable` jarrita agertzen den ekintza batek ez du erantzunik ematen, beraz erantzuna eskatzeak urratsari huts eragiten dio beti. Kendu `response_variable`.\n- Hori gabe agertzen den ekintza batek erantzuna baino ez du ematen, beraz erantzuna hartu gabe deitzeak urratsari huts eragiten dio beti. Gehitu `response_variable: result`, eta erabili hark daukana.\n- `above` balioa `below` balioaren berdina edo handiagoa: inolako baliok ez ditu inoiz biak betetzen, beraz abiarazlea ez da inoiz abiarazten eta baldintza ez da inoiz betetzen. Tarte baterako, mantendu `above` hau baino txikiago: `below`. Balio baten azpitik edo beste baten gainetik egoteko, erabili bi abiarazle, edo `or` baldintza bat.\n- `color_temp` edo `kelvin`: argiek jada ez dute bata ez bestea onartzen, beraz argiaren ekintzak huts egiten du. Erabili `color_temp_kelvin`, kelvinetan.\n\nHau ez da scriptean bertan aldatzeko gauza bat. Bilatu maparen bertsio berriago bat, edo jakinarazi egileari. YAMLekin moldatzen bazara, zuk zeuk ere [alda dezakezu mapa](/config/blueprint/dashboard).\n\nSpook 👻 Zure laguna.",
+            "title": "{script} scriptaren mapak inoiz funtzionatu ezin duten zatiak ditu"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) scriptak ezer egiten ez duten ezarpenak ditu. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `max_exceeded` ez da inoiz erabiltzen `mode: restart` moduarekin: modu horrek ez du inoiz exekuziorik baztertzen.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\n[Editatu scripta]({edit}) eta aukeratu nahi zenuen modua, eman denbora-muga bat itxaronaldiari, edo kendu ezarpena.\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
+            "title": "{script} scriptak ezer egiten ez duten ezarpenak ditu"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) scripta `{blueprint}` mapatik sortuta dago. Mapak ezer egiten ez duten ezarpenak ditu, betetzen duzuna betetzen duzula. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `max_exceeded` ez da inoiz erabiltzen `mode: restart` moduarekin: modu horrek ez du inoiz exekuziorik baztertzen.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\nHau ez da scriptean bertan aldatzeko gauza bat. Bilatu maparen bertsio berriago bat, edo jakinarazi egileari. YAMLekin moldatzen bazara, zuk zeuk ere [alda dezakezu mapa](/config/blueprint/dashboard).\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
+            "title": "{script} scriptaren mapak ezer egiten ez duten ezarpenak ditu"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) scriptak izenez aldatutako entitateen izen zaharrak erabiltzen ditu oraindik.\n\n{entities}\n\nUrratsak zuzenak dira, baina Home Assistant-ek scripta kargatzean bakarrik bilatzen ditu izenak. Hori egin arte, urrats hauek ezin dira jada beren helburuetara iritsi.\n\n[Editatu scripta]({edit}), aldatu zerbait txikia, deskribapena adibidez, eta gorde. Home Assistant berrabiarazteak ere balio du. Birkargatzeak ez: aldatu ez den scripta saltatzen du.\n\nSpook 👻 Zure laguna.",
+            "title": "{script} scriptak izen-aldaketa baten aurreko izenak erabiltzen ditu oraindik"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "Iraunkorra",
                     "description": "Arazoak iraunkorra izan behar duen, hau da, Home Assistant-en berrabiaraztei eutsiko dien. Lehenespenez, arazoak ez dira iraunkorrak."
+                },
+                "fixable": {
+                    "name": "Konpongarria",
+                    "description": "Piztuta dagoenean, \"Bidali\" hautatzeak arazoa kentzen du. Itzali horren ordez \"Muzin egin\" erakusteko. Bi kasuetan, erabili repairs.snooze arazoa atzeratzeko edo repairs.remove kentzeko. Gaitu \"Iraunkorra\" Home Assistant berrabiarazi ondoren ere mantentzeko."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Identifikazio-etiketa zertarako den, edo non dagoen. Erabili null YAMLen husteko."
                 }
             }
+        },
+        "history": {
+            "name": "Historia",
+            "description": "Entitateen historiari begiratzen dio atzera, eta bakoitzeko lau galderari erantzuten die batera: egoera batean egon den, zenbat denboraz, zenbatetan eta noiz egon den azken aldiz.",
+            "fields": {
+                "state": {
+                    "name": "Egoera",
+                    "description": "Bilatu beharreko egoera."
+                },
+                "window": {
+                    "name": "Denbora-leihoa",
+                    "description": "Noraino begiratu atzera. Historia 10 egunez gordetzen da lehenespenez."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Balioen historia",
+            "description": "Sentsoreen balioei begiratzen die atzera, eta bakoitzeko erantzuten du: leihoko handiena, txikiena, batez bestekoa eta kontsumoa. \"Honekin alderatuta\" erabilita, gauza bera lehenagoko leihorako, eta aldeak.",
+            "fields": {
+                "window": {
+                    "name": "Denbora-leihoa",
+                    "description": "Noraino begiratu atzera. Azken estatistikak 5 minutuko urratsetan daude, zaharragoak orduka."
+                },
+                "compared_to": {
+                    "name": "Honekin alderatuta",
+                    "description": "Alderatu lehenagoko leiho batekin: leiho bera egun bat, astebete edo urtebete lehenago, edo honen justu aurrekoa. Oraindik amaitu gabeko aldi bat, gaur bezala, aurrekoaren zati berarekin alderatzen da."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Eguraldi egokiko tarte bat aurkitu",
+            "description": "Leihoan behar beste denboraz lehor dirauen lehen tartea aurkitzen du, ematen dituzun tenperatura eta haizearen barruan. Haren hasiera eta amaiera itzultzen ditu, eguraldi-entitate bakoitzeko.",
+            "fields": {
+                "window": {
+                    "name": "Noiz",
+                    "description": "Iragarpenaren zein zati begiratu. Gaur egunaren gainerakoa da. Gaur gauean oraindik, edo 18:00etatik, 09:00ak arte da. Bihar egun osoa da."
+                },
+                "dry_for": {
+                    "name": "Lehor gutxienez",
+                    "description": "Zenbat denboraz egon behar duen lehor etenik gabe."
+                },
+                "temperature": {
+                    "name": "Tenperatura",
+                    "description": "Tarte osoak bete behar duen tenperatura."
+                },
+                "wind": {
+                    "name": "Haizea",
+                    "description": "Tarte osoan gainditu behar ez den haizea. Haize-boladak hartzen dira kontuan iragarpenak baditu, bestela haizearen abiadura."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Erabili gabeko etiketak",
                 "description": "Ezeri jarrita ez dauden eta ezerk erabiltzen ez dituen etiketak aurkitzen ditu."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Inoiz funtzionatu ezin duten zatiak automatizazioetan",
+                "description": "Exekutatzen diren bakoitzean huts egiten duten automatizazioetako urratsak aurkitzen ditu, adibidez ematen ez duen erantzun bat eskatzen zaion ekintza bat, eta inolako baliok inoiz bete ezin dituen zenbakizko egoeraren abiarazleak eta baldintzak."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Ezer egiten ez duten ezarpenak automatizazioetan",
+                "description": "Home Assistant-ek dauden lekuan inoiz irakurtzen ez dituen automatizazioetako ezarpenak aurkitzen ditu, adibidez `max` Bakarra moduarekin, edo `continue_on_timeout` denbora-mugarik gabeko itxaronaldi batean."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Eszenek ezarri ezin dituzten argiak",
+                "description": "Argi bat `color_temp` bidez bakarrik ezartzen duten eszenak aurkitzen ditu. Argiek jada ez dute hori onartzen."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Inoiz funtzionatu ezin duten zatiak scriptetan",
+                "description": "Exekutatzen diren bakoitzean huts egiten duten scriptetako urratsak aurkitzen ditu, adibidez ematen ez duen erantzun bat eskatzen zaion ekintza bat, eta inolako baliok inoiz bete ezin dituen zenbakizko egoeraren abiarazleak eta baldintzak."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Ezer egiten ez duten ezarpenak scriptetan",
+                "description": "Home Assistant-ek dauden lekuan inoiz irakurtzen ez dituen scriptetako ezarpenak aurkitzen ditu, adibidez `max` Bakarra moduarekin, edo `continue_on_timeout` denbora-mugarik gabeko itxaronaldi batean."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Ikusgaitasuna",
                     "description": "Erakutsi intsignia baldintza hauek guztiak betetzen direnean bakarrik. Baldintzarik gabe, beti erakusten da.",
-                    "unavailable": "Home Assistant-en bertsio honek ezin ditu baldintzak hemen editatu. Erabili kode-editorea."
+                    "unavailable": "Home Assistant-en bertsio honek ezin ditu baldintzak hemen editatu. Erabili kode-editorea.",
+                    "not_read": "Home Assistant-en bertsio honek ezin ditu oraindik baldintza hauek txartel baterako irakurri, beraz intsignia beti erakusten da. Home Assistant 2027.1 bertsiotik aurrera funtzionatzen dute."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Zenbakia mugitu da"
                 },
                 "model_versions": {
-                    "1": "Lehen bertsioa."
+                    "1": "Lehen bertsioa.",
+                    "2": "Egiaztapen berriak: automatizazio, script eta eszenetan inoiz funtzionatu ezin duten zatiak, eta ezer egiten ez duten ezarpenak."
                 },
                 "model_learn_more": "Bertsio guztiak"
             },
             "things": {
                 "title": "Gauza bakoitzak zer kentzen didan",
                 "intro": "Nire egiaztapenek zerbait aurkitzen duten guztia, guneka, eta hura konpontzeak zenbakiari gehitzen diona. Aurkikuntza bat zergatik hautsi den dakidanean, esan egiten dut.",
-                "empty": "Une honetan zure etxeko ezerk ez dit ezer kentzen.",
+                "empty": "Irekita dagoenak ez dit ezer kentzen, edo ez da gauza bakar bati buruzkoa. Beste ikuspegiek erakusten dute.",
                 "learn_more": "Nola batzen dudan",
                 "no_area": "Gunerik gabe",
                 "gain_title": "Hau konpontzeak zenbakiari gutxi gorabehera gehitzen diona",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Lineaz kanpoko Zigbee eta Z-Wave gailuak",
-                    "description": "Beren sareek lineaz kanpo edo hilda daudela dioten Zigbee (ZHA) edo Z-Wave gailuak. Guztien zati bat."
+                    "name": "Lineaz kanpoko Zigbee, Z-Wave eta Matter gailuak",
+                    "description": "Beren sareek lineaz kanpo edo hilda daudela dioten Zigbee (ZHA), Z-Wave edo Matter gailuak. Guztien zati bat."
                 },
                 "integration_retrying": {
                     "name": "Oraindik saiatzen ari diren integrazioak",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Bateria baxuak",
-                    "description": "Bere bateria baxu dagoela dioen gailua. Berak esaten ez duen gailua ehuneko 20an edo azpitik dagoenean hartzen da baxutzat. Bateriadun gailu guztien zati bat. Telefonoak, xurgagailuak, belar-mozgailuak, bere burua kargatzen dutenak eta energia-paneleko etxeko bateriak kanpo geratzen dira."
+                    "description": "Bere bateria baxu dagoela dioen gailua. Berak esaten ez duen gailua ehuneko 20an edo azpitik dagoenean hartzen da baxutzat. Bateriadun gailu guztien zati bat. Telefonoak, xurgagailuak, belar-mozgailuak, bere burua kargatzen dutenak, etxeko bateriak eta zuk saltatzen duzuna kanpo geratzen dira."
                 },
                 "home_assistant_age": {
                     "name": "Home Assistant-en adina",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Babeskopia automatikoak piztuta daude",
-                    "description": "Badago programazio bat, eta babeskopia non jarri.",
+                    "description": "Programazio batek edo automatizazio batek egiten ditu babeskopiak, eta badago haiek non jarri.",
                     "failing": {
                         "name": "Oraindik ez dago babeskopia automatikorik",
-                        "description": "Ezerk ez du babeskopiarik egiten bere kabuz. Eman programazio bat eta haiek jartzeko leku bat."
+                        "description": "Ezerk ez du babeskopiarik egiten bere kabuz. Eman programazio bat, edo automatizazio bat, eta haiek jartzeko leku bat."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Ordua sinkronizatu gabe",
                     "description": "Sistemaren ordua ez dago sinkronizatuta."
                 }
+            },
+            "found": {
+                "at_least": "gutxienez {duration}"
+            },
+            "switch": {
+                "off": "Itzali egiaztapena",
+                "on": "Piztu egiaztapena",
+                "switched_off": "Hau jada ez dut kontuan hartzen: {check}",
+                "where": "Egiaztapena itzalita dago. \"Kanpoan utzita\" atalean aurkituko duzu, {lens} lentean.",
+                "refused": "Ezin izan dut aldaketa hori berretsi. Orriak gauzak orain nola dauden erakusten du."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Thread sarea zer moduz dabilen kontatu",
                 "thread_set_preferred_network": "Thread sare nagusia aukeratu",
                 "mqtt_listen": "MQTT mezuak entzun",
-                "mqtt_clear_retained": "Gordetako MQTT mezuak garbitu"
+                "mqtt_clear_retained": "Gordetako MQTT mezuak garbitu",
+                "history": "Egoera bati buruz erantzun: egon den, zenbat denboraz, zenbatetan eta noiz azken aldiz",
+                "value_history": "Sentsoreen handiena, txikiena, batez bestekoa eta kontsumoa eman, baita lehengoarekin alderatuta ere",
+                "weather_forecast": "Eguraldi-iragarpenak dioena irakurri, orduz ordu"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Bateriak",
                 "level": {
                     "name": "Baxu ehuneko honetan",
-                    "description": "Ehuneko honetan edo beherago dagoen bateria baxu dago. Nire zoriontasunak horri jarraitzen dio, baita nire baterien txartelak eta bereizgarriak ere, berea ezarrita ez badute. Energiaren aginte-paneleko etxeko bateria bat ez dago inoiz baxu: nahita hustutzen da."
+                    "description": "Ehuneko honetan edo beherago dagoen bateria baxu dago. Nire zoriontasunak horri jarraitzen dio, baita nire baterien txartelak eta bereizgarriak ere, berea ezarrita ez badute. Etxeko bateria bat ez dago inoiz baxu: nahita hustutzen da."
                 }
             },
             "happiness": {
                 "title": "Zoriontasuna",
                 "counts_after": {
                     "name": "Noiztik zenbatu",
-                    "description": "Bateria baxu batek, deskonektatuta dagoen Zigbee edo Z-Wave gailu batek, zain dagoen berrabiarazte batek edo behin eta berriz saiatzen ari den integrazio batek hainbeste ordu ditu nire zoriontasuna murriztu aurretik."
+                    "description": "Bateria baxu batek, deskonektatuta dagoen Zigbee, Z-Wave edo Matter gailu batek, zain dagoen berrabiarazte batek edo behin eta berriz saiatzen ari den integrazio batek hainbeste ordu ditu nire zoriontasuna murriztu aurretik."
                 },
                 "backup_late": {
                     "name": "Babeskopia berandu",
@@ -8739,7 +9454,7 @@
                 "title": "Kode-editorea",
                 "help": {
                     "name": "Spook kode-editorean",
-                    "description": "Txantiloi bat idazten duzun lekuan, adibidez txantiloi-tresnan edo txartel baten YAMLean, hobeto idatz daitekeena adierazten dizut, zure ordez egiten duen botoi batekin. Txantiloiak estilo txukun bakarrean formateatzen duen botoi bat du, eta beste botoi batek editoreko arazo guztiak zerrendatzen ditu. Nik esaten dudanak nire mamua darama. Desaktibatuta, kode-editorea osorik Home Assistant-ena da berriro. Zuretzat balio du, saioa hasten duzun nabigatzaile guztietan."
+                    "description": "Txantiloi bat idazten duzun lekuan, adibidez txantiloi-tresnan edo txartel baten YAMLean, hobeto idatz daitekeena adierazten dizut, zure ordez egiten duen botoi batekin. Txantiloiak estilo txukun bakarrean formateatzen duen botoi bat du, eta beste botoi batek editoreko arazo guztiak zerrendatzen ditu. Nik esaten dudanak nire mamua darama. Desaktibatuta, kode-editorea osorik Home Assistant-ena da berriro, eta “Ireki VS Coden” ere desagertzen da, baita txantiloi-tresnan eta zure automatizazio, script, eszena eta aginte-panelen menuetan ere. Zuretzat balio du, saioa hasten duzun nabigatzaile guztietan."
                 },
                 "theme": {
                     "name": "Editorearen gaia",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Egoera bat testua da, inoiz ez zenbakia, beraz {comparison} ez da inoiz betetzen irakurtzen den bezala. Alderatu testuarekin, edo bihurtu zenbaki lehenik.",
                 "never_true": "Hau ezin da inoiz bete: ez du inoiz egia errendatzen.",
                 "never_fires": "Hau ez da inoiz abiarazten: ez da inoiz faltsutik egiara aldatzen.",
-                "never_rendered": "Home Assistant-ek ez du inoiz txantiloirik errendatzen hemen: testu hau bera alderatzen du egoerarekin, eta inongo egoera ez da inoiz testu hau. Erabili txantiloi-abiarazle edo txantiloi-baldintza bat horren ordez."
+                "never_rendered": "Home Assistant-ek ez du inoiz txantiloirik errendatzen hemen: testu hau bera alderatzen du egoerarekin, eta inongo egoera ez da inoiz testu hau. Erabili txantiloi-abiarazle edo txantiloi-baldintza bat horren ordez.",
+                "unknown_state_always_a_number": "{entity_id} beti da zenbaki bat, beraz ez da inoiz {state} izaten."
+            },
+            "vscode": {
+                "label": "Ireki VS Coden",
+                "insiders": "Ireki VS Code Insidersen",
+                "tooltip": "Ireki gordetako bertsioa VS Coden. Gorde gabeko aldaketak hemen geratzen dira.",
+                "saved": "Honek Home Assistant-en gordetako bertsioa irekitzen du.",
+                "template": "Ireki txantiloi hau VS Codeko zirriborro-orrian.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Serverrek Spook instalatuta behar du. Honek aplikazioa fitxa berri batean irekitzen du, eta elementua ondoren iritsiko da, Spook han konektatutakoan.",
+                "studio_sent": "Studio Code Serverrera bidalita. Joan fitxa horretara jarraitzeko.",
+                "studio_waiting": "Studio Code Server fitxa berri batean irekitzen da. Elementua ondoren iritsiko da hara, Spook bi minutuko epean konektatzen bada. Ordurako ezer ez? Egiaztatu Spook Studio Code Serverren instalatuta dagoela, eta saiatu berriro.",
+                "web": "VS Code for the Web",
+                "web_hint": "Konektatu Spook etxe honetara vscode.dev gunean kontu berarekin, eta gero saiatu berriro hemen.",
+                "sent": "VS Code for the Web-era bidalita. Joan fitxa horretara jarraitzeko.",
+                "error": "Ezin izan da hau VS Coden ireki. Egiaztatu zure konexioa eta saiatu berriro.",
+                "close": "Itxi"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} gauza bakarra da, eta {count} integraziok ikusten dute. Behin marrazten dut.",
                     "twins_many": "Integrazio batek baino gehiagok ikusten dituen gauzak: {count}. Bakoitza behin marrazten dut.",
                     "loose": "Hemengo entitateak, beren gailurik gabe: {count}. Haien gailua beste gela batean dago, edo ez dute gailurik, laguntzaile batek bezala.",
-                    "services": "Hemengo zerbitzuak: {count}. Eguraldi-iragarpena bezala, ez dira inon bizi, beraz iruditik kanpo uzten ditut."
+                    "services": "Hemengo zerbitzuak: {count}. Eguraldi-iragarpena bezala, ez dira inon bizi, beraz iruditik kanpo uzten ditut.",
+                    "from_whole_title": "Bere gela zati duen gailutik dator",
+                    "from_whole": "{device} gailuak ez du gelarik Home Assistant-en. Beste gailu baten zatia da, eta hura gela honetan dago, beraz hau ere hemen jarri dut."
                 },
                 "empty": {
                     "title": "Hemen ez dago ezer oraindik",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Erakutsi gela honetan: {area}",
                     "alone": "Ez da ezer honen bidez konektatzen. Ez da ezeren zatia, eta beste ezerk ez du bi aldiz ikusten.",
                     "alone_network": "Home Assistant-en, ez da ezer honen bidez konektatzen. Bere sarean, bertan edo haren atzean dauden gailuak: {count}.",
-                    "alone_passes_on": "Home Assistant-en, ez da ezer honen bidez konektatzen. Bere sarean, besteen mezuak pasatzen ditu."
+                    "alone_passes_on": "Home Assistant-en, ez da ezer honen bidez konektatzen. Bere sarean, besteen mezuak pasatzen ditu.",
+                    "from_whole": "{device} gailuak ez du gelarik Home Assistant-en. Beste gailu baten zatia da, eta hark badu gela bat, beraz hau ere hor jarri dut."
                 },
                 "missing": {
                     "device_title": "Ez dago halako gailurik",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "{hub} bidez konektatzen da, gela honetan: {area}.",
                     "twin": "Gauza bakarra, hauek ikusita: {integrations}.",
                     "room_from_twin": "Home Assistant-ek ez du inongo gelatan. Hemen jarri dut, bere bikia dagoen lekuan.",
-                    "twin_without_room": "Home Assistant-en, {integration} aldeak ez du gelarik. Ni honetaz fidatzen naiz."
+                    "twin_without_room": "Home Assistant-en, {integration} aldeak ez du gelarik. Ni honetaz fidatzen naiz.",
+                    "room_from_whole": "Home Assistant-ek ez du inongo gelatan. Hemen jarri dut, zein gailuren zatia den, hura dagoen lekuan."
                 },
                 "badge": {
                     "unreachable": "Iristezina",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Solairua: {floor}",
                     "only_show": "Nik hemen erakutsi besterik ez.",
-                    "only_show_text": "Konponketa bat Home Assistant-en konponketen orrian konpontzen edo baztertzen da.",
+                    "only_show_text": "Hautatu konponketa bat, eta Home Assistant-ek bere elkarrizketa-koadroa irekiko du horretarako.",
                     "summary": "Begiratu beharreko gauzak: {count}. Gelak: {rooms}, guztira {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Irudiak zer erakusten duen"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "VS Codeko zirriborroa",
+            "about": "Hau zirriborro bat da. VS Coden gordetzen duzu.",
+            "held": "Zerbait berria beste helbide batetik kargatzen da, edo kodea da. Erakusten baduzu, ondoren idazten duzuna ere berehala agertuko da.",
+            "show": "Erakutsi",
+            "back": "Erakutsi hemen",
+            "away": "VS Code ez dago konektatuta une honetan. Hau da bidali duen azken bertsioa, eta hemengo aldaketak ez dira YAMLera iristen.",
+            "mistake": "YAMLak akats bat du. Hau da funtzionatu duen azken bertsioa.",
+            "undrawn": "Ezin izan da bertsio berriena marraztu, beraz ikusten duzuna zaharragoa izan daiteke. Spook berriro saiatuko da YAMLa aldatzen denean.",
+            "large": "Zirriborroa handiegia da hona bidaltzeko. Hau da sartzen den azken bertsioa.",
+            "waiting": "YAMLa aldatu egin da VS Coden. Hemen irekita dagoena ixten duzunean ikusiko duzu.",
+            "none_away": "VS Codek ez du zirriborrorik erakusten hemen. Ireki aurrebista VS Codetik, eta hasi saioa hemen hango kontu berarekin.",
+            "none_mistake": "YAMLak akats bat du. Aginte-panela hemen egongo da hori konpondutakoan.",
+            "none_undrawn": "Ezin izan da aginte-panela marraztu. Spook berriro saiatuko da YAMLa aldatzen denean.",
+            "none_large": "Zirriborroa handiegia da hona bidaltzeko.",
+            "elsewhere": "Zirriborro hau beste fitxa batean irekita dago.",
+            "end_closed": "Zirriborro hau itxi egin da VS Coden. Fitxa hau itxi dezakezu.",
+            "end_home": "VS Code jada ez dago etxe honetara konektatuta. Fitxa hau itxi dezakezu.",
+            "end_rights": "Administratzaileek bakarrik ikus dezakete zirriborro bat, eta zu jada ez zara administratzailea. Fitxa hau itxi dezakezu.",
+            "end_unsupported": "Spookek ez daki nola erakutsi zirriborro bat Home Assistant-en bertsio honetan. VS Codek haren krokis bat erakusten du.",
+            "only_looking": "Zirriborro baten aurrebistak ez du ezer aldatzen zure etxean.",
+            "stays": "Aurrebista aginte-panel honetan geratzen da.",
+            "part_include": "Beste fitxategi batean idatzita",
+            "part_held": "Oraindik erakutsi gabe",
+            "refused_elsewhere": "Ez da aldatu. Hau beste fitxategi batean idatzita dago, edo leku gehiagotan erabiltzen da. Aldatu han.",
+            "refused_unsafe": "Ez da aldatu. YAMLak zerbait galduko luke, iruzkin bat adibidez. Aldatu VS Coden.",
+            "refused_alike": "Ez da aldatu. Hemengo beste zerbaitek itxura bera du, baina haren YAMLa desberdina da. Aldatu VS Coden.",
+            "refused_too_much": "Ez da aldatu. Hau gehiegi da aldi berean, YAMLean zer nora doan jakiteko. Aldatu VS Coden.",
+            "refused_moved_on": "Ez da aldatu. Zati bera aldatu berri da VS Coden. Itxi hemen irekita dagoena hori ikusteko, eta saiatu berriro.",
+            "refused_mistake": "Ez da aldatu. YAMLak akats bat du une honetan. Konpondu hori VS Coden lehenik.",
+            "refused_locked": "Ez da aldatu. VS Codek ez du aldaketa onartu.",
+            "refused_away": "Ez da aldatu. VS Code ez dago konektatuta une honetan."
         }
     }
 }
