@@ -9,7 +9,6 @@ import {
   askForVSCode,
   isExpired,
   openVSCodeForTheWeb,
-  STUDIO_PATH,
   vscodeAddress,
   type VSCodeApp,
 } from "@spook/shared/vscode";
@@ -155,7 +154,7 @@ export async function askWhereToOpen({
       choice(`${studio} (${session})`, () => inStudio(session));
     if (handoff.studio?.length === 0) {
       hint("studio_hint");
-      choice(studio, () => inStudio(), STUDIO_PATH);
+      choice(studio, () => inStudio(), handoff.studioPath);
     }
     inApp("vscode-insiders", translate(VSCODE_STRINGS + "insiders"));
     const web = translate(VSCODE_STRINGS + "web");

@@ -124,7 +124,7 @@ async def test_chosen_window(
     left, right = await _listen(first), await _listen(second)
 
     answer = (await ask(browser, {**HANDOFF, "issue_id": "gone_hallway"}))["result"]
-    assert answer.keys() == {"ticket", "studio"}
+    assert answer.keys() == {"ticket", "studio", "studio_app"}
     assert sorted(answer["studio"]) == sorted([left, right])
 
     assert (await ask(browser, _message(answer["ticket"], right)))["success"]
@@ -289,6 +289,34 @@ async def test_gone_with_spook(
     await _listen(window)
 
     await _nothing_came(window)
+
+
+@pytest.mark.usefixtures("studio")
+@pytest.mark.parametrize(
+    ("installed", "runs"),
+    [
+        (["a0d7b954_vscode"], "a0d7b954_vscode"),
+        (["df843657_vscode"], "df843657_vscode"),
+        (["40817795_vscode"], "40817795_vscode"),
+        (["40817795_vscode", "a0d7b954_vscode"], "a0d7b954_vscode"),
+    ],
+)
+async def test_which_app_runs(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    apps: list[dict[str, str]],
+    installed: list[str],
+    runs: str,
+) -> None:
+    """It can also come from the beta or the edge repository."""
+    apps[:] = [{"slug": slug, "state": "started"} for slug in installed]
+    browser = await hass_ws_client(hass)
+
+    answer = (await ask(browser, HANDOFF))["result"]
+
+    assert answer["studio"] == []
+    assert answer["studio_app"] == runs
+    assert (await ask(browser, _message(answer["ticket"])))["success"]
 
 
 @pytest.mark.usefixtures("studio")

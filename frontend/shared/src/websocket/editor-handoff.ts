@@ -16,6 +16,8 @@ export interface SpookHandoffAnswer {
   sessions?: string[];
   /** The windows of Studio Code Server, when that app runs in this home. */
   studio?: string[];
+  /** The slug of that app, which differs between its stable, beta and edge. */
+  studio_app?: string;
 }
 
 /**

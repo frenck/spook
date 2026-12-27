@@ -9,7 +9,6 @@ import {
   askForVSCode,
   isExpired,
   openVSCodeForTheWeb,
-  STUDIO_PATH,
   VSCODE_APPS,
   vscodeAddress,
   type VSCodeApp,
@@ -196,7 +195,7 @@ const waitForStudio = (click: MouseEvent) => {
                   {{ t("code_editor.vscode.studio_hint") }}
                 </p>
                 <UButton
-                  :href="STUDIO_PATH"
+                  :href="handoff.studioPath"
                   target="_blank"
                   rel="noopener noreferrer"
                   external
