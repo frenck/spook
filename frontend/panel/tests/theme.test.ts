@@ -79,6 +79,8 @@ describe("withShownMode", () => {
     "color(display-p3 0.98 0.98 0.98)",
     "oklch(0.97 0.01 250)",
     "lab(97 0 0)",
+    // Hardly there: what is behind it shows.
+    "rgba(0, 0, 0, 0.1)",
   ])("takes a theme without modes for light on %s", (background) => {
     expect(isDark({}, background)).toBe(false);
   });
