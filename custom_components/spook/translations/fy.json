@@ -321,6 +321,150 @@
                     "description": "Gean allinnich ôf as ien fan dizze persoanen him oanmeldt. Lit it leech foar elkenien. In persoan moat in brûkersakkount oan him keppele hawwe, oars is der neat om mei te ferlykjen."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Rein ferwachte",
+            "description": "Giet ôf sadree't der yn it finster rein ferwachte wurdt. Sûnder hoemannichte of kâns telt alle rein yn it waarberjocht. Rein is alle delslach, ek snie en hagel.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Gean ôf foar elke waar-entiteit, foar de earste dy't it ferwachtet, of as se it allegear ferwachtsje."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "amount": {
+                    "name": "Hoemannichte boppe",
+                    "description": "Allinnich mear rein as dizze hoemannichte telt."
+                },
+                "chance": {
+                    "name": "Kâns boppe",
+                    "description": "Allinnich rein mei in gruttere kâns as dit telt. Folst beide yn, dan moat ien tiidfek fan it waarberjocht oan beide foldwaan."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Snie ferwachte",
+            "description": "Giet ôf sadree't der yn it finster snie ferwachte wurdt, neffens it waar dat it waarberjocht foar elk tiidfek jout.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Gean ôf foar elke waar-entiteit, foar de earste dy't it ferwachtet, of as se it allegear ferwachtsje."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Tonger ferwachte",
+            "description": "Giet ôf sadree't der yn it finster tonger ferwachte wurdt, neffens it waar dat it waarberjocht foar elk tiidfek jout.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Gean ôf foar elke waar-entiteit, foar de earste dy't it ferwachtet, of as se it allegear ferwachtsje."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatuer ferwachte",
+            "description": "Giet ôf sadree't der yn it finster in temperatuer ferwachte wurdt dy't oan de drompel foldocht. Hjittens hjoed, froast fannacht.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Gean ôf foar elke waar-entiteit, foar de earste dy't it ferwachtet, of as se it allegear ferwachtsje."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "threshold": {
+                    "name": "Drompel",
+                    "description": "Boppe: earne yn it finster komt it derboppe. Under: earne yn it finster sakket it derûnder. Binnen berik: it hiele finster bliuwt it derbinnen. Bûten berik: earne yn it finster komt it derbûten."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Wyn ferwachte",
+            "description": "Giet ôf sadree't der yn it finster wyn ferwachte wurdt dy't oan de drompel foldocht. Wynfleagen as it waarberjocht dy hat, oars de wynsnelheid.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Gean ôf foar elke waar-entiteit, foar de earste dy't it ferwachtet, of as se it allegear ferwachtsje."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "threshold": {
+                    "name": "Drompel",
+                    "description": "Boppe: earne yn it finster komt it derboppe. Under: earne yn it finster sakket it derûnder. Binnen berik: it hiele finster bliuwt it derbinnen. Bûten berik: earne yn it finster komt it derbûten."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV ferwachte",
+            "description": "Giet ôf sadree't der yn it finster in uv-yndeks ferwachte wurdt dy't oan de drompel foldocht. Boppe 6 is it waar om dy yn te smarren.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Gean ôf foar elke waar-entiteit, foar de earste dy't it ferwachtet, of as se it allegear ferwachtsje."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "threshold": {
+                    "name": "Drompel",
+                    "description": "Boppe: earne yn it finster komt it derboppe. Under: earne yn it finster sakket it derûnder. Binnen berik: it hiele finster bliuwt it derbinnen. Bûten berik: earne yn it finster komt it derbûten."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Drûge perioade ferwachte",
+            "description": "Giet ôf sadree't der yn it finster in drûge perioade ferwachte wurdt dy't op syn minst sa lang is as ast fregest. Foar de wask, it gers meane of fervjen.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Gean ôf foar elke waar-entiteit, foar de earste dy't it ferwachtet, of as se it allegear ferwachtsje."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "dry_for": {
+                    "name": "Droech foar op syn minst",
+                    "description": "Hoe lang it efterinoar droech bliuwe moat."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Waar ferwachte",
+            "description": "Giet ôf sadree't der yn it finster in wearde ferwachte wurdt dy't oan de drompel foldocht. Foar wat de oaren net neame, lykas bewolking of fochtigens.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Gean ôf foar elke waar-entiteit, foar de earste dy't it ferwachtet, of as se it allegear ferwachtsje."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "value": {
+                    "name": "Wearde",
+                    "description": "Hokker wearde fan it waarberjocht telt."
+                },
+                "threshold": {
+                    "name": "Drompel",
+                    "description": "Boppe: earne yn it finster komt it derboppe. Under: earne yn it finster sakket it derûnder. Binnen berik: it hiele finster bliuwt it derbinnen. Bûten berik: earne yn it finster komt it derbûten. Yn de ienheid fan de waar-entiteit sels."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "Konfiguraasje",
                 "diagnostic": "Diagnostysk"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Hjoed",
+                "yesterday": "Juster",
+                "this_week": "Dizze wike",
+                "last_week": "Ferline wike",
+                "this_month": "Dizze moanne",
+                "last_month": "Ferline moanne",
+                "this_year": "Dit jier"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Op syn minst",
+                "less_than": "Minder as",
+                "at_most": "Op syn meast",
+                "more_than": "Mear as"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Yn de ôfrûne",
+                "period": "Perioade"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Heechste",
+                "lowest": "Leechste",
+                "average": "Gemiddelde",
+                "usage": "Ferbrûk"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "In dei earder",
+                "week_before": "In wike earder",
+                "year_before": "In jier earder",
+                "period_before": "Fuort derfoar"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Yn de kommende",
+                "period": "Perioade"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Hjoed",
+                "tonight": "Fannacht",
+                "tomorrow": "Moarn"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Fochtigens",
+                "cloud_coverage": "Bewolking",
+                "dew_point": "Daupunt",
+                "pressure": "Loftdruk",
+                "apparent_temperature": "Gefoelstemperatuer",
+                "precipitation_probability": "Kâns op rein"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "Tel allinnich in sesje dy't sa koart lyn in nij tagongstoken krigen hat. In browser of app krijt der ien as er ferbining makket, of as er ien nedich hat neidat de foarige ferrûn is, in heal oere neidat dy útjûn is. Brûk dus in oere of mear. In dashboerd dat allinnich mar iepen stiet, kin folle langer sûnder. In sesje dêr't gjin gebrûk fan bekend is, telt net."
                 }
             }
+        },
+        "was": {
+            "name": "Wie",
+            "description": "Is wier as út de skiednis blykt dat in entiteit op hokker momint dan ek yn it finster yn de steat wie. Mei allegear jildt dat foar elke entiteit.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat it foar ien fan de entiteiten wier is, of dat it foar allegear wier wêze moat."
+                },
+                "state": {
+                    "name": "Steat",
+                    "description": "De steat om nei te sykjen."
+                },
+                "window": {
+                    "name": "Finster",
+                    "description": "Hoe fier oft der weromsjoen wurdt. Skiednis wurdt standert 10 dagen bewarre."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Hoe lang",
+            "description": "Is wier as út de skiednis blykt dat in entiteit binnen it finster op syn minst, of minder as, in bepaalde tiid yn de steat wie. Elke entiteit apart, noait byinoar opteld.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat it foar ien fan de entiteiten wier is, of dat it foar allegear wier wêze moat."
+                },
+                "state": {
+                    "name": "Steat",
+                    "description": "De steat om nei te sykjen."
+                },
+                "window": {
+                    "name": "Finster",
+                    "description": "Hoe fier oft der weromsjoen wurdt. Skiednis wurdt standert 10 dagen bewarre."
+                },
+                "comparison": {
+                    "name": "Op syn minst of minder as",
+                    "description": "Oft de tiid yn de steat op syn minst de doer wêze moat, of minder."
+                },
+                "duration": {
+                    "name": "Doer",
+                    "description": "De tiid om mei te ferlykjen, opteld oer it finster."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Hoe faak",
+            "description": "Is wier as út de skiednis blykt dat in entiteit binnen it finster op syn minst, of op syn meast, in bepaald tal kearen yn de steat kaam. Elke entiteit apart, noait byinoar opteld.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat it foar ien fan de entiteiten wier is, of dat it foar allegear wier wêze moat."
+                },
+                "state": {
+                    "name": "Steat",
+                    "description": "De steat om nei te sykjen."
+                },
+                "window": {
+                    "name": "Finster",
+                    "description": "Hoe fier oft der weromsjoen wurdt. Skiednis wurdt standert 10 dagen bewarre."
+                },
+                "comparison": {
+                    "name": "Op syn minst of op syn meast",
+                    "description": "Oft it op syn minst safolle kearen wêze moat, of op syn meast."
+                },
+                "times": {
+                    "name": "Tal kearen",
+                    "description": "It tal kearen om mei te ferlykjen."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Lêste kear",
+            "description": "Is wier as út de skiednis blykt dat de lêste kear dat in entiteit yn de steat wie, mear of minder as in bepaalde tiid lyn is. Mei allegear jildt dat foar elke entiteit.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat it foar ien fan de entiteiten wier is, of dat it foar allegear wier wêze moat."
+                },
+                "state": {
+                    "name": "Steat",
+                    "description": "De steat om nei te sykjen."
+                },
+                "comparison": {
+                    "name": "Mear of minder as",
+                    "description": "Oft de lêste kear langer lyn wêze moat as de opjûne tiid, of koarter."
+                },
+                "how_long_ago": {
+                    "name": "Hoe lang lyn",
+                    "description": "Mei hoe lang lyn oft der ferlike wurdt. Skiednis wurdt standert 10 dagen bewarre."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Weardeskiednis",
+            "description": "Is wier as in getal út de skiednis fan in sensor boppe of ûnder in drompel leit. Heechste temperatuer hjoed, rein dizze wike, waarmer as juster. Brûk foar dingen dy't oan of út binne de Skiednis-betingsten.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat it foar ien fan de entiteiten wier is, of dat it foar allegear wier wêze moat."
+                },
+                "statistic": {
+                    "name": "Wat",
+                    "description": "Hokker getal út it finster telt. Ferbrûk is foar meters dy't optelle, lykas enerzjy of rein."
+                },
+                "window": {
+                    "name": "Finster",
+                    "description": "Hoe fier oft der weromsjoen wurdt. Resinte statistiken geane yn stappen fan 5 minuten, âldere per oere."
+                },
+                "compared_to": {
+                    "name": "Ferlike mei",
+                    "description": "Ferlykje mei in earder finster: itselde finster in dei, in wike of in jier earder, of it finster fuort derfoar. In perioade dy't noch rint, lykas hjoed, wurdt ferlike mei itselde part fan de eardere."
+                },
+                "threshold": {
+                    "name": "Drompel",
+                    "description": "Sûnder Ferlike mei wurdt de wearde sels kontrolearre. Mei Ferlike mei is dat it ferskil: no min doe. Boppe 2 mei In dei earder betsjut 2 mear as in dei earder."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Rein ferwachte",
+            "description": "Is wier as der yn it finster rein ferwachte wurdt. Sûnder hoemannichte of kâns telt alle rein yn it waarberjocht. Rein is alle delslach, ek snie en hagel.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat ien fan de waar-entiteiten it ferwachtet, of dat se it allegear ferwachtsje moatte."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "amount": {
+                    "name": "Hoemannichte boppe",
+                    "description": "Allinnich mear rein as dizze hoemannichte telt."
+                },
+                "chance": {
+                    "name": "Kâns boppe",
+                    "description": "Allinnich rein mei in gruttere kâns as dit telt. Folst beide yn, dan moat ien tiidfek fan it waarberjocht oan beide foldwaan."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Snie ferwachte",
+            "description": "Is wier as der yn it finster snie ferwachte wurdt, neffens it waar dat it waarberjocht foar elk tiidfek jout.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat ien fan de waar-entiteiten it ferwachtet, of dat se it allegear ferwachtsje moatte."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Tonger ferwachte",
+            "description": "Is wier as der yn it finster tonger ferwachte wurdt, neffens it waar dat it waarberjocht foar elk tiidfek jout.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat ien fan de waar-entiteiten it ferwachtet, of dat se it allegear ferwachtsje moatte."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatuer ferwachte",
+            "description": "Is wier as der yn it finster in temperatuer ferwachte wurdt dy't oan de drompel foldocht. Hjittens hjoed, froast fannacht.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat ien fan de waar-entiteiten it ferwachtet, of dat se it allegear ferwachtsje moatte."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "threshold": {
+                    "name": "Drompel",
+                    "description": "Boppe: earne yn it finster komt it derboppe. Under: earne yn it finster sakket it derûnder. Binnen berik: it hiele finster bliuwt it derbinnen. Bûten berik: earne yn it finster komt it derbûten."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Wyn ferwachte",
+            "description": "Is wier as der yn it finster wyn ferwachte wurdt dy't oan de drompel foldocht. Wynfleagen as it waarberjocht dy hat, oars de wynsnelheid.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat ien fan de waar-entiteiten it ferwachtet, of dat se it allegear ferwachtsje moatte."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "threshold": {
+                    "name": "Drompel",
+                    "description": "Boppe: earne yn it finster komt it derboppe. Under: earne yn it finster sakket it derûnder. Binnen berik: it hiele finster bliuwt it derbinnen. Bûten berik: earne yn it finster komt it derbûten."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV ferwachte",
+            "description": "Is wier as der yn it finster in uv-yndeks ferwachte wurdt dy't oan de drompel foldocht. Boppe 6 is it waar om dy yn te smarren.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat ien fan de waar-entiteiten it ferwachtet, of dat se it allegear ferwachtsje moatte."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "threshold": {
+                    "name": "Drompel",
+                    "description": "Boppe: earne yn it finster komt it derboppe. Under: earne yn it finster sakket it derûnder. Binnen berik: it hiele finster bliuwt it derbinnen. Bûten berik: earne yn it finster komt it derbûten."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Drûge perioade ferwachte",
+            "description": "Is wier as der yn it finster in drûge perioade ferwachte wurdt dy't op syn minst sa lang is as ast fregest. Foar de wask, it gers meane of fervjen.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat ien fan de waar-entiteiten it ferwachtet, of dat se it allegear ferwachtsje moatte."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "dry_for": {
+                    "name": "Droech foar op syn minst",
+                    "description": "Hoe lang it efterinoar droech bliuwe moat."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Waar ferwachte",
+            "description": "Is wier as der yn it finster in wearde ferwachte wurdt dy't oan de drompel foldocht. Foar wat de oaren net neame, lykas bewolking of fochtigens.",
+            "fields": {
+                "behavior": {
+                    "name": "Gedrach",
+                    "description": "Oft it genôch is dat ien fan de waar-entiteiten it ferwachtet, of dat se it allegear ferwachtsje moatte."
+                },
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "value": {
+                    "name": "Wearde",
+                    "description": "Hokker wearde fan it waarberjocht telt."
+                },
+                "threshold": {
+                    "name": "Drompel",
+                    "description": "Boppe: earne yn it finster komt it derboppe. Under: earne yn it finster sakket it derûnder. Binnen berik: it hiele finster bliuwt it derbinnen. Bûten berik: earne yn it finster komt it derbûten. Yn de ienheid fan de waar-entiteit sels."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Ik bin binnen 👻\n\nJou my in pear minuten om om my hinne te sjen. Ik fyn grif in pear dingen. Dy wiene der al. Der is hjoed neat stikken gien. Do fynst se ûnder [Reparaasjes](/config/repairs).\n\nWolst sjen hoe't it mei dyn hûs giet, mei in sifer? [Iepenje myn paniel](/spook). Letter fynst it as **Spook** yn de sydbalke. Stiet it dêr net? Gean nei **Ynstellingen** > **Apparaten & tsjinsten** > **Spook** en selektearje **Spook-ynstellingen**.\n\nNij mei my? [Dyn earste tsien minuten]({documentation_url}/usage) lit dy de wei sjen."
+            "welcome": "Ik bin binnen 👻\n\nJou my in pear minuten om om my hinne te sjen. Ik fyn grif in pear dingen. Dy wiene der al. Der is hjoed neat stikken gien. Do fynst se ûnder [Reparaasjes](/config/repairs).\n\nWolst sjen hoe't it mei dyn hûs giet, mei in sifer? [Iepenje myn paniel](/spook). Letter fynst it as **Spook** yn de sydbalke. Stiet it dêr net? Gean nei **Ynstellingen** > **Apparaten & tsjinsten** > **Spook** en selektearje **Spook-ynstellingen**.\n\nNij mei my? [Dyn earste tsien minuten]({documentation_url}/usage{referral}) lit dy de wei sjen."
         },
         "error": {
             "not_installed": "{name} is noch net ynstallearre. Ynstallearje it earst yn de Marketplace, en selektearje dan Trochgean."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "Siz fan hokker entiteiten de lochboekitems ophelle wurde moatte."
+        },
+        "history_window_missing": {
+            "message": "Stel it finster yn: hoe fier ast weromsjochst, mei Yn de ôfrûne of mei in Perioade."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Folje yn hoe lang Yn de ôfrûne is, of set it finster op Perioade."
+        },
+        "history_window_period_empty": {
+            "message": "Kies in Perioade, of set it finster op Yn de ôfrûne."
+        },
+        "history_no_recorder": {
+            "message": "De skiednis is net bekend: de recorder draait net, dus der wurdt neat bewarre."
+        },
+        "history_entity_excluded": {
+            "message": "De skiednis is net bekend: de recorder bewarret de skiednis fan {entity_id} net. Dy is útsletten yn de ynstellingen fan de recorder."
+        },
+        "history_before_keep_days": {
+            "message": "De skiednis is net sa fier werom bekend: de recorder bewarret {days} dagen skiednis. Kies in koarter finster, of lit de recorder mear dagen bewarje."
+        },
+        "history_before_recorded": {
+            "message": "De skiednis is net sa fier werom bekend: de recorder hat skiednis fan {known_from} ôf."
+        },
+        "history_recorder_busy": {
+            "message": "De skiednis is op it stuit net bekend: de recorder joech net op 'e tiid antwurd. Besykje it aanst nochris."
+        },
+        "history_loading": {
+            "message": "De skiednis is noch net bekend: dy wurdt noch laden út de recorder."
+        },
+        "history_could_not_load": {
+            "message": "De skiednis is net bekend: dy koe net út de recorder laden wurde. Oer in minút wurdt it nochris besocht."
+        },
+        "history_everything": {
+            "message": "Kin net de skiednis fan alles tagelyk besjen: neam de entiteiten, romten, apparaten, ferdjippings of labels dêr't it om giet."
+        },
+        "history_recording_off": {
+            "message": "It opnimmen is útskeakele, dus de skiednis is net bekend."
+        },
+        "history_state_before_kept": {
+            "message": "De skiednis is net bekend: de entiteit wie al net beskikber of ûnbekend foar de âldste skiednis dy't de recorder bewarret, dus de steat fan doe is net bekend."
+        },
+        "value_history_not_yet": {
+            "message": "De weardeskiednis is noch net bekend: dy wurdt noch útrekkene út de statistiken."
+        },
+        "value_history_no_statistics": {
+            "message": "De weardeskiednis is net bekend: {entity_id} hat gjin langetermynstatistiken. In sensor kriget dy mei in steatklasse, lykas measurement of total."
+        },
+        "value_history_no_usage": {
+            "message": "De weardeskiednis is net bekend: {entity_id} mjit, mar telt net op, dus der is gjin ferbrûk. Brûk dêr Heechste, Leechste of Gemiddelde foar."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "De weardeskiednis is net bekend: {entity_id} telt op, dus der is gjin heechste, leechste of gemiddelde. Brûk dêr Ferbrûk foar."
+        },
+        "value_history_before_statistics": {
+            "message": "De weardeskiednis is net sa fier werom bekend: de statistiken fan {entity_id} begjinne op {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "De weardeskiednis is net bekend: {entity_id} hat gjin statistiken fan {start} oant {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Weardeskiednis sjocht allinnich nei sensoren, dy hâlde statistiken by. {entity_id} is gjin sensor."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "De weardeskiednis is net bekend: de drompel {entity_id} hat gjin getal as steat."
+        },
+        "forecast_window_missing": {
+            "message": "Stel Wannear yn: mei Yn de kommende of mei in Perioade."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Folje yn hoe lang Yn de kommende is, of set Wannear op Perioade."
+        },
+        "forecast_window_period_empty": {
+            "message": "Kies in Perioade, of set Wannear op Yn de kommende."
+        },
+        "forecast_no_entity": {
+            "message": "It waarberjocht is net bekend: de waar-entiteit is der net."
+        },
+        "forecast_not_supported": {
+            "message": "It waarberjocht is net bekend: dizze waar-entiteit hat gjin waarberjocht."
+        },
+        "forecast_none": {
+            "message": "It waarberjocht is net bekend: de waar-entiteit hat der gjin jûn."
+        },
+        "forecast_field_missing": {
+            "message": "It waarberjocht is net bekend: der is gjin {field} foar dit finster."
+        },
+        "forecast_no_low": {
+            "message": "It waarberjocht is net bekend: it komt allinnich per dei, sûnder leechste temperatuer."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "It waarberjocht is net bekend: it komt per oere, meitsje it finster op syn minst in oere."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "It waarberjocht is net bekend: it komt per heale dei, meitsje it finster op syn minst 12 oeren of kies in perioade."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "It waarberjocht is net bekend: it komt allinnich per dei, meitsje it finster op syn minst in dei of kies in perioade."
+        },
+        "forecast_past_the_forecast": {
+            "message": "It waarberjocht is net bekend: it finster rint fierder troch as it waarberjocht."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "It waarberjocht is net bekend: de drompel {entity_id} hat gjin getal as steat."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Waar ferwachte sjocht allinnich nei waar-entiteiten, want dy hawwe in waarberjocht: {entity_id} is der gjin."
+        },
+        "forecast_no_weather_window": {
+            "message": "Yn it finster bliuwt it nearne lang genôch droech, binnen de opjûne temperatuer en wyn."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} is mear as ien kear in dashboerdboarne",
-                        "description": "Dizze dashboerdboarne stiet mear as ien kear yn de list. Tal kearen: {count}\n\n{resources}\n\nDe browser laadt elke kopy. De kaart registrearret himsels by de earste, en de folgjende mislearret, wat op in stikkene kaart liket. Meastal is in boarne foar in nije ferzje neist de âlde tafoege.\n\nIk kin de ekstra kopyen opromje en de lêst tafoege hâlde.\n\nSpook 👻 Dyn maat.",
+                        "description": "Dizze dashboerdboarne stiet mear as ien kear yn de list. Tal kearen: {count}\n\n{resources}\n\nDe browser laadt elke kopy. De kaart registrearret himsels by de earste, en de folgjende mislearret, wat op in stikkene kaart liket. Meastal is in boarne foar in nije ferzje neist de âlde tafoege.\n\nIk kin de ekstra kopyen opromje. Ik hâld de kopy dy't de Marketplace bywurket, of oars de lêst tafoege.\n\nSpook 👻 Dyn maat.",
                         "menu_options": {
-                            "remove": "De ekstra kopyen opromje, de nijste hâlde",
+                            "remove": "De ekstra kopyen opromje, ien hâlde",
                             "ignore": "Lit se stean, hâld der oer op",
                             "manage": "Ik reparearje it sels"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Spook is by dy ynlutsen: begjin hjir"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) hat ûnderdielen dy't noait wurkje kinne, hoe faak de automatisearring ek draait.\n\n{found}\n\nWat elke rigel betsjut:\n\n- In aksje mei `response_variable` derby jout gjin antwurd, dus derom freegje lit de stap elke kear mislearje. Helje `response_variable` wei.\n- In aksje dêr't dat net by stiet, jout allinnich in antwurd, dus him oanroppe sûnder dat antwurd op te fangen lit de stap elke kear mislearje. Foegje `response_variable: result` ta, en brûk wat deryn sit.\n- `above` gelyk oan of heger as `below`: gjin inkele wearde is beide, dus de trigger giet noait ôf en de betingst is noait wier. Hâld foar in berik `above` leger as `below`. Brûk foar ûnder de iene of boppe de oare wearde twa triggers, of in `or`-betingst.\n- `color_temp` of `kelvin`: ljochten akseptearje dy beide net mear, dus de ljochtaksje mislearret. Brûk `color_temp_kelvin`, yn kelvin.\n\n[Bewurkje de automatisearring]({edit}) en pas oan wat yn de list stiet.\n\nSpook 👻 Dyn maat.",
+            "title": "{automation} hat ûnderdielen dy't noait wurkje kinne"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) is makke fan de blueprint `{blueprint}`. De blueprint hat ûnderdielen dy't noait wurkje kinne, watst ek ynfolst.\n\n{found}\n\nWat elke rigel betsjut:\n\n- In aksje mei `response_variable` derby jout gjin antwurd, dus derom freegje lit de stap elke kear mislearje. Helje `response_variable` wei.\n- In aksje dêr't dat net by stiet, jout allinnich in antwurd, dus him oanroppe sûnder dat antwurd op te fangen lit de stap elke kear mislearje. Foegje `response_variable: result` ta, en brûk wat deryn sit.\n- `above` gelyk oan of heger as `below`: gjin inkele wearde is beide, dus de trigger giet noait ôf en de betingst is noait wier. Hâld foar in berik `above` leger as `below`. Brûk foar ûnder de iene of boppe de oare wearde twa triggers, of in `or`-betingst.\n- `color_temp` of `kelvin`: ljochten akseptearje dy beide net mear, dus de ljochtaksje mislearret. Brûk `color_temp_kelvin`, yn kelvin.\n\nDit kinst net yn de automatisearring sels oanpasse. Sykje nei in nijere ferzje fan de blueprint, of fertel it de makker. Kenst de wei yn YAML, dan kinst ek sels [de blueprint oanpasse](/config/blueprint/dashboard).\n\nSpook 👻 Dyn maat.",
+            "title": "De blueprint fan {automation} hat ûnderdielen dy't noait wurkje kinne"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) hat ynstellingen dy't neat dogge. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt noait foar mei `mode: restart`: in nije run wurdt dan noait wegere.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\n[Bewurkje de automatisearring]({edit}) en kies de modus dy'tst bedoelst, jou it wachtsjen in tiidslimyt, of helje de ynstelling wei.\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
+            "title": "{automation} hat ynstellingen dy't neat dogge"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) is makke fan de blueprint `{blueprint}`. De blueprint hat ynstellingen dy't neat dogge, watst ek ynfolst. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt noait foar mei `mode: restart`: in nije run wurdt dan noait wegere.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\nDit kinst net yn de automatisearring sels oanpasse. Sykje nei in nijere ferzje fan de blueprint, of fertel it de makker. Kenst de wei yn YAML, dan kinst ek sels [de blueprint oanpasse](/config/blueprint/dashboard).\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
+            "title": "De blueprint fan {automation} hat ynstellingen dy't neat dogge"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) brûkt noch de âlde nammen fan entiteiten dy't omneamd binne.\n\n{entities}\n\nDe stappen kloppe, mar Home Assistant siket de nammen allinnich op by it laden fan de automatisearring. Oant dan kinne dizze stappen harren doelen net mear berikke.\n\n[Bewurkje de automatisearring]({edit}), feroarje wat lyts, lykas de beskriuwing, en bewarje it. Home Assistant opnij starte wurket ek. Opnij lade net: in automatisearring dy't net feroare is, wurdt dan oerslein.\n\nSpook 👻 Dyn maat.",
+            "title": "{automation} brûkt noch nammen fan foar in omneaming"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) stelt ljochten allinnich yn mei `color_temp`, en dat akseptearje ljochten net mear.\n\n{found}\n\nIt aktivearjen fan de sêne stelt de rest fan dizze ljochten yn, en lit harren kleurtemperatuer sa't dy wie.\n\n[Bewurkje de sêne]({edit}): stel de kleurtemperatuer fan elk ljocht opnij yn, en bewarje it. Of skriuw it yn YAML as `color_temp_kelvin`, yn kelvin.\n\nSpook 👻 Dyn maat.",
+            "title": "{scene} hat ljochten dy't net yn te stellen binne"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) hat ûnderdielen dy't noait wurkje kinne, hoe faak it script ek draait.\n\n{found}\n\nWat elke rigel betsjut:\n\n- In aksje mei `response_variable` derby jout gjin antwurd, dus derom freegje lit de stap elke kear mislearje. Helje `response_variable` wei.\n- In aksje dêr't dat net by stiet, jout allinnich in antwurd, dus him oanroppe sûnder dat antwurd op te fangen lit de stap elke kear mislearje. Foegje `response_variable: result` ta, en brûk wat deryn sit.\n- `above` gelyk oan of heger as `below`: gjin inkele wearde is beide, dus de trigger giet noait ôf en de betingst is noait wier. Hâld foar in berik `above` leger as `below`. Brûk foar ûnder de iene of boppe de oare wearde twa triggers, of in `or`-betingst.\n- `color_temp` of `kelvin`: ljochten akseptearje dy beide net mear, dus de ljochtaksje mislearret. Brûk `color_temp_kelvin`, yn kelvin.\n\n[Bewurkje it script]({edit}) en pas oan wat yn de list stiet.\n\nSpook 👻 Dyn maat.",
+            "title": "{script} hat ûnderdielen dy't noait wurkje kinne"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) is makke fan de blueprint `{blueprint}`. De blueprint hat ûnderdielen dy't noait wurkje kinne, watst ek ynfolst.\n\n{found}\n\nWat elke rigel betsjut:\n\n- In aksje mei `response_variable` derby jout gjin antwurd, dus derom freegje lit de stap elke kear mislearje. Helje `response_variable` wei.\n- In aksje dêr't dat net by stiet, jout allinnich in antwurd, dus him oanroppe sûnder dat antwurd op te fangen lit de stap elke kear mislearje. Foegje `response_variable: result` ta, en brûk wat deryn sit.\n- `above` gelyk oan of heger as `below`: gjin inkele wearde is beide, dus de trigger giet noait ôf en de betingst is noait wier. Hâld foar in berik `above` leger as `below`. Brûk foar ûnder de iene of boppe de oare wearde twa triggers, of in `or`-betingst.\n- `color_temp` of `kelvin`: ljochten akseptearje dy beide net mear, dus de ljochtaksje mislearret. Brûk `color_temp_kelvin`, yn kelvin.\n\nDit kinst net yn it script sels oanpasse. Sykje nei in nijere ferzje fan de blueprint, of fertel it de makker. Kenst de wei yn YAML, dan kinst ek sels [de blueprint oanpasse](/config/blueprint/dashboard).\n\nSpook 👻 Dyn maat.",
+            "title": "De blueprint fan {script} hat ûnderdielen dy't noait wurkje kinne"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) hat ynstellingen dy't neat dogge. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt noait foar mei `mode: restart`: in nije run wurdt dan noait wegere.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\n[Bewurkje it script]({edit}) en kies de modus dy'tst bedoelst, jou it wachtsjen in tiidslimyt, of helje de ynstelling wei.\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
+            "title": "{script} hat ynstellingen dy't neat dogge"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) is makke fan de blueprint `{blueprint}`. De blueprint hat ynstellingen dy't neat dogge, watst ek ynfolst. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt noait foar mei `mode: restart`: in nije run wurdt dan noait wegere.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\nDit kinst net yn it script sels oanpasse. Sykje nei in nijere ferzje fan de blueprint, of fertel it de makker. Kenst de wei yn YAML, dan kinst ek sels [de blueprint oanpasse](/config/blueprint/dashboard).\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
+            "title": "De blueprint fan {script} hat ynstellingen dy't neat dogge"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) brûkt noch de âlde nammen fan entiteiten dy't omneamd binne.\n\n{entities}\n\nDe stappen kloppe, mar Home Assistant siket de nammen allinnich op by it laden fan it script. Oant dan kinne dizze stappen harren doelen net mear berikke.\n\n[Bewurkje it script]({edit}), feroarje wat lyts, lykas de beskriuwing, en bewarje it. Home Assistant opnij starte wurket ek. Opnij lade net: in script dat net feroare is, wurdt dan oerslein.\n\nSpook 👻 Dyn maat.",
+            "title": "{script} brûkt noch nammen fan foar in omneaming"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "Permanint",
                     "description": "Oft de melding permanint wêze moat, wat betsjut dat er in herstart fan Home Assistant oerlibbet. Standert binne meldingen net permanint."
+                },
+                "fixable": {
+                    "name": "Oplosber",
+                    "description": "As dit oan is, smyt Yntsjinje de melding fuort. Skeakelje it út om ynstee Negearje sjen te litten. By beide kinst repairs.snooze brûke om de melding efkes te negearjen, of repairs.remove om him fuort te smiten. Skeakelje Permanint yn om him nei in herstart fan Home Assistant te bewarjen."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Wêr't de tag foar is, of wêr't er is. Brûk null yn YAML om it leech te meitsjen."
                 }
             }
+        },
+        "history": {
+            "name": "Skiednis",
+            "description": "Sjocht werom yn de skiednis fan entiteiten en beantwurdet foar elke entiteit fjouwer fragen tagelyk: oft dy yn in steat wie, hoe lang, hoe faak en wannear foar it lêst.",
+            "fields": {
+                "state": {
+                    "name": "Steat",
+                    "description": "De steat om nei te sykjen."
+                },
+                "window": {
+                    "name": "Finster",
+                    "description": "Hoe fier oft der weromsjoen wurdt. Skiednis wurdt standert 10 dagen bewarre."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Weardeskiednis",
+            "description": "Sjocht werom nei de wearden fan sensoren en jout foar elke sensor de heechste, de leechste, it gemiddelde en it ferbrûk yn it finster. Mei Ferlike mei ek dy fan it eardere finster, en de ferskillen.",
+            "fields": {
+                "window": {
+                    "name": "Finster",
+                    "description": "Hoe fier oft der weromsjoen wurdt. Resinte statistiken geane yn stappen fan 5 minuten, âldere per oere."
+                },
+                "compared_to": {
+                    "name": "Ferlike mei",
+                    "description": "Ferlykje mei in earder finster: itselde finster in dei, in wike of in jier earder, of it finster fuort derfoar. In perioade dy't noch rint, lykas hjoed, wurdt ferlike mei itselde part fan de eardere."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "In waarfinster fine",
+            "description": "Fynt de earste oanienwei drûge perioade yn it finster dy't lang genôch duorret, binnen de temperatuer en wyn dy'tst opjoust. Jout it begjin en ein werom, foar elke waar-entiteit.",
+            "fields": {
+                "window": {
+                    "name": "Wannear",
+                    "description": "Nei hokker part fan it waarberjocht sjoen wurdt. Hjoed is de rest fan hjoed. Fannacht is fan no ôf, of fan 18:00 ôf, oant 09:00. Moarn is de hiele dei."
+                },
+                "dry_for": {
+                    "name": "Droech foar op syn minst",
+                    "description": "Hoe lang it efterinoar droech bliuwe moat."
+                },
+                "temperature": {
+                    "name": "Temperatuer",
+                    "description": "De temperatuer dêr't de hiele perioade oan foldwaan moat."
+                },
+                "wind": {
+                    "name": "Wyn",
+                    "description": "De wyn dêr't de hiele perioade binnen bliuwe moat. Wynfleagen as it waarberjocht dy hat, oars de wynsnelheid."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Net brûkte labels",
                 "description": "Fynt labels dy't nearne op sitte en dy't nearne brûkt wurde."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Underdielen dy't noait wurkje kinne yn automatisearringen",
+                "description": "Fynt stappen yn automatisearringen dy't elke kear mislearje, lykas in aksje dy't om in antwurd frege wurdt dat er net jout, en triggers en betingsten foar in numerike steat dêr't gjin inkele wearde ea oan foldwaan kin."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Ynstellingen dy't neat dogge yn automatisearringen",
+                "description": "Fynt ynstellingen yn automatisearringen dy't Home Assistant noait lêst op it plak dêr't se steane, lykas `max` mei de modus Inkeld, of `continue_on_timeout` by wachtsjen sûnder tiidslimyt."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Ljochten dy't sênes net ynstelle kinne",
+                "description": "Fynt sênes dy't in ljocht allinnich mei `color_temp` ynstelle, en dat akseptearje ljochten net mear."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Underdielen dy't noait wurkje kinne yn scripts",
+                "description": "Fynt stappen yn scripts dy't elke kear mislearje, lykas in aksje dy't om in antwurd frege wurdt dat er net jout, en triggers en betingsten foar in numerike steat dêr't gjin inkele wearde ea oan foldwaan kin."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Ynstellingen dy't neat dogge yn scripts",
+                "description": "Fynt ynstellingen yn scripts dy't Home Assistant noait lêst op it plak dêr't se steane, lykas `max` mei de modus Inkeld, of `continue_on_timeout` by wachtsjen sûnder tiidslimyt."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Sichtberens",
                     "description": "Lit de badge allinnich sjen as al dizze betingsten jilde. Sûnder betingsten is er altyd te sjen.",
-                    "unavailable": "Dizze ferzje fan Home Assistant kin de betingsten hjir net bewurkje. Brûk de koade-editor."
+                    "unavailable": "Dizze ferzje fan Home Assistant kin de betingsten hjir net bewurkje. Brûk de koade-editor.",
+                    "not_read": "Dizze ferzje fan Home Assistant kin dizze betingsten noch net lêze foar in kaart, dus de badge is altyd te sjen. Se wurkje fan Home Assistant 2027.1 ôf."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "It sifer hat bewegen"
                 },
                 "model_versions": {
-                    "1": "De earste ferzje."
+                    "1": "De earste ferzje.",
+                    "2": "Nije kontrôles: ûnderdielen fan automatisearringen, scripts en sênes dy't noait wurkje kinne, en ynstellingen dy't neat dogge."
                 },
                 "model_learn_more": "Elke ferzje"
             },
             "things": {
                 "title": "Wat elk ding my kostet",
                 "intro": "Alles dêr't myn kontrôles wat yn fine, per romte, en wat it oan it sifer tafoeget ast it yn oarder makkest. As ik wit wêrom't wat stikken gien is, siz ik it derby.",
-                "empty": "Neat yn dyn hûs kostet my no wat.",
+                "empty": "Wat iepen stiet kostet my neat, of giet net oer ien ding. De oare werjeften litte it sjen.",
                 "learn_more": "Hoe't ik it optel",
                 "no_area": "Net yn in romte",
                 "gain_title": "Sawat wat it oan it sifer tafoeget ast dit yn oarder makkest",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Zigbee- en Z-Wave-apparaten offline",
-                    "description": "Zigbee- (ZHA) of Z-Wave-apparaten dy't harren eigen netwurk offline of dea neamt. In part fan allegear."
+                    "name": "Zigbee-, Z-Wave- en Matter-apparaten offline",
+                    "description": "Zigbee- (ZHA), Z-Wave- of Matter-apparaten dy't harren eigen netwurk offline of dea neamt. In part fan allegear."
                 },
                 "integration_retrying": {
                     "name": "Yntegraasjes dy't it noch besykje",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Lege batterijen",
-                    "description": "In apparaat dat seit dat syn batterij leech is. In apparaat dat dat sels net seit, is leech by 20 persint of leger. In part fan alle apparaten mei in batterij. Telefoans, stofsûgers, gersmeanders, wat himsels oplaadt en de thúsbatterijen fan it enerzjydashboerd telle net mei."
+                    "description": "In apparaat dat seit dat syn batterij leech is. In apparaat dat dat sels net seit, is leech by 20 persint of leger. In part fan alle apparaten mei in batterij. Telefoans, stofsûgers, gersmeanders, wat himsels oplaadt, thúsbatterijen en watst oerslachst telle net mei."
                 },
                 "home_assistant_age": {
                     "name": "De leeftyd fan Home Assistant",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Automatyske reservekopyen steane oan",
-                    "description": "Der is in skema, en in plak foar de reservekopy.",
+                    "description": "In skema of in automatisearring makket se, en der is in plak foar.",
                     "failing": {
                         "name": "Noch gjin automatyske reservekopyen",
-                        "description": "Neat makket út himsels in reservekopy. Jou it in skema en in plak om se te bewarjen."
+                        "description": "Neat makket út himsels in reservekopy. Jou it in skema, of in automatisearring, en in plak om se te bewarjen."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Tiid net syngronisearre",
                     "description": "De tiid fan it systeem is net syngronisearre."
                 }
+            },
+            "found": {
+                "at_least": "al op syn minst {duration}"
+            },
+            "switch": {
+                "off": "Kontrôle útskeakelje",
+                "on": "Kontrôle ynskeakelje",
+                "switched_off": "Dit tel ik net mear mei: {check}",
+                "where": "De kontrôle is út. Do fynst him ûnder Weilitten, yn de lins {lens}.",
+                "refused": "Ik koe net befêstigje dat dit omset is. De side lit sjen hoe't it der no foar stiet."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Fertelle hoe't it mei it Thread-netwurk giet",
                 "thread_set_preferred_network": "It wichtichste Thread-netwurk kieze",
                 "mqtt_listen": "Nei MQTT-berjochten harkje",
-                "mqtt_clear_retained": "Bewarre MQTT-berjochten opromje"
+                "mqtt_clear_retained": "Bewarre MQTT-berjochten opromje",
+                "history": "Fertelle oft wat yn in steat wie, hoe lang, hoe faak en wannear foar it lêst",
+                "value_history": "It heechste, leechste, gemiddelde en ferbrûk fan sensoren jaan, ek ferlike mei earder",
+                "weather_forecast": "It waarberjocht lêze, oere foar oere"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Batterijen",
                 "level": {
                     "name": "Leech by",
-                    "description": "In batterij op of ûnder dit persintaazje is leech. Dêr giet myn lok nei, en myn batterijkaart en -badge ek, útsein as dy in eigen wearde hawwe. In thúsbatterij fan it enerzjydashboerd is noait leech: dy rint mei opsetsin leech."
+                    "description": "In batterij op of ûnder dit persintaazje is leech. Dêr giet myn lok nei, en myn batterijkaart en -badge ek, útsein as dy in eigen wearde hawwe. In thúsbatterij is noait leech: dy rint mei opsetsin leech."
                 }
             },
             "happiness": {
                 "title": "Lok",
                 "counts_after": {
                     "name": "Telt mei nei",
-                    "description": "In hast lege batterij, in Zigbee- of Z-Wave-apparaat dat offline is, in opnij starten dat noch wachtet, of in yntegraasje dy't it besykjen bliuwt, kriget safolle oeren foardat it my lok kostet."
+                    "description": "In hast lege batterij, in Zigbee-, Z-Wave- of Matter-apparaat dat offline is, in opnij starten dat noch wachtet, of in yntegraasje dy't it besykjen bliuwt, kriget safolle oeren foardat it my lok kostet."
                 },
                 "backup_late": {
                     "name": "Reservekopy te let",
@@ -8739,7 +9454,7 @@
                 "title": "Koadebewurker",
                 "help": {
                     "name": "Spook yn de koadebewurker",
-                    "description": "Dêr'tst in sjabloan skriuwst, lykas yn it sjabloanark of de YAML fan in kaart, wiis ik oan wat better kin, mei in knop dy't it foar dy docht. In sjabloan kriget in knop dy't it yn ien kreaze styl opmakket, en in knop set alle problemen yn de bewurker op in rychje. Wat ik sis, hat myn spoek derby. Ast it útskeakelest, is de koadebewurker wer hielendal fan Home Assistant sels. It jildt foar dy, yn elke browser dêr'tst dy oanmeldst."
+                    "description": "Dêr'tst in sjabloan skriuwst, lykas yn it sjabloanark of de YAML fan in kaart, wiis ik oan wat better kin, mei in knop dy't it foar dy docht. In sjabloan kriget in knop dy't it yn ien kreaze styl opmakket, en in knop set alle problemen yn de bewurker op in rychje. Wat ik sis, hat myn spoek derby. Ast it útskeakelest, is de koadebewurker wer hielendal fan Home Assistant sels, en ferdwynt Iepenje yn VS Code mei, ek yn it sjabloanark en yn de menu's fan dyn automatisearringen, scripts, sênes en dashboerden. It jildt foar dy, yn elke browser dêr'tst dy oanmeldst."
                 },
                 "theme": {
                     "name": "Tema fan de bewurker",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "In steat is tekst, nea in getal, dus {comparison} jildt nea sa't it der stiet. Ferlykje it mei tekst, of meitsje der earst in getal fan.",
                 "never_true": "Dit kin nea wier wêze: it rendert nea as wier.",
                 "never_fires": "Dit giet nea ôf: it feroaret nea fan net wier nei wier.",
-                "never_rendered": "Home Assistant rendert hjir nea in sjabloan: it fergeliket dizze tekst sels mei de steat, en gjin steat is ea dizze tekst. Brûk ynstee in sjabloantrigger of sjabloanbetingst."
+                "never_rendered": "Home Assistant rendert hjir nea in sjabloan: it fergeliket dizze tekst sels mei de steat, en gjin steat is ea dizze tekst. Brûk ynstee in sjabloantrigger of sjabloanbetingst.",
+                "unknown_state_always_a_number": "{entity_id} is altyd in getal, dus it is noait {state}."
+            },
+            "vscode": {
+                "label": "Iepenje yn VS Code",
+                "insiders": "Iepenje yn VS Code Insiders",
+                "tooltip": "Iepenje de bewarre ferzje yn VS Code. Net-bewarre feroaringen bliuwe hjir.",
+                "saved": "Dit iepenet de ferzje dy't yn Home Assistant bewarre is.",
+                "template": "Iepenje dit sjabloan yn it kladblok fan VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Yn Studio Code Server moat Spook ynstallearre wêze. Dit iepenet de app yn in nije ljepper, en it item folget sadree't Spook dêr ferbûn is.",
+                "studio_sent": "Nei Studio Code Server stjoerd. Gean nei dy ljepper om fierder te gean.",
+                "studio_waiting": "Studio Code Server iepenet yn in nije ljepper. It item folget dêr, as Spook binnen twa minuten ferbining makket. Dan noch neat? Kontrolearje oft Spook yn Studio Code Server ynstallearre is, en besykje it nochris.",
+                "web": "VS Code for the Web",
+                "web_hint": "Ferbyn Spook yn vscode.dev mei dit hûs, mei itselde akkount, en besykje it hjir nochris.",
+                "sent": "Nei VS Code for the Web stjoerd. Gean nei dy ljepper om fierder te gean.",
+                "error": "Koe dit net iepenje yn VS Code. Kontrolearje dyn ferbining en besykje it nochris.",
+                "close": "Slute"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} is ien ding dat {count} yntegraasjes sjogge. Ik tekenje it ien kear.",
                     "twins_many": "Dingen dy't mear as ien yntegraasje sjocht: {count}. Ik tekenje elk ien kear.",
                     "loose": "Entiteiten hjir sûnder harren apparaat: {count}. Harren apparaat is yn in oare romte, of se hawwe gjinien, lykas in helper.",
-                    "services": "Tsjinsten hjir: {count}. Krekt as it waarberjocht wenje se nearne, dus ik lit se út de plaat."
+                    "services": "Tsjinsten hjir: {count}. Krekt as it waarberjocht wenje se nearne, dus ik lit se út de plaat.",
+                    "from_whole_title": "Syn romte komt fan it apparaat dêr't it in ûnderdiel fan is",
+                    "from_whole": "{device} hat gjin romte yn Home Assistant. It apparaat dêr't it in ûnderdiel fan is, is yn dizze romte, dus ik haw it hjir ek delset."
                 },
                 "empty": {
                     "title": "Hjir is noch neat",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Lit it sjen yn {area}",
                     "alone": "Neat makket hjirtroch ferbining. It is nearne in ûnderdiel fan, en neat oars sjocht it dûbel.",
                     "alone_network": "Yn Home Assistant makket hjir neat ferbining troch. Op syn netwurk, apparaten deroan of derefter: {count}.",
-                    "alone_passes_on": "Yn Home Assistant makket hjir neat ferbining troch. Op syn netwurk jout it oaren troch."
+                    "alone_passes_on": "Yn Home Assistant makket hjir neat ferbining troch. Op syn netwurk jout it oaren troch.",
+                    "from_whole": "{device} hat gjin romte yn Home Assistant. It apparaat dêr't it in ûnderdiel fan is wol, dus ik haw it dêr ek delset."
                 },
                 "missing": {
                     "device_title": "Sa'n apparaat is der net",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Makket ferbining fia {hub}, yn {area}.",
                     "twin": "Ien ding, sjoen troch {integrations}.",
                     "room_from_twin": "Home Assistant hat it yn gjin romte. Ik set it hjir del, dêr't syn twilling is.",
-                    "twin_without_room": "Yn Home Assistant hat syn {integration}-kant gjin romte. Ik gean út fan dizze."
+                    "twin_without_room": "Yn Home Assistant hat syn {integration}-kant gjin romte. Ik gean út fan dizze.",
+                    "room_from_whole": "Home Assistant hat it yn gjin romte. Ik set it hjir del, by it apparaat dêr't it in ûnderdiel fan is."
                 },
                 "badge": {
                     "unreachable": "Net te berikken",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Op {floor}",
                     "only_show": "Ik lit hjir allinnich sjen.",
-                    "only_show_text": "In reparaasje oplosse of negearje dochst op de side Reparaasjes fan Home Assistant.",
+                    "only_show_text": "Selektearje in reparaasje, en Home Assistant iepenet der syn eigen dialoochfinster foar.",
                     "summary": "Dingen dy't omtinken freegje: {count}. Romten: {rooms} fan {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Wat de plaat sjen lit"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Konsept út VS Code",
+            "about": "Dit is in konsept. Bewarje dochst it yn VS Code.",
+            "held": "Der is wat nijs dat fan in oar adres laadt, of koade is. Litst it sjen, dan ferskynt watst hjirnei typst ek fuortendaliks.",
+            "show": "Lit it sjen",
+            "back": "Lit it hjir sjen",
+            "away": "VS Code is net ferbûn. Dit is de lêste ferzje dy't it stjoerde, en feroaringen hjir komme net yn de YAML.",
+            "mistake": "Der sit in flater yn de YAML. Dit is de lêste ferzje dy't wurke.",
+            "undrawn": "De nijste ferzje koe net tekene wurde, dus watst sjochst kin âlder wêze. Spook besiket it nochris as de YAML feroaret.",
+            "large": "It konsept is te grut om hjirhinne te stjoeren. Dit is de lêste ferzje dy't past.",
+            "waiting": "De YAML is feroare yn VS Code. Dat sjochst hjir sadree'tst slutst wat iepen stiet.",
+            "none_away": "VS Code lit hjir gjin konsept sjen. Iepenje it foarbyld fan VS Code út, en meld dy hjir oan mei itselde akkount as dêr.",
+            "none_mistake": "Der sit in flater yn de YAML. It dashboerd ferskynt hjir sadree't dy oplost is.",
+            "none_undrawn": "It dashboerd koe net tekene wurde. Spook besiket it nochris as de YAML feroaret.",
+            "none_large": "It konsept is te grut om hjirhinne te stjoeren.",
+            "elsewhere": "Dit konsept is iepen yn in oare ljepper.",
+            "end_closed": "Dit konsept is sluten yn VS Code. Do kinst dizze ljepper slute.",
+            "end_home": "VS Code is net mear ferbûn mei dit hûs. Do kinst dizze ljepper slute.",
+            "end_rights": "Allinnich in behearder kin in konsept sjen, en dat bist net mear. Do kinst dizze ljepper slute.",
+            "end_unsupported": "Spook wit net hoe't it in konsept sjen litte moat op dizze ferzje fan Home Assistant. VS Code lit der in skets fan sjen.",
+            "only_looking": "It foarbyld fan in konsept feroaret neat yn dyn hûs.",
+            "stays": "It foarbyld bliuwt op dit dashboerd.",
+            "part_include": "Stiet yn in oar bestân",
+            "part_held": "Noch net te sjen",
+            "refused_elsewhere": "Net feroare. Dit stiet yn in oar bestân, of wurdt op mear plakken brûkt. Feroarje it dêr.",
+            "refused_unsafe": "Net feroare. De YAML soe wat kwytreitsje, lykas in opmerking. Feroarje it yn VS Code.",
+            "refused_alike": "Net feroare. Wat oars hjir sjocht der itselde út, mar hat oare YAML. Feroarje it yn VS Code.",
+            "refused_too_much": "Net feroare. Dit is te folle tagelyk om út te sykjen wat wêr yn de YAML heart. Feroarje it yn VS Code.",
+            "refused_moved_on": "Net feroare. Itselde ûnderdiel is krekt feroare yn VS Code. Slút wat hjir iepen stiet om dat te sjen, en besykje it nochris.",
+            "refused_mistake": "Net feroare. Der sit no in flater yn de YAML. Los dy earst op yn VS Code.",
+            "refused_locked": "Net feroare. VS Code hat de feroaring net oannommen.",
+            "refused_away": "Net feroare. VS Code is net ferbûn."
         }
     }
 }
