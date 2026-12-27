@@ -4,7 +4,6 @@
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
-import copy
 import json
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -12,11 +11,11 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from homeassistant.components.energy import const as energy_const
-from homeassistant.components.energy.data import (
-    ENERGY_SOURCE_SCHEMA,
-    async_get_manager,
+from homeassistant.components.energy.data import async_get_manager
+from homeassistant.components.energy.validate import (
+    EnergyPreferencesValidation,
+    ValidationIssues,
 )
-from homeassistant.components.energy.validate import ValidationIssues
 from homeassistant.helpers.recorder import DATA_INSTANCE
 
 from custom_components.spook.energy_dashboard import preferences as energy_preferences
@@ -33,6 +32,12 @@ from tests.repair_helpers import (
     async_delete_entity,
     async_forget_deleted_entities,
     wire_fix_flow,
+)
+from tests.energy_settings_helpers import (
+    checked_sources,
+    energy_lists,
+    hold_energy,
+    validation_of,
 )
 
 if TYPE_CHECKING:
@@ -66,7 +71,7 @@ async def _energy_settings(
 ) -> Any:
     """Give Home Assistant these energy settings, with these entities unknown."""
     manager = await async_get_manager(hass)
-    manager.data = {key: list(value) for key, value in _PREFERENCES.items()}
+    hold_energy(manager, {key: list(value) for key, value in _PREFERENCES.items()})
 
     async def _async_unknown(_hass: HomeAssistant) -> set[str]:
         return set(unknown)
@@ -121,7 +126,7 @@ async def test_taking_out_cleans_the_settings(
     ).async_step_remove()
 
     assert result["type"] == "create_entry"
-    assert manager.data["energy_sources"] == [
+    assert energy_lists(manager)["energy_sources"] == [
         {
             "type": "gas",
             "stat_energy_from": "sensor.gas",
@@ -130,7 +135,9 @@ async def test_taking_out_cleans_the_settings(
             "number_energy_price": None,
         }
     ]
-    assert manager.data["device_consumption"] == [{"stat_consumption": "sensor.fridge"}]
+    assert energy_lists(manager)["device_consumption"] == [
+        {"stat_consumption": "sensor.fridge"}
+    ]
 
 
 async def test_one_that_came_back_is_left_alone(
@@ -144,7 +151,7 @@ async def test_one_that_came_back_is_left_alone(
 
     await _flow(hass, "sensor.gone_solar,sensor.gone_price").async_step_remove()
 
-    assert manager.data["energy_sources"][0] == {
+    assert energy_lists(manager)["energy_sources"][0] == {
         "type": "solar",
         "stat_energy_from": "sensor.gone_solar",
     }
@@ -166,7 +173,7 @@ async def test_nothing_is_taken_out_that_was_never_shown(
 
     await _flow(hass, "sensor.gone_solar").async_step_remove()
 
-    assert manager.data["energy_sources"][0]["entity_energy_price"] == (
+    assert energy_lists(manager)["energy_sources"][0]["entity_energy_price"] == (
         "sensor.gone_price"
     )
 
@@ -182,7 +189,7 @@ async def test_everything_back_takes_out_nothing(
 
     assert result["type"] == "abort"
     assert result["reason"] == "nothing_to_remove"
-    assert manager.data["energy_sources"] == _PREFERENCES["energy_sources"]
+    assert energy_lists(manager)["energy_sources"] == _PREFERENCES["energy_sources"]
 
 
 async def test_settings_changed_elsewhere_take_out_nothing(
@@ -197,7 +204,7 @@ async def test_settings_changed_elsewhere_take_out_nothing(
 
     assert result["type"] == "abort"
     assert result["reason"] == "nothing_to_remove"
-    assert manager.data["energy_sources"] == _PREFERENCES["energy_sources"]
+    assert energy_lists(manager)["energy_sources"] == _PREFERENCES["energy_sources"]
 
 
 GONE = "sensor.gone"
@@ -252,13 +259,8 @@ def _install_validation_of_2026_12(
             issues.add_issue(hass, "entity_not_defined", GONE)
         return issues
 
-    async def _async_validate(_hass: HomeAssistant) -> SimpleNamespace:
-        return SimpleNamespace(
-            **{
-                group: [_issues(setting) for setting in manager.data.get(group, [])]
-                for group in _settings_of_2026_12()
-            }
-        )
+    async def _async_validate(_hass: HomeAssistant) -> EnergyPreferencesValidation:
+        return validation_of(manager, _issues)
 
     monkeypatch.setattr(energy_preferences, "async_validate", _async_validate)
 
@@ -313,7 +315,7 @@ async def test_what_was_taken_out_is_not_found_again(
     """
     async_delete_entity(hass, GONE)
     manager = await async_get_manager(hass)
-    manager.data = copy.deepcopy(preferences)
+    hold_energy(manager, preferences)
     _install_validation_of_2026_12(hass, monkeypatch, manager)
 
     assert await async_unknown_energy_entities(hass) == {GONE}
@@ -344,7 +346,7 @@ async def test_one_that_may_not_be_up_yet_gets_no_remove_button(
     assert menu["menu_options"] == ["manage", "ignore"]
     assert result["type"] == "abort"
     assert result["reason"] == "nothing_to_remove"
-    assert manager.data["energy_sources"] == _PREFERENCES["energy_sources"]
+    assert energy_lists(manager)["energy_sources"] == _PREFERENCES["energy_sources"]
 
 
 async def test_one_deleted_from_home_assistant_can_be_taken_out(
@@ -361,7 +363,7 @@ async def test_one_deleted_from_home_assistant_can_be_taken_out(
 
     assert menu["menu_options"] == ["remove", "manage", "ignore"]
     assert result["type"] == "create_entry"
-    assert manager.data["energy_sources"] == _PREFERENCES["energy_sources"][1:]
+    assert energy_lists(manager)["energy_sources"] == _PREFERENCES["energy_sources"][1:]
 
 
 async def test_only_the_deleted_ones_are_taken_out(
@@ -376,7 +378,7 @@ async def test_only_the_deleted_ones_are_taken_out(
 
     await _flow(hass, "sensor.gone_solar,sensor.gone_price").async_step_remove()
 
-    assert manager.data["energy_sources"] == [
+    assert energy_lists(manager)["energy_sources"] == [
         {"type": "solar", "stat_energy_from": "sensor.gone_solar"},
         {
             "type": "gas",
@@ -403,7 +405,7 @@ async def test_one_home_assistant_forgot_deleting_stays(
 
     assert result["type"] == "abort"
     assert result["reason"] == "nothing_to_remove"
-    assert manager.data["energy_sources"] == _PREFERENCES["energy_sources"]
+    assert energy_lists(manager)["energy_sources"] == _PREFERENCES["energy_sources"]
 
 
 @_GAS_DEVICES_TAKEN
@@ -419,13 +421,16 @@ async def test_a_battery_keeping_a_meter_not_proven_gone_is_still_taken(
     """
     async_delete_entity(hass, "sensor.charging_from_grid")
     manager = await async_get_manager(hass)
-    manager.data = _battery(
-        stat_energy_from_grid="sensor.not_up_yet",
-        stat_rate="sensor.battery_power",
-        power_config={
-            "stat_rate_from_grid": "sensor.charging_from_grid",
-            "stat_rate_to_home": "sensor.discharging_to_home",
-        },
+    hold_energy(
+        manager,
+        _battery(
+            stat_energy_from_grid="sensor.not_up_yet",
+            stat_rate="sensor.battery_power",
+            power_config={
+                "stat_rate_from_grid": "sensor.charging_from_grid",
+                "stat_rate_to_home": "sensor.discharging_to_home",
+            },
+        ),
     )
 
     async def _async_unknown(_hass: HomeAssistant) -> set[str]:
@@ -438,12 +443,12 @@ async def test_a_battery_keeping_a_meter_not_proven_gone_is_still_taken(
     ).async_step_remove()
 
     assert result["type"] == "create_entry"
-    (battery,) = manager.data["energy_sources"]
+    (battery,) = energy_lists(manager)["energy_sources"]
     assert battery["stat_energy_from_grid"] == "sensor.not_up_yet"
     assert battery["power_config"] == {
         "stat_rate_to_home": "sensor.discharging_to_home"
     }
-    assert ENERGY_SOURCE_SCHEMA(manager.data["energy_sources"])
+    assert checked_sources(energy_lists(manager)["energy_sources"])
 
 
 async def test_a_recorder_too_slow_to_look_again_takes_out_nothing(
@@ -458,7 +463,7 @@ async def test_a_recorder_too_slow_to_look_again_takes_out_nothing(
     """
     async_delete_entity(hass, "sensor.gone_solar")
     manager = await _energy_settings(hass, monkeypatch, set())
-    before = copy.deepcopy(manager.data)
+    before = energy_lists(manager)
 
     async def _async_not_answered(_hass: HomeAssistant) -> set[str]:
         msg = "The recorder did not answer within 60 seconds"
@@ -472,7 +477,7 @@ async def test_a_recorder_too_slow_to_look_again_takes_out_nothing(
         assert result["type"] == "abort"
         assert result["reason"] == "recorder_did_not_answer"
 
-    assert manager.data == before
+    assert energy_lists(manager) == before
 
 
 async def test_a_recorder_migrating_its_database_is_not_asked(
@@ -487,8 +492,8 @@ async def test_a_recorder_migrating_its_database_is_not_asked(
     """
     async_delete_entity(hass, "sensor.gone_solar")
     manager = await async_get_manager(hass)
-    manager.data = copy.deepcopy(_PREFERENCES)
-    before = copy.deepcopy(manager.data)
+    hold_energy(manager, _PREFERENCES)
+    before = energy_lists(manager)
 
     validated: list[None] = []
 
@@ -510,4 +515,4 @@ async def test_a_recorder_migrating_its_database_is_not_asked(
         assert result["reason"] == "recorder_did_not_answer"
 
     assert not validated
-    assert manager.data == before
+    assert energy_lists(manager) == before

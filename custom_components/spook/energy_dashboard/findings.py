@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.energy.validate import async_validate
@@ -21,6 +21,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..house.matching import Wanted, available_states
 from ..recorder_database.questions import RECORDER_ANSWERS_WITHIN
+from .core_format import in_lists, issues_by_list
 from .tools import (
     ENERGY_DOMAIN,
     POWER_UNIT_PREFIXES,
@@ -33,10 +34,7 @@ from .tools import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.components.energy.validate import (
-        EnergyPreferencesValidation,
-        ValidationIssues,
-    )
+    from homeassistant.components.energy.validate import ValidationIssues
     from homeassistant.core import HomeAssistant, State
 
 # The lists of the preferences the energy dashboard checks, and what each
@@ -46,6 +44,8 @@ PARTS = {
     "device_consumption": "device",
     "device_consumption_water": "water device",
     "device_consumption_gas": "gas device",
+    # Home Assistant 2027.1 and later.
+    "device_consumption_heat": "heat device",
 }
 
 # How often the check is run again when the settings changed while it ran.
@@ -55,13 +55,13 @@ _CHECK_TRIES = 3
 # keeps the recorder busy until it is done. A next call waits for that one
 # rather than asking again, so calls against a slow recorder do not pile up.
 _CHECKING: HassKey[
-    asyncio.Task[tuple[Mapping[str, Any], EnergyPreferencesValidation]]
+    asyncio.Task[tuple[Mapping[str, Any], Mapping[str, list[ValidationIssues]]]]
 ] = HassKey("spook_energy_validate_running")
 
 
 async def _async_check(
     hass: HomeAssistant,
-) -> tuple[Mapping[str, Any], EnergyPreferencesValidation]:
+) -> tuple[Mapping[str, Any], Mapping[str, list[ValidationIssues]]]:
     """Return the settings, and the energy dashboard's check of them.
 
     So a call that waits for a check started earlier gets the settings that
@@ -72,10 +72,10 @@ async def _async_check(
     """
     manager = await async_get_manager(hass)
     for _ in range(_CHECK_TRIES):
-        preferences = manager.data
+        held = cast("Mapping[str, Any] | None", manager.data)
         validation = await async_validate(hass)
-        if manager.data is preferences:
-            return preferences or {}, validation
+        if manager.data is held:
+            return in_lists(held), issues_by_list(held, validation)
 
     raise _SettingsKeptChanging
 
@@ -94,7 +94,7 @@ def _done(hass: HomeAssistant, checking: asyncio.Task[Any]) -> None:
 
 async def async_validate_in_time(
     hass: HomeAssistant,
-) -> tuple[Mapping[str, Any], EnergyPreferencesValidation] | None:
+) -> tuple[Mapping[str, Any], Mapping[str, list[ValidationIssues]]] | None:
     """Return the energy dashboard's check, None when the recorder is too slow.
 
     The check asks the recorder, which can be slow to answer. It is waited
@@ -118,7 +118,7 @@ async def async_validate_in_time(
 
 
 def with_issues(
-    preferences: Mapping[str, Any], validation: EnergyPreferencesValidation
+    preferences: Mapping[str, Any], validation: Mapping[str, list[ValidationIssues]]
 ) -> tuple[int, list[tuple[str, Mapping[str, Any], ValidationIssues]]]:
     """Return how many items were checked, and those with an issue.
 
@@ -130,7 +130,7 @@ def with_issues(
     for part in PARTS:
         items = preferences.get(part) or []
         checked += len(items)
-        for item, issues in zip(items, getattr(validation, part, []), strict=False):
+        for item, issues in zip(items, validation.get(part, []), strict=False):
             if issues.issues:
                 found.append((part, item, issues))
     return checked, found

@@ -10,6 +10,7 @@ from homeassistant.components.energy.data import EnergyManager
 from homeassistant.components.recorder import get_instance
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.spook.energy_dashboard import core_format
 from custom_components.spook.energy_dashboard import tools as energy_tools
 from custom_components.spook.ectoplasms.energy.tools import add_to_energy
 
@@ -21,6 +22,7 @@ from tests.ectoplasms.energy.tools.conftest import (
     before,
     set_sensor,
 )
+from tests.energy_settings_helpers import async_save_energy, energy_lists, hold_energy
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -50,12 +52,12 @@ async def test_add_a_device(
     assert any("no statistics" in warning for warning in result.data["warnings"])
 
     assert energy.data is not None
-    assert energy.data["device_consumption"] == [
+    assert energy_lists(energy)["device_consumption"] == [
         *preferences["device_consumption"],
         {"stat_consumption": "sensor.smart_plug_energy"},
     ]
-    assert energy.data["energy_sources"] == preferences["energy_sources"]
-    assert energy.data["device_consumption_water"] == []
+    assert energy_lists(energy)["energy_sources"] == preferences["energy_sources"]
+    assert energy_lists(energy)["device_consumption_water"] == []
 
 
 async def test_add_with_a_name(
@@ -68,7 +70,7 @@ async def test_add_with_a_name(
 
     assert not result.error, result.data
     assert energy.data is not None
-    assert energy.data["device_consumption"][-1] == {
+    assert energy_lists(energy)["device_consumption"][-1] == {
         "stat_consumption": "sensor.smart_plug_energy",
         "name": "Desk",
     }
@@ -99,7 +101,7 @@ async def test_add_a_made_sensor_with_its_power(
     assert result.data["power_entity_id"] == "sensor.washing_machine_power"
     assert any("no value yet" in warning for warning in result.data["warnings"])
     assert energy.data is not None
-    assert energy.data["device_consumption"][-1] == {
+    assert energy_lists(energy)["device_consumption"][-1] == {
         "stat_consumption": entity_id,
         "stat_rate": "sensor.washing_machine_power",
     }
@@ -157,8 +159,13 @@ async def test_add_a_source(  # noqa: PLR0913, PLR0917  # pylint: disable=too-ma
     assert not result.error, result.data
     assert result.data["as"] == place
     assert energy.data is not None
-    assert energy.data["energy_sources"] == [*preferences["energy_sources"], item]
-    assert energy.data["device_consumption"] == preferences["device_consumption"]
+    assert energy_lists(energy)["energy_sources"] == [
+        *preferences["energy_sources"],
+        item,
+    ]
+    assert (
+        energy_lists(energy)["device_consumption"] == preferences["device_consumption"]
+    )
 
 
 @pytest.mark.parametrize(
@@ -212,7 +219,7 @@ async def test_add_a_water_or_gas_device(  # noqa: PLR0913, PLR0917  # pylint: d
     assert result.data["as"] == place
     assert result.data["included_in"] == "sensor.bathroom_meter"
     assert energy.data is not None
-    assert energy.data[key] == [
+    assert energy_lists(energy)[key] == [
         {"stat_consumption": "sensor.bathroom_meter"},
         {
             "stat_consumption": "sensor.shower_meter",
@@ -220,8 +227,10 @@ async def test_add_a_water_or_gas_device(  # noqa: PLR0913, PLR0917  # pylint: d
             "included_in_stat": "sensor.bathroom_meter",
         },
     ]
-    assert energy.data["device_consumption"] == preferences["device_consumption"]
-    assert energy.data["energy_sources"] == preferences["energy_sources"]
+    assert (
+        energy_lists(energy)["device_consumption"] == preferences["device_consumption"]
+    )
+    assert energy_lists(energy)["energy_sources"] == preferences["energy_sources"]
 
 
 @pytest.mark.parametrize(
@@ -279,11 +288,16 @@ async def test_remove_a_water_or_gas_device(  # noqa: PLR0913, PLR0917  # pylint
     assert result.data["action"] == "removed"
     assert result.data["no_longer_part_of"] == ["sensor.shower_meter"]
     assert energy.data is not None
-    assert energy.data[key] == [{"stat_consumption": "sensor.shower_meter"}]
-    assert energy.data["device_consumption"] == preferences["device_consumption"]
-    assert energy.data["energy_sources"] == preferences["energy_sources"]
+    assert energy_lists(energy)[key] == [{"stat_consumption": "sensor.shower_meter"}]
+    assert (
+        energy_lists(energy)["device_consumption"] == preferences["device_consumption"]
+    )
+    assert energy_lists(energy)["energy_sources"] == preferences["energy_sources"]
 
 
+@pytest.mark.skipif(
+    core_format.BY_RESOURCE, reason="Home Assistant keeps the settings by resource"
+)
 async def test_no_gas_devices_before_home_assistant_has_them(
     hass: HomeAssistant,
     hass_admin_user: MockUser,
@@ -319,7 +333,7 @@ async def test_no_gas_devices_before_home_assistant_has_them(
 
     assert result.error
     assert "came with Home Assistant 2026.12" in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_a_water_device_takes_no_energy(
@@ -337,7 +351,7 @@ async def test_a_water_device_takes_no_energy(
 
     assert result.error
     assert "device class water" in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_a_name_on_the_dashboard_already_gets_its_area(
@@ -361,7 +375,7 @@ async def test_a_name_on_the_dashboard_already_gets_its_area(
     assert result.data["name"] == "fridge (Office)"
     assert not any("Ask the person" in warning for warning in result.data["warnings"])
     assert energy.data is not None
-    assert energy.data["device_consumption"][-1] == {
+    assert energy_lists(energy)["device_consumption"][-1] == {
         "stat_consumption": "sensor.smart_plug_energy",
         "name": "fridge (Office)",
     }
@@ -386,7 +400,7 @@ async def test_a_name_on_the_dashboard_already_gets_its_area(
     assert any(
         "Ask the person for a name" in warning for warning in result.data["warnings"]
     )
-    assert energy.data["device_consumption"][-1] == {
+    assert energy_lists(energy)["device_consumption"][-1] == {
         "stat_consumption": "sensor.office_fridge_energy"
     }
 
@@ -403,7 +417,7 @@ async def test_twice_adds_once(
     assert not result.error
     assert result.data["action"] == "already_on_dashboard"
     assert result.data["changed"] is False
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_on_the_dashboard_elsewhere(
@@ -417,7 +431,7 @@ async def test_on_the_dashboard_elsewhere(
     assert result.error
     assert "part of a grid connection" in result.data["error"]
     assert "count the same energy twice" in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 @pytest.mark.parametrize(
@@ -447,7 +461,7 @@ async def test_refusals(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-a
 
     assert result.error
     assert message in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 @pytest.mark.parametrize(
@@ -480,7 +494,7 @@ async def test_the_dashboards_own_check(  # noqa: PLR0913, PLR0917  # pylint: di
     assert result.error
     assert "does not take sensor.smart_plug_energy" in result.data["error"]
     assert message in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_not_recorded(
@@ -499,7 +513,7 @@ async def test_not_recorded(
 
     assert result.error
     assert "recorder's exclude" in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_unavailable(
@@ -516,7 +530,7 @@ async def test_unavailable(
 
     assert result.error
     assert "unavailable right now" in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_home_assistant_refuses(
@@ -530,7 +544,7 @@ async def test_home_assistant_refuses(
     broken = copy.deepcopy(PREFERENCES)
     home = {"type": "home", "stat_energy_to": "sensor.grid_import"}
     broken["energy_sources"] = [*broken["energy_sources"], home, home]
-    energy.data = broken  # type: ignore[assignment]
+    hold_energy(energy, broken)
     preferences = before(energy)
 
     result = await call(
@@ -540,7 +554,7 @@ async def test_home_assistant_refuses(
     assert result.error
     assert "nothing was saved" in result.data["error"]
     assert "Only one home source" in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_add_is_for_administrators(
@@ -555,7 +569,7 @@ async def test_add_is_for_administrators(
 
     assert result.error
     assert "administrators" in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_add_needs_a_user(energy: EnergyManager, call: CallTool) -> None:
@@ -566,7 +580,7 @@ async def test_add_needs_a_user(energy: EnergyManager, call: CallTool) -> None:
 
     assert result.error
     assert "no user" in result.data["error"]
-    assert energy.data == preferences
+    assert energy_lists(energy) == preferences
 
 
 async def test_energy_made_from_a_power_sensor_counted_already(
@@ -653,13 +667,14 @@ async def test_a_second_energy_sensor_of_the_same_power_sensor(
     )
     assert isinstance(first, str)
     assert isinstance(second, str)
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": first},
             ]
-        }
+        },
     )
     preferences = before(energy)
 
@@ -744,13 +759,14 @@ async def test_an_estimate_next_to_a_meter_of_its_device_is_warned(
     estimate = add_powercalc_energy(
         hass, "smart_plug_estimate", "Smart plug", sensor_type
     )
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy"},
             ]
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user, entity_id=estimate)
@@ -773,13 +789,14 @@ async def test_a_meter_next_to_an_estimate_of_its_device_is_warned(
 ) -> None:
     """Test a meter added next to an estimate of the same device gets the warning."""
     estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": estimate},
             ]
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
@@ -872,13 +889,14 @@ async def test_powercalc_that_is_no_estimate_is_not_warned(
     powercalc = add_powercalc_energy(
         hass, "smart_plug_powercalc", "Smart plug", sensor_type
     )
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy"},
             ]
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user, entity_id=powercalc)
@@ -899,13 +917,14 @@ async def test_an_integral_next_to_an_estimate_is_no_meter(
     Its device has PowerCalc's energy sensor, which is the one Spook picks.
     """
     estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": estimate},
             ]
-        }
+        },
     )
     plug = hass.states.get("sensor.smart_plug_power")
     assert plug is not None
@@ -935,13 +954,14 @@ async def test_a_utility_meter_next_to_an_estimate_is_no_meter(
     sensor, which is the one Spook picks.
     """
     estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": estimate},
             ]
-        }
+        },
     )
     estimate_entry = er.async_get(hass).async_get(estimate)
     assert estimate_entry is not None
@@ -983,13 +1003,14 @@ async def test_an_estimate_put_on_while_the_recorder_is_asked(
         hass: HomeAssistant, entity_ids: list[str], place: str
     ) -> dict[str, energy_tools.Checked]:
         checked = await check(hass, entity_ids, place)
-        await energy.async_update(
+        await async_save_energy(
+            energy,
             {
                 "device_consumption": [
-                    *(energy.data or {})["device_consumption"],
+                    *energy_lists(energy)["device_consumption"],
                     {"stat_consumption": estimate},
                 ]
-            }
+            },
         )
         return checked
 

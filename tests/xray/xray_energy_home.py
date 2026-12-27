@@ -29,6 +29,7 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
 )
+from tests.energy_settings_helpers import async_save_energy
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -242,6 +243,7 @@ async def async_set_energy_settings(
     """Save the energy settings, the way the energy dashboard does."""
     hass.config.components.add("energy")
     manager = await async_get_manager(hass)
-    await manager.async_update(
-        copy.deepcopy(PREFERENCES if preferences is None else preferences)  # type: ignore[arg-type]
+    await async_save_energy(
+        manager,
+        copy.deepcopy(PREFERENCES if preferences is None else preferences),  # type: ignore[arg-type]
     )

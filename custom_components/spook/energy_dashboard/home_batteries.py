@@ -36,6 +36,7 @@ from homeassistant.helpers.dispatcher import (
 )
 from homeassistant.util.hass_dict import HassKey
 
+from .core_format import preferences_of
 from .preferences import SIGNAL_ENERGY_SETTINGS_SAVED, async_follow_energy_settings
 
 if TYPE_CHECKING:
@@ -262,7 +263,7 @@ async def _async_read(hass: HomeAssistant) -> None:
     """
     preferences: Mapping[str, Any] = {}
     if "energy" in hass.config.components:
-        preferences = (await async_get_manager(hass)).data or {}
+        preferences = preferences_of(await async_get_manager(hass))
 
     _async_note(hass, home_battery_names(preferences))
 

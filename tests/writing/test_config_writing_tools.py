@@ -991,7 +991,13 @@ async def test_a_save_waits_for_the_editor_and_loses_nothing(
     assert await async_setup_component(hass, "config", {})
     view = config_views.registered_view(hass, "automation")
     assert view is not None
-    view.mutation_lock = lock = _ToldLock()
+    lock = _ToldLock()
+    if config_views.SHARED_EDITORS:
+        # The lock of the editor itself, the one every caller is handed.
+        # pylint: disable-next=protected-access
+        view.editor._lock = lock  # noqa: SLF001
+    else:
+        view.mutation_lock = lock
 
     async with lock:
         call = asyncio.create_task(

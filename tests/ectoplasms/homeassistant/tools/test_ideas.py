@@ -32,6 +32,7 @@ from custom_components.spook.ectoplasms.homeassistant.tools.start_idea import (
 from custom_components.spook.ideas.category import ICON_NOTE
 from custom_components.spook.ideas.finding import CREDIT
 from custom_components.spook.llm_tools.base import CREDIT_ASK
+from tests.energy_settings_helpers import held
 import pytest
 
 if TYPE_CHECKING:
@@ -256,11 +257,13 @@ async def test_a_name_on_the_energy_dashboard_makes_a_plug_the_machine(
 
     hass.config.components.add("energy")
     manager = Mock(
-        data={
-            "device_consumption": [
-                {"stat_consumption": "sensor.plug_7_power", "name": "Wasmachine"}
-            ]
-        }
+        data=held(
+            {
+                "device_consumption": [
+                    {"stat_consumption": "sensor.plug_7_power", "name": "Wasmachine"}
+                ]
+            }
+        )
     )
     with patch(
         "custom_components.spook.ideas.naming.async_get_manager",

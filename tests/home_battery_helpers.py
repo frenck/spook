@@ -10,6 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.spook.energy_dashboard.home_batteries import (
     async_setup_home_batteries,
 )
+from tests.energy_settings_helpers import async_save_energy
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -32,12 +33,13 @@ async def async_make_home_battery(hass: HomeAssistant, device_id: str) -> str:
 
     hass.config.components.add("energy")
     manager = await async_get_manager(hass)
-    await manager.async_update(
+    await async_save_energy(
+        manager,
         {
             "energy_sources": [
                 {"type": "battery", "stat_energy_from": meter, "stat_energy_to": meter}
             ]
-        }
+        },
     )
     await async_setup_home_batteries(hass)
     return meter

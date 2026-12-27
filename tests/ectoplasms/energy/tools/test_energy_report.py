@@ -16,7 +16,6 @@ from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
 
-from homeassistant.components.energy.data import ENERGY_SOURCE_SCHEMA
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics
@@ -30,6 +29,7 @@ from custom_components.spook.energy_dashboard.report import (
 from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
 import pytest
 from tests.ectoplasms.energy.tools.conftest import ENERGY, set_sensor
+from tests.energy_settings_helpers import async_save_energy, checked_sources
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -176,13 +176,12 @@ async def _set_up(
     for object_id in ("smart_plug_energy", "lamp_energy", "grid_export"):
         set_sensor(hass, object_id, "1", "kWh", ENERGY)
 
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
-            "energy_sources": ENERGY_SOURCE_SCHEMA(
-                _SOURCES if sources is None else sources
-            ),
+            "energy_sources": checked_sources(_SOURCES if sources is None else sources),
             "device_consumption": _DEVICES if devices is None else devices,
-        }
+        },
     )
     await hass.async_block_till_done()
 
@@ -632,7 +631,7 @@ async def test_nothing_on_the_dashboard(
     hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
 ) -> None:
     """Test an empty dashboard is said to be empty."""
-    await energy.async_update({"energy_sources": [], "device_consumption": []})
+    await async_save_energy(energy, {"energy_sources": [], "device_consumption": []})
 
     result = await call(_NAME, hass_admin_user)
 

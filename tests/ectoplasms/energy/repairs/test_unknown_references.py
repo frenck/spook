@@ -26,6 +26,12 @@ from custom_components.spook.ectoplasms.energy.repairs.unknown_references import
 )
 from custom_components.spook.repairs import LookOutcome
 from tests.repair_helpers import async_issue_about
+from tests.energy_settings_helpers import (
+    async_save_energy,
+    hold_energy,
+    issues_of_devices,
+    issues_of_sources,
+)
 
 if TYPE_CHECKING:
     import asyncio
@@ -55,12 +61,15 @@ def _install_validation(
 async def _with_a_source(hass: HomeAssistant) -> None:
     """Give the energy settings a source, so the repair has something to look at."""
     manager = await async_get_manager(hass)
-    manager.data = {
-        "energy_sources": [
-            {"type": "gas", "stat_energy_from": "sensor.ghost_meter"},
-        ],
-        "device_consumption": [],
-    }
+    hold_energy(
+        manager,
+        {
+            "energy_sources": [
+                {"type": "gas", "stat_energy_from": "sensor.ghost_meter"},
+            ],
+            "device_consumption": [],
+        },
+    )
 
 
 async def test_missing_energy_entity_creates_issue(
@@ -74,7 +83,7 @@ async def test_missing_energy_entity_creates_issue(
     source_issues.add_issue(hass, "entity_not_defined", "sensor.ghost_meter")
     # A transient issue type must not be reported.
     source_issues.add_issue(hass, "entity_unavailable", "sensor.flaky")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
 
     _install_validation(hass, monkeypatch, result)
 
@@ -101,7 +110,7 @@ async def test_only_transient_issues_create_no_issue(
     result = EnergyPreferencesValidation()
     device_issues = ValidationIssues()
     device_issues.add_issue(hass, "entity_unavailable", "sensor.flaky")
-    result.device_consumption.append(device_issues)
+    issues_of_devices(result).append(device_issues)
 
     _install_validation(hass, monkeypatch, result)
 
@@ -176,7 +185,7 @@ async def test_a_source_kept_by_statistics_alone_is_not_unknown(
     source_issues = ValidationIssues()
     source_issues.add_issue(hass, "entity_not_defined", "sensor.gas_from_a_service")
     source_issues.add_issue(hass, "entity_not_defined", "sensor.ghost_meter")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
 
     _install_validation(hass, monkeypatch, result)
     marker = _install_statistics(
@@ -218,7 +227,7 @@ async def test_an_entity_without_a_state_is_not_unknown_either(
     result = EnergyPreferencesValidation()
     source_issues = ValidationIssues()
     source_issues.add_issue(hass, "entity_not_defined", "sensor.quiet_for_now")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
 
     _install_validation(hass, monkeypatch, result)
 
@@ -251,7 +260,7 @@ async def test_a_deleted_entity_is_still_worth_saying(
     result = EnergyPreferencesValidation()
     source_issues = ValidationIssues()
     source_issues.add_issue(hass, "entity_not_defined", "sensor.removed_meter")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
 
     _install_validation(hass, monkeypatch, result)
     marker = _install_statistics(monkeypatch, {"sensor.removed_meter": None})
@@ -293,7 +302,7 @@ async def test_statistics_that_carry_a_name_were_put_there_by_something(
     result = EnergyPreferencesValidation()
     source_issues = ValidationIssues()
     source_issues.add_issue(hass, "entity_not_defined", "sensor.the_meter")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
 
     _install_validation(hass, monkeypatch, result)
     marker = _install_statistics(
@@ -331,21 +340,24 @@ async def test_a_price_entity_is_not_let_off_by_statistics(
     `stat_` holds a statistic, `entity_` holds an entity that has to be there.
     """
     manager = await async_get_manager(hass)
-    manager.data = {
-        "energy_sources": [
-            {
-                "type": "gas",
-                "stat_energy_from": "sensor.gas_from_a_service",
-                "entity_energy_price": "sensor.the_price",
-            },
-        ],
-        "device_consumption": [],
-    }
+    hold_energy(
+        manager,
+        {
+            "energy_sources": [
+                {
+                    "type": "gas",
+                    "stat_energy_from": "sensor.gas_from_a_service",
+                    "entity_energy_price": "sensor.the_price",
+                },
+            ],
+            "device_consumption": [],
+        },
+    )
 
     result = EnergyPreferencesValidation()
     source_issues = ValidationIssues()
     source_issues.add_issue(hass, "entity_not_defined", "sensor.the_price")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
 
     _install_validation(hass, monkeypatch, result)
     marker = _install_statistics(monkeypatch, {"sensor.the_price": "Priced elsewhere"})
@@ -370,27 +382,30 @@ async def test_a_price_in_the_older_grid_form_is_not_let_off_either(
     read off the state just the same.
     """
     manager = await async_get_manager(hass)
-    manager.data = {
-        "energy_sources": [
-            {
-                "type": "grid",
-                "flow_from": [
-                    {
-                        "stat_energy_from": "sensor.imported",
-                        "entity_energy_price": "sensor.the_price",
-                    }
-                ],
-                "flow_to": [],
-                "cost_adjustment_day": 0.0,
-            },
-        ],
-        "device_consumption": [],
-    }
+    hold_energy(
+        manager,
+        {
+            "energy_sources": [
+                {
+                    "type": "grid",
+                    "flow_from": [
+                        {
+                            "stat_energy_from": "sensor.imported",
+                            "entity_energy_price": "sensor.the_price",
+                        }
+                    ],
+                    "flow_to": [],
+                    "cost_adjustment_day": 0.0,
+                },
+            ],
+            "device_consumption": [],
+        },
+    )
 
     result = EnergyPreferencesValidation()
     source_issues = ValidationIssues()
     source_issues.add_issue(hass, "entity_not_defined", "sensor.the_price")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
 
     _install_validation(hass, monkeypatch, result)
     marker = _install_statistics(monkeypatch, {"sensor.the_price": "Priced elsewhere"})
@@ -425,7 +440,7 @@ async def test_saving_the_energy_settings_gets_a_look(
     result = EnergyPreferencesValidation()
     source_issues = ValidationIssues()
     source_issues.add_issue(hass, "entity_not_defined", "sensor.ghost_meter")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
     _install_validation(hass, monkeypatch, result)
 
     repair = SpookRepair(hass)
@@ -435,7 +450,7 @@ async def test_saving_the_energy_settings_gets_a_look(
 
     # The settings are fixed, and saved the way the energy panel saves them.
     _install_validation(hass, monkeypatch, EnergyPreferencesValidation())
-    await (await async_get_manager(hass)).async_update({"energy_sources": []})
+    await async_save_energy(await async_get_manager(hass), {"energy_sources": []})
     await _flush_debouncer(hass, freezer)
 
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
@@ -466,7 +481,7 @@ async def test_a_deactivated_repair_no_longer_follows_the_energy_settings(
         calls += 1
 
     monkeypatch.setattr(repair, "inspect_debouncer", SimpleNamespace(async_call=_count))
-    await (await async_get_manager(hass)).async_update({"energy_sources": []})
+    await async_save_energy(await async_get_manager(hass), {"energy_sources": []})
     await hass.async_block_till_done()
 
     assert calls == 0
@@ -531,7 +546,7 @@ async def test_a_recorder_too_slow_to_answer_could_not_look(
     result = EnergyPreferencesValidation()
     source_issues = ValidationIssues()
     source_issues.add_issue(hass, "entity_not_defined", "sensor.ghost_meter")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
     _install_validation(hass, monkeypatch, result)
     marker = _install_statistics(monkeypatch, {})
     hass.data[marker] = SimpleNamespace(migration_in_progress=False)
@@ -574,7 +589,7 @@ async def test_a_recorder_migrating_its_database_is_not_asked(
     result = EnergyPreferencesValidation()
     source_issues = ValidationIssues()
     source_issues.add_issue(hass, "entity_not_defined", "sensor.ghost_meter")
-    result.energy_sources.append(source_issues)
+    issues_of_sources(result).append(source_issues)
     _install_validation(hass, monkeypatch, result)
     await _with_a_source(hass)
 
@@ -632,7 +647,7 @@ async def test_energy_settings_without_anything_are_nothing_to_look_at(
 ) -> None:
     """Test energy settings with no source and no device have nothing to judge."""
     _install_validation(hass, monkeypatch, EnergyPreferencesValidation())
-    (await async_get_manager(hass)).data = preferences  # type: ignore[assignment]
+    hold_energy(await async_get_manager(hass), preferences)
 
     repair = SpookRepair(hass)
     # pylint: disable-next=protected-access
@@ -680,7 +695,7 @@ async def test_energy_settings_with_nothing_wrong_are_fine(
 ) -> None:
     """Test energy settings with something in them, all of it known, look fine."""
     _install_validation(hass, monkeypatch, EnergyPreferencesValidation())
-    (await async_get_manager(hass)).data = preferences  # type: ignore[assignment]
+    hold_energy(await async_get_manager(hass), preferences)
 
     repair = SpookRepair(hass)
     # pylint: disable-next=protected-access

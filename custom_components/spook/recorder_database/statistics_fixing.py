@@ -46,6 +46,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import get_instance
 
 from ..dashboards.tools import fingerprint
+from ..energy_dashboard.core_format import preferences_of
 from ..energy_dashboard.tools import on_dashboard
 from ..ui_helpers.writing import async_used_by
 from ..usage.finding import dashboards_not_read
@@ -212,7 +213,7 @@ async def async_look(hass: HomeAssistant, statistic_ids: list[str]) -> Statistic
     # The energy settings are kept in memory, so read now, right after the
     # check: a meter put on the energy dashboard while Spook looked is
     # shown all the same.
-    dashboard = on_dashboard(energy.data or {})
+    dashboard = on_dashboard(preferences_of(energy))
     look.energy = {
         statistic_id: sorted(dashboard[statistic_id])
         for statistic_id in look.statistic_ids

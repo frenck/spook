@@ -24,6 +24,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.helpers import entity_registry as er
 
+from ..energy_dashboard.core_format import DEVICE_LISTS
 from ..energy_dashboard.tools import DEVICE_PLACES, on_dashboard, shown_name
 from ..ui_helpers.sources import async_helper_sources
 
@@ -72,12 +73,21 @@ _HOUR: Final = timedelta(hours=1)
 #: meters move with the grid meter by what they are, and explain nothing.
 _SOURCE_PLACES: Final = frozenset({"grid", "solar", "battery", "gas", "water"})
 
-#: The lists of individual devices in the preferences of the dashboard.
-_DEVICE_LISTS: Final = (
-    "device_consumption",
-    "device_consumption_water",
-    "device_consumption_gas",
-)
+#: What each place on the dashboard counts. Heat and gas can be in kWh too,
+#: so the unit alone does not keep them apart from electricity.
+_RESOURCES_OF_PLACES: Final = {
+    "grid": "electricity",
+    "solar": "electricity",
+    "battery": "electricity",
+    "home": "electricity",
+    "device": "electricity",
+    "gas": "gas",
+    "gas_device": "gas",
+    "water": "water",
+    "water_device": "water",
+    "heat": "heat",
+    "heat_device": "heat",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +186,31 @@ class _Other:
     on_dashboard: bool
 
 
+def _resources(places: Iterable[str]) -> set[str]:
+    """Return what the meters in these places on the dashboard count."""
+    return {
+        _RESOURCES_OF_PLACES[place] for place in places if place in _RESOURCES_OF_PLACES
+    }
+
+
+def _counting_else(meter: str, preferences: Mapping[str, Any]) -> set[str]:
+    """Return the meters on the dashboard that count what this one does not.
+
+    Only of a meter on the dashboard: one off it can count anything. Heat
+    on its own supply, in kWh like electricity, explains no grid jump.
+    """
+    found = on_dashboard(preferences)
+    resources = _resources(found.get(meter, ()))
+    if len(resources) != 1:
+        return set()
+
+    return {
+        statistic_id
+        for statistic_id, places in found.items()
+        if (counts := _resources(places)) and not counts & resources
+    }
+
+
 def _devices(
     hass: HomeAssistant, meter: str, preferences: Mapping[str, Any]
 ) -> dict[str, _Other]:
@@ -184,10 +219,14 @@ def _devices(
     One inside the meter itself is a top one: the meter is what is
     explained, so it is not compared with.
     """
+    # A meter on the dashboard is compared with the devices of what it
+    # counts only: a heat pump on its own supply is no electrical load.
+    resources = _resources(on_dashboard(preferences).get(meter, ()))
     items = [
         item
-        for key in _DEVICE_LISTS
-        # The one of gas devices only since Home Assistant 2026.12.
+        for key, resource in DEVICE_LISTS.items()
+        if len(resources) != 1 or resource in resources
+        # Gas devices only since Home Assistant 2026.12, heat since 2027.1.
         for item in preferences.get(key) or []
     ]
 
@@ -234,6 +273,13 @@ def _left_out(
         for device_id in devices
         for entry in er.async_entries_for_device(entity_registry, device_id)
     }
+    # A heat source is left out too, but not the device it is on: that is
+    # often a heat pump, and what it draws is real electrical load.
+    left_out |= {
+        statistic_id
+        for statistic_id, places in on_dashboard(preferences).items()
+        if "heat" in places and not places & DEVICE_PLACES
+    }
 
     for config_entry in hass.config_entries.async_entries():
         counts_from = {
@@ -265,7 +311,9 @@ def _others(
     devices = _devices(hass, meter, preferences)
     # A device on the dashboard always counts, also one that shares its
     # device with a source, like a charger that measures the grid too.
-    left_out = _left_out(hass, meter, preferences) - devices.keys()
+    left_out = (
+        _left_out(hass, meter, preferences) | _counting_else(meter, preferences)
+    ) - devices.keys()
 
     others: dict[str, _Other] = {}
     for statistic_id, source in sources.items():

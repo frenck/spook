@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING, Any, override
 
 import probatio
 
-from homeassistant.components.energy.data import EnergyManager
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....energy_dashboard.core_format import takes_list
 from ....energy_dashboard.devices import async_add_devices
 from ....energy_dashboard.tools import (
     DEVICE_PLACES,
@@ -80,7 +80,7 @@ def _misasked(args: Mapping[str, Any], place: str) -> str | None:
     """Return why what is asked does not go together, or None."""
     # Gas devices came with Home Assistant 2026.12. Before that, the energy
     # manager drops a list it does not know without a word.
-    if PLACES[place].key not in EnergyManager.default_preferences():
+    if not takes_list(PLACES[place].key):
         return (
             "This version of Home Assistant cannot put a sensor on the energy "
             f"dashboard as {place_words(place)}: that came with Home "
