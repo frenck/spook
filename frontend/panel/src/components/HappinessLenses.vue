@@ -125,7 +125,7 @@ const detail = computed(() => {
         v-for="tile in tiles"
         :key="tile.lens"
         type="button"
-        class="flex min-h-14 items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+        class="flex min-h-14 items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary 2xl:gap-2"
         :class="{ 'bg-elevated': opened === tile.lens }"
         :aria-expanded="opened === tile.lens"
         aria-controls="happiness-lens"
@@ -160,7 +160,10 @@ const detail = computed(() => {
           </template>
         </ScoreRing>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm font-semibold text-highlighted">
+          <!-- Six in a row is narrow for a long name: there it wraps. -->
+          <span
+            class="block truncate text-sm font-semibold text-highlighted 2xl:wrap-break-word 2xl:hyphens-auto 2xl:whitespace-normal"
+          >
             {{ tile.name }}
           </span>
           <span
