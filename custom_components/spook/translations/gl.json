@@ -20,7 +20,7 @@
             "no_infrared_emitter": "{name} envía as súas ordes a través dun emisor de infravermellos, e Home Assistant non ten ningún agora mesmo. Cando teña un, busca {name} en **Axustes** > **Dispositivos e servizos** para configurala."
         },
         "create_entry": {
-            "welcome": "Xa estou dentro 👻\n\nDáme uns minutos para botar unha ollada. Seguramente atoparei unhas cantas cousas. Xa estaban aí. Hoxe non se estragou nada. Atoparalas en [Reparacións](/config/repairs).\n\nQueres ver como vai a túa casa, cun número? [Abre o meu panel](/spook). Máis adiante, atoparalo como **Spook** na barra lateral. Non está? Vai a **Axustes** > **Dispositivos e servizos** > **Spook**, e selecciona **Axustes de Spook**.\n\nÉ a primeira vez que me ves? [Os teus primeiros dez minutos]({documentation_url}/usage) ensínanche isto."
+            "welcome": "Xa estou dentro 👻\n\nDáme uns minutos para botar unha ollada. Seguramente atoparei unhas cantas cousas. Xa estaban aí. Hoxe non se estragou nada. Atoparalas en [Reparacións](/config/repairs).\n\nQueres ver como vai a túa casa, cun número? [Abre o meu panel](/spook). Máis adiante, atoparalo como **Spook** na barra lateral. Non está? Vai a **Axustes** > **Dispositivos e servizos** > **Spook**, e selecciona **Axustes de Spook**.\n\nÉ a primeira vez que me ves? [Os teus primeiros dez minutos]({documentation_url}/usage{referral}) ensínanche isto."
         },
         "error": {
             "not_installed": "{name} aínda non está instalada. Instálaa primeiro no Marketplace e logo selecciona Continuar."
@@ -1117,6 +1117,54 @@
                 }
             },
             "title": "Spook mudouse aquí: comeza por isto"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) ten partes que nunca poden funcionar, por moitas veces que se execute.\n\n{found}\n\nQue significa cada liña:\n\n- Unha acción que aparece con `response_variable` non dá ningunha resposta, así que pedirlla fai fallar o paso sempre. Quita `response_variable`.\n- Unha acción que aparece sen el só serve para dar unha resposta, así que chamala sen recollela fai fallar o paso sempre. Engade `response_variable: result` e usa o que contén.\n- `above` igual ou maior ca `below`: ningún valor cumpre nunca as dúas cousas, así que o disparador nunca se activa e a condición nunca se cumpre. Para un rango, fai que `above` sexa menor ca `below`. Se buscas por debaixo dun valor ou por riba doutro, usa dous disparadores, ou unha condición `or`.\n- `color_temp` ou `kelvin`: as luces xa non aceptan ningún dos dous, así que a acción de luz falla. Usa `color_temp_kelvin`, en kelvin.\n\n[Edita a automatización]({edit}) e cambia o que aparece na lista.\n\nSpook 👻 O teu colega.",
+            "title": "{automation} ten partes que nunca poden funcionar"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) está feita co blueprint `{blueprint}`. O blueprint ten partes que nunca poden funcionar, enchas o que enchas.\n\n{found}\n\nQue significa cada liña:\n\n- Unha acción que aparece con `response_variable` non dá ningunha resposta, así que pedirlla fai fallar o paso sempre. Quita `response_variable`.\n- Unha acción que aparece sen el só serve para dar unha resposta, así que chamala sen recollela fai fallar o paso sempre. Engade `response_variable: result` e usa o que contén.\n- `above` igual ou maior ca `below`: ningún valor cumpre nunca as dúas cousas, así que o disparador nunca se activa e a condición nunca se cumpre. Para un rango, fai que `above` sexa menor ca `below`. Se buscas por debaixo dun valor ou por riba doutro, usa dous disparadores, ou unha condición `or`.\n- `color_temp` ou `kelvin`: as luces xa non aceptan ningún dos dous, así que a acción de luz falla. Usa `color_temp_kelvin`, en kelvin.\n\nIsto non é algo que cambiar na propia automatización. Busca unha versión máis recente do blueprint, ou avisa o seu autor. Se te manexas con YAML, tamén podes [cambiar o blueprint](/config/blueprint/dashboard) pola túa conta.\n\nSpook 👻 O teu colega.",
+            "title": "O blueprint de {automation} ten partes que nunca poden funcionar"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) ten axustes que non fan nada. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca chega a usarse con `mode: restart`: ese modo nunca rexeita unha execución.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\n[Edita a automatización]({edit}) e escolle o modo que querías, ponlle un tempo límite á espera, ou quita o axuste.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
+            "title": "{automation} ten axustes que non fan nada"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) está feita co blueprint `{blueprint}`. O blueprint ten axustes que non fan nada, enchas o que enchas. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca chega a usarse con `mode: restart`: ese modo nunca rexeita unha execución.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\nIsto non é algo que cambiar na propia automatización. Busca unha versión máis recente do blueprint, ou avisa o seu autor. Se te manexas con YAML, tamén podes [cambiar o blueprint](/config/blueprint/dashboard) pola túa conta.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
+            "title": "O blueprint de {automation} ten axustes que non fan nada"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) segue usando os nomes antigos de entidades que se renomearon.\n\n{entities}\n\nOs seus pasos están ben, pero Home Assistant só busca os nomes cando carga a automatización. Ata que o faga, estes pasos xa non poden chegar aos seus obxectivos.\n\n[Edita a automatización]({edit}), cambia algo pequeno, como a súa descrición, e garda. Reiniciar Home Assistant tamén funciona. Recargar non: iso omite unha automatización que non cambiou.\n\nSpook 👻 O teu colega.",
+            "title": "{automation} segue usando nomes de antes dun cambio de nome"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) axusta luces só con `color_temp`, que as luces xa non aceptan.\n\n{found}\n\nActivar a escena axusta o resto destas luces, e deixa a súa temperatura de cor como estaba.\n\n[Edita a escena]({edit}): volve axustar a temperatura de cor de cada luz, e garda. Ou, en YAML, escríbea como `color_temp_kelvin`, en kelvin.\n\nSpook 👻 O teu colega.",
+            "title": "{scene} ten luces que non pode axustar"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) ten partes que nunca poden funcionar, por moitas veces que se execute.\n\n{found}\n\nQue significa cada liña:\n\n- Unha acción que aparece con `response_variable` non dá ningunha resposta, así que pedirlla fai fallar o paso sempre. Quita `response_variable`.\n- Unha acción que aparece sen el só serve para dar unha resposta, así que chamala sen recollela fai fallar o paso sempre. Engade `response_variable: result` e usa o que contén.\n- `above` igual ou maior ca `below`: ningún valor cumpre nunca as dúas cousas, así que o disparador nunca se activa e a condición nunca se cumpre. Para un rango, fai que `above` sexa menor ca `below`. Se buscas por debaixo dun valor ou por riba doutro, usa dous disparadores, ou unha condición `or`.\n- `color_temp` ou `kelvin`: as luces xa non aceptan ningún dos dous, así que a acción de luz falla. Usa `color_temp_kelvin`, en kelvin.\n\n[Edita o script]({edit}) e cambia o que aparece na lista.\n\nSpook 👻 O teu colega.",
+            "title": "{script} ten partes que nunca poden funcionar"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) está feito co blueprint `{blueprint}`. O blueprint ten partes que nunca poden funcionar, enchas o que enchas.\n\n{found}\n\nQue significa cada liña:\n\n- Unha acción que aparece con `response_variable` non dá ningunha resposta, así que pedirlla fai fallar o paso sempre. Quita `response_variable`.\n- Unha acción que aparece sen el só serve para dar unha resposta, así que chamala sen recollela fai fallar o paso sempre. Engade `response_variable: result` e usa o que contén.\n- `above` igual ou maior ca `below`: ningún valor cumpre nunca as dúas cousas, así que o disparador nunca se activa e a condición nunca se cumpre. Para un rango, fai que `above` sexa menor ca `below`. Se buscas por debaixo dun valor ou por riba doutro, usa dous disparadores, ou unha condición `or`.\n- `color_temp` ou `kelvin`: as luces xa non aceptan ningún dos dous, así que a acción de luz falla. Usa `color_temp_kelvin`, en kelvin.\n\nIsto non é algo que cambiar no propio script. Busca unha versión máis recente do blueprint, ou avisa o seu autor. Se te manexas con YAML, tamén podes [cambiar o blueprint](/config/blueprint/dashboard) pola túa conta.\n\nSpook 👻 O teu colega.",
+            "title": "O blueprint de {script} ten partes que nunca poden funcionar"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) ten axustes que non fan nada. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca chega a usarse con `mode: restart`: ese modo nunca rexeita unha execución.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\n[Edita o script]({edit}) e escolle o modo que querías, ponlle un tempo límite á espera, ou quita o axuste.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
+            "title": "{script} ten axustes que non fan nada"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) está feito co blueprint `{blueprint}`. O blueprint ten axustes que non fan nada, enchas o que enchas. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca chega a usarse con `mode: restart`: ese modo nunca rexeita unha execución.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\nIsto non é algo que cambiar no propio script. Busca unha versión máis recente do blueprint, ou avisa o seu autor. Se te manexas con YAML, tamén podes [cambiar o blueprint](/config/blueprint/dashboard) pola túa conta.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
+            "title": "O blueprint de {script} ten axustes que non fan nada"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) segue usando os nomes antigos de entidades que se renomearon.\n\n{entities}\n\nOs seus pasos están ben, pero Home Assistant só busca os nomes cando carga o script. Ata que o faga, estes pasos xa non poden chegar aos seus obxectivos.\n\n[Edita o script]({edit}), cambia algo pequeno, como a súa descrición, e garda. Reiniciar Home Assistant tamén funciona. Recargar non: iso omite un script que non cambiou.\n\nSpook 👻 O teu colega.",
+            "title": "{script} segue usando nomes de antes dun cambio de nome"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "config_panel": {
@@ -1544,7 +1592,8 @@
                 "visibility": {
                     "name": "Visibilidade",
                     "description": "Amosar a insignia só cando se cumpran todas estas condicións. Sen ningunha, amósase sempre.",
-                    "unavailable": "Esta versión de Home Assistant non pode editar aquí as condicións. Usa o editor de código."
+                    "unavailable": "Esta versión de Home Assistant non pode editar aquí as condicións. Usa o editor de código.",
+                    "not_read": "Esta versión de Home Assistant aínda non pode ler estas condicións para unha tarxeta, así que a insignia amósase sempre. Funcionan a partir de Home Assistant 2027.1."
                 }
             },
             "empty": "Agora mesmo non se amosa ningunha insignia. Fóra do editor, a tarxeta desaparece ata que se amose unha.",
@@ -1906,7 +1955,8 @@
                     "number": "O número moveuse"
                 },
                 "model_versions": {
-                    "1": "A primeira versión."
+                    "1": "A primeira versión.",
+                    "2": "Comprobacións novas: partes de automatizacións, scripts e escenas que nunca poden funcionar, e axustes que non fan nada."
                 },
                 "model_learn_more": "Todas as versións"
             },
@@ -1952,8 +2002,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Dispositivos Zigbee e Z-Wave sen conexión",
-                    "description": "Dispositivos Zigbee (ZHA) ou Z-Wave que a súa propia rede dá por desconectados ou mortos. Unha proporción de todos eles."
+                    "name": "Dispositivos Zigbee, Z-Wave e Matter sen conexión",
+                    "description": "Dispositivos Zigbee (ZHA), Z-Wave ou Matter que a súa propia rede dá por desconectados ou mortos. Unha proporción de todos eles."
                 },
                 "integration_retrying": {
                     "name": "Integracións que seguen tentándoo",
@@ -2235,7 +2285,7 @@
                 "title": "Felicidade",
                 "counts_after": {
                     "name": "Conta despois de",
-                    "description": "Unha batería baixa, un dispositivo Zigbee ou Z-Wave sen conexión, un reinicio pendente ou unha integración que segue tentándoo teñen estas horas antes de custarlle á miña felicidade."
+                    "description": "Unha batería baixa, un dispositivo Zigbee, Z-Wave ou Matter sen conexión, un reinicio pendente ou unha integración que segue tentándoo teñen estas horas antes de custarlle á miña felicidade."
                 },
                 "backup_late": {
                     "name": "Atraso da copia de seguridade",
@@ -2260,7 +2310,7 @@
                 "title": "Editor de código",
                 "help": {
                     "name": "Spook no editor de código",
-                    "description": "Onde escribes un modelo, como na ferramenta de modelos ou no YAML dunha tarxeta, sinalo o que se pode escribir mellor, cun botón que o fai por ti. Un modelo ten un botón que lle dá un formato ordenado, e outro botón enumera todos os problemas do editor. O que digo leva a miña pantasma. Desactivado, o editor de código volve ser só de Home Assistant. Vale para ti, en todos os navegadores nos que inicies sesión."
+                    "description": "Onde escribes un modelo, como na ferramenta de modelos ou no YAML dunha tarxeta, sinalo o que se pode escribir mellor, cun botón que o fai por ti. Un modelo ten un botón que lle dá un formato ordenado, e outro botón enumera todos os problemas do editor. O que digo leva a miña pantasma. Desactivado, o editor de código volve ser só de Home Assistant, e Abrir en VS Code tamén desaparece, mesmo na ferramenta de modelos e nos menús das túas automatizacións, scripts, escenas e paneis de control. Vale para ti, en todos os navegadores nos que inicies sesión."
                 },
                 "theme": {
                     "name": "Tema do editor",
@@ -2437,6 +2487,22 @@
                 "never_true": "Isto nunca se pode cumprir: nunca dá verdadeiro.",
                 "never_fires": "Isto nunca se activa: nunca cambia de falso a verdadeiro.",
                 "never_rendered": "Home Assistant nunca procesa un modelo aquí: compara este mesmo texto co estado, e ningún estado é nunca este texto. Usa no seu lugar un disparador ou unha condición de modelo."
+            },
+            "vscode": {
+                "label": "Abrir en VS Code",
+                "insiders": "Abrir en VS Code Insiders",
+                "tooltip": "Abre a versión gardada en VS Code. Os cambios sen gardar quedan aquí.",
+                "saved": "Isto abre a versión gardada en Home Assistant.",
+                "template": "Abre este modelo no bloc de probas de VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Server precisa ter Spook instalado. Isto abre a aplicación nunha lapela nova, e o elemento chega cando Spook estea conectado alí.",
+                "studio_sent": "Enviado a Studio Code Server. Cambia a esa lapela para continuar.",
+                "studio_waiting": "Studio Code Server ábrese nunha lapela nova. O elemento chega alí despois, se Spook se conecta en menos de dous minutos. Nada para entón? Comproba que Spook estea instalado en Studio Code Server, e téntao de novo.",
+                "web": "VS Code for the Web",
+                "web_hint": "Conecta Spook a esta casa en vscode.dev coa mesma conta, e logo téntao de novo aquí.",
+                "sent": "Enviado a VS Code for the Web. Cambia a esa lapela para continuar.",
+                "error": "Non se puido abrir isto en VS Code. Comproba a túa conexión e téntao de novo.",
+                "close": "Pechar"
             }
         },
         "icon_picker": {
@@ -2904,7 +2970,9 @@
                     "twins_one": "{device} é unha soa cousa que ven {count} integracións. Debúxoo unha vez.",
                     "twins_many": "Cousas que ve máis dunha integración: {count}. Debuxo cada unha unha vez.",
                     "loose": "Entidades aquí sen o seu dispositivo: {count}. O seu dispositivo está noutro cuarto, ou non teñen ningún, como un axudante.",
-                    "services": "Servizos aquí: {count}. Como a previsión do tempo, non viven en ningures, así que os deixo fóra do debuxo."
+                    "services": "Servizos aquí: {count}. Como a previsión do tempo, non viven en ningures, así que os deixo fóra do debuxo.",
+                    "from_whole_title": "O seu cuarto vén do dispositivo do que forma parte",
+                    "from_whole": "{device} non ten cuarto en Home Assistant. O dispositivo do que forma parte está neste cuarto, así que o poño aquí tamén."
                 },
                 "label": "O debuxo de {area}. Arrástrao ou usa as frechas para movelo, máis e menos para achegar e afastar, e cero para axustalo de novo.",
                 "more_left": "Máis á esquerda: {count}",
@@ -3112,7 +3180,8 @@
                     "show_in_room": "Amosalo en {area}",
                     "alone": "Nada se conecta a través del. Non forma parte de nada, e nada máis o ve dúas veces.",
                     "alone_network": "En Home Assistant, nada se conecta a través del. Na súa rede, dispositivos conectados a el ou detrás del: {count}.",
-                    "alone_passes_on": "En Home Assistant, nada se conecta a través del. Na súa rede, dálles paso a outros."
+                    "alone_passes_on": "En Home Assistant, nada se conecta a través del. Na súa rede, dálles paso a outros.",
+                    "from_whole": "{device} non ten cuarto en Home Assistant. O dispositivo do que forma parte si, así que o poño alí tamén."
                 },
                 "power": {
                     "today": "Hoxe",
@@ -3255,7 +3324,8 @@
                     "via_elsewhere": "Conéctase a través de {hub}, en {area}.",
                     "twin": "Unha soa cousa, vista por {integrations}.",
                     "room_from_twin": "Home Assistant non o ten en ningún cuarto. Póñoo aquí, onde está o seu xemelgo.",
-                    "twin_without_room": "En Home Assistant, o seu lado de {integration} non ten cuarto. Guíome por este."
+                    "twin_without_room": "En Home Assistant, o seu lado de {integration} non ten cuarto. Guíome por este.",
+                    "room_from_whole": "Home Assistant non o ten en ningún cuarto. Póñoo aquí, onde está o dispositivo do que forma parte."
                 }
             },
             "look": {
@@ -4824,6 +4894,26 @@
             "unused_labels": {
                 "name": "Etiquetas sen usar",
                 "description": "Atopa etiquetas que non están en nada e que nada usa."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Partes que nunca poden funcionar en automatizacións",
+                "description": "Atopa pasos en automatizacións que fallan cada vez que se executan, como unha acción á que se lle pide unha resposta que non dá, e disparadores e condicións de estado numérico que ningún valor pode cumprir nunca."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Axustes que non fan nada en automatizacións",
+                "description": "Atopa axustes en automatizacións que Home Assistant nunca le onde están, como `max` co modo único, ou `continue_on_timeout` nunha espera sen tempo límite."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Luces que as escenas non poden axustar",
+                "description": "Atopa escenas que axustan unha luz só con `color_temp`, que as luces xa non aceptan."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Partes que nunca poden funcionar en scripts",
+                "description": "Atopa pasos en scripts que fallan cada vez que se executan, como unha acción á que se lle pide unha resposta que non dá, e disparadores e condicións de estado numérico que ningún valor pode cumprir nunca."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Axustes que non fan nada en scripts",
+                "description": "Atopa axustes en scripts que Home Assistant nunca le onde están, como `max` co modo único, ou `continue_on_timeout` nunha espera sen tempo límite."
             }
         },
         "sessions_page": {
@@ -5159,8 +5249,44 @@
                 "thread_network": "Dicir como vai a rede Thread",
                 "thread_set_preferred_network": "Escoller a rede Thread principal",
                 "mqtt_listen": "Escoitar mensaxes MQTT",
-                "mqtt_clear_retained": "Borrar mensaxes MQTT gardadas"
+                "mqtt_clear_retained": "Borrar mensaxes MQTT gardadas",
+                "history": "Responder se estivo nun estado, canto tempo, cantas veces e cando foi a última",
+                "value_history": "Responder o máximo, o mínimo, a media e o consumo de sensores, e comparalos con antes",
+                "weather_forecast": "Ler o que di a previsión do tempo, hora a hora"
             }
+        },
+        "draft_preview": {
+            "name": "Borrador de VS Code",
+            "about": "Isto é un borrador. Gárdase en VS Code.",
+            "held": "Hai algo novo que se carga desde outro enderezo, ou que é código. Amósao, e o que escribas despois tamén se amosará ao momento.",
+            "show": "Amosalo",
+            "back": "Amosalo aquí",
+            "away": "VS Code non está conectado. Esta é a última versión que enviou, e os cambios que fagas aquí non chegan ao YAML.",
+            "mistake": "O YAML ten un erro. Esta é a última versión que funcionaba.",
+            "undrawn": "Non se puido debuxar a versión máis recente, así que o que ves pode ser anterior. Spook téntao de novo cando cambia o YAML.",
+            "large": "O borrador é grande de máis para envialo aquí. Esta é a última versión que cabe.",
+            "waiting": "O YAML cambiou en VS Code. Veralo aquí cando peches o que tes aberto.",
+            "none_away": "VS Code non amosa ningún borrador aquí. Abre a vista previa desde VS Code, e inicia sesión aquí coa mesma conta ca alí.",
+            "none_mistake": "O YAML ten un erro. O panel de control aparecerá aquí cando se corrixa.",
+            "none_undrawn": "Non se puido debuxar o panel de control. Spook téntao de novo cando cambia o YAML.",
+            "none_large": "O borrador é grande de máis para envialo aquí.",
+            "elsewhere": "Este borrador está aberto noutra lapela.",
+            "end_closed": "Este borrador pechouse en VS Code. Podes pechar esta lapela.",
+            "end_home": "VS Code xa non está conectado a esta casa. Podes pechar esta lapela.",
+            "end_rights": "Só un administrador pode ver un borrador, e ti xa non o es. Podes pechar esta lapela.",
+            "end_unsupported": "Spook non sabe como amosar un borrador nesta versión de Home Assistant. VS Code amosa un esbozo.",
+            "only_looking": "A vista previa dun borrador non cambia nada na túa casa.",
+            "stays": "A vista previa queda neste panel de control.",
+            "part_include": "Escrito noutro ficheiro",
+            "part_held": "Aínda non se amosa",
+            "refused_elsewhere": "Non se cambiou. Isto está escrito noutro ficheiro, ou úsase en máis sitios. Cámbiao alí.",
+            "refused_unsafe": "Non se cambiou. O YAML perdería algo, como un comentario. Cámbiao en VS Code.",
+            "refused_alike": "Non se cambiou. Hai outra cousa aquí que se ve igual, pero o seu YAML é distinto. Cámbiao en VS Code.",
+            "refused_too_much": "Non se cambiou. É demasiado dunha vez para descubrir que vai onde no YAML. Cámbiao en VS Code.",
+            "refused_moved_on": "Non se cambiou. Esa mesma parte acaba de cambiar en VS Code. Pecha o que tes aberto aquí para velo, e téntao de novo.",
+            "refused_mistake": "Non se cambiou. O YAML ten un erro agora mesmo. Corríxeo antes en VS Code.",
+            "refused_locked": "Non se cambiou. VS Code non aceptou o cambio.",
+            "refused_away": "Non se cambiou. VS Code non está conectado."
         }
     },
     "selector": {
@@ -5302,6 +5428,70 @@
                 "primary": "Principal",
                 "config": "Configuración",
                 "diagnostic": "Diagnóstico"
+            }
+        },
+        "history_period": {
+            "options": {
+                "today": "Hoxe",
+                "yesterday": "Onte",
+                "this_week": "Esta semana",
+                "last_week": "A semana pasada",
+                "this_month": "Este mes",
+                "last_month": "O mes pasado",
+                "this_year": "Este ano"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Polo menos",
+                "less_than": "Menos de",
+                "at_most": "Como máximo",
+                "more_than": "Máis de"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Nos últimos",
+                "period": "Período"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Máximo",
+                "lowest": "Mínimo",
+                "average": "Media",
+                "usage": "Consumo"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Un día antes",
+                "week_before": "Unha semana antes",
+                "year_before": "Un ano antes",
+                "period_before": "Xusto antes"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Nos próximos",
+                "period": "Período"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Hoxe",
+                "tonight": "Esta noite",
+                "tomorrow": "Mañá"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Humidade",
+                "cloud_coverage": "Nubosidade",
+                "dew_point": "Punto de orballo",
+                "pressure": "Presión",
+                "apparent_temperature": "Sensación térmica",
+                "precipitation_probability": "Probabilidade de chuvia"
             }
         }
     },
@@ -6329,6 +6519,10 @@
                 "persistent": {
                     "name": "Persistente",
                     "description": "Se o problema debe ser persistente, é dicir, se sobrevive aos reinicios de Home Assistant. De forma predeterminada, os problemas non son persistentes."
+                },
+                "fixable": {
+                    "name": "Reparable",
+                    "description": "Se está activado, seleccionar Enviar elimina o problema. Desactívao para amosar Ignorar no seu lugar. En ambos os casos, usa repairs.snooze para adiar o problema ou repairs.remove para eliminalo. Activa Persistente para conservalo tras os reinicios de Home Assistant."
                 }
             },
             "name": "Crear un problema",
@@ -9595,6 +9789,56 @@
                     "description": "O número de decimais aos que o filtro arredonda o seu valor."
                 }
             }
+        },
+        "history": {
+            "name": "Historial",
+            "description": "Mira atrás no historial das entidades e responde a catro preguntas á vez, para cada unha: se estivo nun estado, durante canto tempo, cantas veces e cando foi a última.",
+            "fields": {
+                "state": {
+                    "name": "Estado",
+                    "description": "O estado que buscar."
+                },
+                "window": {
+                    "name": "Xanela de tempo",
+                    "description": "Ata onde mirar atrás. De forma predeterminada, o historial gárdase 10 días."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Historial de valores",
+            "description": "Mira atrás nos valores dos sensores e responde para cada un: o máximo, o mínimo, a media e o consumo na xanela. Con «Comparado con», o mesmo para a xanela anterior, e as diferenzas.",
+            "fields": {
+                "window": {
+                    "name": "Xanela de tempo",
+                    "description": "Ata onde mirar atrás. As estatísticas recentes van en pasos de 5 minutos, as máis antigas por horas."
+                },
+                "compared_to": {
+                    "name": "Comparado con",
+                    "description": "Comparar cunha xanela anterior: a mesma dun día, unha semana ou un ano antes, ou a que vai xusto antes. Un período que aínda non rematou, como hoxe, compárase coa mesma parte do anterior."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Atopar un oco de bo tempo",
+            "description": "Atopa o primeiro tramo da xanela que se mantén seco o tempo suficiente, dentro da temperatura e do vento que indiques. Devolve o seu inicio e o seu fin, para cada entidade meteorolóxica.",
+            "fields": {
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "dry_for": {
+                    "name": "Seco durante polo menos",
+                    "description": "Canto tempo ten que manterse seco o tramo."
+                },
+                "temperature": {
+                    "name": "Temperatura",
+                    "description": "A temperatura que ten que cumprir todo o tramo."
+                },
+                "wind": {
+                    "name": "Vento",
+                    "description": "O vento dentro do que ten que manterse todo o tramo. Os refachos se a previsión os ten, se non, a velocidade do vento."
+                }
+            }
         }
     },
     "triggers": {
@@ -9919,6 +10163,150 @@
         "user_added": {
             "name": "Usuario engadido",
             "description": "Actívase cando se lle dá a alguén acceso a Home Assistant. Os usuarios que Home Assistant crea para as súas propias integracións non contan."
+        },
+        "rain_expected": {
+            "name": "Chuvia prevista",
+            "description": "Actívase cando a previsión comeza a ter chuvia na xanela. Sen cantidade nin probabilidade, conta calquera chuvia da previsión. Chuvia é calquera precipitación, incluídas a neve e a sarabia.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Activarse para cada entidade meteorolóxica, para a primeira que o prevexa, ou cando o prevexan todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "amount": {
+                    "name": "Cantidade superior a",
+                    "description": "Só conta a chuvia que supere esta cantidade."
+                },
+                "chance": {
+                    "name": "Probabilidade superior a",
+                    "description": "Só conta a chuvia cunha probabilidade maior ca esta. Se pos as dúas, unha mesma franxa da previsión ten que cumprir ambas."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Neve prevista",
+            "description": "Actívase cando a previsión comeza a ter neve na xanela, segundo o tempo que dá a previsión para cada franxa.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Activarse para cada entidade meteorolóxica, para a primeira que o prevexa, ou cando o prevexan todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Treboada prevista",
+            "description": "Actívase cando a previsión comeza a ter treboada na xanela, segundo o tempo que dá a previsión para cada franxa.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Activarse para cada entidade meteorolóxica, para a primeira que o prevexa, ou cando o prevexan todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatura prevista",
+            "description": "Actívase cando a previsión comeza a ter na xanela unha temperatura que cumpre o limiar. Calor hoxe, xeada esta noite.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Activarse para cada entidade meteorolóxica, para a primeira que o prevexa, ou cando o prevexan todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "threshold": {
+                    "name": "Limiar",
+                    "description": "Por riba: nalgún momento da xanela supérao. Por debaixo: nalgún momento baixa del. Dentro do rango: toda a xanela se mantén nel. Fóra do rango: nalgún momento sae del."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Vento previsto",
+            "description": "Actívase cando a previsión comeza a ter na xanela un vento que cumpre o limiar. Os refachos se a previsión os ten, se non, a velocidade do vento.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Activarse para cada entidade meteorolóxica, para a primeira que o prevexa, ou cando o prevexan todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "threshold": {
+                    "name": "Limiar",
+                    "description": "Por riba: nalgún momento da xanela supérao. Por debaixo: nalgún momento baixa del. Dentro do rango: toda a xanela se mantén nel. Fóra do rango: nalgún momento sae del."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV previsto",
+            "description": "Actívase cando a previsión comeza a ter na xanela un índice UV que cumpre o limiar. Por riba de 6, toca crema solar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Activarse para cada entidade meteorolóxica, para a primeira que o prevexa, ou cando o prevexan todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "threshold": {
+                    "name": "Limiar",
+                    "description": "Por riba: nalgún momento da xanela supérao. Por debaixo: nalgún momento baixa del. Dentro do rango: toda a xanela se mantén nel. Fóra do rango: nalgún momento sae del."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Tramo seco previsto",
+            "description": "Actívase cando a previsión comeza a ter un tramo seco na xanela, polo menos tan longo como pidas. Para a coada, cortar a herba ou pintar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Activarse para cada entidade meteorolóxica, para a primeira que o prevexa, ou cando o prevexan todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "dry_for": {
+                    "name": "Seco durante polo menos",
+                    "description": "Canto tempo ten que manterse seco o tramo."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Tempo meteorolóxico previsto",
+            "description": "Actívase cando a previsión comeza a ter na xanela un valor que cumpre o limiar. Para o que non cobren os demais, como a nubosidade ou a humidade.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Activarse para cada entidade meteorolóxica, para a primeira que o prevexa, ou cando o prevexan todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "value": {
+                    "name": "Valor",
+                    "description": "Que valor da previsión mirar."
+                },
+                "threshold": {
+                    "name": "Limiar",
+                    "description": "Por riba: nalgún momento da xanela supérao. Por debaixo: nalgún momento baixa del. Dentro do rango: toda a xanela se mantén nel. Fóra do rango: nalgún momento sae del. Na unidade da propia entidade meteorolóxica."
+                }
+            }
         }
     },
     "conditions": {
@@ -10029,6 +10417,268 @@
                 "percentage": {
                     "name": "Porcentaxe",
                     "description": "Cantas veces debe cumprirse esta condición, en porcentaxe."
+                }
+            }
+        },
+        "was": {
+            "name": "Estivo nun estado",
+            "description": "Cúmprese cando o historial amosa que unha entidade estivo no estado en calquera momento da xanela. Con todas, cada unha delas.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o cumpra calquera das entidades, ou se teñen que cumprilo todas."
+                },
+                "state": {
+                    "name": "Estado",
+                    "description": "O estado que buscar."
+                },
+                "window": {
+                    "name": "Xanela de tempo",
+                    "description": "Ata onde mirar atrás. De forma predeterminada, o historial gárdase 10 días."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Tempo nun estado",
+            "description": "Cúmprese cando o historial amosa que unha entidade pasou no estado polo menos, ou menos de, un tempo determinado dentro da xanela. Cada entidade por separado, nunca sumadas.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o cumpra calquera das entidades, ou se teñen que cumprilo todas."
+                },
+                "state": {
+                    "name": "Estado",
+                    "description": "O estado que buscar."
+                },
+                "window": {
+                    "name": "Xanela de tempo",
+                    "description": "Ata onde mirar atrás. De forma predeterminada, o historial gárdase 10 días."
+                },
+                "comparison": {
+                    "name": "Polo menos ou menos de",
+                    "description": "Se o tempo no estado debe ser polo menos a duración, ou menos ca ela."
+                },
+                "duration": {
+                    "name": "Duración",
+                    "description": "O tempo co que comparar, sumado ao longo da xanela."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Cantas veces",
+            "description": "Cúmprese cando o historial amosa que unha entidade pasou ao estado polo menos, ou como máximo, un número determinado de veces dentro da xanela. Cada entidade por separado, nunca sumadas.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o cumpra calquera das entidades, ou se teñen que cumprilo todas."
+                },
+                "state": {
+                    "name": "Estado",
+                    "description": "O estado que buscar."
+                },
+                "window": {
+                    "name": "Xanela de tempo",
+                    "description": "Ata onde mirar atrás. De forma predeterminada, o historial gárdase 10 días."
+                },
+                "comparison": {
+                    "name": "Polo menos ou como máximo",
+                    "description": "Se deben ser polo menos esas veces, ou como máximo esas."
+                },
+                "times": {
+                    "name": "Veces",
+                    "description": "O número de veces co que comparar."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Última vez",
+            "description": "Cúmprese cando o historial amosa que a última vez que unha entidade estivo no estado foi hai máis, ou menos, dun tempo determinado. Con todas, cada unha delas.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o cumpra calquera das entidades, ou se teñen que cumprilo todas."
+                },
+                "state": {
+                    "name": "Estado",
+                    "description": "O estado que buscar."
+                },
+                "comparison": {
+                    "name": "Máis ou menos de",
+                    "description": "Se a última vez debe ser hai máis do tempo indicado, ou hai menos."
+                },
+                "how_long_ago": {
+                    "name": "Hai canto",
+                    "description": "O tempo transcorrido co que comparar. De forma predeterminada, o historial gárdase 10 días."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Historial de valores",
+            "description": "Cúmprese cando un número do historial dun sensor está por riba ou por debaixo dun limiar. A temperatura máxima de hoxe, a chuvia desta semana, máis calor ca onte. Para cousas que están acesas ou apagadas, usa as condicións de Historial.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o cumpra calquera das entidades, ou se teñen que cumprilo todas."
+                },
+                "statistic": {
+                    "name": "Que",
+                    "description": "Que número coller da xanela. Consumo é para medidores que van sumando, como os de enerxía ou chuvia."
+                },
+                "window": {
+                    "name": "Xanela de tempo",
+                    "description": "Ata onde mirar atrás. As estatísticas recentes van en pasos de 5 minutos, as máis antigas por horas."
+                },
+                "compared_to": {
+                    "name": "Comparado con",
+                    "description": "Comparar cunha xanela anterior: a mesma dun día, unha semana ou un ano antes, ou a que vai xusto antes. Un período que aínda non rematou, como hoxe, compárase coa mesma parte do anterior."
+                },
+                "threshold": {
+                    "name": "Limiar",
+                    "description": "Sen «Comparado con», compróbase o propio valor. Con «Comparado con», compróbase a diferenza: agora menos entón. Por riba de 2 con «Un día antes» significa 2 máis ca un día antes."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Chuvia prevista",
+            "description": "Cúmprese cando a previsión ten chuvia na xanela. Sen cantidade nin probabilidade, conta calquera chuvia da previsión. Chuvia é calquera precipitación, incluídas a neve e a sarabia.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o prevexa calquera das entidades meteorolóxicas, ou se teñen que prevelo todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "amount": {
+                    "name": "Cantidade superior a",
+                    "description": "Só conta a chuvia que supere esta cantidade."
+                },
+                "chance": {
+                    "name": "Probabilidade superior a",
+                    "description": "Só conta a chuvia cunha probabilidade maior ca esta. Se pos as dúas, unha mesma franxa da previsión ten que cumprir ambas."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Neve prevista",
+            "description": "Cúmprese cando a previsión ten neve na xanela, segundo o tempo que dá a previsión para cada franxa.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o prevexa calquera das entidades meteorolóxicas, ou se teñen que prevelo todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Treboada prevista",
+            "description": "Cúmprese cando a previsión ten treboada na xanela, segundo o tempo que dá a previsión para cada franxa.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o prevexa calquera das entidades meteorolóxicas, ou se teñen que prevelo todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatura prevista",
+            "description": "Cúmprese cando a previsión ten na xanela unha temperatura que cumpre o limiar. Calor hoxe, xeada esta noite.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o prevexa calquera das entidades meteorolóxicas, ou se teñen que prevelo todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "threshold": {
+                    "name": "Limiar",
+                    "description": "Por riba: nalgún momento da xanela supérao. Por debaixo: nalgún momento baixa del. Dentro do rango: toda a xanela se mantén nel. Fóra do rango: nalgún momento sae del."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Vento previsto",
+            "description": "Cúmprese cando a previsión ten na xanela un vento que cumpre o limiar. Os refachos se a previsión os ten, se non, a velocidade do vento.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o prevexa calquera das entidades meteorolóxicas, ou se teñen que prevelo todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "threshold": {
+                    "name": "Limiar",
+                    "description": "Por riba: nalgún momento da xanela supérao. Por debaixo: nalgún momento baixa del. Dentro do rango: toda a xanela se mantén nel. Fóra do rango: nalgún momento sae del."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV previsto",
+            "description": "Cúmprese cando a previsión ten na xanela un índice UV que cumpre o limiar. Por riba de 6, toca crema solar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o prevexa calquera das entidades meteorolóxicas, ou se teñen que prevelo todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "threshold": {
+                    "name": "Limiar",
+                    "description": "Por riba: nalgún momento da xanela supérao. Por debaixo: nalgún momento baixa del. Dentro do rango: toda a xanela se mantén nel. Fóra do rango: nalgún momento sae del."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Tramo seco previsto",
+            "description": "Cúmprese cando a previsión ten un tramo seco na xanela, polo menos tan longo como pidas. Para a coada, cortar a herba ou pintar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o prevexa calquera das entidades meteorolóxicas, ou se teñen que prevelo todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "dry_for": {
+                    "name": "Seco durante polo menos",
+                    "description": "Canto tempo ten que manterse seco o tramo."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Tempo meteorolóxico previsto",
+            "description": "Cúmprese cando a previsión ten na xanela un valor que cumpre o limiar. Para o que non cobren as demais, como a nubosidade ou a humidade.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportamento",
+                    "description": "Se abonda con que o prevexa calquera das entidades meteorolóxicas, ou se teñen que prevelo todas."
+                },
+                "window": {
+                    "name": "Cando",
+                    "description": "Que parte da previsión mirar. Hoxe é o que queda de hoxe. Esta noite é desde agora, ou desde as 18:00, ata as 09:00. Mañá é o día enteiro."
+                },
+                "value": {
+                    "name": "Valor",
+                    "description": "Que valor da previsión mirar."
+                },
+                "threshold": {
+                    "name": "Limiar",
+                    "description": "Por riba: nalgún momento da xanela supérao. Por debaixo: nalgún momento baixa del. Dentro do rango: toda a xanela se mantén nel. Fóra do rango: nalgún momento sae del. Na unidade da propia entidade meteorolóxica."
                 }
             }
         }
@@ -10942,6 +11592,114 @@
         },
         "logbook_entities_required": {
             "message": "Di de que entidades obter as entradas do diario de actividade."
+        },
+        "history_window_missing": {
+            "message": "Indica a xanela: ata onde mirar atrás, con «Nos últimos» ou cun «Período»."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Indica canto dura «Nos últimos», ou cambia a xanela a «Período»."
+        },
+        "history_window_period_empty": {
+            "message": "Escolle un «Período», ou cambia a xanela a «Nos últimos»."
+        },
+        "history_no_recorder": {
+            "message": "Non se coñece o historial: o recorder non está en marcha, así que non se garda nada."
+        },
+        "history_entity_excluded": {
+            "message": "Non se coñece o historial: o recorder non garda o historial de {entity_id}. Está excluída nos axustes do recorder."
+        },
+        "history_before_keep_days": {
+            "message": "Non se coñece o historial de hai tanto tempo: o recorder garda {days} días de historial. Escolle unha xanela máis curta, ou fai que o recorder garde máis días."
+        },
+        "history_before_recorded": {
+            "message": "Non se coñece o historial de hai tanto tempo: o recorder ten historial a partir de {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Agora mesmo non se coñece o historial: o recorder non respondeu a tempo. Téntao de novo dentro dun momento."
+        },
+        "history_loading": {
+            "message": "Aínda non se coñece o historial: aínda se está cargando desde o recorder."
+        },
+        "history_could_not_load": {
+            "message": "Non se coñece o historial: non se puido cargar desde o recorder. Tentarase de novo dentro dun minuto."
+        },
+        "history_everything": {
+            "message": "Non se pode mirar o historial de todo á vez: indica as entidades, áreas, dispositivos, andares ou etiquetas que mirar."
+        },
+        "history_recording_off": {
+            "message": "A gravación do historial está desactivada, así que non se coñece o historial."
+        },
+        "history_state_before_kept": {
+            "message": "Non se coñece o historial: a entidade estaba non dispoñible ou en estado descoñecido desde antes do historial máis antigo que garda o recorder, así que non se sabe en que estado estaba entón."
+        },
+        "value_history_not_yet": {
+            "message": "Aínda non se coñece o historial de valores: aínda se está calculando a partir das estatísticas."
+        },
+        "value_history_no_statistics": {
+            "message": "Non se coñece o historial de valores: {entity_id} non ten estatísticas a longo prazo. Un sensor obtenas cunha clase de estado, como measurement ou total."
+        },
+        "value_history_no_usage": {
+            "message": "Non se coñece o historial de valores: {entity_id} mide, non vai sumando, así que non ten consumo. Usa «Máximo», «Mínimo» ou «Media»."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Non se coñece o historial de valores: {entity_id} vai sumando, así que non ten máximo, mínimo nin media. Usa «Consumo»."
+        },
+        "value_history_before_statistics": {
+            "message": "Non se coñece o historial de valores de hai tanto tempo: as estatísticas de {entity_id} comezan en {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Non se coñece o historial de valores: {entity_id} non ten estatísticas de {start} a {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "O historial de valores só mira sensores, que gardan estatísticas. {entity_id} non é un sensor."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Non se coñece o historial de valores: o estado do limiar {entity_id} non é un número."
+        },
+        "forecast_window_missing": {
+            "message": "Indica cando mirar: con «Nos próximos» ou cun «Período»."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Indica canto dura «Nos próximos», ou cambia «Cando» a «Período»."
+        },
+        "forecast_window_period_empty": {
+            "message": "Escolle un «Período», ou cambia «Cando» a «Nos próximos»."
+        },
+        "forecast_no_entity": {
+            "message": "Non se coñece a previsión: a entidade meteorolóxica non está."
+        },
+        "forecast_not_supported": {
+            "message": "Non se coñece a previsión: esta entidade meteorolóxica non ten previsión."
+        },
+        "forecast_none": {
+            "message": "Non se coñece a previsión: a entidade meteorolóxica non deu ningunha."
+        },
+        "forecast_field_missing": {
+            "message": "Non se coñece a previsión: non ten {field} para esta xanela."
+        },
+        "forecast_no_low": {
+            "message": "Non se coñece a previsión: só vén por días, sen temperatura mínima."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Non se coñece a previsión: vén por horas, fai que a xanela sexa de polo menos unha hora."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Non se coñece a previsión: vén por medios días, fai que a xanela sexa de polo menos 12 horas ou escolle un período."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Non se coñece a previsión: só vén por días, fai que a xanela sexa de polo menos un día ou escolle un período."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Non se coñece a previsión: a xanela vai máis alá do que cobre a previsión."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Non se coñece a previsión: o estado do limiar {entity_id} non é un número."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "«Tempo meteorolóxico previsto» só mira entidades meteorolóxicas, que teñen unha previsión: {entity_id} non o é."
+        },
+        "forecast_no_weather_window": {
+            "message": "Ningún tramo da xanela se mantén seco o tempo suficiente, dentro da temperatura e do vento indicados."
         }
     },
     "system_health": {
