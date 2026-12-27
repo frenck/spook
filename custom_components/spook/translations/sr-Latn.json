@@ -5871,7 +5871,7 @@
                     "name": "Filter tema"
                 }
             },
-            "description": "Pronalazi teme na MQTT brokeru koje sadrže zadržanu poruku pod određenim filterom tema, briše ih i proverava da li su uklonjene. Zadržane poruke mogu zaostati kada se uređaj ili integracija uklone, a MQTT otkrivanje zbog toga ponovo vraća uređaj. Brisanje teme za otkrivanje uklanja ono što ga ponovo pokreće iz Home Assistant-a. Sopstvene teme Home Assistant-a i sve teme vezane za Wi-Fi nikada se ne brišu."
+            "description": "Pronalazi teme na MQTT brokeru koje sadrže zadržanu poruku pod određenim filterom tema, briše ih i proverava da li su uklonjene. Zadržane poruke mogu zaostati kada se uređaj ili integracija uklone, a MQTT otkrivanje zbog toga ponovo vraća uređaj. Brisanje teme za otkrivanje uklanja ono što ga ponovo pokreće iz Home Assistant-a. Sopstvene „birth” i „will” teme Home Assistant-a nikada se ne brišu."
         },
         "todo_copy_items": {
             "description": "Kopira stavke sa lista obaveza na drugu listu obaveza, kao stavke koje tek treba obaviti.",
