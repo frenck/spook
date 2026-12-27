@@ -321,6 +321,150 @@
                     "description": "이 사람 중 누군가 로그인할 때만 실행됩니다. 누구든 실행하려면 비워 두세요. 사람에게 사용자 계정이 연결되어 있어야 하며, 그렇지 않으면 비교할 대상이 없습니다."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "비 예보",
+            "description": "시간 범위 안에 비 예보가 새로 생기면 실행됩니다. 강수량이나 확률을 지정하지 않으면 예보에 비가 조금이라도 있으면 됩니다. 비에는 눈과 우박을 포함한 모든 강수가 들어갑니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티마다 실행할지, 처음 하나에 예보가 생기면 실행할지, 모두에 예보가 생기면 실행할지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "amount": {
+                    "name": "강수량 초과 기준",
+                    "description": "이 양을 넘는 비만 셉니다."
+                },
+                "chance": {
+                    "name": "강수 확률 초과 기준",
+                    "description": "확률이 이보다 높은 비만 셉니다. 둘 다 지정하면 예보의 같은 시간대가 둘 다 충족해야 합니다."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "눈 예보",
+            "description": "시간 범위 안에 눈 예보가 새로 생기면 실행됩니다. 예보의 각 시간대에 나온 날씨를 기준으로 합니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티마다 실행할지, 처음 하나에 예보가 생기면 실행할지, 모두에 예보가 생기면 실행할지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "천둥 예보",
+            "description": "시간 범위 안에 천둥 예보가 새로 생기면 실행됩니다. 예보의 각 시간대에 나온 날씨를 기준으로 합니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티마다 실행할지, 처음 하나에 예보가 생기면 실행할지, 모두에 예보가 생기면 실행할지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "기온 예보",
+            "description": "시간 범위 안의 예상 기온이 임계값을 충족하게 되면 실행됩니다. 오늘의 더위나 오늘 밤의 서리에 쓰기 좋습니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티마다 실행할지, 처음 하나에 예보가 생기면 실행할지, 모두에 예보가 생기면 실행할지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "threshold": {
+                    "name": "임계값",
+                    "description": "초과: 시간 범위 중 한 번이라도 넘을 때. 미만: 한 번이라도 밑으로 내려갈 때. 범위 안: 시간 범위 내내 그 안에 있을 때. 범위 밖: 한 번이라도 벗어날 때."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "바람 예보",
+            "description": "시간 범위 안의 예상 바람이 임계값을 충족하게 되면 실행됩니다. 예보에 돌풍이 있으면 돌풍을, 없으면 풍속을 봅니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티마다 실행할지, 처음 하나에 예보가 생기면 실행할지, 모두에 예보가 생기면 실행할지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "threshold": {
+                    "name": "임계값",
+                    "description": "초과: 시간 범위 중 한 번이라도 넘을 때. 미만: 한 번이라도 밑으로 내려갈 때. 범위 안: 시간 범위 내내 그 안에 있을 때. 범위 밖: 한 번이라도 벗어날 때."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "자외선 예보",
+            "description": "시간 범위 안의 예상 자외선 지수가 임계값을 충족하게 되면 실행됩니다. 6을 넘으면 선크림을 발라야 할 날씨입니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티마다 실행할지, 처음 하나에 예보가 생기면 실행할지, 모두에 예보가 생기면 실행할지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "threshold": {
+                    "name": "임계값",
+                    "description": "초과: 시간 범위 중 한 번이라도 넘을 때. 미만: 한 번이라도 밑으로 내려갈 때. 범위 안: 시간 범위 내내 그 안에 있을 때. 범위 밖: 한 번이라도 벗어날 때."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "비 없는 시간 예보",
+            "description": "시간 범위 안에 비 없는 시간이 지정한 길이 이상 이어진다는 예보가 새로 생기면 실행됩니다. 빨래, 잔디 깎기, 페인트칠에 쓰기 좋습니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티마다 실행할지, 처음 하나에 예보가 생기면 실행할지, 모두에 예보가 생기면 실행할지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "dry_for": {
+                    "name": "비 없는 시간 최소",
+                    "description": "비 없는 시간이 얼마나 이어져야 하는지입니다."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "날씨 예보",
+            "description": "시간 범위 안의 예보 값이 임계값을 충족하게 되면 실행됩니다. 구름양이나 습도처럼 다른 트리거에 없는 값에 사용합니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티마다 실행할지, 처음 하나에 예보가 생기면 실행할지, 모두에 예보가 생기면 실행할지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "value": {
+                    "name": "값",
+                    "description": "예보에서 살펴볼 값입니다."
+                },
+                "threshold": {
+                    "name": "임계값",
+                    "description": "초과: 시간 범위 중 한 번이라도 넘을 때. 미만: 한 번이라도 밑으로 내려갈 때. 범위 안: 시간 범위 내내 그 안에 있을 때. 범위 밖: 한 번이라도 벗어날 때. 단위는 날씨 엔티티의 단위입니다."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "구성",
                 "diagnostic": "진단"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "오늘",
+                "yesterday": "어제",
+                "this_week": "이번 주",
+                "last_week": "지난주",
+                "this_month": "이번 달",
+                "last_month": "지난달",
+                "this_year": "올해"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "다음 값 이상",
+                "less_than": "다음 값 미만",
+                "at_most": "다음 값 이하",
+                "more_than": "다음 값 초과"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "지난",
+                "period": "기간"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "최고",
+                "lowest": "최저",
+                "average": "평균",
+                "usage": "사용량"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "하루 전",
+                "week_before": "일주일 전",
+                "year_before": "1년 전",
+                "period_before": "바로 앞 시간 범위"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "앞으로",
+                "period": "기간"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "오늘",
+                "tonight": "오늘 밤",
+                "tomorrow": "내일"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "습도",
+                "cloud_coverage": "구름양",
+                "dew_point": "이슬점",
+                "pressure": "기압",
+                "apparent_temperature": "체감 온도",
+                "precipitation_probability": "강수 확률"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "이만큼 최근에 새 액세스 토큰을 받은 세션만 셉니다. 브라우저나 앱은 연결할 때, 또는 지난 토큰이 발급된 지 30분 뒤 만료되어 새로 필요할 때 토큰을 받습니다. 그러니 1시간 이상으로 설정하세요. 열어 두기만 한 대시보드는 훨씬 오래 토큰 없이 지낼 수 있습니다. 사용 기록이 없는 세션은 세지 않습니다."
                 }
             }
+        },
+        "was": {
+            "name": "해당 상태였음",
+            "description": "기록에서 엔티티가 시간 범위 중 한 번이라도 그 상태였으면 통과합니다. 모두를 선택하면 엔티티 하나하나가 모두 그래야 합니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "엔티티 중 하나만 통과해도 충분한지, 아니면 모두 통과해야 하는지입니다."
+                },
+                "state": {
+                    "name": "상태",
+                    "description": "찾을 상태입니다."
+                },
+                "window": {
+                    "name": "시간 범위",
+                    "description": "얼마나 거슬러 올라가 살펴볼지입니다. 기록은 기본적으로 10일 동안 보관됩니다."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "해당 상태였던 시간",
+            "description": "기록에서 엔티티가 시간 범위 안에 그 상태로 있었던 시간이 지정한 시간 이상이거나 미만이면 통과합니다. 엔티티마다 따로 보며, 서로 합산하지 않습니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "엔티티 중 하나만 통과해도 충분한지, 아니면 모두 통과해야 하는지입니다."
+                },
+                "state": {
+                    "name": "상태",
+                    "description": "찾을 상태입니다."
+                },
+                "window": {
+                    "name": "시간 범위",
+                    "description": "얼마나 거슬러 올라가 살펴볼지입니다. 기록은 기본적으로 10일 동안 보관됩니다."
+                },
+                "comparison": {
+                    "name": "이상 또는 미만",
+                    "description": "그 상태였던 시간이 지속 시간 이상이어야 하는지, 미만이어야 하는지입니다."
+                },
+                "duration": {
+                    "name": "지속 시간",
+                    "description": "비교할 시간으로, 시간 범위 안에서 모두 더한 시간과 비교합니다."
+                }
+            }
+        },
+        "how_often": {
+            "name": "해당 상태가 된 횟수",
+            "description": "기록에서 엔티티가 시간 범위 안에 그 상태가 된 횟수가 지정한 횟수 이상이거나 이하이면 통과합니다. 엔티티마다 따로 보며, 서로 합산하지 않습니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "엔티티 중 하나만 통과해도 충분한지, 아니면 모두 통과해야 하는지입니다."
+                },
+                "state": {
+                    "name": "상태",
+                    "description": "찾을 상태입니다."
+                },
+                "window": {
+                    "name": "시간 범위",
+                    "description": "얼마나 거슬러 올라가 살펴볼지입니다. 기록은 기본적으로 10일 동안 보관됩니다."
+                },
+                "comparison": {
+                    "name": "이상 또는 이하",
+                    "description": "지정한 횟수 이상이어야 하는지, 이하여야 하는지입니다."
+                },
+                "times": {
+                    "name": "횟수",
+                    "description": "비교할 횟수입니다."
+                }
+            }
+        },
+        "last_time": {
+            "name": "마지막으로 해당 상태였던 때",
+            "description": "기록에서 엔티티가 마지막으로 그 상태였던 때가 지정한 시간보다 더 오래되었거나 덜 오래되었으면 통과합니다. 모두를 선택하면 엔티티 하나하나가 모두 그래야 합니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "엔티티 중 하나만 통과해도 충분한지, 아니면 모두 통과해야 하는지입니다."
+                },
+                "state": {
+                    "name": "상태",
+                    "description": "찾을 상태입니다."
+                },
+                "comparison": {
+                    "name": "초과 또는 미만",
+                    "description": "마지막으로 그 상태였던 때가 지정한 시간보다 더 오래되어야 하는지, 덜 오래되어야 하는지입니다."
+                },
+                "how_long_ago": {
+                    "name": "얼마나 전",
+                    "description": "지금부터 얼마나 전과 비교할지입니다. 기록은 기본적으로 10일 동안 보관됩니다."
+                }
+            }
+        },
+        "value_history": {
+            "name": "값 기록",
+            "description": "센서 기록에서 얻은 숫자가 임계값보다 높거나 낮으면 통과합니다. 오늘의 최고 기온, 이번 주에 내린 비, 어제보다 따뜻한지 같은 것입니다. 켜고 끄는 것에는 기록 조건을 사용하세요.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "엔티티 중 하나만 통과해도 충분한지, 아니면 모두 통과해야 하는지입니다."
+                },
+                "statistic": {
+                    "name": "확인할 값",
+                    "description": "시간 범위에서 가져올 숫자입니다. 사용량은 에너지나 강우량처럼 숫자가 계속 늘어나는 계량기에 사용합니다."
+                },
+                "window": {
+                    "name": "시간 범위",
+                    "description": "얼마나 거슬러 올라가 살펴볼지입니다. 최근 통계는 5분 단위, 오래된 통계는 1시간 단위입니다."
+                },
+                "compared_to": {
+                    "name": "비교 대상",
+                    "description": "이전 시간 범위와 비교합니다. 하루 전, 일주일 전, 1년 전의 같은 시간 범위나 바로 앞 시간 범위입니다. 오늘처럼 아직 진행 중인 기간은 이전 기간의 같은 부분과 비교합니다."
+                },
+                "threshold": {
+                    "name": "임계값",
+                    "description": "\"비교 대상\"이 없으면 값 자체를 확인합니다. \"비교 대상\"이 있으면 지금 값에서 그때 값을 뺀 차이를 확인합니다. \"하루 전\"과 비교해 2 초과라면 하루 전보다 2 넘게 많다는 뜻입니다."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "비 예보",
+            "description": "시간 범위 안에 비 예보가 있으면 통과합니다. 강수량이나 확률을 지정하지 않으면 예보에 비가 조금이라도 있으면 됩니다. 비에는 눈과 우박을 포함한 모든 강수가 들어갑니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티 중 하나에만 예보가 있어도 충분한지, 아니면 모두에 있어야 하는지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "amount": {
+                    "name": "강수량 초과 기준",
+                    "description": "이 양을 넘는 비만 셉니다."
+                },
+                "chance": {
+                    "name": "강수 확률 초과 기준",
+                    "description": "확률이 이보다 높은 비만 셉니다. 둘 다 지정하면 예보의 같은 시간대가 둘 다 충족해야 합니다."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "눈 예보",
+            "description": "시간 범위 안에 눈 예보가 있으면 통과합니다. 예보의 각 시간대에 나온 날씨를 기준으로 합니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티 중 하나에만 예보가 있어도 충분한지, 아니면 모두에 있어야 하는지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "천둥 예보",
+            "description": "시간 범위 안에 천둥 예보가 있으면 통과합니다. 예보의 각 시간대에 나온 날씨를 기준으로 합니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티 중 하나에만 예보가 있어도 충분한지, 아니면 모두에 있어야 하는지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "기온 예보",
+            "description": "시간 범위 안의 예상 기온이 임계값을 충족하면 통과합니다. 오늘의 더위나 오늘 밤의 서리에 쓰기 좋습니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티 중 하나에만 예보가 있어도 충분한지, 아니면 모두에 있어야 하는지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "threshold": {
+                    "name": "임계값",
+                    "description": "초과: 시간 범위 중 한 번이라도 넘을 때. 미만: 한 번이라도 밑으로 내려갈 때. 범위 안: 시간 범위 내내 그 안에 있을 때. 범위 밖: 한 번이라도 벗어날 때."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "바람 예보",
+            "description": "시간 범위 안의 예상 바람이 임계값을 충족하면 통과합니다. 예보에 돌풍이 있으면 돌풍을, 없으면 풍속을 봅니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티 중 하나에만 예보가 있어도 충분한지, 아니면 모두에 있어야 하는지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "threshold": {
+                    "name": "임계값",
+                    "description": "초과: 시간 범위 중 한 번이라도 넘을 때. 미만: 한 번이라도 밑으로 내려갈 때. 범위 안: 시간 범위 내내 그 안에 있을 때. 범위 밖: 한 번이라도 벗어날 때."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "자외선 예보",
+            "description": "시간 범위 안의 예상 자외선 지수가 임계값을 충족하면 통과합니다. 6을 넘으면 선크림을 발라야 할 날씨입니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티 중 하나에만 예보가 있어도 충분한지, 아니면 모두에 있어야 하는지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "threshold": {
+                    "name": "임계값",
+                    "description": "초과: 시간 범위 중 한 번이라도 넘을 때. 미만: 한 번이라도 밑으로 내려갈 때. 범위 안: 시간 범위 내내 그 안에 있을 때. 범위 밖: 한 번이라도 벗어날 때."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "비 없는 시간 예보",
+            "description": "시간 범위 안에 비 없는 시간이 지정한 길이 이상 이어진다는 예보가 있으면 통과합니다. 빨래, 잔디 깎기, 페인트칠에 쓰기 좋습니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티 중 하나에만 예보가 있어도 충분한지, 아니면 모두에 있어야 하는지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "dry_for": {
+                    "name": "비 없는 시간 최소",
+                    "description": "비 없는 시간이 얼마나 이어져야 하는지입니다."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "날씨 예보",
+            "description": "시간 범위 안의 예보 값이 임계값을 충족하면 통과합니다. 구름양이나 습도처럼 다른 조건에 없는 값에 사용합니다.",
+            "fields": {
+                "behavior": {
+                    "name": "동작 방식",
+                    "description": "날씨 엔티티 중 하나에만 예보가 있어도 충분한지, 아니면 모두에 있어야 하는지입니다."
+                },
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "value": {
+                    "name": "값",
+                    "description": "예보에서 살펴볼 값입니다."
+                },
+                "threshold": {
+                    "name": "임계값",
+                    "description": "초과: 시간 범위 중 한 번이라도 넘을 때. 미만: 한 번이라도 밑으로 내려갈 때. 범위 안: 시간 범위 내내 그 안에 있을 때. 범위 밖: 한 번이라도 벗어날 때. 단위는 날씨 엔티티의 단위입니다."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "들어왔습니다 👻\n\n몇 분만 둘러볼 시간을 주세요. 아마 몇 가지를 찾을 겁니다. 원래부터 있던 것들입니다. 오늘 고장 난 건 없습니다. 찾은 것은 [문제 해결](/config/repairs)에 있습니다.\n\n집 상태를 숫자로 보고 싶나요? [제 패널 열기](/spook). 나중에는 사이드바에서 **Spook** 항목으로 찾을 수 있습니다. 거기에 없나요? **설정** > **기기 및 서비스** > **Spook**(으)로 이동하여 **Spook 설정**을 선택하세요.\n\n저를 처음 만나나요? [처음 10분]({documentation_url}/usage)에서 둘러보는 법을 알려 드립니다."
+            "welcome": "들어왔습니다 👻\n\n몇 분만 둘러볼 시간을 주세요. 아마 몇 가지를 찾을 겁니다. 원래부터 있던 것들입니다. 오늘 고장 난 건 없습니다. 찾은 것은 [문제 해결](/config/repairs)에 있습니다.\n\n집 상태를 숫자로 보고 싶나요? [제 패널 열기](/spook). 나중에는 사이드바에서 **Spook** 항목으로 찾을 수 있습니다. 거기에 없나요? **설정** > **기기 및 서비스** > **Spook**(으)로 이동하여 **Spook 설정**을 선택하세요.\n\n저를 처음 만나나요? [처음 10분]({documentation_url}/usage{referral})에서 둘러보는 법을 알려 드립니다."
         },
         "error": {
             "not_installed": "{name}은(는) 아직 설치되지 않았습니다. 먼저 마켓플레이스에서 설치한 다음 계속을 선택하세요."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "로그북 항목을 가져올 엔티티를 알려 주세요."
+        },
+        "history_window_missing": {
+            "message": "시간 범위를 설정하세요: 얼마나 거슬러 올라가 살펴볼지를 \"지난\" 또는 \"기간\"으로 지정합니다."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "\"지난\"의 길이를 입력하거나, 시간 범위를 \"기간\"으로 바꾸세요."
+        },
+        "history_window_period_empty": {
+            "message": "\"기간\"을 고르거나, 시간 범위를 \"지난\"으로 바꾸세요."
+        },
+        "history_no_recorder": {
+            "message": "기록을 알 수 없습니다: 레코더가 실행 중이 아니어서 아무것도 보관하지 않습니다."
+        },
+        "history_entity_excluded": {
+            "message": "기록을 알 수 없습니다: 레코더가 {entity_id}의 기록을 보관하지 않습니다. 레코더 설정에서 제외되어 있습니다."
+        },
+        "history_before_keep_days": {
+            "message": "그렇게 오래된 기록은 알 수 없습니다: 레코더는 {days}일 동안의 기록을 보관합니다. 더 짧은 시간 범위를 고르거나, 레코더가 더 오래 보관하도록 설정하세요."
+        },
+        "history_before_recorded": {
+            "message": "그렇게 오래된 기록은 알 수 없습니다: 레코더에는 {known_from}부터의 기록이 있습니다."
+        },
+        "history_recorder_busy": {
+            "message": "지금은 기록을 알 수 없습니다: 레코더가 제때 응답하지 않았습니다. 잠시 후 다시 시도하세요."
+        },
+        "history_loading": {
+            "message": "아직 기록을 알 수 없습니다: 레코더에서 불러오는 중입니다."
+        },
+        "history_could_not_load": {
+            "message": "기록을 알 수 없습니다: 레코더에서 불러오지 못했습니다. 1분 후에 다시 시도합니다."
+        },
+        "history_everything": {
+            "message": "모든 것의 기록을 한꺼번에 살펴볼 수는 없습니다: 살펴볼 엔티티, 영역, 기기, 층 또는 레이블을 지정하세요."
+        },
+        "history_recording_off": {
+            "message": "기록 저장이 꺼져 있어서 기록을 알 수 없습니다."
+        },
+        "history_state_before_kept": {
+            "message": "기록을 알 수 없습니다: 레코더가 보관하는 가장 오래된 기록보다 전부터 엔티티가 사용할 수 없음 또는 알 수 없음이었으므로, 그때 어떤 상태였는지 알 수 없습니다."
+        },
+        "value_history_not_yet": {
+            "message": "아직 값 기록을 알 수 없습니다: 통계에서 계산하는 중입니다."
+        },
+        "value_history_no_statistics": {
+            "message": "값 기록을 알 수 없습니다: {entity_id}에 장기 통계가 없습니다. 센서에 measurement나 total 같은 상태 클래스가 있으면 장기 통계가 생깁니다."
+        },
+        "value_history_no_usage": {
+            "message": "값 기록을 알 수 없습니다: {entity_id}은(는) 계속 늘어나는 값이 아니라 측정값이므로 사용량이 없습니다. \"최고\", \"최저\" 또는 \"평균\"을 사용하세요."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "값 기록을 알 수 없습니다: {entity_id}은(는) 계속 늘어나는 값이므로 최고, 최저, 평균이 없습니다. \"사용량\"을 사용하세요."
+        },
+        "value_history_before_statistics": {
+            "message": "그렇게 오래된 값 기록은 알 수 없습니다: {entity_id}의 통계는 {known_from}에 시작합니다."
+        },
+        "value_history_no_data": {
+            "message": "값 기록을 알 수 없습니다: {entity_id}에 {start}부터 {end}까지의 통계가 없습니다."
+        },
+        "value_history_not_a_sensor": {
+            "message": "값 기록은 통계가 있는 센서만 살펴봅니다. {entity_id}은(는) 센서가 아닙니다."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "값 기록을 알 수 없습니다: 임계값으로 쓰는 {entity_id}의 상태가 숫자가 아닙니다."
+        },
+        "forecast_window_missing": {
+            "message": "언제를 살펴볼지 설정하세요: \"앞으로\" 또는 \"기간\"으로 지정합니다."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "\"앞으로\"의 길이를 입력하거나, \"언제\"를 \"기간\"으로 바꾸세요."
+        },
+        "forecast_window_period_empty": {
+            "message": "\"기간\"을 고르거나, \"언제\"를 \"앞으로\"로 바꾸세요."
+        },
+        "forecast_no_entity": {
+            "message": "예보를 알 수 없습니다: 날씨 엔티티가 없습니다."
+        },
+        "forecast_not_supported": {
+            "message": "예보를 알 수 없습니다: 이 날씨 엔티티에는 예보가 없습니다."
+        },
+        "forecast_none": {
+            "message": "예보를 알 수 없습니다: 날씨 엔티티가 예보를 주지 않았습니다."
+        },
+        "forecast_field_missing": {
+            "message": "예보를 알 수 없습니다: 이 시간 범위에 대한 {field} 값이 없습니다."
+        },
+        "forecast_no_low": {
+            "message": "예보를 알 수 없습니다: 하루 단위로만 나오며 최저 기온이 없습니다."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "예보를 알 수 없습니다: 1시간 단위로 나오므로, 시간 범위를 1시간 이상으로 하세요."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "예보를 알 수 없습니다: 반나절 단위로 나오므로, 시간 범위를 12시간 이상으로 하거나 기간을 고르세요."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "예보를 알 수 없습니다: 하루 단위로만 나오므로, 시간 범위를 하루 이상으로 하거나 기간을 고르세요."
+        },
+        "forecast_past_the_forecast": {
+            "message": "예보를 알 수 없습니다: 시간 범위가 예보가 다루는 기간을 넘어갑니다."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "예보를 알 수 없습니다: 임계값으로 쓰는 {entity_id}의 상태가 숫자가 아닙니다."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "\"날씨 예보\"는 예보가 있는 날씨 엔티티만 살펴봅니다: {entity_id}은(는) 날씨 엔티티가 아닙니다."
+        },
+        "forecast_no_weather_window": {
+            "message": "시간 범위 안에, 지정한 기온과 바람을 충족하면서 비 없는 시간이 충분히 이어지는 구간이 없습니다."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "{resource}이(가) 대시보드 리소스로 여러 번 등록되어 있습니다",
-                        "description": "이 대시보드 리소스가 여러 번 나열되어 있습니다. 나열된 횟수: {count}\n\n{resources}\n\n브라우저는 모든 사본을 로드합니다. 카드는 첫 번째 사본에서 자신을 등록하고 다음 사본은 실패하는데, 이것이 고장 난 카드처럼 보입니다. 보통 새 버전의 리소스가 예전 리소스 옆에 추가된 경우입니다.\n\n추가 사본을 지우고 마지막에 추가된 것만 남길 수 있습니다.\n\nSpook 👻 당신의 친구.",
+                        "description": "이 대시보드 리소스가 여러 번 나열되어 있습니다. 나열된 횟수: {count}\n\n{resources}\n\n브라우저는 모든 사본을 로드합니다. 카드는 첫 번째 사본에서 자신을 등록하고 다음 사본은 실패하는데, 이것이 고장 난 카드처럼 보입니다. 보통 새 버전의 리소스가 예전 리소스 옆에 추가된 경우입니다.\n\n추가 사본을 지울 수 있습니다. 마켓플레이스가 최신 상태로 유지하는 것을 남기고, 그런 것이 없으면 마지막에 추가된 것을 남깁니다.\n\nSpook 👻 당신의 친구.",
                         "menu_options": {
-                            "remove": "남는 사본 정리, 가장 최근 것만 남기기",
+                            "remove": "남는 사본 정리, 하나만 남기기",
                             "ignore": "그대로 두고, 그만 알려 주기",
                             "manage": "직접 고칠게요"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Spook이 이사 왔습니다: 여기서 시작하세요"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`)에 아무리 여러 번 실행해도 절대 작동할 수 없는 부분이 있습니다.\n\n{found}\n\n각 줄의 뜻은 다음과 같습니다.\n\n- `response_variable`과 함께 표시된 액션은 응답을 주지 않습니다. 그래서 응답을 요청하면 그 단계는 매번 실패합니다. `response_variable`을 빼세요.\n- 그것 없이 표시된 액션은 응답만 줍니다. 그래서 응답을 받지 않고 호출하면 그 단계는 매번 실패합니다. `response_variable: result`를 추가하고, 거기에 담긴 것을 사용하세요.\n- `above`가 `below`와 같거나 더 큼: 둘 다 충족하는 값은 없으므로, 트리거는 절대 발동하지 않고 조건은 절대 통과하지 않습니다. 범위를 지정하려면 `above`를 `below`보다 작게 두세요. 어떤 값보다 낮거나 다른 값보다 높을 때를 원하면 트리거 두 개나 `or` 조건을 사용하세요.\n- `color_temp` 또는 `kelvin`: 조명이 더 이상 둘 다 받지 않으므로 조명 액션이 실패합니다. 켈빈 단위로 `color_temp_kelvin`을 사용하세요.\n\n[자동화를 편집]({edit})해서 위에 나온 것을 바꾸세요.\n\nSpook 👻 당신의 친구.",
+            "title": "{automation}에 절대 작동할 수 없는 부분이 있습니다"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`)은(는) 블루프린트 `{blueprint}`(으)로 만들어졌습니다. 이 블루프린트에는 무엇을 입력하든 절대 작동할 수 없는 부분이 있습니다.\n\n{found}\n\n각 줄의 뜻은 다음과 같습니다.\n\n- `response_variable`과 함께 표시된 액션은 응답을 주지 않습니다. 그래서 응답을 요청하면 그 단계는 매번 실패합니다. `response_variable`을 빼세요.\n- 그것 없이 표시된 액션은 응답만 줍니다. 그래서 응답을 받지 않고 호출하면 그 단계는 매번 실패합니다. `response_variable: result`를 추가하고, 거기에 담긴 것을 사용하세요.\n- `above`가 `below`와 같거나 더 큼: 둘 다 충족하는 값은 없으므로, 트리거는 절대 발동하지 않고 조건은 절대 통과하지 않습니다. 범위를 지정하려면 `above`를 `below`보다 작게 두세요. 어떤 값보다 낮거나 다른 값보다 높을 때를 원하면 트리거 두 개나 `or` 조건을 사용하세요.\n- `color_temp` 또는 `kelvin`: 조명이 더 이상 둘 다 받지 않으므로 조명 액션이 실패합니다. 켈빈 단위로 `color_temp_kelvin`을 사용하세요.\n\n자동화 자체에서 바꿀 일은 아닙니다. 블루프린트의 새 버전이 있는지 찾아보거나 제작자에게 알려 주세요. YAML에 익숙하다면 직접 [블루프린트를 변경](/config/blueprint/dashboard)할 수도 있습니다.\n\nSpook 👻 당신의 친구.",
+            "title": "{automation}의 블루프린트에 절대 작동할 수 없는 부분이 있습니다"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`)에 아무 효과가 없는 설정이 있습니다. 고장 나는 것은 없지만, 설정에 적힌 대로 되지는 않습니다.\n\n{found}\n\n각 줄의 뜻은 다음과 같습니다.\n\n- `max`는 `mode: queued`나 `mode: parallel`일 때만 효과가 있습니다.\n- `max_exceeded`는 `mode: restart`에서 쓰일 일이 없습니다. 이 모드에서는 새 실행이 거부되는 일이 없기 때문입니다.\n- `continue_on_timeout`은 대기에 `timeout`이 있을 때만 효과가 있습니다. 없으면 대기는 절대 시간 초과되지 않습니다.\n\n[자동화를 편집]({edit})해서 의도한 모드를 고르거나, 대기에 제한 시간을 주거나, 설정을 빼세요.\n\n이대로 괜찮나요? 검사 페이지에서 이 검사를 끄세요. 절대 작동할 수 없는 부분을 찾는 검사는 계속 켜져 있습니다.\n\nSpook 👻 당신의 친구.",
+            "title": "{automation}에 아무 효과가 없는 설정이 있습니다"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`)은(는) 블루프린트 `{blueprint}`(으)로 만들어졌습니다. 이 블루프린트에는 무엇을 입력하든 아무 효과가 없는 설정이 있습니다. 고장 나는 것은 없지만, 설정에 적힌 대로 되지는 않습니다.\n\n{found}\n\n각 줄의 뜻은 다음과 같습니다.\n\n- `max`는 `mode: queued`나 `mode: parallel`일 때만 효과가 있습니다.\n- `max_exceeded`는 `mode: restart`에서 쓰일 일이 없습니다. 이 모드에서는 새 실행이 거부되는 일이 없기 때문입니다.\n- `continue_on_timeout`은 대기에 `timeout`이 있을 때만 효과가 있습니다. 없으면 대기는 절대 시간 초과되지 않습니다.\n\n자동화 자체에서 바꿀 일은 아닙니다. 블루프린트의 새 버전이 있는지 찾아보거나 제작자에게 알려 주세요. YAML에 익숙하다면 직접 [블루프린트를 변경](/config/blueprint/dashboard)할 수도 있습니다.\n\n이대로 괜찮나요? 검사 페이지에서 이 검사를 끄세요. 절대 작동할 수 없는 부분을 찾는 검사는 계속 켜져 있습니다.\n\nSpook 👻 당신의 친구.",
+            "title": "{automation}의 블루프린트에 아무 효과가 없는 설정이 있습니다"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`)이(가) 이름이 바뀐 엔티티의 옛 이름을 아직 사용합니다.\n\n{entities}\n\n단계는 올바르지만, Home Assistant는 자동화를 불러올 때만 이름을 찾아봅니다. 다시 불러올 때까지 이 단계는 더 이상 대상에 닿을 수 없습니다.\n\n[자동화를 편집]({edit})해서 설명처럼 사소한 것을 바꾸고 저장하세요. Home Assistant를 재시작해도 됩니다. 다시 로드하는 것으로는 안 됩니다. 바뀌지 않은 자동화는 건너뛰기 때문입니다.\n\nSpook 👻 당신의 친구.",
+            "title": "{automation}이(가) 바뀌기 전 이름을 아직 사용합니다"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit})이(가) 조명을 `color_temp`로만 설정하는데, 조명은 더 이상 이것을 받지 않습니다.\n\n{found}\n\n장면을 활성화하면 이 조명의 나머지 설정은 적용되지만, 색온도는 원래대로 남습니다.\n\n[장면을 편집]({edit})해서 각 조명의 색온도를 다시 설정하고 저장하세요. YAML에서는 켈빈 단위로 `color_temp_kelvin`이라고 쓰세요.\n\nSpook 👻 당신의 친구.",
+            "title": "{scene}에 설정할 수 없는 조명이 있습니다"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`)에 아무리 여러 번 실행해도 절대 작동할 수 없는 부분이 있습니다.\n\n{found}\n\n각 줄의 뜻은 다음과 같습니다.\n\n- `response_variable`과 함께 표시된 액션은 응답을 주지 않습니다. 그래서 응답을 요청하면 그 단계는 매번 실패합니다. `response_variable`을 빼세요.\n- 그것 없이 표시된 액션은 응답만 줍니다. 그래서 응답을 받지 않고 호출하면 그 단계는 매번 실패합니다. `response_variable: result`를 추가하고, 거기에 담긴 것을 사용하세요.\n- `above`가 `below`와 같거나 더 큼: 둘 다 충족하는 값은 없으므로, 트리거는 절대 발동하지 않고 조건은 절대 통과하지 않습니다. 범위를 지정하려면 `above`를 `below`보다 작게 두세요. 어떤 값보다 낮거나 다른 값보다 높을 때를 원하면 트리거 두 개나 `or` 조건을 사용하세요.\n- `color_temp` 또는 `kelvin`: 조명이 더 이상 둘 다 받지 않으므로 조명 액션이 실패합니다. 켈빈 단위로 `color_temp_kelvin`을 사용하세요.\n\n[스크립트를 편집]({edit})해서 위에 나온 것을 바꾸세요.\n\nSpook 👻 당신의 친구.",
+            "title": "{script}에 절대 작동할 수 없는 부분이 있습니다"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`)은(는) 블루프린트 `{blueprint}`(으)로 만들어졌습니다. 이 블루프린트에는 무엇을 입력하든 절대 작동할 수 없는 부분이 있습니다.\n\n{found}\n\n각 줄의 뜻은 다음과 같습니다.\n\n- `response_variable`과 함께 표시된 액션은 응답을 주지 않습니다. 그래서 응답을 요청하면 그 단계는 매번 실패합니다. `response_variable`을 빼세요.\n- 그것 없이 표시된 액션은 응답만 줍니다. 그래서 응답을 받지 않고 호출하면 그 단계는 매번 실패합니다. `response_variable: result`를 추가하고, 거기에 담긴 것을 사용하세요.\n- `above`가 `below`와 같거나 더 큼: 둘 다 충족하는 값은 없으므로, 트리거는 절대 발동하지 않고 조건은 절대 통과하지 않습니다. 범위를 지정하려면 `above`를 `below`보다 작게 두세요. 어떤 값보다 낮거나 다른 값보다 높을 때를 원하면 트리거 두 개나 `or` 조건을 사용하세요.\n- `color_temp` 또는 `kelvin`: 조명이 더 이상 둘 다 받지 않으므로 조명 액션이 실패합니다. 켈빈 단위로 `color_temp_kelvin`을 사용하세요.\n\n스크립트 자체에서 바꿀 일은 아닙니다. 블루프린트의 새 버전이 있는지 찾아보거나 제작자에게 알려 주세요. YAML에 익숙하다면 직접 [블루프린트를 변경](/config/blueprint/dashboard)할 수도 있습니다.\n\nSpook 👻 당신의 친구.",
+            "title": "{script}의 블루프린트에 절대 작동할 수 없는 부분이 있습니다"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`)에 아무 효과가 없는 설정이 있습니다. 고장 나는 것은 없지만, 설정에 적힌 대로 되지는 않습니다.\n\n{found}\n\n각 줄의 뜻은 다음과 같습니다.\n\n- `max`는 `mode: queued`나 `mode: parallel`일 때만 효과가 있습니다.\n- `max_exceeded`는 `mode: restart`에서 쓰일 일이 없습니다. 이 모드에서는 새 실행이 거부되는 일이 없기 때문입니다.\n- `continue_on_timeout`은 대기에 `timeout`이 있을 때만 효과가 있습니다. 없으면 대기는 절대 시간 초과되지 않습니다.\n\n[스크립트를 편집]({edit})해서 의도한 모드를 고르거나, 대기에 제한 시간을 주거나, 설정을 빼세요.\n\n이대로 괜찮나요? 검사 페이지에서 이 검사를 끄세요. 절대 작동할 수 없는 부분을 찾는 검사는 계속 켜져 있습니다.\n\nSpook 👻 당신의 친구.",
+            "title": "{script}에 아무 효과가 없는 설정이 있습니다"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`)은(는) 블루프린트 `{blueprint}`(으)로 만들어졌습니다. 이 블루프린트에는 무엇을 입력하든 아무 효과가 없는 설정이 있습니다. 고장 나는 것은 없지만, 설정에 적힌 대로 되지는 않습니다.\n\n{found}\n\n각 줄의 뜻은 다음과 같습니다.\n\n- `max`는 `mode: queued`나 `mode: parallel`일 때만 효과가 있습니다.\n- `max_exceeded`는 `mode: restart`에서 쓰일 일이 없습니다. 이 모드에서는 새 실행이 거부되는 일이 없기 때문입니다.\n- `continue_on_timeout`은 대기에 `timeout`이 있을 때만 효과가 있습니다. 없으면 대기는 절대 시간 초과되지 않습니다.\n\n스크립트 자체에서 바꿀 일은 아닙니다. 블루프린트의 새 버전이 있는지 찾아보거나 제작자에게 알려 주세요. YAML에 익숙하다면 직접 [블루프린트를 변경](/config/blueprint/dashboard)할 수도 있습니다.\n\n이대로 괜찮나요? 검사 페이지에서 이 검사를 끄세요. 절대 작동할 수 없는 부분을 찾는 검사는 계속 켜져 있습니다.\n\nSpook 👻 당신의 친구.",
+            "title": "{script}의 블루프린트에 아무 효과가 없는 설정이 있습니다"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`)이(가) 이름이 바뀐 엔티티의 옛 이름을 아직 사용합니다.\n\n{entities}\n\n단계는 올바르지만, Home Assistant는 스크립트를 불러올 때만 이름을 찾아봅니다. 다시 불러올 때까지 이 단계는 더 이상 대상에 닿을 수 없습니다.\n\n[스크립트를 편집]({edit})해서 설명처럼 사소한 것을 바꾸고 저장하세요. Home Assistant를 재시작해도 됩니다. 다시 로드하는 것으로는 안 됩니다. 바뀌지 않은 스크립트는 건너뛰기 때문입니다.\n\nSpook 👻 당신의 친구.",
+            "title": "{script}이(가) 바뀌기 전 이름을 아직 사용합니다"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "영구 유지",
                     "description": "문제를 영구적으로 유지할지 여부로, 켜면 Home Assistant를 재시작해도 남아 있습니다. 기본적으로 문제는 영구적이지 않습니다."
+                },
+                "fixable": {
+                    "name": "해결 가능",
+                    "description": "켜면 \"확인\"을 선택할 때 문제가 제거됩니다. 끄면 대신 \"무시\"가 표시됩니다. 어느 쪽이든 문제를 미루려면 repairs.snooze를, 제거하려면 repairs.remove를 사용하세요. Home Assistant를 재시작해도 남아 있게 하려면 \"영구 유지\"를 켜세요."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "태그의 용도나 위치입니다. 비우려면 YAML에서 null을 쓰세요."
                 }
             }
+        },
+        "history": {
+            "name": "기록",
+            "description": "엔티티의 기록을 거슬러 살펴보고, 각각에 대해 네 가지 질문에 한꺼번에 답합니다. 어떤 상태였는지, 얼마나 오래 그랬는지, 몇 번이나 그랬는지, 마지막이 언제였는지입니다.",
+            "fields": {
+                "state": {
+                    "name": "상태",
+                    "description": "찾을 상태입니다."
+                },
+                "window": {
+                    "name": "시간 범위",
+                    "description": "얼마나 거슬러 올라가 살펴볼지입니다. 기록은 기본적으로 10일 동안 보관됩니다."
+                }
+            }
+        },
+        "value_history": {
+            "name": "값 기록",
+            "description": "센서의 값을 거슬러 살펴보고, 각각에 대해 시간 범위의 최고, 최저, 평균, 사용량을 답합니다. \"비교 대상\"을 지정하면 이전 시간 범위의 같은 값과 그 차이도 답합니다.",
+            "fields": {
+                "window": {
+                    "name": "시간 범위",
+                    "description": "얼마나 거슬러 올라가 살펴볼지입니다. 최근 통계는 5분 단위, 오래된 통계는 1시간 단위입니다."
+                },
+                "compared_to": {
+                    "name": "비교 대상",
+                    "description": "이전 시간 범위와 비교합니다. 하루 전, 일주일 전, 1년 전의 같은 시간 범위나 바로 앞 시간 범위입니다. 오늘처럼 아직 진행 중인 기간은 이전 기간의 같은 부분과 비교합니다."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "날씨 좋은 시간 찾기",
+            "description": "시간 범위 안에서, 지정한 기온과 바람을 충족하면서 비 없는 시간이 충분히 이어지는 첫 구간을 찾습니다. 날씨 엔티티마다 그 시작과 종료를 돌려줍니다.",
+            "fields": {
+                "window": {
+                    "name": "언제",
+                    "description": "예보에서 살펴볼 때입니다. 오늘은 오늘의 남은 시간입니다. 오늘 밤은 지금 또는 18:00부터 09:00까지입니다. 내일은 하루 전체입니다."
+                },
+                "dry_for": {
+                    "name": "비 없는 시간 최소",
+                    "description": "비 없는 시간이 얼마나 이어져야 하는지입니다."
+                },
+                "temperature": {
+                    "name": "기온",
+                    "description": "구간 내내 충족해야 하는 기온입니다."
+                },
+                "wind": {
+                    "name": "바람",
+                    "description": "구간 내내 벗어나지 않아야 하는 바람입니다. 예보에 돌풍이 있으면 돌풍을, 없으면 풍속을 봅니다."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "사용하지 않는 레이블",
                 "description": "어디에도 붙어 있지 않고 아무것도 사용하지 않는 레이블을 찾습니다."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "자동화에서 절대 작동할 수 없는 부분",
+                "description": "주지 않는 응답을 요청받은 액션처럼 실행할 때마다 실패하는 자동화의 단계와, 어떤 값도 절대 충족할 수 없는 숫자 상태 트리거와 조건을 찾습니다."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "자동화에서 아무 효과가 없는 설정",
+                "description": "single 모드의 `max`나 제한 시간이 없는 대기의 `continue_on_timeout`처럼, 그 자리에서는 Home Assistant가 절대 읽지 않는 자동화의 설정을 찾습니다."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "장면에서 설정할 수 없는 조명",
+                "description": "조명이 더 이상 받지 않는 `color_temp`로만 조명을 설정하는 장면을 찾습니다."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "스크립트에서 절대 작동할 수 없는 부분",
+                "description": "주지 않는 응답을 요청받은 액션처럼 실행할 때마다 실패하는 스크립트의 단계와, 어떤 값도 절대 충족할 수 없는 숫자 상태 트리거와 조건을 찾습니다."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "스크립트에서 아무 효과가 없는 설정",
+                "description": "single 모드의 `max`나 제한 시간이 없는 대기의 `continue_on_timeout`처럼, 그 자리에서는 Home Assistant가 절대 읽지 않는 스크립트의 설정을 찾습니다."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "표시 여부",
                     "description": "이 조건이 모두 맞을 때만 배지를 보여 줍니다. 조건이 없으면 항상 보입니다.",
-                    "unavailable": "이 버전의 Home Assistant에서는 여기서 조건을 편집할 수 없습니다. 코드 편집기를 사용하세요."
+                    "unavailable": "이 버전의 Home Assistant에서는 여기서 조건을 편집할 수 없습니다. 코드 편집기를 사용하세요.",
+                    "not_read": "이 버전의 Home Assistant는 아직 카드에서 이 조건을 읽을 수 없으므로 배지가 항상 보입니다. 조건은 Home Assistant 2027.1부터 작동합니다."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "점수가 움직임"
                 },
                 "model_versions": {
-                    "1": "첫 번째 버전."
+                    "1": "첫 번째 버전.",
+                    "2": "새 점검: 자동화, 스크립트, 장면에서 절대 작동할 수 없는 부분과 아무 효과가 없는 설정."
                 },
                 "model_learn_more": "모든 버전"
             },
             "things": {
                 "title": "각각이 깎는 점수",
                 "intro": "제 점검이 무언가를 찾은 모든 것을 영역별로 보여 주고, 바로잡으면 점수에 얼마가 더해지는지 보여 줍니다. 발견 항목이 왜 고장 났는지 알면 그것도 알려 드립니다.",
-                "empty": "지금은 집 안의 어떤 것도 제 점수를 깎지 않습니다.",
+                "empty": "아직 해결되지 않은 것은 제 점수를 깎지 않거나, 어느 하나에 관한 것이 아닙니다. 다른 뷰에서 확인할 수 있습니다.",
                 "learn_more": "합산 방법",
                 "no_area": "영역에 없음",
                 "gain_title": "이것을 바로잡으면 점수에 더해지는 대략적인 값",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "오프라인인 Zigbee 및 Z-Wave 기기",
-                    "description": "자체 네트워크가 오프라인이나 죽은 것으로 보는 Zigbee(ZHA) 또는 Z-Wave 기기입니다. 전체 중 비율입니다."
+                    "name": "오프라인인 Zigbee, Z-Wave 및 Matter 기기",
+                    "description": "자체 네트워크가 오프라인이나 죽은 것으로 보는 Zigbee(ZHA), Z-Wave 또는 Matter 기기입니다. 전체 중 비율입니다."
                 },
                 "integration_retrying": {
                     "name": "아직 재시도 중인 통합 구성 요소",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "배터리 부족",
-                    "description": "배터리가 부족하다고 알리는 기기입니다. 스스로 알리지 않는 기기는 20퍼센트 이하일 때 부족한 것으로 봅니다. 배터리 기기 전체 중 비율입니다. 휴대폰, 청소기, 잔디 깎는 기계, 스스로 충전하는 것, 에너지 대시보드의 가정용 배터리는 제외합니다."
+                    "description": "배터리가 부족하다고 알리는 기기입니다. 스스로 알리지 않는 기기는 20퍼센트 이하일 때 부족한 것으로 봅니다. 배터리 기기 전체 중 비율입니다. 휴대폰, 청소기, 잔디 깎는 기계, 스스로 충전하는 것, 가정용 배터리, 건너뛰도록 한 것은 제외합니다."
                 },
                 "home_assistant_age": {
                     "name": "Home Assistant의 나이",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "자동 백업이 켜져 있음",
-                    "description": "일정이 있고, 백업을 둘 곳이 있습니다.",
+                    "description": "일정이나 자동화가 백업을 만들고, 백업을 둘 곳이 있습니다.",
                     "failing": {
                         "name": "아직 자동 백업 없음",
-                        "description": "저절로 백업을 만드는 것이 없습니다. 일정과 백업을 둘 곳을 정하세요."
+                        "description": "저절로 백업을 만드는 것이 없습니다. 일정이나 자동화, 그리고 백업을 둘 곳을 정하세요."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "시간 동기화 안 됨",
                     "description": "시스템 시간이 동기화되지 않았습니다."
                 }
+            },
+            "found": {
+                "at_least": "{duration} 이상"
+            },
+            "switch": {
+                "off": "점검 끄기",
+                "on": "점검 켜기",
+                "switched_off": "이제 세지 않습니다: {check}",
+                "where": "이 점검은 꺼져 있습니다. {lens} 렌즈의 \"제외됨\"에서 찾을 수 있습니다.",
+                "refused": "켜고 끈 것을 확인하지 못했습니다. 이 페이지는 지금 상태를 보여 줍니다."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Thread 네트워크 상태 알려 주기",
                 "thread_set_preferred_network": "기본 Thread 네트워크 고르기",
                 "mqtt_listen": "MQTT 메시지 듣기",
-                "mqtt_clear_retained": "저장된 MQTT 메시지 지우기"
+                "mqtt_clear_retained": "저장된 MQTT 메시지 지우기",
+                "history": "한 상태에 대해 그랬는지, 얼마나 오래, 몇 번, 마지막이 언제였는지 답하기",
+                "value_history": "센서의 최고, 최저, 평균, 사용량과 이전과의 비교 답하기",
+                "weather_forecast": "일기 예보를 시간별로 읽기"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "배터리",
                 "level": {
                     "name": "부족 기준",
-                    "description": "이 백분율 이하인 배터리는 부족한 것으로 봅니다. 제 행복도와 배터리 카드, 배지도 따로 정하지 않았다면 이 값을 따릅니다. 에너지 대시보드의 가정용 배터리는 절대 부족한 것으로 보지 않습니다. 일부러 방전시키는 것이니까요."
+                    "description": "이 백분율 이하인 배터리는 부족한 것으로 봅니다. 제 행복도와 배터리 카드, 배지도 따로 정하지 않았다면 이 값을 따릅니다. 가정용 배터리는 절대 부족한 것으로 보지 않습니다. 일부러 방전시키는 것이니까요."
                 }
             },
             "happiness": {
                 "title": "행복도",
                 "counts_after": {
                     "name": "반영 시점",
-                    "description": "배터리 부족, 오프라인인 Zigbee 또는 Z-Wave 기기, 대기 중인 재시작이나 재부팅, 계속 재시도하는 통합 구성 요소는 이 시간만큼 지나야 제 행복도에 영향을 줍니다."
+                    "description": "배터리 부족, 오프라인인 Zigbee, Z-Wave 또는 Matter 기기, 대기 중인 재시작이나 재부팅, 계속 재시도하는 통합 구성 요소는 이 시간만큼 지나야 제 행복도에 영향을 줍니다."
                 },
                 "backup_late": {
                     "name": "백업 지연",
@@ -8739,7 +9454,7 @@
                 "title": "코드 편집기",
                 "help": {
                     "name": "코드 편집기의 Spook",
-                    "description": "템플릿 도구나 카드의 YAML처럼 템플릿을 작성하는 곳에서, 더 잘 쓸 수 있는 부분을 짚어 주고 대신 고쳐 주는 버튼을 제공합니다. 템플릿에는 깔끔한 하나의 스타일로 정리해 주는 버튼이 생기고, 편집기의 모든 문제를 나열하는 버튼도 있습니다. 제가 하는 말에는 제 유령이 붙습니다. 끄면 코드 편집기는 다시 온전히 Home Assistant의 것이 됩니다. 이 설정은 로그인하는 모든 브라우저에서 당신에게만 적용됩니다."
+                    "description": "템플릿 도구나 카드의 YAML처럼 템플릿을 작성하는 곳에서, 더 잘 쓸 수 있는 부분을 짚어 주고 대신 고쳐 주는 버튼을 제공합니다. 템플릿에는 깔끔한 하나의 스타일로 정리해 주는 버튼이 생기고, 편집기의 모든 문제를 나열하는 버튼도 있습니다. 제가 하는 말에는 제 유령이 붙습니다. 끄면 코드 편집기는 다시 온전히 Home Assistant의 것이 되고, 'VS Code에서 열기'도 사라집니다. 템플릿 도구와 자동화, 스크립트, 장면, 대시보드의 메뉴에서도 사라집니다. 이 설정은 로그인하는 모든 브라우저에서 당신에게만 적용됩니다."
                 },
                 "theme": {
                     "name": "편집기 테마",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "상태는 텍스트이지 숫자가 아니므로, {comparison}은(는) 보이는 대로 성립하지 않습니다. 텍스트와 비교하거나 먼저 숫자로 바꾸세요.",
                 "never_true": "이것은 절대 통과할 수 없습니다: 참으로 렌더링되는 일이 없습니다.",
                 "never_fires": "이것은 절대 실행되지 않습니다: 거짓에서 참으로 바뀌는 일이 없습니다.",
-                "never_rendered": "Home Assistant는 여기서 템플릿을 렌더링하지 않습니다: 이 텍스트 자체를 상태와 비교하는데, 이 텍스트인 상태는 없습니다. 대신 템플릿 트리거나 조건을 사용하세요."
+                "never_rendered": "Home Assistant는 여기서 템플릿을 렌더링하지 않습니다: 이 텍스트 자체를 상태와 비교하는데, 이 텍스트인 상태는 없습니다. 대신 템플릿 트리거나 조건을 사용하세요.",
+                "unknown_state_always_a_number": "{entity_id}은(는) 항상 숫자이므로 {state}이(가) 될 수 없습니다."
+            },
+            "vscode": {
+                "label": "VS Code에서 열기",
+                "insiders": "VS Code Insiders에서 열기",
+                "tooltip": "저장된 버전을 VS Code에서 엽니다. 저장하지 않은 변경 사항은 여기에 남습니다.",
+                "saved": "Home Assistant에 저장된 버전을 엽니다.",
+                "template": "이 템플릿을 VS Code의 스크래치패드에서 엽니다.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Server에 Spook이 설치되어 있어야 합니다. 앱이 새 탭에서 열리고, 그곳에서 Spook이 연결되면 항목이 뒤따라 열립니다.",
+                "studio_sent": "Studio Code Server로 보냈습니다. 그 탭으로 전환해서 계속하세요.",
+                "studio_waiting": "Studio Code Server가 새 탭에서 열립니다. 2분 안에 Spook이 연결되면 항목이 그곳에서 뒤따라 열립니다. 그때까지 아무 일도 없나요? Studio Code Server에 Spook이 설치되어 있는지 확인하고 다시 시도하세요.",
+                "web": "VS Code for the Web",
+                "web_hint": "vscode.dev에서 같은 계정으로 Spook을 이 집에 연결한 다음, 여기서 다시 시도하세요.",
+                "sent": "VS Code for the Web으로 보냈습니다. 그 탭으로 전환해서 계속하세요.",
+                "error": "VS Code에서 열지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+                "close": "닫기"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device}은(는) 통합 구성 요소 {count}개가 보는 하나의 기기입니다. 한 번만 그립니다.",
                     "twins_many": "여러 통합 구성 요소가 보는 기기: {count}. 각각 한 번만 그립니다.",
                     "loose": "기기 없이 여기에 있는 엔티티: {count}. 기기가 다른 방에 있거나, 도우미처럼 기기가 없습니다.",
-                    "services": "여기 있는 서비스: {count}. 일기 예보처럼 어디에도 있지 않으므로 그림에서 뺐습니다."
+                    "services": "여기 있는 서비스: {count}. 일기 예보처럼 어디에도 있지 않으므로 그림에서 뺐습니다.",
+                    "from_whole_title": "방은 이 기기가 속한 기기에서 가져왔습니다",
+                    "from_whole": "{device}은(는) Home Assistant에서 방이 없습니다. 이것이 속한 기기가 이 방에 있으므로 여기에 함께 두었습니다."
                 },
                 "empty": {
                     "title": "아직 아무것도 없습니다",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "{area}에서 보기",
                     "alone": "이것을 통해 연결되는 것이 없습니다. 어디에도 속하지 않고, 다른 무엇도 이것을 두 번 보지 않습니다.",
                     "alone_network": "Home Assistant에서는 이것을 통해 연결되는 것이 없습니다. 자체 네트워크에서 이것에 연결되었거나 그 뒤에 있는 기기: {count}.",
-                    "alone_passes_on": "Home Assistant에서는 이것을 통해 연결되는 것이 없습니다. 자체 네트워크에서는 다른 기기의 메시지를 전달합니다."
+                    "alone_passes_on": "Home Assistant에서는 이것을 통해 연결되는 것이 없습니다. 자체 네트워크에서는 다른 기기의 메시지를 전달합니다.",
+                    "from_whole": "{device}은(는) Home Assistant에서 방이 없습니다. 이것이 속한 기기에는 방이 있으므로 그곳에 함께 두었습니다."
                 },
                 "missing": {
                     "device_title": "그런 기기는 없습니다",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "{area}에 있는 {hub}을(를) 통해 연결됩니다.",
                     "twin": "하나의 기기로, {integrations}이(가) 봅니다.",
                     "room_from_twin": "Home Assistant에서는 어느 방에도 없습니다. 쌍둥이가 있는 이곳에 두었습니다.",
-                    "twin_without_room": "Home Assistant에서 {integration} 쪽에는 방이 없습니다. 저는 이쪽을 기준으로 합니다."
+                    "twin_without_room": "Home Assistant에서 {integration} 쪽에는 방이 없습니다. 저는 이쪽을 기준으로 합니다.",
+                    "room_from_whole": "Home Assistant에서는 어느 방에도 없습니다. 이것이 속한 기기가 있는 이곳에 두었습니다."
                 },
                 "badge": {
                     "unreachable": "닿을 수 없음",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "{floor}에 있음",
                     "only_show": "여기서는 보여 주기만 합니다.",
-                    "only_show_text": "수리 항목은 Home Assistant의 수리 페이지에서 해결하거나 무시합니다.",
+                    "only_show_text": "수리 항목을 선택하면 Home Assistant가 해당 항목의 대화 상자를 엽니다.",
                     "summary": "살펴볼 것: {count}. 방: {total}개 중 {rooms}개."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "그림이 보여 주는 것"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "VS Code의 초안",
+            "about": "이것은 초안입니다. 저장은 VS Code에서 합니다.",
+            "held": "다른 주소에서 불러오는 것이나 코드가 새로 들어왔습니다. 표시하면 이후에 입력하는 것도 바로 표시됩니다.",
+            "show": "표시",
+            "back": "여기에 표시",
+            "away": "VS Code와 연결되어 있지 않습니다. 이것은 마지막으로 받은 버전이며, 여기서 바꾼 것은 YAML에 반영되지 않습니다.",
+            "mistake": "YAML에 실수가 있습니다. 이것은 마지막으로 작동한 버전입니다.",
+            "undrawn": "최신 버전을 그리지 못했으므로, 보이는 것이 더 오래된 것일 수 있습니다. YAML이 바뀌면 Spook이 다시 시도합니다.",
+            "large": "초안이 너무 커서 여기로 보낼 수 없습니다. 이것은 보낼 수 있었던 마지막 버전입니다.",
+            "waiting": "VS Code에서 YAML이 바뀌었습니다. 열려 있는 것을 닫으면 여기에 보입니다.",
+            "none_away": "VS Code가 여기에 보여 주는 초안이 없습니다. VS Code에서 미리 보기를 열고, 그곳과 같은 계정으로 여기에 로그인하세요.",
+            "none_mistake": "YAML에 실수가 있습니다. 고치면 대시보드가 여기에 나타납니다.",
+            "none_undrawn": "대시보드를 그리지 못했습니다. YAML이 바뀌면 Spook이 다시 시도합니다.",
+            "none_large": "초안이 너무 커서 여기로 보낼 수 없습니다.",
+            "elsewhere": "이 초안은 다른 탭에 열려 있습니다.",
+            "end_closed": "VS Code에서 이 초안을 닫았습니다. 이 탭은 닫아도 됩니다.",
+            "end_home": "VS Code가 더 이상 이 집에 연결되어 있지 않습니다. 이 탭은 닫아도 됩니다.",
+            "end_rights": "초안은 관리자만 볼 수 있는데, 이제 관리자가 아닙니다. 이 탭은 닫아도 됩니다.",
+            "end_unsupported": "Spook은 이 버전의 Home Assistant에서 초안을 표시하는 방법을 모릅니다. VS Code에서 대략적인 그림을 볼 수 있습니다.",
+            "only_looking": "초안 미리 보기는 집 안의 어떤 것도 바꾸지 않습니다.",
+            "stays": "미리 보기는 이 대시보드를 벗어나지 않습니다.",
+            "part_include": "다른 파일에 작성됨",
+            "part_held": "아직 표시하지 않음",
+            "refused_elsewhere": "변경하지 않았습니다. 이것은 다른 파일에 작성되어 있거나 여러 곳에서 쓰입니다. 그곳에서 바꾸세요.",
+            "refused_unsafe": "변경하지 않았습니다. YAML에서 주석 같은 것이 사라지게 됩니다. VS Code에서 바꾸세요.",
+            "refused_alike": "변경하지 않았습니다. 여기에 똑같아 보이는 것이 또 있지만 YAML은 다릅니다. VS Code에서 바꾸세요.",
+            "refused_too_much": "변경하지 않았습니다. 한꺼번에 바뀐 것이 너무 많아 YAML의 어디에 무엇이 들어가는지 알아낼 수 없습니다. VS Code에서 바꾸세요.",
+            "refused_moved_on": "변경하지 않았습니다. 같은 부분이 방금 VS Code에서 바뀌었습니다. 여기 열려 있는 것을 닫아 확인한 다음 다시 시도하세요.",
+            "refused_mistake": "변경하지 않았습니다. 지금 YAML에 실수가 있습니다. 먼저 VS Code에서 고치세요.",
+            "refused_locked": "변경하지 않았습니다. VS Code가 변경을 받아들이지 않았습니다.",
+            "refused_away": "변경하지 않았습니다. VS Code와 연결되어 있지 않습니다."
         }
     }
 }
