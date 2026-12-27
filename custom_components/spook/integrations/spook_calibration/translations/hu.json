@@ -8,7 +8,12 @@
                     "offset": "Eltolás mértéke",
                     "factor": "Szorzó"
                 },
-                "title": "Kalibrálás 👻"
+                "title": "Kalibrálás 👻",
+                "data_description": {
+                    "offset": "Ez adódik hozzá a forrás értékéhez. Ha egy érzékelő 1,5 fokkal többet mutat, -1.5 kell ide. A forrás mértékegységében.",
+                    "factor": "A forrás értéke először ezzel szorzódik. Hagyd 1-en, ha csak az eltolást szeretnéd hozzáadni."
+                },
+                "description": "Ez a segéd egy pontatlanul mérő érzékelőt javít: egy fokkal túl magas hőmérsékletet, néhány százalékkal túl alacsony páratartalmat. A forrás értékét a szorzóval megszorozva, az eltolást hozzáadva mutatja."
             }
         }
     },
@@ -20,7 +25,11 @@
                     "offset": "Eltolás mértéke",
                     "factor": "Szorzó"
                 },
-                "title": "Kalibrálás 👻"
+                "title": "Kalibrálás 👻",
+                "data_description": {
+                    "offset": "Ez adódik hozzá a forrás értékéhez. Ha egy érzékelő 1,5 fokkal többet mutat, -1.5 kell ide. A forrás mértékegységében.",
+                    "factor": "A forrás értéke először ezzel szorzódik. Hagyd 1-en, ha csak az eltolást szeretnéd hozzáadni."
+                }
             }
         }
     },
