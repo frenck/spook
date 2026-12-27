@@ -204,6 +204,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       _adding: { state: true },
       _changingType: { state: true },
       _notABadge: { state: true },
+      _conditionsIgnored: { state: true },
     };
 
     public hass?: HomeAssistant;
@@ -250,6 +251,10 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
 
     // What is in the YAML of the open badge is no badge.
     private _notABadge = false;
+
+    // This frontend cannot read visibility conditions for a card, so the
+    // card shows every badge, whatever its conditions say.
+    private _conditionsIgnored = false;
 
     public setConfig(config: BadgesCardConfig): void {
       // What the card refuses, this cannot edit either. Thrown, Home
@@ -503,6 +508,11 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       return html`
         <h3>${this._text("visibility.name")}</h3>
         <p class="hint">${this._text("visibility.description")}</p>
+        ${
+          this._conditionsIgnored
+            ? html`<p class="hint">${this._text("visibility.not_read")}</p>`
+            : nothing
+        }
         ${editor}
       `;
     }
@@ -721,6 +731,7 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
       this._yaml = false;
       this._refused = false;
       this._notABadge = false;
+      this._checkConditionsRead();
 
       const editor = await this._requestEditor(badge);
       if (!editor) {
@@ -732,6 +743,23 @@ export const makeEditor = (parts: EditorParts): CustomElementConstructor => {
         this._yaml = true;
         this._refused = true;
       }
+    }
+
+    /**
+     * Whether the card can read the visibility conditions it edits. The
+     * helpers of a frontend before Home Assistant 2027.1 have no
+     * `subscribeVisibility`, and the card then shows the badge anyway. The
+     * conditions stay editable: they work once Home Assistant is updated.
+     */
+    private _checkConditionsRead(): void {
+      loadHelpers().then(
+        (helpers) =>
+          (this._conditionsIgnored = Boolean(
+            helpers && !helpers.subscribeVisibility,
+          )),
+        // Helpers that fail to load say nothing about the conditions.
+        () => undefined,
+      );
     }
 
     /**
