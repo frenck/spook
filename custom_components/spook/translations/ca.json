@@ -321,6 +321,150 @@
                     "description": "Només es dispara quan una d'aquestes persones inicia sessió. Deixa-ho buit per a qualsevol. Una persona ha de tenir un compte d'usuari enllaçat, si no, no hi ha res amb què comparar."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Pluja prevista",
+            "description": "Es dispara quan la previsió comença a tenir pluja a la finestra. Sense quantitat ni probabilitat, compta qualsevol pluja de la previsió. Pluja és qualsevol precipitació, incloses la neu i la calamarsa.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Es dispara per a cada entitat meteorològica, per a la primera que ho preveu, o un cop ho preveuen totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "amount": {
+                    "name": "Quantitat superior a",
+                    "description": "Només compta la pluja que supera aquesta quantitat."
+                },
+                "chance": {
+                    "name": "Probabilitat superior a",
+                    "description": "Només compta la pluja amb una probabilitat més alta que aquesta. Amb totes dues, un mateix tram de la previsió ha de complir totes dues."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Neu prevista",
+            "description": "Es dispara quan la previsió comença a tenir neu a la finestra, segons el temps que la previsió dona per a cada tram.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Es dispara per a cada entitat meteorològica, per a la primera que ho preveu, o un cop ho preveuen totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Tempesta prevista",
+            "description": "Es dispara quan la previsió comença a tenir tempesta a la finestra, segons el temps que la previsió dona per a cada tram.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Es dispara per a cada entitat meteorològica, per a la primera que ho preveu, o un cop ho preveuen totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatura prevista",
+            "description": "Es dispara quan la previsió comença a tenir a la finestra una temperatura que compleix el llindar. Calor avui, glaçada aquesta nit.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Es dispara per a cada entitat meteorològica, per a la primera que ho preveu, o un cop ho preveuen totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "threshold": {
+                    "name": "Llindar",
+                    "description": "\"Per sobre\": en algun moment de la finestra el supera. \"Per sota\": en algun moment hi baixa per sota. \"Dins de rang\": s'hi manté durant tota la finestra. \"Fora de rang\": en algun moment en surt."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Vent previst",
+            "description": "Es dispara quan la previsió comença a tenir a la finestra un vent que compleix el llindar. Les ratxes si la previsió en té, si no la velocitat del vent.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Es dispara per a cada entitat meteorològica, per a la primera que ho preveu, o un cop ho preveuen totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "threshold": {
+                    "name": "Llindar",
+                    "description": "\"Per sobre\": en algun moment de la finestra el supera. \"Per sota\": en algun moment hi baixa per sota. \"Dins de rang\": s'hi manté durant tota la finestra. \"Fora de rang\": en algun moment en surt."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV previst",
+            "description": "Es dispara quan la previsió comença a tenir a la finestra un índex UV que compleix el llindar. Per sobre de 6 cal crema solar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Es dispara per a cada entitat meteorològica, per a la primera que ho preveu, o un cop ho preveuen totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "threshold": {
+                    "name": "Llindar",
+                    "description": "\"Per sobre\": en algun moment de la finestra el supera. \"Per sota\": en algun moment hi baixa per sota. \"Dins de rang\": s'hi manté durant tota la finestra. \"Fora de rang\": en algun moment en surt."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Estona seca prevista",
+            "description": "Es dispara quan la previsió comença a tenir a la finestra una estona seca almenys tan llarga com demanes. Per a la bugada, tallar la gespa o pintar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Es dispara per a cada entitat meteorològica, per a la primera que ho preveu, o un cop ho preveuen totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "dry_for": {
+                    "name": "Sec durant com a mínim",
+                    "description": "Quanta estona seguida ha de continuar sec."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Temps previst",
+            "description": "Es dispara quan la previsió comença a tenir a la finestra un valor que compleix el llindar. Per al que els altres no cobreixen, com la nuvolositat o la humitat.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Es dispara per a cada entitat meteorològica, per a la primera que ho preveu, o un cop ho preveuen totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "value": {
+                    "name": "Valor",
+                    "description": "Quin valor de la previsió s'ha de mirar."
+                },
+                "threshold": {
+                    "name": "Llindar",
+                    "description": "\"Per sobre\": en algun moment de la finestra el supera. \"Per sota\": en algun moment hi baixa per sota. \"Dins de rang\": s'hi manté durant tota la finestra. \"Fora de rang\": en algun moment en surt. En la unitat de l'entitat meteorològica."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "Configuració",
                 "diagnostic": "Diagnòstic"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Avui",
+                "yesterday": "Ahir",
+                "this_week": "Aquesta setmana",
+                "last_week": "La setmana passada",
+                "this_month": "Aquest mes",
+                "last_month": "El mes passat",
+                "this_year": "Aquest any"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Com a mínim",
+                "less_than": "Menys de",
+                "at_most": "Com a màxim",
+                "more_than": "Més de"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "En les últimes",
+                "period": "Període"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Màxim",
+                "lowest": "Mínim",
+                "average": "Mitjana",
+                "usage": "Acumulat"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Un dia abans",
+                "week_before": "Una setmana abans",
+                "year_before": "Un any abans",
+                "period_before": "Just abans"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "En les pròximes",
+                "period": "Període"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Avui",
+                "tonight": "Aquesta nit",
+                "tomorrow": "Demà"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Humitat",
+                "cloud_coverage": "Nuvolositat",
+                "dew_point": "Punt de rosada",
+                "pressure": "Pressió",
+                "apparent_temperature": "Temperatura de sensació",
+                "precipitation_probability": "Probabilitat de pluja"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "Compta només una sessió que hagi rebut un token d'accés nou fa com a molt aquest temps. Un navegador o una aplicació en rep un quan es connecta, o quan en necessita un perquè l'últim ha caducat, mitja hora després de rebre'l. Així que fes servir una hora o més. Un panell que només està obert pot passar-se'n molt més temps sense. Una sessió sense cap ús registrat no compta."
                 }
             }
+        },
+        "was": {
+            "name": "Ha estat",
+            "description": "Es compleix quan l'historial mostra que una entitat ha estat en l'estat en algun moment de la finestra. Amb totes, cadascuna d'elles.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho compleixi qualsevol de les entitats, o ho han de complir totes."
+                },
+                "state": {
+                    "name": "Estat",
+                    "description": "L'estat que s'ha de buscar."
+                },
+                "window": {
+                    "name": "Finestra de temps",
+                    "description": "Fins on mirar enrere. Per defecte, l'historial es conserva 10 dies."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Temps en l'estat",
+            "description": "Es compleix quan l'historial mostra que una entitat ha passat en l'estat com a mínim un temps determinat, o menys, dins de la finestra. Cada entitat per separat, mai sumades.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho compleixi qualsevol de les entitats, o ho han de complir totes."
+                },
+                "state": {
+                    "name": "Estat",
+                    "description": "L'estat que s'ha de buscar."
+                },
+                "window": {
+                    "name": "Finestra de temps",
+                    "description": "Fins on mirar enrere. Per defecte, l'historial es conserva 10 dies."
+                },
+                "comparison": {
+                    "name": "Com a mínim o menys de",
+                    "description": "Si el temps en l'estat ha de ser com a mínim la durada, o menys."
+                },
+                "duration": {
+                    "name": "Durada",
+                    "description": "El temps amb què comparar, sumat al llarg de la finestra."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Quantes vegades",
+            "description": "Es compleix quan l'historial mostra que una entitat ha entrat en l'estat com a mínim, o com a màxim, un nombre determinat de vegades dins de la finestra. Cada entitat per separat, mai sumades.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho compleixi qualsevol de les entitats, o ho han de complir totes."
+                },
+                "state": {
+                    "name": "Estat",
+                    "description": "L'estat que s'ha de buscar."
+                },
+                "window": {
+                    "name": "Finestra de temps",
+                    "description": "Fins on mirar enrere. Per defecte, l'historial es conserva 10 dies."
+                },
+                "comparison": {
+                    "name": "Com a mínim o com a màxim",
+                    "description": "Si han de ser com a mínim aquest nombre de vegades, o com a màxim."
+                },
+                "times": {
+                    "name": "Vegades",
+                    "description": "El nombre de vegades amb què comparar."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Última vegada",
+            "description": "Es compleix quan l'historial mostra que l'última vegada que una entitat va estar en l'estat va ser fa més, o menys, d'un temps determinat. Amb totes, cadascuna d'elles.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho compleixi qualsevol de les entitats, o ho han de complir totes."
+                },
+                "state": {
+                    "name": "Estat",
+                    "description": "L'estat que s'ha de buscar."
+                },
+                "comparison": {
+                    "name": "Més o menys de",
+                    "description": "Si l'última vegada ha de fer més temps que l'indicat, o menys."
+                },
+                "how_long_ago": {
+                    "name": "Quant fa",
+                    "description": "El temps que ha passat amb què comparar. Per defecte, l'historial es conserva 10 dies."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Historial de valors",
+            "description": "Es compleix quan un número de l'historial d'un sensor és per sobre o per sota d'un llindar. Temperatura màxima d'avui, pluja d'aquesta setmana, més calor que ahir. Per a coses que estan enceses o apagades, fes servir les condicions d'historial.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho compleixi qualsevol de les entitats, o ho han de complir totes."
+                },
+                "statistic": {
+                    "name": "Què",
+                    "description": "Quin número treure de la finestra. Acumulat és per a comptadors que només pugen, com l'energia o la pluja."
+                },
+                "window": {
+                    "name": "Finestra de temps",
+                    "description": "Fins on mirar enrere. Les estadístiques recents van en passos de 5 minuts, les més antigues per hores."
+                },
+                "compared_to": {
+                    "name": "En comparació amb",
+                    "description": "Compara amb una finestra anterior: la mateixa un dia, una setmana o un any abans, o la de just abans. Un període que encara dura, com avui, es compara amb la mateixa part de l'anterior."
+                },
+                "threshold": {
+                    "name": "Llindar",
+                    "description": "Sense \"En comparació amb\", es comprova el valor mateix. Amb \"En comparació amb\", la diferència: ara menys abans. Per sobre de 2 amb \"Un dia abans\" vol dir 2 més que un dia abans."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Pluja prevista",
+            "description": "Es compleix quan la previsió té pluja a la finestra. Sense quantitat ni probabilitat, compta qualsevol pluja de la previsió. Pluja és qualsevol precipitació, incloses la neu i la calamarsa.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho prevegi qualsevol de les entitats meteorològiques, o ho han de preveure totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "amount": {
+                    "name": "Quantitat superior a",
+                    "description": "Només compta la pluja que supera aquesta quantitat."
+                },
+                "chance": {
+                    "name": "Probabilitat superior a",
+                    "description": "Només compta la pluja amb una probabilitat més alta que aquesta. Amb totes dues, un mateix tram de la previsió ha de complir totes dues."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Neu prevista",
+            "description": "Es compleix quan la previsió té neu a la finestra, segons el temps que la previsió dona per a cada tram.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho prevegi qualsevol de les entitats meteorològiques, o ho han de preveure totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Tempesta prevista",
+            "description": "Es compleix quan la previsió té tempesta a la finestra, segons el temps que la previsió dona per a cada tram.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho prevegi qualsevol de les entitats meteorològiques, o ho han de preveure totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Temperatura prevista",
+            "description": "Es compleix quan la previsió té a la finestra una temperatura que compleix el llindar. Calor avui, glaçada aquesta nit.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho prevegi qualsevol de les entitats meteorològiques, o ho han de preveure totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "threshold": {
+                    "name": "Llindar",
+                    "description": "\"Per sobre\": en algun moment de la finestra el supera. \"Per sota\": en algun moment hi baixa per sota. \"Dins de rang\": s'hi manté durant tota la finestra. \"Fora de rang\": en algun moment en surt."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Vent previst",
+            "description": "Es compleix quan la previsió té a la finestra un vent que compleix el llindar. Les ratxes si la previsió en té, si no la velocitat del vent.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho prevegi qualsevol de les entitats meteorològiques, o ho han de preveure totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "threshold": {
+                    "name": "Llindar",
+                    "description": "\"Per sobre\": en algun moment de la finestra el supera. \"Per sota\": en algun moment hi baixa per sota. \"Dins de rang\": s'hi manté durant tota la finestra. \"Fora de rang\": en algun moment en surt."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV previst",
+            "description": "Es compleix quan la previsió té a la finestra un índex UV que compleix el llindar. Per sobre de 6 cal crema solar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho prevegi qualsevol de les entitats meteorològiques, o ho han de preveure totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "threshold": {
+                    "name": "Llindar",
+                    "description": "\"Per sobre\": en algun moment de la finestra el supera. \"Per sota\": en algun moment hi baixa per sota. \"Dins de rang\": s'hi manté durant tota la finestra. \"Fora de rang\": en algun moment en surt."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Estona seca prevista",
+            "description": "Es compleix quan la previsió té a la finestra una estona seca almenys tan llarga com demanes. Per a la bugada, tallar la gespa o pintar.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho prevegi qualsevol de les entitats meteorològiques, o ho han de preveure totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "dry_for": {
+                    "name": "Sec durant com a mínim",
+                    "description": "Quanta estona seguida ha de continuar sec."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Temps previst",
+            "description": "Es compleix quan la previsió té a la finestra un valor que compleix el llindar. Per al que els altres no cobreixen, com la nuvolositat o la humitat.",
+            "fields": {
+                "behavior": {
+                    "name": "Comportament",
+                    "description": "Si n'hi ha prou que ho prevegi qualsevol de les entitats meteorològiques, o ho han de preveure totes."
+                },
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "value": {
+                    "name": "Valor",
+                    "description": "Quin valor de la previsió s'ha de mirar."
+                },
+                "threshold": {
+                    "name": "Llindar",
+                    "description": "\"Per sobre\": en algun moment de la finestra el supera. \"Per sota\": en algun moment hi baixa per sota. \"Dins de rang\": s'hi manté durant tota la finestra. \"Fora de rang\": en algun moment en surt. En la unitat de l'entitat meteorològica."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Ja soc a dins 👻\n\nDona'm uns minuts per mirar al voltant. Segurament trobaré unes quantes coses. Ja hi eren. Avui no s'ha trencat res. Les trobaràs a [Reparacions](/config/repairs).\n\nVols veure com està casa teva, amb un número? [Obre el meu panell](/spook). Més endavant, el trobaràs com a **Spook** a la barra lateral. No hi és? Ves a **Configuració** > **Dispositius i serveis** > **Spook** i selecciona **Configuració de Spook**.\n\nNo em coneixes encara? [Els teus primers deu minuts]({documentation_url}/usage) t'ho ensenya tot."
+            "welcome": "Ja soc a dins 👻\n\nDona'm uns minuts per mirar al voltant. Segurament trobaré unes quantes coses. Ja hi eren. Avui no s'ha trencat res. Les trobaràs a [Reparacions](/config/repairs).\n\nVols veure com està casa teva, amb un número? [Obre el meu panell](/spook). Més endavant, el trobaràs com a **Spook** a la barra lateral. No hi és? Ves a **Configuració** > **Dispositius i serveis** > **Spook** i selecciona **Configuració de Spook**.\n\nNo em coneixes encara? [Els teus primers deu minuts]({documentation_url}/usage{referral}) t'ho ensenya tot."
         },
         "error": {
             "not_installed": "{name} encara no està instal·lat. Primer instal·la'l al Marketplace i després selecciona Continua."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "Digues de quines entitats vols les entrades del diari de registre."
+        },
+        "history_window_missing": {
+            "message": "Defineix la finestra de temps: fins on mirar enrere, amb \"En les últimes\" o amb un Període."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Indica quant de temps és \"En les últimes\", o canvia la finestra de temps a Període."
+        },
+        "history_window_period_empty": {
+            "message": "Tria un Període, o canvia la finestra de temps a \"En les últimes\"."
+        },
+        "history_no_recorder": {
+            "message": "No es coneix l'historial: l'enregistrador no està en marxa, així que no es guarda res."
+        },
+        "history_entity_excluded": {
+            "message": "No es coneix l'historial: l'enregistrador no guarda l'historial de {entity_id}. Està exclosa a la configuració de l'enregistrador."
+        },
+        "history_before_keep_days": {
+            "message": "No es coneix l'historial tan enrere: l'enregistrador guarda {days} dies d'historial. Tria una finestra més curta, o fes que l'enregistrador guardi més dies."
+        },
+        "history_before_recorded": {
+            "message": "No es coneix l'historial tan enrere: l'enregistrador té historial a partir de {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Ara mateix no es coneix l'historial: l'enregistrador no ha respost a temps. Torna-ho a provar d'aquí a un moment."
+        },
+        "history_loading": {
+            "message": "Encara no es coneix l'historial: s'està carregant des de l'enregistrador."
+        },
+        "history_could_not_load": {
+            "message": "No es coneix l'historial: no s'ha pogut carregar des de l'enregistrador. Es tornarà a provar d'aquí a un minut."
+        },
+        "history_everything": {
+            "message": "No es pot mirar l'historial de tot alhora: indica les entitats, àrees, dispositius, plantes o etiquetes que s'han de mirar."
+        },
+        "history_recording_off": {
+            "message": "L'enregistrament està desactivat, així que no es coneix l'historial."
+        },
+        "history_state_before_kept": {
+            "message": "No es coneix l'historial: l'entitat ja estava no disponible o desconeguda abans de l'historial més antic que guarda l'enregistrador, així que no se sap en quin estat era llavors."
+        },
+        "value_history_not_yet": {
+            "message": "Encara no es coneix l'historial de valors: s'està calculant a partir de les estadístiques."
+        },
+        "value_history_no_statistics": {
+            "message": "No es coneix l'historial de valors: {entity_id} no té estadístiques a llarg termini. Un sensor en té quan té una classe d'estat, com measurement o total."
+        },
+        "value_history_no_usage": {
+            "message": "No es coneix l'historial de valors: {entity_id} mesura un valor, no és un comptador que només puja, així que no té acumulat. Fes-hi servir Màxim, Mínim o Mitjana."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "No es coneix l'historial de valors: {entity_id} és un comptador que només puja, així que no té màxim, mínim ni mitjana. Fes-hi servir Acumulat."
+        },
+        "value_history_before_statistics": {
+            "message": "No es coneix l'historial de valors tan enrere: les estadístiques de {entity_id} comencen a {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "No es coneix l'historial de valors: {entity_id} no té estadístiques de {start} a {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "L'historial de valors només mira sensors, que guarden estadístiques. {entity_id} no és un sensor."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "No es coneix l'historial de valors: l'estat del llindar {entity_id} no és un número."
+        },
+        "forecast_window_missing": {
+            "message": "Defineix quan s'ha de mirar: amb \"En les pròximes\" o amb un Període."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Indica quant de temps és \"En les pròximes\", o canvia Quan a Període."
+        },
+        "forecast_window_period_empty": {
+            "message": "Tria un Període, o canvia Quan a \"En les pròximes\"."
+        },
+        "forecast_no_entity": {
+            "message": "No es coneix la previsió: l'entitat meteorològica no hi és."
+        },
+        "forecast_not_supported": {
+            "message": "No es coneix la previsió: aquesta entitat meteorològica no en té."
+        },
+        "forecast_none": {
+            "message": "No es coneix la previsió: l'entitat meteorològica no n'ha donat cap."
+        },
+        "forecast_field_missing": {
+            "message": "No es coneix la previsió: no té {field} per a aquesta finestra."
+        },
+        "forecast_no_low": {
+            "message": "No es coneix la previsió: només es dona per dies, sense temperatura mínima."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "No es coneix la previsió: es dona per hores, fes que la finestra sigui d'una hora com a mínim."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "No es coneix la previsió: es dona per mitjos dies, fes que la finestra sigui de 12 hores com a mínim o tria un període."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "No es coneix la previsió: només es dona per dies, fes que la finestra sigui d'un dia com a mínim o tria un període."
+        },
+        "forecast_past_the_forecast": {
+            "message": "No es coneix la previsió: la finestra va més enllà del que cobreix la previsió."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "No es coneix la previsió: l'estat del llindar {entity_id} no és un número."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Temps previst només mira entitats meteorològiques, que tenen previsió: {entity_id} no n'és una."
+        },
+        "forecast_no_weather_window": {
+            "message": "Cap estona de la finestra es manté seca prou temps, dins dels límits de temperatura i vent indicats."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} és un recurs de panell més d'una vegada",
-                        "description": "Aquest recurs de panell surt a la llista més d'una vegada. Vegades que hi surt: {count}\n\n{resources}\n\nEl navegador carrega totes les còpies. La targeta es registra amb la primera, i la següent falla, cosa que sembla una targeta trencada. Normalment s'ha afegit un recurs per a una versió nova al costat de l'antic.\n\nPuc esborrar les còpies que sobren i conservar l'última que es va afegir.\n\nSpook 👻 El teu col·lega.",
+                        "description": "Aquest recurs de panell surt a la llista més d'una vegada. Vegades que hi surt: {count}\n\n{resources}\n\nEl navegador carrega totes les còpies. La targeta es registra amb la primera, i la següent falla, cosa que sembla una targeta trencada. Normalment s'ha afegit un recurs per a una versió nova al costat de l'antic.\n\nPuc esborrar les còpies que sobren. Conservo la que el Marketplace manté al dia o, si no n'hi ha cap, l'última que es va afegir.\n\nSpook 👻 El teu col·lega.",
                         "menu_options": {
-                            "remove": "Esborra les còpies sobrants, conserva la més recent",
+                            "remove": "Esborra les còpies sobrants, conserva'n una",
                             "ignore": "Deixa-les, deixa d'avisar-me",
                             "manage": "Ja ho arreglaré jo"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Spook s'ha instal·lat a casa: comença aquí"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) té parts que no poden funcionar mai, per moltes vegades que s'executi.\n\n{found}\n\nQuè vol dir cada línia:\n\n- Una acció que surt amb `response_variable` no dona cap resposta, així que demanar-n'hi una fa fallar el pas cada vegada. Treu `response_variable`.\n- Una acció que surt sense aquesta opció només dona una resposta, així que cridar-la sense recollir-la fa fallar el pas cada vegada. Afegeix `response_variable: result`, i fes servir el que contingui.\n- `above` igual o superior a `below`: cap valor compleix mai totes dues coses, així que el disparador no es dispara mai i la condició no es compleix mai. Per a un interval, mantén `above` més baix que `below`. Per a per sota d'un valor o per sobre d'un altre, fes servir dos disparadors, o una condició `or`.\n- `color_temp` o `kelvin`: els llums ja no accepten cap dels dos, així que l'acció del llum falla. Fes servir `color_temp_kelvin`, en kelvin.\n\n[Edita l'automatització]({edit}) i canvia el que surt a la llista.\n\nSpook 👻 El teu col·lega.",
+            "title": "{automation} té parts que no poden funcionar mai"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) està feta a partir del blueprint `{blueprint}`. El blueprint té parts que no poden funcionar mai, hi posis el que hi posis.\n\n{found}\n\nQuè vol dir cada línia:\n\n- Una acció que surt amb `response_variable` no dona cap resposta, així que demanar-n'hi una fa fallar el pas cada vegada. Treu `response_variable`.\n- Una acció que surt sense aquesta opció només dona una resposta, així que cridar-la sense recollir-la fa fallar el pas cada vegada. Afegeix `response_variable: result`, i fes servir el que contingui.\n- `above` igual o superior a `below`: cap valor compleix mai totes dues coses, així que el disparador no es dispara mai i la condició no es compleix mai. Per a un interval, mantén `above` més baix que `below`. Per a per sota d'un valor o per sobre d'un altre, fes servir dos disparadors, o una condició `or`.\n- `color_temp` o `kelvin`: els llums ja no accepten cap dels dos, així que l'acció del llum falla. Fes servir `color_temp_kelvin`, en kelvin.\n\nAixò no s'ha de canviar a l'automatització mateixa. Busca una versió més nova del blueprint, o avisa'n l'autor. Si et defenses amb YAML, també pots [canviar el blueprint](/config/blueprint/dashboard) tu mateix.\n\nSpook 👻 El teu col·lega.",
+            "title": "El blueprint de {automation} té parts que no poden funcionar mai"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) té opcions que no fan res. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `max_exceeded` no entra mai en joc amb `mode: restart`: en aquest mode no es rebutja mai cap execució nova.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\n[Edita l'automatització]({edit}) i tria el mode que volies, posa un temps d'espera a l'espera, o treu l'opció.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
+            "title": "{automation} té opcions que no fan res"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) està feta a partir del blueprint `{blueprint}`. El blueprint té opcions que no fan res, hi posis el que hi posis. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `max_exceeded` no entra mai en joc amb `mode: restart`: en aquest mode no es rebutja mai cap execució nova.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\nAixò no s'ha de canviar a l'automatització mateixa. Busca una versió més nova del blueprint, o avisa'n l'autor. Si et defenses amb YAML, també pots [canviar el blueprint](/config/blueprint/dashboard) tu mateix.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
+            "title": "El blueprint de {automation} té opcions que no fan res"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) encara fa servir els noms antics d'entitats que han canviat de nom.\n\n{entities}\n\nEls passos són correctes, però Home Assistant només busca els noms quan carrega l'automatització. Fins llavors, aquests passos ja no poden arribar als seus objectius.\n\n[Edita l'automatització]({edit}), canvia-hi alguna cosa petita, com la descripció, i desa. Reiniciar Home Assistant també funciona. Tornar a carregar, no: això se salta una automatització que no ha canviat.\n\nSpook 👻 El teu col·lega.",
+            "title": "{automation} encara fa servir noms d'abans d'un canvi de nom"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) ajusta llums només amb `color_temp`, que els llums ja no accepten.\n\n{found}\n\nActivar l'escena ajusta la resta d'aquests llums, i en deixa la temperatura de color com estava.\n\n[Edita l'escena]({edit}): torna a definir la temperatura de color de cada llum, i desa. O, en YAML, escriu-la com a `color_temp_kelvin`, en kelvin.\n\nSpook 👻 El teu col·lega.",
+            "title": "{scene} té llums que no pot ajustar"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) té parts que no poden funcionar mai, per moltes vegades que s'executi.\n\n{found}\n\nQuè vol dir cada línia:\n\n- Una acció que surt amb `response_variable` no dona cap resposta, així que demanar-n'hi una fa fallar el pas cada vegada. Treu `response_variable`.\n- Una acció que surt sense aquesta opció només dona una resposta, així que cridar-la sense recollir-la fa fallar el pas cada vegada. Afegeix `response_variable: result`, i fes servir el que contingui.\n- `above` igual o superior a `below`: cap valor compleix mai totes dues coses, així que el disparador no es dispara mai i la condició no es compleix mai. Per a un interval, mantén `above` més baix que `below`. Per a per sota d'un valor o per sobre d'un altre, fes servir dos disparadors, o una condició `or`.\n- `color_temp` o `kelvin`: els llums ja no accepten cap dels dos, així que l'acció del llum falla. Fes servir `color_temp_kelvin`, en kelvin.\n\n[Edita l'script]({edit}) i canvia el que surt a la llista.\n\nSpook 👻 El teu col·lega.",
+            "title": "{script} té parts que no poden funcionar mai"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) està fet a partir del blueprint `{blueprint}`. El blueprint té parts que no poden funcionar mai, hi posis el que hi posis.\n\n{found}\n\nQuè vol dir cada línia:\n\n- Una acció que surt amb `response_variable` no dona cap resposta, així que demanar-n'hi una fa fallar el pas cada vegada. Treu `response_variable`.\n- Una acció que surt sense aquesta opció només dona una resposta, així que cridar-la sense recollir-la fa fallar el pas cada vegada. Afegeix `response_variable: result`, i fes servir el que contingui.\n- `above` igual o superior a `below`: cap valor compleix mai totes dues coses, així que el disparador no es dispara mai i la condició no es compleix mai. Per a un interval, mantén `above` més baix que `below`. Per a per sota d'un valor o per sobre d'un altre, fes servir dos disparadors, o una condició `or`.\n- `color_temp` o `kelvin`: els llums ja no accepten cap dels dos, així que l'acció del llum falla. Fes servir `color_temp_kelvin`, en kelvin.\n\nAixò no s'ha de canviar a l'script mateix. Busca una versió més nova del blueprint, o avisa'n l'autor. Si et defenses amb YAML, també pots [canviar el blueprint](/config/blueprint/dashboard) tu mateix.\n\nSpook 👻 El teu col·lega.",
+            "title": "El blueprint de {script} té parts que no poden funcionar mai"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) té opcions que no fan res. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `max_exceeded` no entra mai en joc amb `mode: restart`: en aquest mode no es rebutja mai cap execució nova.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\n[Edita l'script]({edit}) i tria el mode que volies, posa un temps d'espera a l'espera, o treu l'opció.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
+            "title": "{script} té opcions que no fan res"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) està fet a partir del blueprint `{blueprint}`. El blueprint té opcions que no fan res, hi posis el que hi posis. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `max_exceeded` no entra mai en joc amb `mode: restart`: en aquest mode no es rebutja mai cap execució nova.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\nAixò no s'ha de canviar a l'script mateix. Busca una versió més nova del blueprint, o avisa'n l'autor. Si et defenses amb YAML, també pots [canviar el blueprint](/config/blueprint/dashboard) tu mateix.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
+            "title": "El blueprint de {script} té opcions que no fan res"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) encara fa servir els noms antics d'entitats que han canviat de nom.\n\n{entities}\n\nEls passos són correctes, però Home Assistant només busca els noms quan carrega l'script. Fins llavors, aquests passos ja no poden arribar als seus objectius.\n\n[Edita l'script]({edit}), canvia-hi alguna cosa petita, com la descripció, i desa. Reiniciar Home Assistant també funciona. Tornar a carregar, no: això se salta un script que no ha canviat.\n\nSpook 👻 El teu col·lega.",
+            "title": "{script} encara fa servir noms d'abans d'un canvi de nom"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "Persistent",
                     "description": "Si el problema ha de ser persistent, és a dir, si ha de sobreviure als reinicis de Home Assistant. Per defecte, els problemes no són persistents."
+                },
+                "fixable": {
+                    "name": "Es pot solucionar",
+                    "description": "Quan està activat, seleccionar Envia elimina el problema. Desactiva-ho per mostrar Ignora en lloc seu. En tots dos casos, fes servir repairs.snooze per posposar el problema o repairs.remove per eliminar-lo. Activa Persistent per conservar-lo després de reiniciar Home Assistant."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Per a què serveix l'etiqueta, o on és. Fes servir null en YAML per buidar-la."
                 }
             }
+        },
+        "history": {
+            "name": "Historial",
+            "description": "Mira enrere a l'historial d'entitats i respon quatre preguntes alhora per a cadascuna: si ha estat en un estat, quant de temps, quantes vegades i quan va ser l'última.",
+            "fields": {
+                "state": {
+                    "name": "Estat",
+                    "description": "L'estat que s'ha de buscar."
+                },
+                "window": {
+                    "name": "Finestra de temps",
+                    "description": "Fins on mirar enrere. Per defecte, l'historial es conserva 10 dies."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Historial de valors",
+            "description": "Mira enrere als valors de sensors i dona per a cadascun: el màxim, el mínim, la mitjana i l'acumulat de la finestra. Amb \"En comparació amb\", el mateix per a la finestra anterior, i les diferències.",
+            "fields": {
+                "window": {
+                    "name": "Finestra de temps",
+                    "description": "Fins on mirar enrere. Les estadístiques recents van en passos de 5 minuts, les més antigues per hores."
+                },
+                "compared_to": {
+                    "name": "En comparació amb",
+                    "description": "Compara amb una finestra anterior: la mateixa un dia, una setmana o un any abans, o la de just abans. Un període que encara dura, com avui, es compara amb la mateixa part de l'anterior."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Troba una estona de bon temps",
+            "description": "Troba la primera estona de la finestra que es manté seca prou temps, dins dels límits de temperatura i vent que indiquis. En retorna l'inici i el final, per a cada entitat meteorològica.",
+            "fields": {
+                "window": {
+                    "name": "Quan",
+                    "description": "On mirar dins la previsió. Avui és la resta del dia d'avui. Aquesta nit va des d'ara, o des de les 18:00, fins a les 09:00. Demà és el dia sencer."
+                },
+                "dry_for": {
+                    "name": "Sec durant com a mínim",
+                    "description": "Quanta estona seguida ha de continuar sec."
+                },
+                "temperature": {
+                    "name": "Temperatura",
+                    "description": "La temperatura que s'ha de complir durant tota l'estona."
+                },
+                "wind": {
+                    "name": "Vent",
+                    "description": "El vent dins del qual s'ha de mantenir tota l'estona. Les ratxes si la previsió en té, si no la velocitat del vent."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Etiquetes sense utilitzar",
                 "description": "Troba etiquetes que no són enlloc i que res no fa servir."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Parts que no poden funcionar mai a les automatitzacions",
+                "description": "Troba passos en automatitzacions que fallen cada vegada que s'executen, com una acció a la qual es demana una resposta que no dona, i disparadors i condicions d'estat numèric que cap valor pot complir mai."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Opcions que no fan res a les automatitzacions",
+                "description": "Troba opcions en automatitzacions que Home Assistant no llegeix mai allà on són, com `max` amb el mode individual, o `continue_on_timeout` en una espera sense temps d'espera."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Llums que les escenes no poden ajustar",
+                "description": "Troba escenes que ajusten un llum només amb `color_temp`, que els llums ja no accepten."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Parts que no poden funcionar mai als scripts",
+                "description": "Troba passos en scripts que fallen cada vegada que s'executen, com una acció a la qual es demana una resposta que no dona, i disparadors i condicions d'estat numèric que cap valor pot complir mai."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Opcions que no fan res als scripts",
+                "description": "Troba opcions en scripts que Home Assistant no llegeix mai allà on són, com `max` amb el mode individual, o `continue_on_timeout` en una espera sense temps d'espera."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Visibilitat",
                     "description": "Mostra la insígnia només quan es compleixen totes aquestes condicions. Si no n'hi ha cap, es mostra sempre.",
-                    "unavailable": "Aquesta versió de Home Assistant no pot editar les condicions aquí. Fes servir l'editor de codi."
+                    "unavailable": "Aquesta versió de Home Assistant no pot editar les condicions aquí. Fes servir l'editor de codi.",
+                    "not_read": "Aquesta versió de Home Assistant encara no pot llegir aquestes condicions per a una targeta, així que la insígnia es mostra sempre. Funcionen a partir de Home Assistant 2027.1."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "El número s'ha mogut"
                 },
                 "model_versions": {
-                    "1": "La primera versió."
+                    "1": "La primera versió.",
+                    "2": "Comprovacions noves: parts d'automatitzacions, scripts i escenes que no poden funcionar mai, i opcions que no fan res."
                 },
                 "model_learn_more": "Totes les versions"
             },
             "things": {
                 "title": "Què em costa cada cosa",
                 "intro": "Tot allò on les meves comprovacions troben alguna cosa, per àrea, i què suma al número arreglar-ho. Si sé per què s'ha trencat una troballa, ho dic.",
-                "empty": "Ara mateix res de casa teva no em costa res.",
+                "empty": "El que queda pendent no em costa res, o no tracta d'una sola cosa. Les altres vistes ho mostren.",
                 "learn_more": "Com ho sumo",
                 "no_area": "En cap àrea",
                 "gain_title": "Més o menys el que suma al número arreglar això",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Dispositius Zigbee i Z-Wave desconnectats",
-                    "description": "Dispositius Zigbee (ZHA) o Z-Wave que la seva pròpia xarxa dona per desconnectats o morts. Una part del total."
+                    "name": "Dispositius Zigbee, Z-Wave i Matter desconnectats",
+                    "description": "Dispositius Zigbee (ZHA), Z-Wave o Matter que la seva pròpia xarxa dona per desconnectats o morts. Una part del total."
                 },
                 "integration_retrying": {
                     "name": "Integracions que encara ho reintenten",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Bateries baixes",
-                    "description": "Un dispositiu que diu que té la bateria baixa. Un dispositiu que no ho diu ell mateix la té baixa al 20 per cent o menys. Una part de tots els dispositius amb bateria. Queden fora els mòbils, els aspiradors, els robots tallagespa, el que es carrega sol i les bateries domèstiques del panell d'energia."
+                    "description": "Un dispositiu que diu que té la bateria baixa. Un dispositiu que no ho diu ell mateix la té baixa al 20 per cent o menys. Una part de tots els dispositius amb bateria. Queden fora els mòbils, els aspiradors, els robots tallagespa, el que es carrega sol, les bateries domèstiques i el que ometis."
                 },
                 "home_assistant_age": {
                     "name": "L'edat de Home Assistant",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Les còpies de seguretat automàtiques estan activades",
-                    "description": "Hi ha una programació, i un lloc on posar la còpia de seguretat.",
+                    "description": "Les fa una programació o una automatització, i hi ha un lloc on posar-les.",
                     "failing": {
                         "name": "Encara no hi ha còpies de seguretat automàtiques",
-                        "description": "Res no fa una còpia de seguretat tot sol. Dona-li una programació i un lloc on posar-les."
+                        "description": "Res no fa una còpia de seguretat tot sol. Dona-li una programació, o una automatització, i un lloc on posar-les."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Hora no sincronitzada",
                     "description": "L'hora del sistema no està sincronitzada."
                 }
+            },
+            "found": {
+                "at_least": "des de fa almenys {duration}"
+            },
+            "switch": {
+                "off": "Desactiva la comprovació",
+                "on": "Activa la comprovació",
+                "switched_off": "Ja no compto: {check}",
+                "where": "La comprovació està desactivada. La trobaràs a \"Queden fora\", a la lent {lens}.",
+                "refused": "No he pogut confirmar aquest canvi. La pàgina mostra com estan les coses ara."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Informa de com va la xarxa Thread",
                 "thread_set_preferred_network": "Tria la xarxa Thread principal",
                 "mqtt_listen": "Escolta missatges MQTT",
-                "mqtt_clear_retained": "Esborra missatges MQTT desats"
+                "mqtt_clear_retained": "Esborra missatges MQTT desats",
+                "history": "Digues si un estat s'ha donat, quant de temps, quantes vegades i quan va ser l'última",
+                "value_history": "Dona el màxim, el mínim, la mitjana i l'acumulat de sensors, i compara'ls amb abans",
+                "weather_forecast": "Llegeix què diu la previsió del temps, hora per hora"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Bateries",
                 "level": {
                     "name": "Baixa a partir de",
-                    "description": "Una bateria amb aquest percentatge o menys està baixa. La meva felicitat es guia per això, i també la meva targeta i la meva insígnia de bateries, tret que una en digui un altre. Una bateria domèstica del panell d'energia no està mai baixa: es buida expressament."
+                    "description": "Una bateria amb aquest percentatge o menys està baixa. La meva felicitat es guia per això, i també la meva targeta i la meva insígnia de bateries, tret que una en digui un altre. Una bateria domèstica no està mai baixa: es buida expressament."
                 }
             },
             "happiness": {
                 "title": "Felicitat",
                 "counts_after": {
                     "name": "Compta després de",
-                    "description": "Una bateria baixa, un dispositiu Zigbee o Z-Wave fora de línia, un reinici pendent de Home Assistant o de la màquina, o una integració que no para de reintentar-ho té aquestes hores de marge abans de restar-me felicitat."
+                    "description": "Una bateria baixa, un dispositiu Zigbee, Z-Wave o Matter fora de línia, un reinici pendent de Home Assistant o de la màquina, o una integració que no para de reintentar-ho té aquestes hores de marge abans de restar-me felicitat."
                 },
                 "backup_late": {
                     "name": "Còpia de seguretat endarrerida",
@@ -8739,7 +9454,7 @@
                 "title": "Editor de codi",
                 "help": {
                     "name": "Spook a l'editor de codi",
-                    "description": "Allà on escrius una plantilla, com a l'eina de plantilles o al YAML d'una targeta, assenyalo el que es pot escriure millor, amb un botó que ho fa per tu. Una plantilla té un botó que li dona un format net i uniforme, i un altre botó llista tots els problemes a l'editor. El que dic porta el meu fantasma. Si ho desactives, l'editor de codi torna a ser tot de Home Assistant. S'aplica només a tu, a tots els navegadors on inicies la sessió."
+                    "description": "Allà on escrius una plantilla, com a l'eina de plantilles o al YAML d'una targeta, assenyalo el que es pot escriure millor, amb un botó que ho fa per tu. Una plantilla té un botó que li dona un format net i uniforme, i un altre botó llista tots els problemes a l'editor. El que dic porta el meu fantasma. Si ho desactives, l'editor de codi torna a ser tot de Home Assistant, i Obre a VS Code també desapareix, fins i tot a l'eina de plantilles i als menús de les teves automatitzacions, scripts, escenes i panells. S'aplica només a tu, a tots els navegadors on inicies la sessió."
                 },
                 "theme": {
                     "name": "Tema de l'editor",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Un estat és text, mai un número, així que {comparison} no es compleix mai tal com es llegeix. Compara'l amb text, o converteix-lo primer en un número.",
                 "never_true": "Això no es pot complir mai: no es renderitza mai com a cert.",
                 "never_fires": "Això no es dispara mai: no passa mai de fals a cert.",
-                "never_rendered": "Home Assistant no renderitza mai cap plantilla aquí: compara aquest mateix text amb l'estat, i cap estat no és mai aquest text. Fes servir un disparador o una condició de plantilla."
+                "never_rendered": "Home Assistant no renderitza mai cap plantilla aquí: compara aquest mateix text amb l'estat, i cap estat no és mai aquest text. Fes servir un disparador o una condició de plantilla.",
+                "unknown_state_always_a_number": "{entity_id} és sempre un número, així que no és mai {state}."
+            },
+            "vscode": {
+                "label": "Obre a VS Code",
+                "insiders": "Obre a VS Code Insiders",
+                "tooltip": "Obre la versió desada a VS Code. Els canvis sense desar es queden aquí.",
+                "saved": "Això obre la versió desada a Home Assistant.",
+                "template": "Obre aquesta plantilla al bloc de notes de VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Cal que Spook estigui instal·lat a Studio Code Server. Això obre l'aplicació en una pestanya nova, i l'element hi arriba quan Spook s'hi ha connectat.",
+                "studio_sent": "Enviat a Studio Code Server. Ves a aquella pestanya per continuar.",
+                "studio_waiting": "Studio Code Server s'obre en una pestanya nova. L'element hi arribarà, si Spook es connecta en menys de dos minuts. Encara res passat aquest temps? Comprova que Spook estigui instal·lat a Studio Code Server, i torna-ho a provar.",
+                "web": "VS Code for the Web",
+                "web_hint": "Connecta Spook a aquesta casa a vscode.dev amb el mateix compte, i després torna-ho a provar aquí.",
+                "sent": "Enviat a VS Code for the Web. Ves a aquella pestanya per continuar.",
+                "error": "No s'ha pogut obrir això a VS Code. Comprova la connexió i torna-ho a provar.",
+                "close": "Tanca"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} és una sola cosa que veuen {count} integracions. La dibuixo una vegada.",
                     "twins_many": "Coses que veu més d'una integració: {count}. Dibuixo cadascuna una vegada.",
                     "loose": "Entitats d'aquí sense el seu dispositiu: {count}. El seu dispositiu és en una altra habitació, o no en tenen, com un ajudant.",
-                    "services": "Serveis aquí: {count}. Com la previsió del temps, no viuen enlloc, així que els deixo fora de la imatge."
+                    "services": "Serveis aquí: {count}. Com la previsió del temps, no viuen enlloc, així que els deixo fora de la imatge.",
+                    "from_whole_title": "La seva habitació li ve del dispositiu del qual forma part",
+                    "from_whole": "{device} no té habitació a Home Assistant. El dispositiu del qual forma part és en aquesta habitació, així que l'he posat aquí també."
                 },
                 "empty": {
                     "title": "Encara no hi ha res aquí dins",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Mostra'l a {area}",
                     "alone": "Res no es connecta a través seu. No és part de res, i ningú més no el veu per duplicat.",
                     "alone_network": "A Home Assistant, res no es connecta a través seu. A la seva xarxa, dispositius connectats a ell o al seu darrere: {count}.",
-                    "alone_passes_on": "A Home Assistant, res no es connecta a través seu. A la seva xarxa, fa passar els missatges d'altres."
+                    "alone_passes_on": "A Home Assistant, res no es connecta a través seu. A la seva xarxa, fa passar els missatges d'altres.",
+                    "from_whole": "{device} no té habitació a Home Assistant. El dispositiu del qual forma part sí que en té, així que l'he posat allà també."
                 },
                 "missing": {
                     "device_title": "Aquest dispositiu no existeix",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Es connecta a través de {hub}, a {area}.",
                     "twin": "Una sola cosa, vista per {integrations}.",
                     "room_from_twin": "Home Assistant no el té en cap habitació. L'he posat aquí, on és el seu bessó.",
-                    "twin_without_room": "A Home Assistant, el seu costat de {integration} no té habitació. Em guio per aquest."
+                    "twin_without_room": "A Home Assistant, el seu costat de {integration} no té habitació. Em guio per aquest.",
+                    "room_from_whole": "Home Assistant no el té en cap habitació. L'he posat aquí, on hi ha el dispositiu del qual forma part."
                 },
                 "badge": {
                     "unreachable": "Inaccessible",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "A {floor}",
                     "only_show": "Aquí només mostro.",
-                    "only_show_text": "Una reparació es resol, o s'ignora, a la pàgina de reparacions de Home Assistant.",
+                    "only_show_text": "Selecciona una reparació, i Home Assistant obre el seu propi diàleg per a ella.",
                     "summary": "Coses que mereixen una mirada: {count}. Habitacions: {rooms} de {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Què mostra la imatge"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Esborrany de VS Code",
+            "about": "Això és un esborrany. El deses a VS Code.",
+            "held": "Hi ha alguna cosa nova que es carrega des d'una altra adreça, o que és codi. Mostra-la, i el que escriguis després també es mostrarà de seguida.",
+            "show": "Mostra-la",
+            "back": "Mostra-ho aquí",
+            "away": "VS Code no està connectat. Aquesta és l'última versió que ha enviat, i els canvis que facis aquí no arriben al YAML.",
+            "mistake": "Hi ha un error al YAML. Aquesta és l'última versió que funcionava.",
+            "undrawn": "La versió més nova no s'ha pogut dibuixar, així que el que veus pot ser més antic. Spook ho torna a provar quan canvia el YAML.",
+            "large": "L'esborrany és massa gran per enviar-lo aquí. Aquesta és l'última versió que hi cap.",
+            "waiting": "El YAML ha canviat a VS Code. Ho veuràs aquí quan tanquis el que tens obert.",
+            "none_away": "VS Code no mostra cap esborrany aquí. Obre la previsualització des de VS Code, i inicia sessió aquí amb el mateix compte que allà.",
+            "none_mistake": "Hi ha un error al YAML. El panell sortirà aquí quan estigui corregit.",
+            "none_undrawn": "El panell no s'ha pogut dibuixar. Spook ho torna a provar quan canvia el YAML.",
+            "none_large": "L'esborrany és massa gran per enviar-lo aquí.",
+            "elsewhere": "Aquest esborrany està obert en una altra pestanya.",
+            "end_closed": "Aquest esborrany s'ha tancat a VS Code. Pots tancar aquesta pestanya.",
+            "end_home": "VS Code ja no està connectat a aquesta casa. Pots tancar aquesta pestanya.",
+            "end_rights": "Només un administrador pot veure un esborrany, i tu ja no ho ets. Pots tancar aquesta pestanya.",
+            "end_unsupported": "Spook no sap com mostrar un esborrany en aquesta versió de Home Assistant. VS Code en mostra un esbós.",
+            "only_looking": "La previsualització d'un esborrany no canvia res a casa teva.",
+            "stays": "La previsualització es queda en aquest panell.",
+            "part_include": "Escrit en un altre fitxer",
+            "part_held": "Encara no es mostra",
+            "refused_elsewhere": "No s'ha canviat. Això està escrit en un altre fitxer, o es fa servir en més llocs. Canvia-ho allà.",
+            "refused_unsafe": "No s'ha canviat. El YAML perdria alguna cosa, com un comentari. Canvia-ho a VS Code.",
+            "refused_alike": "No s'ha canviat. Hi ha una altra cosa aquí que es veu igual, però el seu YAML és diferent. Canvia-ho a VS Code.",
+            "refused_too_much": "No s'ha canviat. Són massa canvis de cop per saber què va a cada lloc del YAML. Fes-los a VS Code.",
+            "refused_moved_on": "No s'ha canviat. La mateixa part acaba de canviar a VS Code. Tanca el que tens obert aquí per veure-ho, i torna-ho a provar.",
+            "refused_mistake": "No s'ha canviat. Ara mateix hi ha un error al YAML. Corregeix-lo primer a VS Code.",
+            "refused_locked": "No s'ha canviat. VS Code no ha acceptat el canvi.",
+            "refused_away": "No s'ha canviat. VS Code no està connectat."
         }
     }
 }
