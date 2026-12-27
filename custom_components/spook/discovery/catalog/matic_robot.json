@@ -6,15 +6,15 @@
   "name": "Matic (Unofficial)",
   "device": "Matic robot vacuum",
   "reviewed": {
-    "ref": "v0.5.7",
-    "manifest_sha256": "aaf0ee766102ab39390d1221f63de28a610ed1e93acb8a8451a836508a3e2474",
-    "config_flow_sha256": "3a733b34327dd002d0347577e2a50e0add9996bb477757bf30e74b72ac7f872c",
+    "ref": "v0.5.8",
+    "manifest_sha256": "ac9efa108b0514e77e282e5906bf4afcaf242523fb1307ac8cab3fa16ca4ba77",
+    "config_flow_sha256": "d4cbe92f800d2b1f29a2e53b27ec566629879e62b021c04f422cdeb06f79b82e",
     "other_files_sha256": {
       "client/discovery.py": "62ea2563ea156e2e0c151eab9fe67f5926ad3e54b253b544d62578f3300a70e0"
     },
-    "date": "2026-12-14",
+    "date": "2026-12-27",
     "by": "frenck",
-    "evidence": "manifest.json:31-33 announces only _matic_hermes._tcp. config_flow.py:591-612 aborts only when the robot is already configured (441-453) and otherwise shows the pairing form for every announcement. The TXT key bot_information is optional: client/discovery.py:14-23 returns None for a missing or broken one and config_flow.py:249-271 then falls back to the host name. The certificate probe in config_flow.py:274-341 only picks which address to use and falls back to the advertised one (341), it never turns a robot away"
+    "evidence": "manifest.json:31-33 announces only _matic_hermes._tcp. config_flow.py:592-613 aborts only when the robot is already configured (442-454) and otherwise shows the pairing form for every announcement. The TXT key bot_information is optional: client/discovery.py:14-23 returns None for a missing or broken one and config_flow.py:250-272 then falls back to the host name. The certificate probe in config_flow.py:275-342 only picks which address to use and falls back to the advertised one (342), it never turns a robot away"
   },
   "rules": [
     {
