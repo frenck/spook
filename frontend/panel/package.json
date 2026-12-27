@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "6.0.0",
-    "@fontsource-variable/jetbrains-mono": "6.0.0",
+    "@fontsource-variable/jetbrains-mono": "6.0.1",
     "@fontsource-variable/space-grotesk": "6.0.0",
     "@iconify-json/mdi": "1.2.3",
     "@nuxt/ui": "4.13.3",
