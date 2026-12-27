@@ -321,6 +321,150 @@
                     "description": "Ná spreag ach nuair a logálann duine de na daoine seo isteach. Fág folamh é do dhuine ar bith. Caithfidh cuntas úsáideora a bheith nasctha le duine, nó níl aon rud le comhoiriúnú leis."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Báisteach thuartha",
+            "description": "Spreagann sé nuair a thagann báisteach isteach sa réamhaisnéis laistigh den fhuinneog. Gan méid ná seans, comhairtear aon bháisteach sa réamhaisnéis. Is ionann báisteach agus frasaíocht ar bith, sneachta agus cloichshneachta san áireamh.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Spreag do gach aonán aimsire, don chéad cheann a thuarann é, nó nuair a thuarann siad go léir é."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "amount": {
+                    "name": "Méid os cionn",
+                    "description": "Ní chomhairtear ach báisteach atá níos mó ná an méid seo."
+                },
+                "chance": {
+                    "name": "Seans os cionn",
+                    "description": "Ní chomhairtear ach báisteach a bhfuil seans níos airde ná seo léi. Leis an dá cheann, caithfidh sliotán amháin den réamhaisnéis an dá cheann a chomhlíonadh."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Sneachta tuartha",
+            "description": "Spreagann sé nuair a thagann sneachta isteach sa réamhaisnéis laistigh den fhuinneog, de réir na haimsire a thugann an réamhaisnéis do gach sliotán.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Spreag do gach aonán aimsire, don chéad cheann a thuarann é, nó nuair a thuarann siad go léir é."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Toirneach thuartha",
+            "description": "Spreagann sé nuair a thagann toirneach isteach sa réamhaisnéis laistigh den fhuinneog, de réir na haimsire a thugann an réamhaisnéis do gach sliotán.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Spreag do gach aonán aimsire, don chéad cheann a thuarann é, nó nuair a thuarann siad go léir é."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Teocht thuartha",
+            "description": "Spreagann sé nuair a thagann teocht a chomhlíonann an tairseach isteach sa réamhaisnéis laistigh den fhuinneog. Teas inniu, sioc anocht.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Spreag do gach aonán aimsire, don chéad cheann a thuarann é, nó nuair a thuarann siad go léir é."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "threshold": {
+                    "name": "Tairseach",
+                    "description": "Os cionn: téann nóiméad éigin san fhuinneog os a cionn. Faoi bhun: téann nóiméad éigin faoina bun. Sa raon: fanann an fhuinneog ar fad laistigh de. Lasmuigh den raon: téann nóiméad éigin lasmuigh de."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Gaoth thuartha",
+            "description": "Spreagann sé nuair a thagann gaoth a chomhlíonann an tairseach isteach sa réamhaisnéis laistigh den fhuinneog. Séideáin nuair atá siad sa réamhaisnéis, nó luas na gaoithe mura bhfuil.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Spreag do gach aonán aimsire, don chéad cheann a thuarann é, nó nuair a thuarann siad go léir é."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "threshold": {
+                    "name": "Tairseach",
+                    "description": "Os cionn: téann nóiméad éigin san fhuinneog os a cionn. Faoi bhun: téann nóiméad éigin faoina bun. Sa raon: fanann an fhuinneog ar fad laistigh de. Lasmuigh den raon: téann nóiméad éigin lasmuigh de."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV tuartha",
+            "description": "Spreagann sé nuair a thagann innéacs UV a chomhlíonann an tairseach isteach sa réamhaisnéis laistigh den fhuinneog. Os cionn 6, tá uachtar gréine ag teastáil.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Spreag do gach aonán aimsire, don chéad cheann a thuarann é, nó nuair a thuarann siad go léir é."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "threshold": {
+                    "name": "Tairseach",
+                    "description": "Os cionn: téann nóiméad éigin san fhuinneog os a cionn. Faoi bhun: téann nóiméad éigin faoina bun. Sa raon: fanann an fhuinneog ar fad laistigh de. Lasmuigh den raon: téann nóiméad éigin lasmuigh de."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Seal tirim tuartha",
+            "description": "Spreagann sé nuair a thagann seal tirim isteach sa réamhaisnéis laistigh den fhuinneog, chomh fada ar a laghad agus a iarrann tú. Don níochán, do bhaint an fhéir nó don phéinteáil.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Spreag do gach aonán aimsire, don chéad cheann a thuarann é, nó nuair a thuarann siad go léir é."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "dry_for": {
+                    "name": "Tirim ar a laghad",
+                    "description": "Cé chomh fada is a chaithfidh an seal fanacht tirim."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Aimsir thuartha",
+            "description": "Spreagann sé nuair a thagann luach a chomhlíonann an tairseach isteach sa réamhaisnéis laistigh den fhuinneog. Do rudaí nach n-ainmníonn na cinn eile, cosúil le clúdach scamall nó taiseachas.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Spreag do gach aonán aimsire, don chéad cheann a thuarann é, nó nuair a thuarann siad go léir é."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "value": {
+                    "name": "Luach",
+                    "description": "Cén luach den réamhaisnéis le féachaint air."
+                },
+                "threshold": {
+                    "name": "Tairseach",
+                    "description": "Os cionn: téann nóiméad éigin san fhuinneog os a cionn. Faoi bhun: téann nóiméad éigin faoina bun. Sa raon: fanann an fhuinneog ar fad laistigh de. Lasmuigh den raon: téann nóiméad éigin lasmuigh de. In aonad an aonáin aimsire féin."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "Cumraíocht",
                 "diagnostic": "Diagnóiseach"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Inniu",
+                "yesterday": "Inné",
+                "this_week": "An tseachtain seo",
+                "last_week": "An tseachtain seo caite",
+                "this_month": "An mhí seo",
+                "last_month": "An mhí seo caite",
+                "this_year": "An bhliain seo"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Ar a laghad",
+                "less_than": "Níos lú ná",
+                "at_most": "Ar a mhéad",
+                "more_than": "Níos mó ná"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "San am atá caite",
+                "period": "Tréimhse"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Is airde",
+                "lowest": "Is ísle",
+                "average": "Meán",
+                "usage": "Úsáid"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Lá roimhe sin",
+                "week_before": "Seachtain roimhe sin",
+                "year_before": "Bliain roimhe sin",
+                "period_before": "Díreach roimhe"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "San am atá romhainn",
+                "period": "Tréimhse"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Inniu",
+                "tonight": "Anocht",
+                "tomorrow": "Amárach"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Taiseachas",
+                "cloud_coverage": "Clúdach scamall",
+                "dew_point": "Drúchtphointe",
+                "pressure": "Brú",
+                "apparent_temperature": "Teocht bhraite",
+                "precipitation_probability": "Seans báistí"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "Ná comhair ach seisiún a fuair comhartha rochtana úr chomh déanach seo. Faigheann brabhsálaí nó aip ceann nuair a cheanglaíonn sé, nó nuair a bhíonn ceann ag teastáil uaidh tar éis don cheann deireanach dul in éag, leathuair an chloig tar éis é a thabhairt amach. Mar sin úsáid uair an chloig nó níos mó. Is féidir le deais nach bhfuil ach oscailte dul i bhfad níos faide gan cheann. Ní chomhairtear seisiún nach bhfuil aon úsáid taifeadta dó."
                 }
             }
+        },
+        "was": {
+            "name": "Bhí sa staid",
+            "description": "Fíor nuair a léiríonn an stair go raibh aonán sa staid ag am ar bith san fhuinneog. Le gach ceann, caithfidh sé a bheith amhlaidh do gach aonán acu.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán ar bith acu á chomhlíonadh, nó an gcaithfidh gach ceann acu é a chomhlíonadh."
+                },
+                "state": {
+                    "name": "Staid",
+                    "description": "An staid le cuardach."
+                },
+                "window": {
+                    "name": "Fuinneog ama",
+                    "description": "Cé chomh fada siar le féachaint. Coinnítear an stair ar feadh 10 lá de réir réamhshocraithe."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Am caite",
+            "description": "Fíor nuair a léiríonn an stair gur chaith aonán am áirithe ar a laghad, nó níos lú ná sin, sa staid laistigh den fhuinneog. Gach aonán leis féin, gan iad a shuimiú le chéile riamh.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán ar bith acu á chomhlíonadh, nó an gcaithfidh gach ceann acu é a chomhlíonadh."
+                },
+                "state": {
+                    "name": "Staid",
+                    "description": "An staid le cuardach."
+                },
+                "window": {
+                    "name": "Fuinneog ama",
+                    "description": "Cé chomh fada siar le féachaint. Coinnítear an stair ar feadh 10 lá de réir réamhshocraithe."
+                },
+                "comparison": {
+                    "name": "Ar a laghad nó níos lú ná",
+                    "description": "Cibé ar cheart don am caite a bheith chomh fada leis an bhfad ar a laghad, nó níos lú ná é."
+                },
+                "duration": {
+                    "name": "Fad",
+                    "description": "An t-am le cur i gcomparáid, suimithe thar an bhfuinneog."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Cé chomh minic",
+            "description": "Fíor nuair a léiríonn an stair go ndeachaigh aonán isteach sa staid líon áirithe uaireanta ar a laghad, nó ar a mhéad, laistigh den fhuinneog. Gach aonán leis féin, gan iad a shuimiú le chéile riamh.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán ar bith acu á chomhlíonadh, nó an gcaithfidh gach ceann acu é a chomhlíonadh."
+                },
+                "state": {
+                    "name": "Staid",
+                    "description": "An staid le cuardach."
+                },
+                "window": {
+                    "name": "Fuinneog ama",
+                    "description": "Cé chomh fada siar le féachaint. Coinnítear an stair ar feadh 10 lá de réir réamhshocraithe."
+                },
+                "comparison": {
+                    "name": "Ar a laghad nó ar a mhéad",
+                    "description": "Cibé ar cheart é a bheith an líon sin uaireanta ar a laghad, nó ar a mhéad."
+                },
+                "times": {
+                    "name": "Líon uaireanta",
+                    "description": "An líon uaireanta le cur i gcomparáid."
+                }
+            }
+        },
+        "last_time": {
+            "name": "An uair dheireanach",
+            "description": "Fíor nuair a léiríonn an stair go raibh aonán sa staid den uair dheireanach níos mó, nó níos lú, ná am áirithe ó shin. Le gach ceann, caithfidh sé a bheith amhlaidh do gach aonán acu.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán ar bith acu á chomhlíonadh, nó an gcaithfidh gach ceann acu é a chomhlíonadh."
+                },
+                "state": {
+                    "name": "Staid",
+                    "description": "An staid le cuardach."
+                },
+                "comparison": {
+                    "name": "Níos mó nó níos lú ná",
+                    "description": "Cibé ar cheart don uair dheireanach a bheith níos mó ná an t-am a tugadh ó shin, nó níos lú."
+                },
+                "how_long_ago": {
+                    "name": "Cá fhad ó shin",
+                    "description": "An t-am ó shin le cur i gcomparáid. Coinnítear an stair ar feadh 10 lá de réir réamhshocraithe."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Stair luachanna",
+            "description": "Fíor nuair atá uimhir ó stair braiteora os cionn tairsí nó faoina bun. An teocht is airde inniu, báisteach na seachtaine seo, níos teo ná inné. Do rudaí atá ar siúl nó múchta, úsáid na coinníollacha Stair.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán ar bith acu á chomhlíonadh, nó an gcaithfidh gach ceann acu é a chomhlíonadh."
+                },
+                "statistic": {
+                    "name": "Cad é",
+                    "description": "Cén uimhir le tógáil ón bhfuinneog. Tá Úsáid ann do mhéadair a chomhaireann suas, cosúil le fuinneamh nó báisteach."
+                },
+                "window": {
+                    "name": "Fuinneog ama",
+                    "description": "Cé chomh fada siar le féachaint. Tagann staitisticí le déanaí i gcéimeanna 5 nóiméad, agus cinn níos sine in aghaidh na huaire."
+                },
+                "compared_to": {
+                    "name": "I gcomparáid le",
+                    "description": "Cuir i gcomparáid le fuinneog níos luaithe: an ceann céanna lá, seachtain nó bliain roimhe sin, nó an ceann díreach roimhe. Cuirtear tréimhse atá fós ar siúl, cosúil le hinniu, i gcomparáid leis an gcuid chéanna den cheann níos luaithe."
+                },
+                "threshold": {
+                    "name": "Tairseach",
+                    "description": "Gan I gcomparáid le, seiceáiltear an luach féin. Le I gcomparáid le, seiceáiltear an difríocht: anois lúide an uair sin. Ciallaíonn os cionn 2 le Lá roimhe sin breis is 2 níos mó ná lá roimhe sin."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Báisteach thuartha",
+            "description": "Fíor nuair atá báisteach sa réamhaisnéis laistigh den fhuinneog. Gan méid ná seans, comhairtear aon bháisteach sa réamhaisnéis. Is ionann báisteach agus frasaíocht ar bith, sneachta agus cloichshneachta san áireamh.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán aimsire ar bith acu á thuar, nó an gcaithfidh gach ceann acu é a thuar."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "amount": {
+                    "name": "Méid os cionn",
+                    "description": "Ní chomhairtear ach báisteach atá níos mó ná an méid seo."
+                },
+                "chance": {
+                    "name": "Seans os cionn",
+                    "description": "Ní chomhairtear ach báisteach a bhfuil seans níos airde ná seo léi. Leis an dá cheann, caithfidh sliotán amháin den réamhaisnéis an dá cheann a chomhlíonadh."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Sneachta tuartha",
+            "description": "Fíor nuair atá sneachta sa réamhaisnéis laistigh den fhuinneog, de réir na haimsire a thugann an réamhaisnéis do gach sliotán.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán aimsire ar bith acu á thuar, nó an gcaithfidh gach ceann acu é a thuar."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Toirneach thuartha",
+            "description": "Fíor nuair atá toirneach sa réamhaisnéis laistigh den fhuinneog, de réir na haimsire a thugann an réamhaisnéis do gach sliotán.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán aimsire ar bith acu á thuar, nó an gcaithfidh gach ceann acu é a thuar."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Teocht thuartha",
+            "description": "Fíor nuair atá teocht a chomhlíonann an tairseach sa réamhaisnéis laistigh den fhuinneog. Teas inniu, sioc anocht.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán aimsire ar bith acu á thuar, nó an gcaithfidh gach ceann acu é a thuar."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "threshold": {
+                    "name": "Tairseach",
+                    "description": "Os cionn: téann nóiméad éigin san fhuinneog os a cionn. Faoi bhun: téann nóiméad éigin faoina bun. Sa raon: fanann an fhuinneog ar fad laistigh de. Lasmuigh den raon: téann nóiméad éigin lasmuigh de."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Gaoth thuartha",
+            "description": "Fíor nuair atá gaoth a chomhlíonann an tairseach sa réamhaisnéis laistigh den fhuinneog. Séideáin nuair atá siad sa réamhaisnéis, nó luas na gaoithe mura bhfuil.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán aimsire ar bith acu á thuar, nó an gcaithfidh gach ceann acu é a thuar."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "threshold": {
+                    "name": "Tairseach",
+                    "description": "Os cionn: téann nóiméad éigin san fhuinneog os a cionn. Faoi bhun: téann nóiméad éigin faoina bun. Sa raon: fanann an fhuinneog ar fad laistigh de. Lasmuigh den raon: téann nóiméad éigin lasmuigh de."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV tuartha",
+            "description": "Fíor nuair atá innéacs UV a chomhlíonann an tairseach sa réamhaisnéis laistigh den fhuinneog. Os cionn 6, tá uachtar gréine ag teastáil.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán aimsire ar bith acu á thuar, nó an gcaithfidh gach ceann acu é a thuar."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "threshold": {
+                    "name": "Tairseach",
+                    "description": "Os cionn: téann nóiméad éigin san fhuinneog os a cionn. Faoi bhun: téann nóiméad éigin faoina bun. Sa raon: fanann an fhuinneog ar fad laistigh de. Lasmuigh den raon: téann nóiméad éigin lasmuigh de."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Seal tirim tuartha",
+            "description": "Fíor nuair atá seal tirim sa réamhaisnéis laistigh den fhuinneog, chomh fada ar a laghad agus a iarrann tú. Don níochán, do bhaint an fhéir nó don phéinteáil.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán aimsire ar bith acu á thuar, nó an gcaithfidh gach ceann acu é a thuar."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "dry_for": {
+                    "name": "Tirim ar a laghad",
+                    "description": "Cé chomh fada is a chaithfidh an seal fanacht tirim."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Aimsir thuartha",
+            "description": "Fíor nuair atá luach a chomhlíonann an tairseach sa réamhaisnéis laistigh den fhuinneog. Do rudaí nach n-ainmníonn na cinn eile, cosúil le clúdach scamall nó taiseachas.",
+            "fields": {
+                "behavior": {
+                    "name": "Iompar",
+                    "description": "Cibé an leor aonán aimsire ar bith acu á thuar, nó an gcaithfidh gach ceann acu é a thuar."
+                },
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "value": {
+                    "name": "Luach",
+                    "description": "Cén luach den réamhaisnéis le féachaint air."
+                },
+                "threshold": {
+                    "name": "Tairseach",
+                    "description": "Os cionn: téann nóiméad éigin san fhuinneog os a cionn. Faoi bhun: téann nóiméad éigin faoina bun. Sa raon: fanann an fhuinneog ar fad laistigh de. Lasmuigh den raon: téann nóiméad éigin lasmuigh de. In aonad an aonáin aimsire féin."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Táim istigh 👻\n\nTabhair cúpla nóiméad dom chun breathnú thart. Is dócha go n-aimseoidh mé cúpla rud. Bhí siad ann cheana. Níor bhris aon rud inniu. Gheobhaidh tú iad faoi [Deisiúcháin](/config/repairs).\n\nAr mhaith leat a fheiceáil conas atá ag éirí le do theach, le huimhir? [Oscail mo phainéal](/spook). Níos déanaí, gheobhaidh tú é mar **Spook** sa bharra taoibh. Nach bhfuil sé ann? Téigh go **Socruithe** > **Gléasanna & seirbhísí** > **Spook** agus roghnaigh **Socruithe Spook**.\n\nAn bhfuil tú nua ar m'aithne? Taispeánann [do chéad deich nóiméad]({documentation_url}/usage) an áit duit."
+            "welcome": "Táim istigh 👻\n\nTabhair cúpla nóiméad dom chun breathnú thart. Is dócha go n-aimseoidh mé cúpla rud. Bhí siad ann cheana. Níor bhris aon rud inniu. Gheobhaidh tú iad faoi [Deisiúcháin](/config/repairs).\n\nAr mhaith leat a fheiceáil conas atá ag éirí le do theach, le huimhir? [Oscail mo phainéal](/spook). Níos déanaí, gheobhaidh tú é mar **Spook** sa bharra taoibh. Nach bhfuil sé ann? Téigh go **Socruithe** > **Gléasanna & seirbhísí** > **Spook** agus roghnaigh **Socruithe Spook**.\n\nAn bhfuil tú nua ar m'aithne? Taispeánann [do chéad deich nóiméad]({documentation_url}/usage{referral}) an áit duit."
         },
         "error": {
             "not_installed": "Níl {name} suiteáilte fós. Suiteáil sa Mhargadh é ar dtús, ansin roghnaigh Lean ar aghaidh."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "Abair cé na haonáin a bhfaighfear a n-iontrálacha sa logleabhar."
+        },
+        "history_window_missing": {
+            "message": "Socraigh an fhuinneog: cé chomh fada siar le féachaint, mar San am atá caite nó mar Tréimhse."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Líon isteach cé chomh fada is atá San am atá caite, nó athraigh an fhuinneog go Tréimhse."
+        },
+        "history_window_period_empty": {
+            "message": "Roghnaigh Tréimhse, nó athraigh an fhuinneog go San am atá caite."
+        },
+        "history_no_recorder": {
+            "message": "Níl an stair ar eolas: níl an taifeadán ag rith, mar sin ní choinnítear aon rud."
+        },
+        "history_entity_excluded": {
+            "message": "Níl an stair ar eolas: ní choinníonn an taifeadán stair {entity_id}. Tá sé eisiata i socruithe an taifeadáin."
+        },
+        "history_before_keep_days": {
+            "message": "Níl an stair ar eolas chomh fada siar sin: coinníonn an taifeadán {days} lá staire. Roghnaigh fuinneog níos giorra, nó cuir ar an taifeadán níos mó laethanta a choinneáil."
+        },
+        "history_before_recorded": {
+            "message": "Níl an stair ar eolas chomh fada siar sin: tá stair ag an taifeadán ó {known_from} ar aghaidh."
+        },
+        "history_recorder_busy": {
+            "message": "Níl an stair ar eolas faoi láthair: níor fhreagair an taifeadán in am. Bain triail eile as i gceann nóiméid."
+        },
+        "history_loading": {
+            "message": "Níl an stair ar eolas fós: tá sí fós á lódáil ón taifeadán."
+        },
+        "history_could_not_load": {
+            "message": "Níl an stair ar eolas: níorbh fhéidir í a lódáil ón taifeadán. Bainfear triail eile as i gceann nóiméid."
+        },
+        "history_everything": {
+            "message": "Ní féidir féachaint siar ar stair gach rud in éineacht: ainmnigh na haonáin, na limistéir, na gléasanna, na hurláir nó na lipéid le féachaint orthu."
+        },
+        "history_recording_off": {
+            "message": "Tá an taifeadadh múchta, mar sin níl an stair ar eolas."
+        },
+        "history_state_before_kept": {
+            "message": "Níl an stair ar eolas: bhí an t-aonán gan fáil nó anaithnid ó roimh an stair is sine a choinníonn an taifeadán, mar sin níl a fhios cén staid ina raibh sé an uair sin."
+        },
+        "value_history_not_yet": {
+            "message": "Níl stair na luachanna ar eolas fós: tá sí fós á hoibriú amach ó na staitisticí."
+        },
+        "value_history_no_statistics": {
+            "message": "Níl stair na luachanna ar eolas: níl aon staitisticí fadtéarmacha ag {entity_id}. Faigheann braiteoir iad le haicme staide, cosúil le measurement nó total."
+        },
+        "value_history_no_usage": {
+            "message": "Níl stair na luachanna ar eolas: tomhaiseann {entity_id}, ní chomhaireann sé suas, mar sin níl aon úsáid aige. Úsáid Is airde, Is ísle nó Meán dó."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Níl stair na luachanna ar eolas: comhaireann {entity_id} suas, mar sin níl aon luach is airde, luach is ísle ná meán aige. Roghnaigh Úsáid dó."
+        },
+        "value_history_before_statistics": {
+            "message": "Níl stair na luachanna ar eolas chomh fada siar sin: tosaíonn staitisticí {entity_id} ag {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Níl stair na luachanna ar eolas: níl aon staitisticí ag {entity_id} ó {start} go {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Ní fhéachann Stair luachanna ach ar bhraiteoirí, a choinníonn staitisticí. Ní braiteoir é {entity_id}."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Níl stair na luachanna ar eolas: ní uimhir í staid na tairsí {entity_id}."
+        },
+        "forecast_window_missing": {
+            "message": "Socraigh cathain le féachaint: mar San am atá romhainn nó mar Tréimhse."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Líon isteach cé chomh fada is atá San am atá romhainn, nó athraigh Cathain go Tréimhse."
+        },
+        "forecast_window_period_empty": {
+            "message": "Roghnaigh Tréimhse, nó athraigh Cathain go San am atá romhainn."
+        },
+        "forecast_no_entity": {
+            "message": "Níl an réamhaisnéis ar eolas: níl an t-aonán aimsire ann."
+        },
+        "forecast_not_supported": {
+            "message": "Níl an réamhaisnéis ar eolas: níl aon réamhaisnéis ag an aonán aimsire seo."
+        },
+        "forecast_none": {
+            "message": "Níl an réamhaisnéis ar eolas: níor thug an t-aonán aimsire ceann."
+        },
+        "forecast_field_missing": {
+            "message": "Níl an réamhaisnéis ar eolas: níl aon {field} aici don fhuinneog seo."
+        },
+        "forecast_no_low": {
+            "message": "Níl an réamhaisnéis ar eolas: ní thagann sí ach in aghaidh an lae, gan an teocht is ísle."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Níl an réamhaisnéis ar eolas: tagann sí in aghaidh na huaire, bíodh an fhuinneog uair an chloig ar a laghad."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Níl an réamhaisnéis ar eolas: tagann sí in aghaidh an leathlae, bíodh an fhuinneog 12 uair an chloig ar a laghad nó roghnaigh tréimhse."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Níl an réamhaisnéis ar eolas: ní thagann sí ach in aghaidh an lae, bíodh an fhuinneog lá ar a laghad nó roghnaigh tréimhse."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Níl an réamhaisnéis ar eolas: téann an fhuinneog thar a gclúdaíonn an réamhaisnéis."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Níl an réamhaisnéis ar eolas: ní uimhir í staid na tairsí {entity_id}."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Ní fhéachann Aimsir thuartha ach ar aonáin aimsire, a bhfuil réamhaisnéis acu: ní ceann acu é {entity_id}."
+        },
+        "forecast_no_weather_window": {
+            "message": "Ní fhanann seal ar bith san fhuinneog tirim fada go leor, laistigh den teocht agus den ghaoth a tugadh."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "Tá {resource} ina acmhainn deais níos mó ná uair amháin",
-                        "description": "Tá an acmhainn deais seo liostaithe níos mó ná uair amháin. Líon uaireanta liostaithe: {count}\n\n{resources}\n\nLódálann an brabhsálaí gach cóip. Cláraíonn an cárta é féin ar an gcéad cheann, agus teipeann ar an gcéad cheann eile, rud a bhreathnaíonn cosúil le cárta briste. De ghnáth cuireadh acmhainn do leagan nua leis in aice leis an seancheann.\n\nIs féidir liom na cóipeanna breise a ghlanadh agus an ceann is déanaí a cuireadh leis a choinneáil.\n\nSpook 👻 Do chara.",
+                        "description": "Tá an acmhainn deais seo liostaithe níos mó ná uair amháin. Líon uaireanta liostaithe: {count}\n\n{resources}\n\nLódálann an brabhsálaí gach cóip. Cláraíonn an cárta é féin ar an gcéad cheann, agus teipeann ar an gcéad cheann eile, rud a bhreathnaíonn cosúil le cárta briste. De ghnáth cuireadh acmhainn do leagan nua leis in aice leis an seancheann.\n\nIs féidir liom na cóipeanna breise a ghlanadh. Coinním an ceann a choinníonn an Margadh cothrom le dáta, nó mura bhfuil a leithéid ann, an ceann is déanaí a cuireadh leis.\n\nSpook 👻 Do chara.",
                         "menu_options": {
-                            "remove": "Glan na cóipeanna breise, coinnigh an ceann is déanaí",
+                            "remove": "Glan na cóipeanna breise, coinnigh ceann amháin",
                             "ignore": "Fág iad, ná habair liom é arís",
                             "manage": "Réiteoidh mé féin é"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Bhog Spook isteach: tosaigh anseo"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "Tá codanna ag [{automation}]({edit}) (`{entity_id}`) nach féidir leo oibriú riamh, is cuma cé chomh minic a ritheann sé.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní thugann gníomh a thaispeántar le `response_variable` aon fhreagra, mar sin teipeann ar an gcéim gach uair a iarrtar ceann air. Bain `response_variable` amach.\n- Ní thugann gníomh a thaispeántar gan é ach freagra, mar sin teipeann ar an gcéim gach uair a ghlaoitear air gan an freagra a ghlacadh. Cuir `response_variable: result` leis, agus úsáid a bhfuil ann.\n- `above` cothrom le `below` nó os a chionn: ní chomhlíonann luach ar bith an dá cheann riamh, mar sin ní spreagann an truicear riamh agus ní bhíonn an coinníoll fíor riamh. Do raon, coinnigh `above` níos ísle ná `below`. Le haghaidh faoi bhun luach amháin nó os cionn luach eile, úsáid dhá thruicear, nó coinníoll `or`.\n- `color_temp` nó `kelvin`: ní ghlacann soilse le ceachtar acu a thuilleadh, mar sin teipeann ar an ngníomh solais. Úsáid `color_temp_kelvin`, i gceilvin.\n\n[Cuir an t-uathoibriú in eagar]({edit}) agus athraigh an méid atá liostaithe.\n\nSpook 👻 Do chara.",
+            "title": "Tá codanna ag {automation} nach féidir leo oibriú riamh"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "Rinneadh [{automation}]({edit}) (`{entity_id}`) ón ngormchló `{blueprint}`. Tá codanna sa ghormchló nach féidir leo oibriú riamh, is cuma cad a líonann tú isteach.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní thugann gníomh a thaispeántar le `response_variable` aon fhreagra, mar sin teipeann ar an gcéim gach uair a iarrtar ceann air. Bain `response_variable` amach.\n- Ní thugann gníomh a thaispeántar gan é ach freagra, mar sin teipeann ar an gcéim gach uair a ghlaoitear air gan an freagra a ghlacadh. Cuir `response_variable: result` leis, agus úsáid a bhfuil ann.\n- `above` cothrom le `below` nó os a chionn: ní chomhlíonann luach ar bith an dá cheann riamh, mar sin ní spreagann an truicear riamh agus ní bhíonn an coinníoll fíor riamh. Do raon, coinnigh `above` níos ísle ná `below`. Le haghaidh faoi bhun luach amháin nó os cionn luach eile, úsáid dhá thruicear, nó coinníoll `or`.\n- `color_temp` nó `kelvin`: ní ghlacann soilse le ceachtar acu a thuilleadh, mar sin teipeann ar an ngníomh solais. Úsáid `color_temp_kelvin`, i gceilvin.\n\nNí rud é seo le hathrú san uathoibriú féin. Cuardaigh leagan níos nuaí den ghormchló, nó inis dá údar. Má tá eolas agat ar YAML, is féidir leat [an gormchló a athrú](/config/blueprint/dashboard) tú féin freisin.\n\nSpook 👻 Do chara.",
+            "title": "Tá codanna i ngormchló {automation} nach féidir leo oibriú riamh"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "Tá socruithe ag [{automation}]({edit}) (`{entity_id}`) nach ndéanann aon rud. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní tharlaíonn `max_exceeded` riamh le `mode: restart`: leis an mód sin, ní dhiúltaítear do rith nua riamh.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\n[Cuir an t-uathoibriú in eagar]({edit}) agus roghnaigh an mód a bhí i gceist agat, tabhair teorainn ama don fhanacht, nó bain an socrú amach.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
+            "title": "Tá socruithe ag {automation} nach ndéanann aon rud"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "Rinneadh [{automation}]({edit}) (`{entity_id}`) ón ngormchló `{blueprint}`. Tá socruithe sa ghormchló nach ndéanann aon rud, is cuma cad a líonann tú isteach. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní tharlaíonn `max_exceeded` riamh le `mode: restart`: leis an mód sin, ní dhiúltaítear do rith nua riamh.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\nNí rud é seo le hathrú san uathoibriú féin. Cuardaigh leagan níos nuaí den ghormchló, nó inis dá údar. Má tá eolas agat ar YAML, is féidir leat [an gormchló a athrú](/config/blueprint/dashboard) tú féin freisin.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
+            "title": "Tá socruithe i ngormchló {automation} nach ndéanann aon rud"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "Úsáideann [{automation}]({edit}) (`{entity_id}`) fós seanainmneacha aonán a athainmníodh.\n\n{entities}\n\nTá a chéimeanna ceart, ach ní chuardaíonn Home Assistant na hainmneacha ach nuair a lódálann sé an t-uathoibriú. Go dtí sin, ní féidir leis na céimeanna seo a spriocanna a shroicheadh a thuilleadh.\n\n[Cuir an t-uathoibriú in eagar]({edit}), athraigh rud beag, cosúil lena chur síos, agus sábháil é. Oibríonn atosú Home Assistant freisin. Ní oibríonn athlódáil: scipeálann sé sin uathoibriú nár athraigh.\n\nSpook 👻 Do chara.",
+            "title": "Úsáideann {automation} fós ainmneacha ó roimh athainmniú"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "Socraíonn [{scene}]({edit}) soilse le `color_temp` amháin, rud nach nglacann soilse leis a thuilleadh.\n\n{found}\n\nNuair a ghníomhachtaítear an radharc, socraítear an chuid eile de na soilse seo, agus fágtar a dteocht datha mar a bhí.\n\n[Cuir an radharc in eagar]({edit}): socraigh teocht datha gach solais arís, agus sábháil. Nó, in YAML, scríobh mar `color_temp_kelvin` é, i gceilvin.\n\nSpook 👻 Do chara.",
+            "title": "Tá soilse ag {scene} nach féidir leis a shocrú"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "Tá codanna ag [{script}]({edit}) (`{entity_id}`) nach féidir leo oibriú riamh, is cuma cé chomh minic a ritheann sé.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní thugann gníomh a thaispeántar le `response_variable` aon fhreagra, mar sin teipeann ar an gcéim gach uair a iarrtar ceann air. Bain `response_variable` amach.\n- Ní thugann gníomh a thaispeántar gan é ach freagra, mar sin teipeann ar an gcéim gach uair a ghlaoitear air gan an freagra a ghlacadh. Cuir `response_variable: result` leis, agus úsáid a bhfuil ann.\n- `above` cothrom le `below` nó os a chionn: ní chomhlíonann luach ar bith an dá cheann riamh, mar sin ní spreagann an truicear riamh agus ní bhíonn an coinníoll fíor riamh. Do raon, coinnigh `above` níos ísle ná `below`. Le haghaidh faoi bhun luach amháin nó os cionn luach eile, úsáid dhá thruicear, nó coinníoll `or`.\n- `color_temp` nó `kelvin`: ní ghlacann soilse le ceachtar acu a thuilleadh, mar sin teipeann ar an ngníomh solais. Úsáid `color_temp_kelvin`, i gceilvin.\n\n[Cuir an script in eagar]({edit}) agus athraigh an méid atá liostaithe.\n\nSpook 👻 Do chara.",
+            "title": "Tá codanna ag {script} nach féidir leo oibriú riamh"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "Rinneadh [{script}]({edit}) (`{entity_id}`) ón ngormchló `{blueprint}`. Tá codanna sa ghormchló nach féidir leo oibriú riamh, is cuma cad a líonann tú isteach.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní thugann gníomh a thaispeántar le `response_variable` aon fhreagra, mar sin teipeann ar an gcéim gach uair a iarrtar ceann air. Bain `response_variable` amach.\n- Ní thugann gníomh a thaispeántar gan é ach freagra, mar sin teipeann ar an gcéim gach uair a ghlaoitear air gan an freagra a ghlacadh. Cuir `response_variable: result` leis, agus úsáid a bhfuil ann.\n- `above` cothrom le `below` nó os a chionn: ní chomhlíonann luach ar bith an dá cheann riamh, mar sin ní spreagann an truicear riamh agus ní bhíonn an coinníoll fíor riamh. Do raon, coinnigh `above` níos ísle ná `below`. Le haghaidh faoi bhun luach amháin nó os cionn luach eile, úsáid dhá thruicear, nó coinníoll `or`.\n- `color_temp` nó `kelvin`: ní ghlacann soilse le ceachtar acu a thuilleadh, mar sin teipeann ar an ngníomh solais. Úsáid `color_temp_kelvin`, i gceilvin.\n\nNí rud é seo le hathrú sa script féin. Cuardaigh leagan níos nuaí den ghormchló, nó inis dá údar. Má tá eolas agat ar YAML, is féidir leat [an gormchló a athrú](/config/blueprint/dashboard) tú féin freisin.\n\nSpook 👻 Do chara.",
+            "title": "Tá codanna i ngormchló {script} nach féidir leo oibriú riamh"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "Tá socruithe ag [{script}]({edit}) (`{entity_id}`) nach ndéanann aon rud. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní tharlaíonn `max_exceeded` riamh le `mode: restart`: leis an mód sin, ní dhiúltaítear do rith nua riamh.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\n[Cuir an script in eagar]({edit}) agus roghnaigh an mód a bhí i gceist agat, tabhair teorainn ama don fhanacht, nó bain an socrú amach.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
+            "title": "Tá socruithe ag {script} nach ndéanann aon rud"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "Rinneadh [{script}]({edit}) (`{entity_id}`) ón ngormchló `{blueprint}`. Tá socruithe sa ghormchló nach ndéanann aon rud, is cuma cad a líonann tú isteach. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní tharlaíonn `max_exceeded` riamh le `mode: restart`: leis an mód sin, ní dhiúltaítear do rith nua riamh.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\nNí rud é seo le hathrú sa script féin. Cuardaigh leagan níos nuaí den ghormchló, nó inis dá údar. Má tá eolas agat ar YAML, is féidir leat [an gormchló a athrú](/config/blueprint/dashboard) tú féin freisin.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
+            "title": "Tá socruithe i ngormchló {script} nach ndéanann aon rud"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "Úsáideann [{script}]({edit}) (`{entity_id}`) fós seanainmneacha aonán a athainmníodh.\n\n{entities}\n\nTá a chéimeanna ceart, ach ní chuardaíonn Home Assistant na hainmneacha ach nuair a lódálann sé an script. Go dtí sin, ní féidir leis na céimeanna seo a spriocanna a shroicheadh a thuilleadh.\n\n[Cuir an script in eagar]({edit}), athraigh rud beag, cosúil lena chur síos, agus sábháil é. Oibríonn atosú Home Assistant freisin. Ní oibríonn athlódáil: scipeálann sé sin script nár athraigh.\n\nSpook 👻 Do chara.",
+            "title": "Úsáideann {script} fós ainmneacha ó roimh athainmniú"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "Buan",
                     "description": "Cibé ar cheart don tsaincheist a bheith buan, rud a chiallaíonn go maireann sí tar éis atosuithe Home Assistant. De réir réamhshocraithe, níl saincheisteanna buan."
+                },
+                "fixable": {
+                    "name": "Indeisithe",
+                    "description": "Nuair atá sé ar siúl, baineann roghnú Cuir isteach an tsaincheist. Múch é chun Déan neamhaird de a thaispeáint ina ionad. Le ceachtar socrú, úsáid repairs.snooze chun an tsaincheist a chur ar sos nó repairs.remove chun í a bhaint. Cumasaigh buan chun í a choinneáil tar éis atosuithe Home Assistant."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Cad chuige an chlib, nó cá bhfuil sí. Úsáid null in YAML chun é a fholmhú."
                 }
             }
+        },
+        "history": {
+            "name": "Stair",
+            "description": "Féachann sé siar ar stair aonán agus freagraíonn sé ceithre cheist in éineacht, do gach ceann: an raibh sé i staid, ar feadh cá fhad, cé chomh minic agus cathain a bhí an uair dheireanach.",
+            "fields": {
+                "state": {
+                    "name": "Staid",
+                    "description": "An staid le cuardach."
+                },
+                "window": {
+                    "name": "Fuinneog ama",
+                    "description": "Cé chomh fada siar le féachaint. Coinnítear an stair ar feadh 10 lá de réir réamhshocraithe."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Stair luachanna",
+            "description": "Féachann sé siar ar luachanna braiteoirí agus freagraíonn sé do gach ceann: an luach is airde, an luach is ísle, an meán agus an úsáid san fhuinneog. Le I gcomparáid le, an rud céanna don fhuinneog níos luaithe, agus na difríochtaí.",
+            "fields": {
+                "window": {
+                    "name": "Fuinneog ama",
+                    "description": "Cé chomh fada siar le féachaint. Tagann staitisticí le déanaí i gcéimeanna 5 nóiméad, agus cinn níos sine in aghaidh na huaire."
+                },
+                "compared_to": {
+                    "name": "I gcomparáid le",
+                    "description": "Cuir i gcomparáid le fuinneog níos luaithe: an ceann céanna lá, seachtain nó bliain roimhe sin, nó an ceann díreach roimhe. Cuirtear tréimhse atá fós ar siúl, cosúil le hinniu, i gcomparáid leis an gcuid chéanna den cheann níos luaithe."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Aimsigh fuinneog aimsire",
+            "description": "Aimsíonn sé an chéad seal san fhuinneog a fhanann tirim fada go leor, laistigh den teocht agus den ghaoth a thugann tú. Tugann sé a thús agus a dheireadh ar ais, do gach aonán aimsire.",
+            "fields": {
+                "window": {
+                    "name": "Cathain",
+                    "description": "Cén áit sa réamhaisnéis le féachaint. Is é Inniu an chuid eile den lá inniu. Is é Anocht ó anois, nó ó 18:00, go dtí 09:00. Is é Amárach an lá ar fad."
+                },
+                "dry_for": {
+                    "name": "Tirim ar a laghad",
+                    "description": "Cé chomh fada is a chaithfidh an seal fanacht tirim."
+                },
+                "temperature": {
+                    "name": "Teocht",
+                    "description": "An teocht a chaithfidh an seal ar fad a chomhlíonadh."
+                },
+                "wind": {
+                    "name": "Gaoth",
+                    "description": "An ghaoth a gcaithfidh an seal ar fad fanacht laistigh di. Séideáin nuair atá siad sa réamhaisnéis, nó luas na gaoithe mura bhfuil."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Lipéid nach bhfuil in úsáid",
                 "description": "Aimsíonn sé lipéid nach bhfuil ar aon rud agus nach n-úsáideann aon rud."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Codanna nach féidir leo oibriú riamh in uathoibrithe",
+                "description": "Aimsíonn sé céimeanna in uathoibrithe a theipeann gach uair a ritheann siad, cosúil le gníomh a n-iarrtar freagra air nach dtugann sé, agus truicir agus coinníollacha staide uimhriúla nach féidir le luach ar bith a chomhlíonadh riamh."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Socruithe nach ndéanann aon rud in uathoibrithe",
+                "description": "Aimsíonn sé socruithe in uathoibrithe nach léann Home Assistant riamh san áit a bhfuil siad, cosúil le `max` leis an mód singil, nó `continue_on_timeout` ar fhanacht gan teorainn ama."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Soilse nach féidir le radhairc a shocrú",
+                "description": "Aimsíonn sé radhairc a shocraíonn solas le `color_temp` amháin, rud nach nglacann soilse leis a thuilleadh."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Codanna nach féidir leo oibriú riamh i scripteanna",
+                "description": "Aimsíonn sé céimeanna i scripteanna a theipeann gach uair a ritheann siad, cosúil le gníomh a n-iarrtar freagra air nach dtugann sé, agus truicir agus coinníollacha staide uimhriúla nach féidir le luach ar bith a chomhlíonadh riamh."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Socruithe nach ndéanann aon rud i scripteanna",
+                "description": "Aimsíonn sé socruithe i scripteanna nach léann Home Assistant riamh san áit a bhfuil siad, cosúil le `max` leis an mód singil, nó `continue_on_timeout` ar fhanacht gan teorainn ama."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Infheictheacht",
                     "description": "Ná taispeáin an suaitheantas ach nuair atá na coinníollacha seo go léir fíor. Gan aon cheann, taispeántar i gcónaí é.",
-                    "unavailable": "Ní féidir leis an leagan seo de Home Assistant na coinníollacha a chur in eagar anseo. Úsáid an t-eagarthóir cóid."
+                    "unavailable": "Ní féidir leis an leagan seo de Home Assistant na coinníollacha a chur in eagar anseo. Úsáid an t-eagarthóir cóid.",
+                    "not_read": "Ní féidir leis an leagan seo de Home Assistant na coinníollacha seo a léamh do chárta fós, mar sin taispeántar an suaitheantas i gcónaí. Oibríonn siad ó Home Assistant 2027.1 ar aghaidh."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Bhog an uimhir"
                 },
                 "model_versions": {
-                    "1": "An chéad leagan."
+                    "1": "An chéad leagan.",
+                    "2": "Seiceálacha nua: codanna d'uathoibrithe, de scripteanna agus de radhairc nach féidir leo oibriú riamh, agus socruithe nach ndéanann aon rud."
                 },
                 "model_learn_more": "Gach leagan"
             },
             "things": {
                 "title": "Cad a chosnaíonn gach rud orm",
                 "intro": "Gach rud a n-aimsíonn mo sheiceálacha rud éigin ann, de réir limistéir, agus cad a chuireann a cheartú leis an uimhir. Nuair is eol dom cén fáth ar bhris rud, deirim é.",
-                "empty": "Níl aon rud i do theach ag cosaint aon rud orm faoi láthair.",
+                "empty": "Ní chosnaíonn a bhfuil oscailte aon rud orm, nó ní bhaineann sé le rud amháin. Taispeánann na hamhairc eile é.",
                 "learn_more": "Conas a shuimím é",
                 "no_area": "Gan a bheith i limistéar",
                 "gain_title": "Thart ar an méid a chuireann ceartú an ruda seo leis an uimhir",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Gléasanna Zigbee agus Z-Wave as líne",
-                    "description": "Gléasanna Zigbee (ZHA) nó Z-Wave a deir a líonra féin atá as líne nó marbh. Cion díobh go léir."
+                    "name": "Gléasanna Zigbee, Z-Wave agus Matter as líne",
+                    "description": "Gléasanna Zigbee (ZHA), Z-Wave nó Matter a deir a líonra féin atá as líne nó marbh. Cion díobh go léir."
                 },
                 "integration_retrying": {
                     "name": "Comhtháthaithe atá fós ag iarraidh arís",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Cadhnraí ísle",
-                    "description": "Gléas a deir go bhfuil a chadhnra íseal. Gléas nach ndeir é sin as féin, tá sé íseal ag 20 faoin gcéad nó níos ísle. Cion de na gléasanna cadhnra go léir. Fágtar amach fóin, folúsghlantóirí, lomairí faiche, rudaí a luchtaíonn iad féin agus cadhnraí baile na deaise fuinnimh."
+                    "description": "Gléas a deir go bhfuil a chadhnra íseal. Gléas nach ndeir é sin as féin, tá sé íseal ag 20 faoin gcéad nó níos ísle. Cion de na gléasanna cadhnra go léir. Fágtar amach fóin, folúsghlantóirí, lomairí faiche, rudaí a luchtaíonn iad féin, cadhnraí baile agus an méid a scipeálann tú."
                 },
                 "home_assistant_age": {
                     "name": "Aois Home Assistant",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Tá cúltacaí uathoibríocha ar siúl",
-                    "description": "Tá sceideal ann, agus áit éigin leis an gcúltaca a chur.",
+                    "description": "Déanann sceideal nó uathoibriú na cúltacaí, agus tá áit ann le hiad a chur.",
                     "failing": {
                         "name": "Níl aon chúltacaí uathoibríocha ann fós",
-                        "description": "Ní dhéanann aon rud cúltaca as a stuaim féin. Tabhair sceideal dó agus áit le hiad a chur."
+                        "description": "Ní dhéanann aon rud cúltaca as a stuaim féin. Tabhair sceideal, nó uathoibriú, dó agus áit le hiad a chur."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Am gan sioncronú",
                     "description": "Níl am an chórais sioncronaithe."
                 }
+            },
+            "found": {
+                "at_least": "ar feadh {duration} ar a laghad"
+            },
+            "switch": {
+                "off": "Múch an tseiceáil",
+                "on": "Cuir an tseiceáil ar siúl",
+                "switched_off": "Ní chomhairim é seo a thuilleadh: {check}",
+                "where": "Tá an tseiceáil múchta. Gheobhaidh tú í faoi Fágtha amach, sa lionsa {lens}.",
+                "refused": "Níorbh fhéidir liom an t-athrú sin a dhearbhú. Taispeánann an leathanach conas atá rudaí anois."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Inis conas atá ag éirí leis an líonra Thread",
                 "thread_set_preferred_network": "Roghnaigh an príomhlíonra Thread",
                 "mqtt_listen": "Éist le teachtaireachtaí MQTT",
-                "mqtt_clear_retained": "Glan teachtaireachtaí MQTT stóráilte"
+                "mqtt_clear_retained": "Glan teachtaireachtaí MQTT stóráilte",
+                "history": "Freagair an raibh, cá fhad, cé chomh minic agus cathain go deireanach, do staid amháin",
+                "value_history": "Freagair an luach is airde, an luach is ísle, an meán agus an úsáid ag braiteoirí, agus i gcomparáid le roimhe sin",
+                "weather_forecast": "Léigh cad a deir réamhaisnéis na haimsire, uair ar uair"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Ceallraí",
                 "level": {
                     "name": "Íseal ag",
-                    "description": "Tá ceallra atá ag an gcéatadán seo nó faoina bhun íseal. Braitheann mo shonas air, agus braitheann mo chárta agus mo shuaitheantas ceallraí air freisin, mura bhfuil a cheann féin ag ceann acu. Ní bhíonn ceallra tí na deaise fuinnimh íseal riamh: ritheann sé síos d'aon ghnó."
+                    "description": "Tá ceallra atá ag an gcéatadán seo nó faoina bhun íseal. Braitheann mo shonas air, agus braitheann mo chárta agus mo shuaitheantas ceallraí air freisin, mura bhfuil a cheann féin ag ceann acu. Ní bhíonn ceallra tí íseal riamh: ritheann sé síos d'aon ghnó."
                 }
             },
             "happiness": {
                 "title": "Sonas",
                 "counts_after": {
                     "name": "Comhairtear i ndiaidh",
-                    "description": "Faigheann ceallra íseal, gléas Zigbee nó Z-Wave atá as líne, atosú atá ag fanacht, nó comhtháthú a choinníonn ag atriail an líon seo uaireanta sula gcuireann sé as do mo shonas."
+                    "description": "Faigheann ceallra íseal, gléas Zigbee, Z-Wave nó Matter atá as líne, atosú atá ag fanacht, nó comhtháthú a choinníonn ag atriail an líon seo uaireanta sula gcuireann sé as do mo shonas."
                 },
                 "backup_late": {
                     "name": "Cúltaca déanach",
@@ -8739,7 +9454,7 @@
                 "title": "Eagarthóir cóid",
                 "help": {
                     "name": "Spook san eagarthóir cóid",
-                    "description": "Áit a scríobhann tú teimpléad, cosúil leis an uirlis teimpléid nó YAML cárta, léirím cad is féidir a scríobh níos fearr, le cnaipe a dhéanann duit é. Faigheann teimpléad cnaipe a fhormáidíonn é in aon stíl shlachtmhar amháin, agus liostaíonn cnaipe gach fadhb san eagarthóir. Bíonn mo thaibhse ar an méid a deirim. Nuair atá sé múchta, is le Home Assistant féin an t-eagarthóir cóid ar fad arís. Baineann sé leatsa, i ngach brabhsálaí a logálann tú isteach ann."
+                    "description": "Áit a scríobhann tú teimpléad, cosúil leis an uirlis teimpléid nó YAML cárta, léirím cad is féidir a scríobh níos fearr, le cnaipe a dhéanann duit é. Faigheann teimpléad cnaipe a fhormáidíonn é in aon stíl shlachtmhar amháin, agus liostaíonn cnaipe gach fadhb san eagarthóir. Bíonn mo thaibhse ar an méid a deirim. Nuair atá sé múchta, is le Home Assistant féin an t-eagarthóir cóid ar fad arís, agus imíonn “Oscail in VS Code” freisin, san uirlis teimpléid agus i roghchláir do chuid uathoibrithe, scripteanna, radharc agus deaiseanna chomh maith. Baineann sé leatsa, i ngach brabhsálaí a logálann tú isteach ann."
                 },
                 "theme": {
                     "name": "Téama an eagarthóra",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Is téacs é staid, ní uimhir choíche, mar sin ní bhíonn {comparison} fíor riamh mar a léitear é. Cuir i gcomparáid le téacs é, nó déan uimhir de ar dtús.",
                 "never_true": "Ní féidir leis seo a bheith fíor choíche: ní rindreálann sé fíor choíche.",
                 "never_fires": "Ní spreagann sé seo choíche: ní athraíonn sé ó bhréagach go fíor choíche.",
-                "never_rendered": "Ní rindreálann Home Assistant teimpléad anseo choíche: cuireann sé an téacs seo féin i gcomparáid leis an staid, agus ní bhíonn aon staid mar an téacs seo choíche. Úsáid truicear nó coinníoll teimpléid ina ionad."
+                "never_rendered": "Ní rindreálann Home Assistant teimpléad anseo choíche: cuireann sé an téacs seo féin i gcomparáid leis an staid, agus ní bhíonn aon staid mar an téacs seo choíche. Úsáid truicear nó coinníoll teimpléid ina ionad.",
+                "unknown_state_always_a_number": "Is uimhir é {entity_id} i gcónaí, mar sin ní bhíonn sé {state} riamh."
+            },
+            "vscode": {
+                "label": "Oscail in VS Code",
+                "insiders": "Oscail in VS Code Insiders",
+                "tooltip": "Oscail an leagan sábháilte in VS Code. Fanann athruithe nár sábháladh anseo.",
+                "saved": "Osclaíonn sé seo an leagan atá sábháilte in Home Assistant.",
+                "template": "Oscail an teimpléad seo i gceap breactha VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Ní mór Spook a bheith suiteáilte in Studio Code Server. Osclaíonn sé seo an aip i gcluaisín nua, agus leanann an mhír nuair a bheidh Spook ceangailte ansin.",
+                "studio_sent": "Seolta chuig Studio Code Server. Téigh go dtí an cluaisín sin chun leanúint ar aghaidh.",
+                "studio_waiting": "Osclaíonn Studio Code Server i gcluaisín nua. Leanann an mhír ansin, má cheanglaíonn Spook laistigh de dhá nóiméad. Gan aon rud faoin am sin? Seiceáil go bhfuil Spook suiteáilte in Studio Code Server, agus bain triail eile as.",
+                "web": "VS Code for the Web",
+                "web_hint": "Ceangail Spook leis an teach seo in vscode.dev leis an gcuntas céanna, ansin bain triail eile as anseo.",
+                "sent": "Seolta chuig VS Code for the Web. Téigh go dtí an cluaisín sin chun leanúint ar aghaidh.",
+                "error": "Níorbh fhéidir é seo a oscailt in VS Code. Seiceáil do cheangal agus bain triail eile as.",
+                "close": "Dún"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "Aon rud amháin a fheiceann {count} comhtháthú is ea {device}. Tarraingím uair amháin é.",
                     "twins_many": "Rudaí a fheiceann níos mó ná comhtháthú amháin: {count}. Tarraingím gach ceann uair amháin.",
                     "loose": "Aonáin anseo gan a ngléas: {count}. Tá a ngléas i seomra eile, nó níl ceann acu, cosúil le cúntóir.",
-                    "services": "Seirbhísí anseo: {count}. Cosúil le réamhaisnéis na haimsire, ní chónaíonn siad in aon áit, mar sin fágaim as an bpictiúr iad."
+                    "services": "Seirbhísí anseo: {count}. Cosúil le réamhaisnéis na haimsire, ní chónaíonn siad in aon áit, mar sin fágaim as an bpictiúr iad.",
+                    "from_whole_title": "Tagann a sheomra ón ngléas ar cuid de é",
+                    "from_whole": "Níl aon seomra ag {device} in Home Assistant. Tá an gléas ar cuid de é sa seomra seo, mar sin chuir mé anseo é freisin."
                 },
                 "empty": {
                     "title": "Níl aon rud istigh anseo fós",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Taispeáin in {area} é",
                     "alone": "Ní cheanglaíonn aon rud tríd. Ní cuid d'aon rud eile é, agus ní fheiceann aon rud eile faoi dhó é.",
                     "alone_network": "In Home Assistant, ní cheanglaíonn aon rud tríd. Ar a líonra, gléasanna air nó taobh thiar de: {count}.",
-                    "alone_passes_on": "In Home Assistant, ní cheanglaíonn aon rud tríd. Ar a líonra, cuireann sé gléasanna eile ar aghaidh."
+                    "alone_passes_on": "In Home Assistant, ní cheanglaíonn aon rud tríd. Ar a líonra, cuireann sé gléasanna eile ar aghaidh.",
+                    "from_whole": "Níl aon seomra ag {device} in Home Assistant. Tá ceann ag an ngléas ar cuid de é, mar sin chuir mé ansin é freisin."
                 },
                 "missing": {
                     "device_title": "Níl a leithéid de ghléas ann",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Ceanglaíonn trí {hub}, in {area}.",
                     "twin": "Aon rud amháin, feicthe ag {integrations}.",
                     "room_from_twin": "Níl sé in aon seomra ag Home Assistant. Chuir mé anseo é, áit a bhfuil a leathchúpla.",
-                    "twin_without_room": "In Home Assistant, níl aon seomra ag a thaobh {integration}. Leanaim an ceann seo."
+                    "twin_without_room": "In Home Assistant, níl aon seomra ag a thaobh {integration}. Leanaim an ceann seo.",
+                    "room_from_whole": "Níl sé in aon seomra ag Home Assistant. Chuir mé anseo é, áit a bhfuil an gléas ar cuid de é."
                 },
                 "badge": {
                     "unreachable": "Dosroichte",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Ar {floor}",
                     "only_show": "Ní dhéanaim ach taispeáint anseo.",
-                    "only_show_text": "Réitítear deisiúchán, nó déantar neamhaird de, ar leathanach deisiúchán Home Assistant.",
+                    "only_show_text": "Roghnaigh deisiúchán, agus osclaíonn Home Assistant a dhialóg féin dó.",
                     "summary": "Rudaí ar cheart súil a chaitheamh orthu: {count}. Seomraí: {rooms} as {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Cad a thaispeánann an pictiúr"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Dréacht ó VS Code",
+            "about": "Is dréacht é seo. Sábhálann tú in VS Code é.",
+            "held": "Lódálann rud éigin nua ó sheoladh eile, nó is cód é. Taispeáin é, agus taispeánfar láithreach freisin an méid a chlóscríobhann tú ina dhiaidh seo.",
+            "show": "Taispeáin é",
+            "back": "Taispeáin anseo é",
+            "away": "Níl VS Code ceangailte. Seo an leagan deireanach a sheol sé, agus ní shroicheann athruithe anseo an YAML.",
+            "mistake": "Tá botún san YAML. Seo an leagan deireanach a d'oibrigh.",
+            "undrawn": "Níorbh fhéidir an leagan is nuaí a tharraingt, mar sin d'fhéadfadh an méid a fheiceann tú a bheith níos sine. Bainfidh Spook triail eile as nuair a athróidh an YAML.",
+            "large": "Tá an dréacht rómhór le seoladh anseo. Seo an leagan deireanach a oireann.",
+            "waiting": "D'athraigh an YAML in VS Code. Feicfidh tú é sin anseo nuair a dhúnfaidh tú an rud atá oscailte.",
+            "none_away": "Níl VS Code ag taispeáint aon dréachta anseo. Oscail an réamhamharc ó VS Code, agus sínigh isteach anseo leis an gcuntas céanna agus atá ansin.",
+            "none_mistake": "Tá botún san YAML. Beidh an deais anseo nuair a bheidh sé sin ceartaithe.",
+            "none_undrawn": "Níorbh fhéidir an deais a tharraingt. Bainfidh Spook triail eile as nuair a athróidh an YAML.",
+            "none_large": "Tá an dréacht rómhór le seoladh anseo.",
+            "elsewhere": "Tá an dréacht seo oscailte i gcluaisín eile.",
+            "end_closed": "Tá an dréacht seo dúnta in VS Code. Is féidir leat an cluaisín seo a dhúnadh.",
+            "end_home": "Níl VS Code ceangailte leis an teach seo a thuilleadh. Is féidir leat an cluaisín seo a dhúnadh.",
+            "end_rights": "Ní féidir ach le riarthóir dréacht a fheiceáil, agus ní riarthóir thú a thuilleadh. Is féidir leat an cluaisín seo a dhúnadh.",
+            "end_unsupported": "Níl a fhios ag Spook conas dréacht a thaispeáint ar an leagan seo de Home Assistant. Taispeánann VS Code sceitse de.",
+            "only_looking": "Ní athraíonn réamhamharc dréachta aon rud i do theach.",
+            "stays": "Fanann an réamhamharc ar an deais seo.",
+            "part_include": "Scríofa i gcomhad eile",
+            "part_held": "Gan taispeáint fós",
+            "refused_elsewhere": "Gan athrú. Tá sé seo scríofa i gcomhad eile, nó in úsáid i níos mó áiteanna. Athraigh ansin é.",
+            "refused_unsafe": "Gan athrú. Chaillfeadh an YAML rud éigin, cosúil le nóta tráchta. Athraigh in VS Code é.",
+            "refused_alike": "Gan athrú. Tá cuma chéanna ar rud eile anseo, ach tá a YAML difriúil. Athraigh in VS Code é.",
+            "refused_too_much": "Gan athrú. Tá sé seo an iomarca in éineacht le hoibriú amach cad a théann cén áit san YAML. Athraigh in VS Code é.",
+            "refused_moved_on": "Gan athrú. D'athraigh an chuid chéanna in VS Code díreach anois. Dún an rud atá oscailte anseo chun é sin a fheiceáil, agus bain triail eile as.",
+            "refused_mistake": "Gan athrú. Tá botún san YAML faoi láthair. Ceartaigh é sin in VS Code ar dtús.",
+            "refused_locked": "Gan athrú. Níor ghlac VS Code leis an athrú.",
+            "refused_away": "Gan athrú. Níl VS Code ceangailte."
         }
     }
 }
