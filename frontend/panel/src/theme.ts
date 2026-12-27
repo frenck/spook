@@ -9,40 +9,55 @@
 import type { HomeAssistant } from "@spook/shared/hass";
 import { watchEffect, type ShallowRef } from "vue";
 
-/** The colour of a page's background, of 255 each, and how solid it is. */
-const readColor = (
-  color: string,
-): { channels: number[]; alpha: number } | undefined => {
-  // A browser hands out `rgb()` or `rgba()`, or `color(srgb ...)` for one the
-  // theme mixed, whatever way the theme wrote it.
-  const mixed = color.startsWith("color(srgb ");
-  if (!mixed && !color.startsWith("rgb")) {
+/**
+ * How bright a computed colour is, from 0 to 1. Undefined for one that is
+ * fully see-through, or that cannot be read.
+ */
+const brightnessOf = (color: string): number | undefined => {
+  // A browser hands out most colours as `rgb()`, whatever way the theme wrote
+  // them. The newer ones stay what they are, like `oklch(0.2 0.01 250)` and
+  // `color(display-p3 0.1 0.1 0.1 / 0.7)`.
+  const [, notation, inside] = /^([a-z]+)\((.*)\)$/u.exec(color) ?? [];
+  if (!notation || !inside) {
     return undefined;
   }
 
-  const numbers = (color.match(/\d*\.?\d+(?:e-?\d+)?/gu) ?? []).map(Number);
-  if (numbers.length < 3) {
+  const parts = inside.replace(/none/gu, "0").split(/[\s,/]+/u);
+  if (notation === "color") {
+    // The colour space comes first.
+    parts.shift();
+  }
+
+  const [first = NaN, second = NaN, third = NaN, alpha = 1] = parts.map(Number);
+  if (alpha === 0) {
     return undefined;
   }
 
-  return {
-    channels: numbers.slice(0, 3).map((each) => (mixed ? each * 255 : each)),
-    alpha: numbers[3] ?? 1,
-  };
+  switch (notation) {
+    case "rgb":
+    case "rgba":
+      return (first * 0.299 + second * 0.587 + third * 0.114) / 255;
+    case "color":
+      return first * 0.299 + second * 0.587 + third * 0.114;
+    // These start with how light the colour is.
+    case "oklab":
+    case "oklch":
+      return first;
+    case "lab":
+    case "lch":
+      return first / 100;
+    default:
+      return undefined;
+  }
 };
 
 /** Whether the page Home Assistant draws around the panel has a dark background. */
 const isPageDark = (): boolean => {
   // The panel is in an iframe, which the theme's colours do not reach.
   const page = window.parent.document.documentElement;
-  const color = readColor(window.parent.getComputedStyle(page).backgroundColor);
-  // One with nothing in it, like for a background image, says neither.
-  if (!color || color.alpha === 0) {
-    return false;
-  }
-
-  const [red = 0, green = 0, blue = 0] = color.channels;
-  return red * 0.299 + green * 0.587 + blue * 0.114 < 128;
+  const { backgroundColor } = window.parent.getComputedStyle(page);
+  // A see-through one, like for a background image, says neither: light.
+  return (brightnessOf(backgroundColor) ?? 1) < 0.5;
 };
 
 /**

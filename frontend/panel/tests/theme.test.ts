@@ -1,6 +1,6 @@
 /** Dark or light, the way Home Assistant shows it. */
 import type { HomeAssistant } from "@spook/shared/hass";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, shallowRef } from "vue";
 import { followTheme, withShownMode } from "../src/theme";
 
@@ -10,6 +10,7 @@ const hassWith = (themes: Record<string, unknown>) =>
 const root = document.documentElement;
 
 afterEach(() => {
+  vi.restoreAllMocks();
   root.classList.remove("dark");
   root.style.colorScheme = "";
   root.style.backgroundColor = "";
@@ -53,23 +54,41 @@ describe("withShownMode", () => {
     background: string,
     darkMode = false,
   ) => {
-    root.style.backgroundColor = background;
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      backgroundColor: background,
+    } as CSSStyleDeclaration);
     return withShownMode(
       hassWith({ darkMode, theme: "mine", themes: { mine: theme } }),
     ).themes.darkMode;
   };
 
-  it("takes a theme without modes for dark when its background is", () => {
-    expect(isDark({}, "rgb(17, 17, 17)")).toBe(true);
-    expect(isDark({}, "rgba(0, 31, 31, 0.7)")).toBe(true);
-    expect(isDark({}, "color(srgb 0.1 0.1 0.12)")).toBe(true);
-    expect(isDark({}, "rgb(250, 250, 250)")).toBe(false);
+  it.each([
+    "rgb(17, 17, 17)",
+    "rgba(0, 31, 31, 0.7)",
+    "color(srgb 0.1 0.1 0.12)",
+    "color(display-p3 0 0 0)",
+    "color(display-p3 0.1 0.1 0.1 / 0.7)",
+    "oklch(0.2 0.01 none)",
+    "lab(10 0 -5)",
+  ])("takes a theme without modes for dark on %s", (background) => {
+    expect(isDark({}, background)).toBe(true);
   });
 
-  it("stays light when the background says neither", () => {
-    expect(isDark({}, "transparent")).toBe(false);
-    expect(isDark({}, "")).toBe(false);
+  it.each([
+    "rgb(250, 250, 250)",
+    "color(display-p3 0.98 0.98 0.98)",
+    "oklch(0.97 0.01 250)",
+    "lab(97 0 0)",
+  ])("takes a theme without modes for light on %s", (background) => {
+    expect(isDark({}, background)).toBe(false);
   });
+
+  it.each(["transparent", "rgba(0, 0, 0, 0)", "oklch(0.2 0.01 250 / 0)", ""])(
+    "stays light when the background says neither: '%s'",
+    (background) => {
+      expect(isDark({}, background)).toBe(false);
+    },
+  );
 
   it("leaves it to a theme that has modes", () => {
     expect(isDark({ modes: { light: {} } }, "rgb(17, 17, 17)")).toBe(false);
