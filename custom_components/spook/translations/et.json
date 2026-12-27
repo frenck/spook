@@ -321,6 +321,150 @@
                     "description": "Käivitu ainult siis, kui üks neist inimestest sisse logib. Jäta tühjaks, et see kehtiks igaühe puhul. Isikul peab olema temaga seotud kasutajakonto, muidu pole millegagi võrrelda."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Oodata on vihma",
+            "description": "Käivitub, kui prognoosi ilmub ajaakna piires vihm. Ilma koguse või tõenäosuseta läheb arvesse igasugune vihm prognoosis. Vihm on igasugused sademed, ka lumi ja rahe.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Käivitu iga ilmaolemi puhul, esimese puhul, mis seda ootab, või siis, kui kõik seda ootavad."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "amount": {
+                    "name": "Kogus üle",
+                    "description": "Arvesse läheb ainult vihm, mida on sellest kogusest rohkem."
+                },
+                "chance": {
+                    "name": "Tõenäosus üle",
+                    "description": "Arvesse läheb ainult vihm, mille tõenäosus on sellest suurem. Kui mõlemad on antud, peab üks ja sama prognoosi ajavahemik vastama mõlemale."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Oodata on lund",
+            "description": "Käivitub, kui prognoosi ilmub ajaakna piires lumi, selle ilma järgi, mille prognoos igale ajavahemikule annab.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Käivitu iga ilmaolemi puhul, esimese puhul, mis seda ootab, või siis, kui kõik seda ootavad."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Oodata on äikest",
+            "description": "Käivitub, kui prognoosi ilmub ajaakna piires äike, selle ilma järgi, mille prognoos igale ajavahemikule annab.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Käivitu iga ilmaolemi puhul, esimese puhul, mis seda ootab, või siis, kui kõik seda ootavad."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Oodatav temperatuur",
+            "description": "Käivitub, kui prognoosi ilmub ajaakna piires temperatuur, mis vastab lävele. Täna kuumus, öösel külm.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Käivitu iga ilmaolemi puhul, esimese puhul, mis seda ootab, või siis, kui kõik seda ootavad."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "threshold": {
+                    "name": "Lävi",
+                    "description": "Üle: mingil hetkel ajaaknas läheb väärtus sellest üle. Alla: mingil hetkel läheb väärtus sellest alla. Vahemikus: kogu ajaakna jooksul püsib väärtus vahemikus. Väljaspool vahemikku: mingil hetkel läheb väärtus vahemikust välja."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Oodata on tuult",
+            "description": "Käivitub, kui prognoosi ilmub ajaakna piires tuul, mis vastab lävele. Puhangud, kui need on prognoosis olemas, muidu tuule kiirus.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Käivitu iga ilmaolemi puhul, esimese puhul, mis seda ootab, või siis, kui kõik seda ootavad."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "threshold": {
+                    "name": "Lävi",
+                    "description": "Üle: mingil hetkel ajaaknas läheb väärtus sellest üle. Alla: mingil hetkel läheb väärtus sellest alla. Vahemikus: kogu ajaakna jooksul püsib väärtus vahemikus. Väljaspool vahemikku: mingil hetkel läheb väärtus vahemikust välja."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Oodatav UV-indeks",
+            "description": "Käivitub, kui prognoosi ilmub ajaakna piires UV-indeks, mis vastab lävele. Üle 6 on päikesekreemi ilm.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Käivitu iga ilmaolemi puhul, esimese puhul, mis seda ootab, või siis, kui kõik seda ootavad."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "threshold": {
+                    "name": "Lävi",
+                    "description": "Üle: mingil hetkel ajaaknas läheb väärtus sellest üle. Alla: mingil hetkel läheb väärtus sellest alla. Vahemikus: kogu ajaakna jooksul püsib väärtus vahemikus. Väljaspool vahemikku: mingil hetkel läheb väärtus vahemikust välja."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Oodata on kuiva aega",
+            "description": "Käivitub, kui prognoosi ilmub ajaakna piires katkematu kuiv aeg, mis on vähemalt nii pikk, kui soovid. Pesu kuivatamiseks, muru niitmiseks või värvimiseks.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Käivitu iga ilmaolemi puhul, esimese puhul, mis seda ootab, või siis, kui kõik seda ootavad."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "dry_for": {
+                    "name": "Kuiv vähemalt",
+                    "description": "Kui kaua peab järjest kuiv püsima."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Oodatav ilm",
+            "description": "Käivitub, kui prognoosi ilmub ajaakna piires väärtus, mis vastab lävele. Selle jaoks, mida teised ei kata, näiteks pilvisus või niiskus.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Käivitu iga ilmaolemi puhul, esimese puhul, mis seda ootab, või siis, kui kõik seda ootavad."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "value": {
+                    "name": "Väärtus",
+                    "description": "Millist prognoosi väärtust vaadata."
+                },
+                "threshold": {
+                    "name": "Lävi",
+                    "description": "Üle: mingil hetkel ajaaknas läheb väärtus sellest üle. Alla: mingil hetkel läheb väärtus sellest alla. Vahemikus: kogu ajaakna jooksul püsib väärtus vahemikus. Väljaspool vahemikku: mingil hetkel läheb väärtus vahemikust välja. Ilmaolemi enda mõõtühikus."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "Konfiguratsioon",
                 "diagnostic": "Diagnostika"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Täna",
+                "yesterday": "Eile",
+                "this_week": "Sel nädalal",
+                "last_week": "Eelmisel nädalal",
+                "this_month": "Sel kuul",
+                "last_month": "Eelmisel kuul",
+                "this_year": "Sel aastal"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Vähemalt",
+                "less_than": "Vähem kui",
+                "at_most": "Kõige rohkem",
+                "more_than": "Rohkem kui"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Viimased",
+                "period": "Periood"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Kõrgeim",
+                "lowest": "Madalaim",
+                "average": "Keskmine",
+                "usage": "Tarbimine"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Päev varem",
+                "week_before": "Nädal varem",
+                "year_before": "Aasta varem",
+                "period_before": "Vahetult enne seda"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Järgmised",
+                "period": "Periood"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Täna",
+                "tonight": "Täna öösel",
+                "tomorrow": "Homme"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Niiskus",
+                "cloud_coverage": "Pilvisus",
+                "dew_point": "Kastepunkt",
+                "pressure": "Õhurõhk",
+                "apparent_temperature": "Tajutav temperatuur",
+                "precipitation_probability": "Vihma tõenäosus"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "Arvesta ainult seanssi, mis sai uue juurdepääsutõendi nii hiljuti. Brauser või rakendus saab selle siis, kui ta ühendub, või siis, kui tal on seda pärast eelmise aegumist vaja. Tõend aegub pool tundi pärast väljastamist. Seega kasuta tundi või rohkem. Vaade, mis on lihtsalt lahti, võib ilma uueta palju kauem hakkama saada. Seanss, mille kasutamise kohta andmed puuduvad, ei lähe arvesse."
                 }
             }
+        },
+        "was": {
+            "name": "Oli",
+            "description": "Kehtib, kui ajalugu näitab, et olem oli ajaaknas mingil hetkel selles olekus. Valiku Kõik puhul peab see käima iga olemi kohta.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline olem vastab tingimusele, või peavad kõik vastama."
+                },
+                "state": {
+                    "name": "Olek",
+                    "description": "Olek, mida otsida."
+                },
+                "window": {
+                    "name": "Ajaaken",
+                    "description": "Kui kaugele tagasi vaadata. Ajalugu hoitakse vaikimisi alles 10 päeva."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Olekus veedetud aeg",
+            "description": "Kehtib, kui ajalugu näitab, et olem oli ajaakna jooksul selles olekus vähemalt antud aja või sellest vähem. Iga olem eraldi, neid ei liideta kunagi kokku.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline olem vastab tingimusele, või peavad kõik vastama."
+                },
+                "state": {
+                    "name": "Olek",
+                    "description": "Olek, mida otsida."
+                },
+                "window": {
+                    "name": "Ajaaken",
+                    "description": "Kui kaugele tagasi vaadata. Ajalugu hoitakse vaikimisi alles 10 päeva."
+                },
+                "comparison": {
+                    "name": "Vähemalt või vähem kui",
+                    "description": "Kas olekus veedetud aeg peab olema vähemalt kestuse pikkune või sellest lühem."
+                },
+                "duration": {
+                    "name": "Kestus",
+                    "description": "Aeg, millega võrrelda, ajaakna peale kokku liidetuna."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Kui sageli",
+            "description": "Kehtib, kui ajalugu näitab, et olem läks ajaakna jooksul sellesse olekusse vähemalt või kõige rohkem antud arv kordi. Iga olem eraldi, neid ei liideta kunagi kokku.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline olem vastab tingimusele, või peavad kõik vastama."
+                },
+                "state": {
+                    "name": "Olek",
+                    "description": "Olek, mida otsida."
+                },
+                "window": {
+                    "name": "Ajaaken",
+                    "description": "Kui kaugele tagasi vaadata. Ajalugu hoitakse vaikimisi alles 10 päeva."
+                },
+                "comparison": {
+                    "name": "Vähemalt või kõige rohkem",
+                    "description": "Kas kordi peab olema vähemalt nii palju või kõige rohkem nii palju."
+                },
+                "times": {
+                    "name": "Kordi",
+                    "description": "Kordade arv, millega võrrelda."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Viimane kord",
+            "description": "Kehtib, kui ajalugu näitab, et olem oli selles olekus viimati rohkem või vähem kui antud aeg tagasi. Valiku Kõik puhul peab see käima iga olemi kohta.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline olem vastab tingimusele, või peavad kõik vastama."
+                },
+                "state": {
+                    "name": "Olek",
+                    "description": "Olek, mida otsida."
+                },
+                "comparison": {
+                    "name": "Rohkem või vähem kui",
+                    "description": "Kas viimane kord peab olema antud ajast kaugemal või lähemal."
+                },
+                "how_long_ago": {
+                    "name": "Kui kaua aega tagasi",
+                    "description": "Möödunud aeg, millega võrrelda. Ajalugu hoitakse vaikimisi alles 10 päeva."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Väärtuste ajalugu",
+            "description": "Kehtib, kui anduri ajaloost võetud arv on lävest üle või alla. Tänane kõrgeim temperatuur, selle nädala vihm, soojem kui eile. Asjade jaoks, mis on sees või väljas, kasuta ajaloo tingimusi.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline olem vastab tingimusele, või peavad kõik vastama."
+                },
+                "statistic": {
+                    "name": "Mis",
+                    "description": "Milline arv ajaaknast võtta. Tarbimine on arvestitele, mille näit aina kasvab, näiteks energia või vihm."
+                },
+                "window": {
+                    "name": "Ajaaken",
+                    "description": "Kui kaugele tagasi vaadata. Hiljutine statistika tuleb 5-minutiliste sammudega, vanem tundide kaupa."
+                },
+                "compared_to": {
+                    "name": "Võrreldes",
+                    "description": "Võrdle varasema ajaaknaga: sama aken päev, nädal või aasta varem või see, mis on vahetult enne seda. Veel kestvat perioodi, näiteks tänast päeva, võrreldakse varasema perioodi sama osaga."
+                },
+                "threshold": {
+                    "name": "Lävi",
+                    "description": "Ilma väljata Võrreldes kontrollitakse väärtust ennast. Koos väljaga Võrreldes kontrollitakse vahet: praegu miinus siis. Üle 2 valikuga Päev varem tähendab 2 võrra rohkem kui päev varem."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Oodata on vihma",
+            "description": "Kehtib, kui prognoosis on ajaaknas vihma. Ilma koguse või tõenäosuseta läheb arvesse igasugune vihm prognoosis. Vihm on igasugused sademed, ka lumi ja rahe.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline ilmaolem seda ootab, või peavad kõik ootama."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "amount": {
+                    "name": "Kogus üle",
+                    "description": "Arvesse läheb ainult vihm, mida on sellest kogusest rohkem."
+                },
+                "chance": {
+                    "name": "Tõenäosus üle",
+                    "description": "Arvesse läheb ainult vihm, mille tõenäosus on sellest suurem. Kui mõlemad on antud, peab üks ja sama prognoosi ajavahemik vastama mõlemale."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Oodata on lund",
+            "description": "Kehtib, kui prognoosis on ajaaknas lund, selle ilma järgi, mille prognoos igale ajavahemikule annab.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline ilmaolem seda ootab, või peavad kõik ootama."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Oodata on äikest",
+            "description": "Kehtib, kui prognoosis on ajaaknas äikest, selle ilma järgi, mille prognoos igale ajavahemikule annab.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline ilmaolem seda ootab, või peavad kõik ootama."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Oodatav temperatuur",
+            "description": "Kehtib, kui prognoosis on ajaaknas temperatuur, mis vastab lävele. Täna kuumus, öösel külm.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline ilmaolem seda ootab, või peavad kõik ootama."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "threshold": {
+                    "name": "Lävi",
+                    "description": "Üle: mingil hetkel ajaaknas läheb väärtus sellest üle. Alla: mingil hetkel läheb väärtus sellest alla. Vahemikus: kogu ajaakna jooksul püsib väärtus vahemikus. Väljaspool vahemikku: mingil hetkel läheb väärtus vahemikust välja."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Oodata on tuult",
+            "description": "Kehtib, kui prognoosis on ajaaknas tuul, mis vastab lävele. Puhangud, kui need on prognoosis olemas, muidu tuule kiirus.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline ilmaolem seda ootab, või peavad kõik ootama."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "threshold": {
+                    "name": "Lävi",
+                    "description": "Üle: mingil hetkel ajaaknas läheb väärtus sellest üle. Alla: mingil hetkel läheb väärtus sellest alla. Vahemikus: kogu ajaakna jooksul püsib väärtus vahemikus. Väljaspool vahemikku: mingil hetkel läheb väärtus vahemikust välja."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "Oodatav UV-indeks",
+            "description": "Kehtib, kui prognoosis on ajaaknas UV-indeks, mis vastab lävele. Üle 6 on päikesekreemi ilm.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline ilmaolem seda ootab, või peavad kõik ootama."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "threshold": {
+                    "name": "Lävi",
+                    "description": "Üle: mingil hetkel ajaaknas läheb väärtus sellest üle. Alla: mingil hetkel läheb väärtus sellest alla. Vahemikus: kogu ajaakna jooksul püsib väärtus vahemikus. Väljaspool vahemikku: mingil hetkel läheb väärtus vahemikust välja."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Oodata on kuiva aega",
+            "description": "Kehtib, kui prognoosis on ajaaknas katkematu kuiv aeg, mis on vähemalt nii pikk, kui soovid. Pesu kuivatamiseks, muru niitmiseks või värvimiseks.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline ilmaolem seda ootab, või peavad kõik ootama."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "dry_for": {
+                    "name": "Kuiv vähemalt",
+                    "description": "Kui kaua peab järjest kuiv püsima."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Oodatav ilm",
+            "description": "Kehtib, kui prognoosis on ajaaknas väärtus, mis vastab lävele. Selle jaoks, mida teised ei kata, näiteks pilvisus või niiskus.",
+            "fields": {
+                "behavior": {
+                    "name": "Käitumine",
+                    "description": "Kas piisab sellest, et ükskõik milline ilmaolem seda ootab, või peavad kõik ootama."
+                },
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "value": {
+                    "name": "Väärtus",
+                    "description": "Millist prognoosi väärtust vaadata."
+                },
+                "threshold": {
+                    "name": "Lävi",
+                    "description": "Üle: mingil hetkel ajaaknas läheb väärtus sellest üle. Alla: mingil hetkel läheb väärtus sellest alla. Vahemikus: kogu ajaakna jooksul püsib väärtus vahemikus. Väljaspool vahemikku: mingil hetkel läheb väärtus vahemikust välja. Ilmaolemi enda mõõtühikus."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Olen sees 👻\n\nAnna mulle paar minutit ringi vaatamiseks. Tõenäoliselt leian ühtteist. Need asjad olid juba enne siin. Täna ei läinud midagi katki. Leiad need jaotisest [Parandused](/config/repairs).\n\nTahad näha, kuidas su kodul läheb, koos numbriga? [Ava minu paneel](/spook). Hiljem leiad selle külgribalt nime **Spook** alt. Seda pole seal? Ava **Seaded** > **Seadmed ja teenused** > **Spook** ja vali **Spooki seaded**.\n\nOled minuga alles tutvumas? [Sinu esimesed kümme minutit]({documentation_url}/usage) teeb sulle ringkäigu."
+            "welcome": "Olen sees 👻\n\nAnna mulle paar minutit ringi vaatamiseks. Tõenäoliselt leian ühtteist. Need asjad olid juba enne siin. Täna ei läinud midagi katki. Leiad need jaotisest [Parandused](/config/repairs).\n\nTahad näha, kuidas su kodul läheb, koos numbriga? [Ava minu paneel](/spook). Hiljem leiad selle külgribalt nime **Spook** alt. Seda pole seal? Ava **Seaded** > **Seadmed ja teenused** > **Spook** ja vali **Spooki seaded**.\n\nOled minuga alles tutvumas? [Sinu esimesed kümme minutit]({documentation_url}/usage{referral}) teeb sulle ringkäigu."
         },
         "error": {
             "not_installed": "{name} pole veel paigaldatud. Paigalda see kõigepealt Marketplace'is, seejärel vali Jätka."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "Ütle, milliste olemite logiraamatu kirjeid hankida."
+        },
+        "history_window_missing": {
+            "message": "Määra ajaaken: kui kaugele tagasi vaadata, valikuga \"Viimased\" või \"Periood\"."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Täida, kui pikk on \"Viimased\", või vali ajaaknaks \"Periood\"."
+        },
+        "history_window_period_empty": {
+            "message": "Vali \"Periood\" või vali ajaaknaks \"Viimased\"."
+        },
+        "history_no_recorder": {
+            "message": "Ajalugu pole teada: salvesti ei tööta, seega ei hoita midagi alles."
+        },
+        "history_entity_excluded": {
+            "message": "Ajalugu pole teada: salvesti ei hoia olemi {entity_id} ajalugu alles. See on salvesti sätetes välistatud."
+        },
+        "history_before_keep_days": {
+            "message": "Nii kauge ajalugu pole teada: salvesti hoiab alles ainult viimaste päevade ajalugu (päevi: {days}). Vali lühem ajaaken või lase salvestil rohkem päevi alles hoida."
+        },
+        "history_before_recorded": {
+            "message": "Nii kauge ajalugu pole teada: salvesti ajalugu algab {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Ajalugu pole praegu teada: salvesti ei vastanud õigel ajal. Proovi hetke pärast uuesti."
+        },
+        "history_loading": {
+            "message": "Ajalugu pole veel teada: seda alles laaditakse salvestist."
+        },
+        "history_could_not_load": {
+            "message": "Ajalugu pole teada: seda ei saanud salvestist laadida. Minuti pärast proovitakse uuesti."
+        },
+        "history_everything": {
+            "message": "Kõige ajalugu korraga ei saa vaadata: nimeta olemid, alad, seadmed, korrused või sildid, mida vaadata."
+        },
+        "history_recording_off": {
+            "message": "Salvestamine on välja lülitatud, seega pole ajalugu teada."
+        },
+        "history_state_before_kept": {
+            "message": "Ajalugu pole teada: olem on olnud kättesaamatu või tundmatu juba enne vanimat ajalugu, mida salvesti alles hoiab, seega pole selle toonane olek teada."
+        },
+        "value_history_not_yet": {
+            "message": "Väärtuste ajalugu pole veel teada: seda alles arvutatakse statistikast."
+        },
+        "value_history_no_statistics": {
+            "message": "Väärtuste ajalugu pole teada: olemil {entity_id} pole pikaajalist statistikat. Andur saab selle olekuklassiga, näiteks measurement või total."
+        },
+        "value_history_no_usage": {
+            "message": "Väärtuste ajalugu pole teada: olem {entity_id} mõõdab, selle näit ei kasva aina, seega pole sellel tarbimist. Kasuta selle jaoks valikut Kõrgeim, Madalaim või Keskmine."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Väärtuste ajalugu pole teada: olemi {entity_id} näit aina kasvab, seega pole sellel kõrgeimat, madalaimat ega keskmist. Kasuta selle jaoks valikut Tarbimine."
+        },
+        "value_history_before_statistics": {
+            "message": "Nii kauge väärtuste ajalugu pole teada: olemi {entity_id} statistika algab {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Väärtuste ajalugu pole teada: olemil {entity_id} pole statistikat ajavahemikust {start} kuni {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Väärtuste ajalugu vaatab ainult andureid, mille kohta hoitakse statistikat. {entity_id} pole andur."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Väärtuste ajalugu pole teada: läve {entity_id} olek pole arv."
+        },
+        "forecast_window_missing": {
+            "message": "Määra, millal vaadata: valikuga \"Järgmised\" või \"Periood\"."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Täida, kui pikk on \"Järgmised\", või määra väljal \"Millal\" valikuks \"Periood\"."
+        },
+        "forecast_window_period_empty": {
+            "message": "Vali \"Periood\" või määra väljal \"Millal\" valikuks \"Järgmised\"."
+        },
+        "forecast_no_entity": {
+            "message": "Prognoos pole teada: ilmaolemit pole olemas."
+        },
+        "forecast_not_supported": {
+            "message": "Prognoos pole teada: sellel ilmaolemil pole prognoosi."
+        },
+        "forecast_none": {
+            "message": "Prognoos pole teada: ilmaolem pole seda andnud."
+        },
+        "forecast_field_missing": {
+            "message": "Prognoos pole teada: selles puudub selle ajaakna jaoks {field}."
+        },
+        "forecast_no_low": {
+            "message": "Prognoos pole teada: see tuleb ainult päevade kaupa, ilma madalaima temperatuurita."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Prognoos pole teada: see tuleb tundide kaupa, tee ajaaken vähemalt tunni pikkuseks."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Prognoos pole teada: see tuleb poole ööpäeva kaupa, tee ajaaken vähemalt 12 tunni pikkuseks või vali periood."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Prognoos pole teada: see tuleb ainult päevade kaupa, tee ajaaken vähemalt päeva pikkuseks või vali periood."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Prognoos pole teada: ajaaken ulatub kaugemale, kui prognoos katab."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Prognoos pole teada: läve {entity_id} olek pole arv."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Oodatav ilm vaatab ainult ilmaolemeid, millel on prognoos: {entity_id} pole ilmaolem."
+        },
+        "forecast_no_weather_window": {
+            "message": "Ükski aeg ajaaknas ei püsi piisavalt kaua kuiv, antud temperatuuri ja tuule piires."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} on vaadete ressursina kirjas mitu korda",
-                        "description": "See vaadete ressurss on kirjas rohkem kui üks kord. Mitu korda: {count}\n\n{resources}\n\nBrauser laadib iga koopia. Kaart registreerib end esimesega ja järgmine nurjub, mis paistab nagu katkine kaart. Tavaliselt lisati uue versiooni ressurss vana kõrvale.\n\nMa saan lisakoopiad ära koristada ja jätta alles viimati lisatu.\n\nSpook 👻 Sinu semu.",
+                        "description": "See vaadete ressurss on kirjas rohkem kui üks kord. Mitu korda: {count}\n\n{resources}\n\nBrauser laadib iga koopia. Kaart registreerib end esimesega ja järgmine nurjub, mis paistab nagu katkine kaart. Tavaliselt lisati uue versiooni ressurss vana kõrvale.\n\nMa saan lisakoopiad ära koristada. Jätan alles selle, mida Marketplace ajakohasena hoiab, või muidu viimati lisatu.\n\nSpook 👻 Sinu semu.",
                         "menu_options": {
-                            "remove": "Eemalda lisakoopiad, jäta viimane alles",
+                            "remove": "Eemalda lisakoopiad, jäta üks alles",
                             "ignore": "Jäta need, ära enam ütle",
                             "manage": "Las ma parandan ise"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Spook kolis sisse: alusta siit"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) sisaldab osi, mis ei saa kunagi töötada, ükskõik kui tihti see käivitub.\n\n{found}\n\nMida iga rida tähendab:\n\n- Toiming, mille juures on `response_variable`, ei anna vastust, seega nurjub samm iga kord, kui sealt vastust küsitakse. Võta `response_variable` välja.\n- Toiming, mille juures seda pole, annab ainult vastuse, seega nurjub samm iga kord, kui seda kutsutakse ilma vastust vastu võtmata. Lisa `response_variable: result` ja kasuta seda, mis selles on.\n- `above` on võrdne või suurem kui `below`: ükski väärtus ei vasta kunagi mõlemale, seega päästik ei käivitu kunagi ja tingimus ei kehti kunagi. Vahemiku jaoks hoia `above` väiksem kui `below`. Kui tahad ühest väärtusest alla või teisest üle, kasuta kahte päästikut või `or`-tingimust.\n- `color_temp` või `kelvin`: tuled ei võta kumbagi enam vastu, seega valguse toiming nurjub. Kasuta `color_temp_kelvin`, kelvinites.\n\n[Muuda automatiseeringut]({edit}) ja paranda see, mis on loetletud.\n\nSpook 👻 Sinu semu.",
+            "title": "{automation} sisaldab osi, mis ei saa kunagi töötada"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) on tehtud kavandist `{blueprint}`. Kavand sisaldab osi, mis ei saa kunagi töötada, ükskõik mida sa sisestad.\n\n{found}\n\nMida iga rida tähendab:\n\n- Toiming, mille juures on `response_variable`, ei anna vastust, seega nurjub samm iga kord, kui sealt vastust küsitakse. Võta `response_variable` välja.\n- Toiming, mille juures seda pole, annab ainult vastuse, seega nurjub samm iga kord, kui seda kutsutakse ilma vastust vastu võtmata. Lisa `response_variable: result` ja kasuta seda, mis selles on.\n- `above` on võrdne või suurem kui `below`: ükski väärtus ei vasta kunagi mõlemale, seega päästik ei käivitu kunagi ja tingimus ei kehti kunagi. Vahemiku jaoks hoia `above` väiksem kui `below`. Kui tahad ühest väärtusest alla või teisest üle, kasuta kahte päästikut või `or`-tingimust.\n- `color_temp` või `kelvin`: tuled ei võta kumbagi enam vastu, seega valguse toiming nurjub. Kasuta `color_temp_kelvin`, kelvinites.\n\nSee pole midagi, mida automatiseeringus endas muuta. Otsi kavandist uuemat versiooni või anna selle autorile teada. Kui tunned YAML-i, saad ka ise [kavandit muuta](/config/blueprint/dashboard).\n\nSpook 👻 Sinu semu.",
+            "title": "{automation}: kavand sisaldab osi, mis ei saa kunagi töötada"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) sisaldab sätteid, mis ei tee midagi. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `max_exceeded` ei tule režiimiga `mode: restart` kunagi mängu: siis ei lükata uut käivitust kunagi tagasi.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\n[Muuda automatiseeringut]({edit}) ja vali režiim, mida mõtlesid, anna ootamisele ajalõpp või võta säte välja.\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
+            "title": "{automation} sisaldab sätteid, mis ei tee midagi"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) on tehtud kavandist `{blueprint}`. Kavand sisaldab sätteid, mis ei tee midagi, ükskõik mida sa sisestad. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `max_exceeded` ei tule režiimiga `mode: restart` kunagi mängu: siis ei lükata uut käivitust kunagi tagasi.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\nSee pole midagi, mida automatiseeringus endas muuta. Otsi kavandist uuemat versiooni või anna selle autorile teada. Kui tunned YAML-i, saad ka ise [kavandit muuta](/config/blueprint/dashboard).\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
+            "title": "{automation}: kavand sisaldab sätteid, mis ei tee midagi"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) kasutab ikka veel ümbernimetatud olemite vanu nimesid.\n\n{entities}\n\nSammud on õiged, aga Home Assistant otsib nimed üles ainult siis, kui ta automatiseeringu laadib. Seni ei jõua need sammud enam oma sihtideni.\n\n[Muuda automatiseeringut]({edit}), muuda midagi väikest, näiteks kirjeldust, ja salvesta. Aitab ka Home Assistanti taaskäivitamine. Uuesti laadimine ei aita: see jätab vahele automatiseeringu, mis ei muutunud.\n\nSpook 👻 Sinu semu.",
+            "title": "{automation} kasutab ikka veel ümbernimetamise-eelseid nimesid"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) seab tulesid ainult väärtusega `color_temp`, mida tuled enam vastu ei võta.\n\n{found}\n\nStseeni aktiveerimine seab nende tulede ülejäänud väärtused ja jätab värvitemperatuuri selliseks, nagu see oli.\n\n[Muuda stseeni]({edit}): määra iga tule värvitemperatuur uuesti ja salvesta. Või kirjuta see YAML-is kujul `color_temp_kelvin`, kelvinites.\n\nSpook 👻 Sinu semu.",
+            "title": "{scene} sisaldab tulesid, mida see ei saa seada"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) sisaldab osi, mis ei saa kunagi töötada, ükskõik kui tihti see käivitub.\n\n{found}\n\nMida iga rida tähendab:\n\n- Toiming, mille juures on `response_variable`, ei anna vastust, seega nurjub samm iga kord, kui sealt vastust küsitakse. Võta `response_variable` välja.\n- Toiming, mille juures seda pole, annab ainult vastuse, seega nurjub samm iga kord, kui seda kutsutakse ilma vastust vastu võtmata. Lisa `response_variable: result` ja kasuta seda, mis selles on.\n- `above` on võrdne või suurem kui `below`: ükski väärtus ei vasta kunagi mõlemale, seega päästik ei käivitu kunagi ja tingimus ei kehti kunagi. Vahemiku jaoks hoia `above` väiksem kui `below`. Kui tahad ühest väärtusest alla või teisest üle, kasuta kahte päästikut või `or`-tingimust.\n- `color_temp` või `kelvin`: tuled ei võta kumbagi enam vastu, seega valguse toiming nurjub. Kasuta `color_temp_kelvin`, kelvinites.\n\n[Muuda skripti]({edit}) ja paranda see, mis on loetletud.\n\nSpook 👻 Sinu semu.",
+            "title": "{script} sisaldab osi, mis ei saa kunagi töötada"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) on tehtud kavandist `{blueprint}`. Kavand sisaldab osi, mis ei saa kunagi töötada, ükskõik mida sa sisestad.\n\n{found}\n\nMida iga rida tähendab:\n\n- Toiming, mille juures on `response_variable`, ei anna vastust, seega nurjub samm iga kord, kui sealt vastust küsitakse. Võta `response_variable` välja.\n- Toiming, mille juures seda pole, annab ainult vastuse, seega nurjub samm iga kord, kui seda kutsutakse ilma vastust vastu võtmata. Lisa `response_variable: result` ja kasuta seda, mis selles on.\n- `above` on võrdne või suurem kui `below`: ükski väärtus ei vasta kunagi mõlemale, seega päästik ei käivitu kunagi ja tingimus ei kehti kunagi. Vahemiku jaoks hoia `above` väiksem kui `below`. Kui tahad ühest väärtusest alla või teisest üle, kasuta kahte päästikut või `or`-tingimust.\n- `color_temp` või `kelvin`: tuled ei võta kumbagi enam vastu, seega valguse toiming nurjub. Kasuta `color_temp_kelvin`, kelvinites.\n\nSee pole midagi, mida skriptis endas muuta. Otsi kavandist uuemat versiooni või anna selle autorile teada. Kui tunned YAML-i, saad ka ise [kavandit muuta](/config/blueprint/dashboard).\n\nSpook 👻 Sinu semu.",
+            "title": "{script}: kavand sisaldab osi, mis ei saa kunagi töötada"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) sisaldab sätteid, mis ei tee midagi. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `max_exceeded` ei tule režiimiga `mode: restart` kunagi mängu: siis ei lükata uut käivitust kunagi tagasi.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\n[Muuda skripti]({edit}) ja vali režiim, mida mõtlesid, anna ootamisele ajalõpp või võta säte välja.\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
+            "title": "{script} sisaldab sätteid, mis ei tee midagi"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) on tehtud kavandist `{blueprint}`. Kavand sisaldab sätteid, mis ei tee midagi, ükskõik mida sa sisestad. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `max_exceeded` ei tule režiimiga `mode: restart` kunagi mängu: siis ei lükata uut käivitust kunagi tagasi.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\nSee pole midagi, mida skriptis endas muuta. Otsi kavandist uuemat versiooni või anna selle autorile teada. Kui tunned YAML-i, saad ka ise [kavandit muuta](/config/blueprint/dashboard).\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
+            "title": "{script}: kavand sisaldab sätteid, mis ei tee midagi"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) kasutab ikka veel ümbernimetatud olemite vanu nimesid.\n\n{entities}\n\nSammud on õiged, aga Home Assistant otsib nimed üles ainult siis, kui ta skripti laadib. Seni ei jõua need sammud enam oma sihtideni.\n\n[Muuda skripti]({edit}), muuda midagi väikest, näiteks kirjeldust, ja salvesta. Aitab ka Home Assistanti taaskäivitamine. Uuesti laadimine ei aita: see jätab vahele skripti, mis ei muutunud.\n\nSpook 👻 Sinu semu.",
+            "title": "{script} kasutab ikka veel ümbernimetamise-eelseid nimesid"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "Püsiv",
                     "description": "Kas probleem peaks olema püsiv, mis tähendab, et see elab üle Home Assistanti taaskäivitused. Vaikimisi pole probleemid püsivad."
+                },
+                "fixable": {
+                    "name": "Parandatav",
+                    "description": "Kui see on sees, eemaldab valik Esita probleemi. Lülita välja, et selle asemel näidata valikut Eira. Mõlemal juhul saad kasutada toimingut repairs.snooze probleemi uinutamiseks või toimingut repairs.remove selle eemaldamiseks. Lülita Püsiv sisse, et probleem jääks alles ka pärast Home Assistanti taaskäivitust."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Milleks märgis on või kus see asub. Tühjendamiseks kasuta YAML-is väärtust null."
                 }
             }
+        },
+        "history": {
+            "name": "Ajalugu",
+            "description": "Vaatab olemite ajalukku tagasi ja vastab iga olemi kohta korraga neljale küsimusele: kas see oli olekus, kui kaua, kui sageli ja millal viimati.",
+            "fields": {
+                "state": {
+                    "name": "Olek",
+                    "description": "Olek, mida otsida."
+                },
+                "window": {
+                    "name": "Ajaaken",
+                    "description": "Kui kaugele tagasi vaadata. Ajalugu hoitakse vaikimisi alles 10 päeva."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Väärtuste ajalugu",
+            "description": "Vaatab andurite väärtustele tagasi ja vastab igaühe kohta: ajaakna kõrgeim, madalaim, keskmine ja tarbimine. Väljaga Võrreldes ka sama varasema ajaakna kohta ning vahed.",
+            "fields": {
+                "window": {
+                    "name": "Ajaaken",
+                    "description": "Kui kaugele tagasi vaadata. Hiljutine statistika tuleb 5-minutiliste sammudega, vanem tundide kaupa."
+                },
+                "compared_to": {
+                    "name": "Võrreldes",
+                    "description": "Võrdle varasema ajaaknaga: sama aken päev, nädal või aasta varem või see, mis on vahetult enne seda. Veel kestvat perioodi, näiteks tänast päeva, võrreldakse varasema perioodi sama osaga."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Leia sobiva ilmaga aeg",
+            "description": "Leiab ajaaknast esimese aja, mis püsib piisavalt kaua kuiv, sinu antud temperatuuri ja tuule piires. Tagastab selle alguse ja lõpu iga ilmaolemi kohta.",
+            "fields": {
+                "window": {
+                    "name": "Millal",
+                    "description": "Kuhu prognoosis vaadata. Täna on tänase päeva lõpuni. Täna öösel on praegusest hetkest või kella 18:00-st kuni kella 09:00-ni. Homme on terve päev."
+                },
+                "dry_for": {
+                    "name": "Kuiv vähemalt",
+                    "description": "Kui kaua peab järjest kuiv püsima."
+                },
+                "temperature": {
+                    "name": "Temperatuur",
+                    "description": "Temperatuur, millele kogu see aeg peab vastama."
+                },
+                "wind": {
+                    "name": "Tuul",
+                    "description": "Tuul, mille piiresse kogu see aeg peab jääma. Puhangud, kui need on prognoosis olemas, muidu tuule kiirus."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Kasutamata sildid",
                 "description": "Leiab sildid, mida pole millelgi küljes ja mida miski ei kasuta."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Osad automatiseeringutes, mis ei saa kunagi töötada",
+                "description": "Leiab automatiseeringutest sammud, mis nurjuvad iga kord, näiteks toimingu, millelt küsitakse vastust, mida see ei anna, ning arvulise oleku päästikud ja tingimused, millele ükski väärtus ei saa kunagi vastata."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Sätted automatiseeringutes, mis ei tee midagi",
+                "description": "Leiab automatiseeringutest sätted, mida Home Assistant nende praeguses kohas kunagi ei loe, näiteks `max` režiimiga single või `continue_on_timeout` ootamisel, millel pole ajalõppu."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Tuled, mida stseenid ei saa seada",
+                "description": "Leiab stseenid, mis seavad tule ainult väärtusega `color_temp`, mida tuled enam vastu ei võta."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Osad skriptides, mis ei saa kunagi töötada",
+                "description": "Leiab skriptidest sammud, mis nurjuvad iga kord, näiteks toimingu, millelt küsitakse vastust, mida see ei anna, ning arvulise oleku päästikud ja tingimused, millele ükski väärtus ei saa kunagi vastata."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Sätted skriptides, mis ei tee midagi",
+                "description": "Leiab skriptidest sätted, mida Home Assistant nende praeguses kohas kunagi ei loe, näiteks `max` režiimiga single või `continue_on_timeout` ootamisel, millel pole ajalõppu."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Nähtavus",
                     "description": "Näita märki ainult siis, kui kõik need tingimused kehtivad. Kui tingimusi pole, on see alati näha.",
-                    "unavailable": "See Home Assistanti versioon ei saa siin tingimusi muuta. Kasuta koodiredaktorit."
+                    "unavailable": "See Home Assistanti versioon ei saa siin tingimusi muuta. Kasuta koodiredaktorit.",
+                    "not_read": "See Home Assistanti versioon ei oska neid tingimusi kaardi jaoks veel lugeda, seega on märk alati nähtav. Need töötavad alates Home Assistant 2027.1-st."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Number liikus"
                 },
                 "model_versions": {
-                    "1": "Esimene versioon."
+                    "1": "Esimene versioon.",
+                    "2": "Uued kontrollid: automatiseeringute, skriptide ja stseenide osad, mis ei saa kunagi töötada, ja sätted, mis ei tee midagi."
                 },
                 "model_learn_more": "Kõik versioonid"
             },
             "things": {
                 "title": "Mida iga asi mulle maksab",
                 "intro": "Kõik, millest mu kontrollid midagi leiavad, alade kaupa, ja see, mida selle kordategemine numbrile lisab. Kui tean, miks midagi katki läks, siis ütlen.",
-                "empty": "Miski su kodus ei maksa mulle praegu midagi.",
+                "empty": "See, mis on lahti, ei maksa mulle midagi või ei käi ühe asja kohta. Seda näitavad teised vaated.",
                 "learn_more": "Kuidas ma selle kokku liidan",
                 "no_area": "Pole üheski alas",
                 "gain_title": "Umbes nii palju lisab selle kordategemine numbrile",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Võrguühenduseta Zigbee ja Z-Wave'i seadmed",
-                    "description": "Zigbee (ZHA) või Z-Wave'i seadmed, mida nende oma võrk peab võrguühenduseta või surnud seadmeteks. Osakaal kõigist neist."
+                    "name": "Võrguühenduseta Zigbee, Z-Wave'i ja Matteri seadmed",
+                    "description": "Zigbee (ZHA), Z-Wave'i või Matteri seadmed, mida nende oma võrk peab võrguühenduseta või surnud seadmeteks. Osakaal kõigist neist."
                 },
                 "integration_retrying": {
                     "name": "Sidumised, mis ikka veel uuesti proovivad",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Tühjenevad akud",
-                    "description": "Seade, mis ütleb, et selle aku on tühjenemas. Seade, mis seda ise ei ütle, on tühjenemas 20 protsendi juures või alla selle. Osakaal kõigist akuga seadmetest. Välja on jäetud telefonid, tolmuimejad, muruniidukid, kõik, mis end ise laeb, ja energiavaate koduakud."
+                    "description": "Seade, mis ütleb, et selle aku on tühjenemas. Seade, mis seda ise ei ütle, on tühjenemas 20 protsendi juures või alla selle. Osakaal kõigist akuga seadmetest. Välja on jäetud telefonid, tolmuimejad, muruniidukid, kõik, mis end ise laeb, koduakud ja see, mille sa vahele jätad."
                 },
                 "home_assistant_age": {
                     "name": "Home Assistanti vanus",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Automaatne varundamine on sees",
-                    "description": "Ajakava on olemas, samuti koht, kuhu varukoopia panna.",
+                    "description": "Ajakava või automatiseering teeb neid ja on olemas koht, kuhu need panna.",
                     "failing": {
                         "name": "Automaatseid varukoopiaid veel pole",
-                        "description": "Miski ei tee iseenesest varukoopiat. Anna sellele ajakava ja koht, kuhu need panna."
+                        "description": "Miski ei tee iseenesest varukoopiat. Anna sellele ajakava või automatiseering ja koht, kuhu need panna."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Kellaaeg pole sünkroonitud",
                     "description": "Süsteemi kellaaeg pole sünkroonitud."
                 }
+            },
+            "found": {
+                "at_least": "vähemalt {duration}"
+            },
+            "switch": {
+                "off": "Lülita kontroll välja",
+                "on": "Lülita kontroll sisse",
+                "switched_off": "Ma ei arvesta enam: {check}",
+                "where": "Kontroll on väljas. Leiad selle jaotisest Välja jäetud, läätsest {lens}.",
+                "refused": "Ma ei saanud seda lülitust kinnitada. Leht näitab, kuidas asjad praegu on."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Räägi, kuidas Threadi võrgul läheb",
                 "thread_set_preferred_network": "Vali peamine Threadi võrk",
                 "mqtt_listen": "Kuula MQTT sõnumeid",
-                "mqtt_clear_retained": "Kustuta salvestatud MQTT sõnumid"
+                "mqtt_clear_retained": "Kustuta salvestatud MQTT sõnumid",
+                "history": "Vasta ühe oleku kohta, kas nii oli, kui kaua, kui sageli ja millal viimati",
+                "value_history": "Vasta andurite kõrgeim, madalaim, keskmine ja tarbimine, ka varasemaga võrreldes",
+                "weather_forecast": "Loe, mida ilmaprognoos ütleb, tund tunni haaval"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Akud",
                 "level": {
                     "name": "Tühjenemas alates",
-                    "description": "Aku on tühjenemas, kui selle tase on selle protsendi juures või all. Selle järgi käib minu õnnelikkus, samuti minu akude kaart ja märk, kui neil pole määratud oma väärtust. Energiavaate koduaku pole kunagi tühjenemas: see tühjeneb meelega."
+                    "description": "Aku on tühjenemas, kui selle tase on selle protsendi juures või all. Selle järgi käib minu õnnelikkus, samuti minu akude kaart ja märk, kui neil pole määratud oma väärtust. Koduaku pole kunagi tühjenemas: see tühjeneb meelega."
                 }
             },
             "happiness": {
                 "title": "Õnnelikkus",
                 "counts_after": {
                     "name": "Läheb arvesse pärast",
-                    "description": "Tühjenev aku, Zigbee või Z-Wave'i seade, mis on võrgust väljas, ootel taaskäivitus või alglaadimine või sidumine, mis muudkui uuesti proovib, saab nii mitu tundi, enne kui see läheb maksma minu õnnelikkust."
+                    "description": "Tühjenev aku, Zigbee, Z-Wave'i või Matteri seade, mis on võrgust väljas, ootel taaskäivitus või alglaadimine või sidumine, mis muudkui uuesti proovib, saab nii mitu tundi, enne kui see läheb maksma minu õnnelikkust."
                 },
                 "backup_late": {
                     "name": "Varukoopia hilineb",
@@ -8739,7 +9454,7 @@
                 "title": "Koodiredaktor",
                 "help": {
                     "name": "Spook koodiredaktoris",
-                    "description": "Seal, kus sa malli kirjutad, näiteks mallitööriistas või kaardi YAML-is, näitan ma, mida saab paremini kirjutada, koos nupuga, mis selle sinu eest ära teeb. Mall saab nupu, mis vormindab selle ühtses korralikus stiilis, ja üks nupp loetleb kõik probleemid redaktoris. Minu jutul on küljes minu kummitus. Väljalülitatuna on koodiredaktor jälle üleni Home Assistanti enda oma. See kehtib sinu jaoks, igas brauseris, kus sa sisse logid."
+                    "description": "Seal, kus sa malli kirjutad, näiteks mallitööriistas või kaardi YAML-is, näitan ma, mida saab paremini kirjutada, koos nupuga, mis selle sinu eest ära teeb. Mall saab nupu, mis vormindab selle ühtses korralikus stiilis, ja üks nupp loetleb kõik probleemid redaktoris. Minu jutul on küljes minu kummitus. Väljalülitatuna on koodiredaktor jälle üleni Home Assistanti enda oma ja kaob ka „Ava VS Code'is“, samuti mallitööriistast ning sinu automatiseeringute, skriptide, stseenide ja vaadete menüüdest. See kehtib sinu jaoks, igas brauseris, kus sa sisse logid."
                 },
                 "theme": {
                     "name": "Redaktori teema",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Olek on tekst, mitte kunagi arv, seega ei kehti {comparison} kunagi nii, nagu see paistab. Võrdle seda tekstiga või tee see enne arvuks.",
                 "never_true": "See ei saa kunagi kehtida: selle tulemus pole kunagi tõene.",
                 "never_fires": "See ei käivitu kunagi: see ei muutu kunagi väärast tõeseks.",
-                "never_rendered": "Home Assistant ei renderda siin kunagi malli: ta võrdleb olekuga seda teksti ennast ja ükski olek pole kunagi see tekst. Kasuta selle asemel malli päästikut või tingimust."
+                "never_rendered": "Home Assistant ei renderda siin kunagi malli: ta võrdleb olekuga seda teksti ennast ja ükski olek pole kunagi see tekst. Kasuta selle asemel malli päästikut või tingimust.",
+                "unknown_state_always_a_number": "Olem {entity_id} on alati arv, seega pole see kunagi {state}."
+            },
+            "vscode": {
+                "label": "Ava VS Code'is",
+                "insiders": "Ava VS Code Insidersis",
+                "tooltip": "Ava salvestatud versioon VS Code'is. Salvestamata muudatused jäävad siia.",
+                "saved": "See avab Home Assistanti salvestatud versiooni.",
+                "template": "Ava see mall VS Code'i märkmeplokis.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Serverisse peab olema paigaldatud Spook. See avab rakenduse uuel vahekaardil ja üksus järgneb, kui Spook on seal ühendatud.",
+                "studio_sent": "Saadetud Studio Code Serverisse. Jätkamiseks mine sellele vahekaardile.",
+                "studio_waiting": "Studio Code Server avaneb uuel vahekaardil. Üksus järgneb sinna, kui Spook ühendub kahe minuti jooksul. Selleks ajaks pole midagi? Kontrolli, kas Spook on Studio Code Serverisse paigaldatud, ja proovi uuesti.",
+                "web": "VS Code for the Web",
+                "web_hint": "Ühenda Spook aadressil vscode.dev sama kontoga selle koduga ja proovi siis siin uuesti.",
+                "sent": "Saadetud: VS Code for the Web. Jätkamiseks mine sellele vahekaardile.",
+                "error": "Seda ei saanud VS Code'is avada. Kontrolli oma ühendust ja proovi uuesti.",
+                "close": "Sulge"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} on üks asi, mida näeb {count} sidumist. Joonistan selle ühe korra.",
                     "twins_many": "Asju, mida näeb rohkem kui üks sidumine: {count}. Joonistan igaühe ühe korra.",
                     "loose": "Siinseid olemeid ilma oma seadmeta: {count}. Nende seade on teises toas või neil polegi seda, näiteks abilisel.",
-                    "services": "Siinseid teenuseid: {count}. Nagu ilmateade, ei ela need kuskil, seega jätan need pildilt välja."
+                    "services": "Siinseid teenuseid: {count}. Nagu ilmateade, ei ela need kuskil, seega jätan need pildilt välja.",
+                    "from_whole_title": "Selle tuba tuleb seadmelt, mille osa see on",
+                    "from_whole": "Seadmel {device} pole Home Assistantis tuba. Seade, mille osa see on, on selles toas, seega panin selle ka siia."
                 },
                 "empty": {
                     "title": "Siin pole veel midagi",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Näita seda alal {area}",
                     "alone": "Selle kaudu ei ühendu miski. See pole millegi osa ja keegi teine seda topelt ei näe.",
                     "alone_network": "Home Assistantis ei ühendu selle kaudu miski. Seadme võrgus on selle küljes või taga seadmeid: {count}.",
-                    "alone_passes_on": "Home Assistantis ei ühendu selle kaudu miski. Oma võrgus annab see teiste sõnumeid edasi."
+                    "alone_passes_on": "Home Assistantis ei ühendu selle kaudu miski. Oma võrgus annab see teiste sõnumeid edasi.",
+                    "from_whole": "Seadmel {device} pole Home Assistantis tuba. Seadmel, mille osa see on, on tuba olemas, seega panin selle ka sinna."
                 },
                 "missing": {
                     "device_title": "Sellist seadet pole",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Ühendub jaoturi {hub} kaudu, alal {area}.",
                     "twin": "Üks asi, mida näevad {integrations}.",
                     "room_from_twin": "Home Assistantis pole sellel tuba. Panin selle siia, kus on selle kaksik.",
-                    "twin_without_room": "Home Assistantis pole selle {integration} poolel tuba. Lähtun sellest siin."
+                    "twin_without_room": "Home Assistantis pole selle {integration} poolel tuba. Lähtun sellest siin.",
+                    "room_from_whole": "Home Assistantis pole sellel tuba. Panin selle siia, kus on seade, mille osa see on."
                 },
                 "badge": {
                     "unreachable": "Kättesaamatu",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Korrusel {floor}",
                     "only_show": "Siin ma ainult näitan.",
-                    "only_show_text": "Parandust saab lahendada või eirata Home Assistanti paranduste lehel.",
+                    "only_show_text": "Vali parandus ja Home Assistant avab selle jaoks oma dialoogi.",
                     "summary": "Asju, mis vajavad pilku: {count}. Tube: {rooms} / {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Mida pilt näitab"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Mustand VS Code'ist",
+            "about": "See on mustand. Salvestad selle VS Code'is.",
+            "held": "Midagi uut laaditakse teiselt aadressilt või on kood. Näita seda, siis on kohe näha ka see, mida pärast seda kirjutad.",
+            "show": "Näita seda",
+            "back": "Näita seda siin",
+            "away": "VS Code on eemal. See on viimane versioon, mille see saatis, ja siinsed muudatused ei jõua YAML-i.",
+            "mistake": "YAML-is on viga. See on viimane versioon, mis töötas.",
+            "undrawn": "Uusimat versiooni ei saanud joonistada, seega võib nähtav olla vanem. Spook proovib uuesti, kui YAML muutub.",
+            "large": "Mustand on siia saatmiseks liiga suur. See on viimane versioon, mis ära mahub.",
+            "waiting": "YAML muutus VS Code'is. Näed seda siin, kui sulged selle, mis on lahti.",
+            "none_away": "VS Code ei näita siin ühtegi mustandit. Ava eelvaade VS Code'ist ja logi siin sisse sama kontoga nagu seal.",
+            "none_mistake": "YAML-is on viga. Vaade ilmub siia, kui see on parandatud.",
+            "none_undrawn": "Vaadet ei saanud joonistada. Spook proovib uuesti, kui YAML muutub.",
+            "none_large": "Mustand on siia saatmiseks liiga suur.",
+            "elsewhere": "See mustand on lahti teisel vahekaardil.",
+            "end_closed": "See mustand on VS Code'is suletud. Võid selle vahekaardi sulgeda.",
+            "end_home": "VS Code pole enam selle koduga ühendatud. Võid selle vahekaardi sulgeda.",
+            "end_rights": "Mustandit näeb ainult administraator ja sina pole seda enam. Võid selle vahekaardi sulgeda.",
+            "end_unsupported": "Spook ei tea, kuidas selles Home Assistanti versioonis mustandit näidata. VS Code näitab sellest visandit.",
+            "only_looking": "Mustandi eelvaade ei muuda su kodus midagi.",
+            "stays": "Eelvaade püsib sellel vaatel.",
+            "part_include": "Kirjutatud teises failis",
+            "part_held": "Veel ei näidata",
+            "refused_elsewhere": "Ei muudetud. See on kirjutatud teises failis või kasutusel mitmes kohas. Muuda seda seal.",
+            "refused_unsafe": "Ei muudetud. YAML-ist läheks midagi kaduma, näiteks kommentaar. Muuda seda VS Code'is.",
+            "refused_alike": "Ei muudetud. Miski muu siin näeb samasugune välja, aga selle YAML on teistsugune. Muuda seda VS Code'is.",
+            "refused_too_much": "Ei muudetud. Seda on korraga liiga palju, et aru saada, mis YAML-is kuhu käib. Muuda seda VS Code'is.",
+            "refused_moved_on": "Ei muudetud. Sama osa muutus just VS Code'is. Sulge siin see, mis on lahti, et muudatust näha, ja proovi uuesti.",
+            "refused_mistake": "Ei muudetud. YAML-is on praegu viga. Paranda see kõigepealt VS Code'is.",
+            "refused_locked": "Ei muudetud. VS Code ei võtnud muudatust vastu.",
+            "refused_away": "Ei muudetud. VS Code on eemal."
         }
     }
 }
