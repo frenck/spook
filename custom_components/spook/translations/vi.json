@@ -321,6 +321,150 @@
                     "description": "Chỉ kích hoạt khi một trong những người này đăng nhập. Để trống để tính bất kỳ ai. Một người phải có tài khoản người dùng liên kết với họ, nếu không thì chẳng có gì để đối chiếu."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Dự báo có mưa",
+            "description": "Kích hoạt khi dự báo bắt đầu có mưa trong khung thời gian. Nếu không đặt lượng mưa hay xác suất, mọi cơn mưa trong dự báo đều được tính. Mưa là mọi dạng giáng thủy, kể cả tuyết và mưa đá.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Kích hoạt cho từng thực thể thời tiết, cho thực thể đầu tiên dự báo điều đó, hoặc một lần khi tất cả đều dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "amount": {
+                    "name": "Lượng mưa trên",
+                    "description": "Chỉ tính mưa nhiều hơn lượng này."
+                },
+                "chance": {
+                    "name": "Xác suất trên",
+                    "description": "Chỉ tính mưa có xác suất cao hơn mức này. Nếu đặt cả hai, cùng một mốc thời gian trong dự báo phải đạt cả hai."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Dự báo có tuyết",
+            "description": "Kích hoạt khi dự báo bắt đầu có tuyết trong khung thời gian, dựa theo thời tiết mà dự báo đưa ra cho từng mốc thời gian.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Kích hoạt cho từng thực thể thời tiết, cho thực thể đầu tiên dự báo điều đó, hoặc một lần khi tất cả đều dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Dự báo có sấm sét",
+            "description": "Kích hoạt khi dự báo bắt đầu có sấm sét trong khung thời gian, dựa theo thời tiết mà dự báo đưa ra cho từng mốc thời gian.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Kích hoạt cho từng thực thể thời tiết, cho thực thể đầu tiên dự báo điều đó, hoặc một lần khi tất cả đều dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Nhiệt độ theo dự báo",
+            "description": "Kích hoạt khi dự báo bắt đầu có nhiệt độ đạt ngưỡng trong khung thời gian. Nóng hôm nay, sương giá đêm nay.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Kích hoạt cho từng thực thể thời tiết, cho thực thể đầu tiên dự báo điều đó, hoặc một lần khi tất cả đều dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "threshold": {
+                    "name": "Ngưỡng",
+                    "description": "Trên: có lúc trong khung thời gian giá trị vượt lên trên ngưỡng. Dưới: có lúc giá trị xuống dưới ngưỡng. Trong phạm vi: giá trị nằm trong phạm vi suốt khung thời gian. Ngoài phạm vi: có lúc giá trị ra ngoài phạm vi."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Gió theo dự báo",
+            "description": "Kích hoạt khi dự báo bắt đầu có gió đạt ngưỡng trong khung thời gian. Tính theo gió giật nếu dự báo có, nếu không thì theo tốc độ gió.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Kích hoạt cho từng thực thể thời tiết, cho thực thể đầu tiên dự báo điều đó, hoặc một lần khi tất cả đều dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "threshold": {
+                    "name": "Ngưỡng",
+                    "description": "Trên: có lúc trong khung thời gian giá trị vượt lên trên ngưỡng. Dưới: có lúc giá trị xuống dưới ngưỡng. Trong phạm vi: giá trị nằm trong phạm vi suốt khung thời gian. Ngoài phạm vi: có lúc giá trị ra ngoài phạm vi."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV theo dự báo",
+            "description": "Kích hoạt khi dự báo bắt đầu có chỉ số UV đạt ngưỡng trong khung thời gian. Trên 6 là lúc cần bôi kem chống nắng.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Kích hoạt cho từng thực thể thời tiết, cho thực thể đầu tiên dự báo điều đó, hoặc một lần khi tất cả đều dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "threshold": {
+                    "name": "Ngưỡng",
+                    "description": "Trên: có lúc trong khung thời gian giá trị vượt lên trên ngưỡng. Dưới: có lúc giá trị xuống dưới ngưỡng. Trong phạm vi: giá trị nằm trong phạm vi suốt khung thời gian. Ngoài phạm vi: có lúc giá trị ra ngoài phạm vi."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Dự báo có đợt khô ráo",
+            "description": "Kích hoạt khi dự báo bắt đầu có một đợt khô ráo trong khung thời gian, ít nhất là dài bằng mức bạn cần. Để phơi đồ, cắt cỏ hoặc sơn.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Kích hoạt cho từng thực thể thời tiết, cho thực thể đầu tiên dự báo điều đó, hoặc một lần khi tất cả đều dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "dry_for": {
+                    "name": "Khô ráo ít nhất",
+                    "description": "Trời phải khô ráo liên tục trong bao lâu."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Thời tiết theo dự báo",
+            "description": "Kích hoạt khi dự báo bắt đầu có một giá trị đạt ngưỡng trong khung thời gian. Dành cho những thứ các mục khác không nêu tên, như độ che phủ mây hoặc độ ẩm.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Kích hoạt cho từng thực thể thời tiết, cho thực thể đầu tiên dự báo điều đó, hoặc một lần khi tất cả đều dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "value": {
+                    "name": "Giá trị",
+                    "description": "Xem giá trị nào của dự báo."
+                },
+                "threshold": {
+                    "name": "Ngưỡng",
+                    "description": "Trên: có lúc trong khung thời gian giá trị vượt lên trên ngưỡng. Dưới: có lúc giá trị xuống dưới ngưỡng. Trong phạm vi: giá trị nằm trong phạm vi suốt khung thời gian. Ngoài phạm vi: có lúc giá trị ra ngoài phạm vi. Tính theo đơn vị của chính thực thể thời tiết."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "Cấu hình",
                 "diagnostic": "Chẩn đoán"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Hôm nay",
+                "yesterday": "Hôm qua",
+                "this_week": "Tuần này",
+                "last_week": "Tuần trước",
+                "this_month": "Tháng này",
+                "last_month": "Tháng trước",
+                "this_year": "Năm nay"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Ít nhất",
+                "less_than": "Ít hơn",
+                "at_most": "Nhiều nhất",
+                "more_than": "Nhiều hơn"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Trong thời gian vừa qua",
+                "period": "Khoảng thời gian"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Cao nhất",
+                "lowest": "Thấp nhất",
+                "average": "Trung bình",
+                "usage": "Mức sử dụng"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Một ngày trước đó",
+                "week_before": "Một tuần trước đó",
+                "year_before": "Một năm trước đó",
+                "period_before": "Ngay trước đó"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Trong thời gian tới",
+                "period": "Khoảng thời gian"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Hôm nay",
+                "tonight": "Đêm nay",
+                "tomorrow": "Ngày mai"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Độ ẩm",
+                "cloud_coverage": "Độ che phủ mây",
+                "dew_point": "Điểm sương",
+                "pressure": "Áp suất",
+                "apparent_temperature": "Nhiệt độ cảm nhận",
+                "precipitation_probability": "Xác suất mưa"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "Chỉ tính phiên vừa nhận mã truy cập mới trong khoảng thời gian này. Trình duyệt hoặc ứng dụng nhận mã khi kết nối, hoặc khi cần mã mới sau khi mã trước đã hết hạn, nửa giờ sau khi được cấp. Vì vậy hãy dùng một giờ trở lên. Một bảng điều khiển chỉ mở để đó có thể không cần mã mới trong thời gian lâu hơn nhiều. Phiên không có ghi nhận sử dụng nào thì không được tính."
                 }
             }
+        },
+        "was": {
+            "name": "Đã từng ở trạng thái",
+            "description": "Thỏa mãn khi lịch sử cho thấy một thực thể đã ở trạng thái đó vào bất kỳ lúc nào trong khung thời gian. Với tất cả, mọi thực thể đều phải như vậy.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thỏa mãn là đủ, hay tất cả đều phải thỏa mãn."
+                },
+                "state": {
+                    "name": "Trạng thái",
+                    "description": "Trạng thái cần tìm."
+                },
+                "window": {
+                    "name": "Khung thời gian",
+                    "description": "Nhìn lại xa đến đâu. Mặc định, lịch sử được giữ 10 ngày."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Thời gian ở trạng thái",
+            "description": "Thỏa mãn khi lịch sử cho thấy một thực thể đã ở trạng thái đó ít nhất, hoặc ít hơn, một lượng thời gian nhất định trong khung thời gian. Mỗi thực thể được tính riêng, không bao giờ cộng dồn với nhau.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thỏa mãn là đủ, hay tất cả đều phải thỏa mãn."
+                },
+                "state": {
+                    "name": "Trạng thái",
+                    "description": "Trạng thái cần tìm."
+                },
+                "window": {
+                    "name": "Khung thời gian",
+                    "description": "Nhìn lại xa đến đâu. Mặc định, lịch sử được giữ 10 ngày."
+                },
+                "comparison": {
+                    "name": "Ít nhất hoặc ít hơn",
+                    "description": "Thời gian ở trạng thái phải ít nhất bằng thời lượng, hay ít hơn."
+                },
+                "duration": {
+                    "name": "Thời lượng",
+                    "description": "Thời gian để so sánh, cộng dồn trong cả khung thời gian."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Bao nhiêu lần",
+            "description": "Thỏa mãn khi lịch sử cho thấy một thực thể đã chuyển sang trạng thái đó ít nhất, hoặc nhiều nhất, một số lần nhất định trong khung thời gian. Mỗi thực thể được tính riêng, không bao giờ cộng dồn với nhau.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thỏa mãn là đủ, hay tất cả đều phải thỏa mãn."
+                },
+                "state": {
+                    "name": "Trạng thái",
+                    "description": "Trạng thái cần tìm."
+                },
+                "window": {
+                    "name": "Khung thời gian",
+                    "description": "Nhìn lại xa đến đâu. Mặc định, lịch sử được giữ 10 ngày."
+                },
+                "comparison": {
+                    "name": "Ít nhất hoặc nhiều nhất",
+                    "description": "Phải ít nhất là chừng đó lần, hay nhiều nhất là chừng đó."
+                },
+                "times": {
+                    "name": "Số lần",
+                    "description": "Số lần để so sánh."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Lần cuối",
+            "description": "Thỏa mãn khi lịch sử cho thấy lần cuối một thực thể ở trạng thái đó đã cách đây nhiều hơn, hoặc ít hơn, một khoảng nhất định. Với tất cả, mọi thực thể đều phải như vậy.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thỏa mãn là đủ, hay tất cả đều phải thỏa mãn."
+                },
+                "state": {
+                    "name": "Trạng thái",
+                    "description": "Trạng thái cần tìm."
+                },
+                "comparison": {
+                    "name": "Nhiều hơn hoặc ít hơn",
+                    "description": "Lần cuối phải cách đây nhiều hơn khoảng đã cho, hay ít hơn."
+                },
+                "how_long_ago": {
+                    "name": "Cách đây bao lâu",
+                    "description": "Khoảng cách tới hiện tại để so sánh. Mặc định, lịch sử được giữ 10 ngày."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Lịch sử giá trị",
+            "description": "Thỏa mãn khi một con số từ lịch sử của cảm biến nằm trên hoặc dưới ngưỡng. Nhiệt độ cao nhất hôm nay, lượng mưa tuần này, ấm hơn hôm qua. Với những thứ chỉ bật hoặc tắt, hãy dùng các điều kiện Lịch sử.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thỏa mãn là đủ, hay tất cả đều phải thỏa mãn."
+                },
+                "statistic": {
+                    "name": "Giá trị nào",
+                    "description": "Lấy con số nào từ khung thời gian. Mức sử dụng dành cho các đồng hồ đo chỉ đếm tăng, như điện năng hoặc lượng mưa."
+                },
+                "window": {
+                    "name": "Khung thời gian",
+                    "description": "Nhìn lại xa đến đâu. Thống kê gần đây có theo từng 5 phút, cũ hơn thì theo từng giờ."
+                },
+                "compared_to": {
+                    "name": "So với",
+                    "description": "So sánh với một khung thời gian sớm hơn: cùng khung đó một ngày, một tuần hoặc một năm trước đó, hoặc khung ngay trước đó. Khoảng thời gian vẫn đang diễn ra, như hôm nay, được so sánh với cùng phần đó của khoảng trước."
+                },
+                "threshold": {
+                    "name": "Ngưỡng",
+                    "description": "Không có So với thì kiểm tra chính giá trị đó. Có So với thì kiểm tra mức chênh lệch: bây giờ trừ đi lúc đó. Trên 2 với Một ngày trước đó nghĩa là cao hơn một ngày trước đó quá 2."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Dự báo có mưa",
+            "description": "Thỏa mãn khi dự báo có mưa trong khung thời gian. Nếu không đặt lượng mưa hay xác suất, mọi cơn mưa trong dự báo đều được tính. Mưa là mọi dạng giáng thủy, kể cả tuyết và mưa đá.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thời tiết dự báo điều đó là đủ, hay tất cả đều phải dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "amount": {
+                    "name": "Lượng mưa trên",
+                    "description": "Chỉ tính mưa nhiều hơn lượng này."
+                },
+                "chance": {
+                    "name": "Xác suất trên",
+                    "description": "Chỉ tính mưa có xác suất cao hơn mức này. Nếu đặt cả hai, cùng một mốc thời gian trong dự báo phải đạt cả hai."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Dự báo có tuyết",
+            "description": "Thỏa mãn khi dự báo có tuyết trong khung thời gian, dựa theo thời tiết mà dự báo đưa ra cho từng mốc thời gian.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thời tiết dự báo điều đó là đủ, hay tất cả đều phải dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Dự báo có sấm sét",
+            "description": "Thỏa mãn khi dự báo có sấm sét trong khung thời gian, dựa theo thời tiết mà dự báo đưa ra cho từng mốc thời gian.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thời tiết dự báo điều đó là đủ, hay tất cả đều phải dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Nhiệt độ theo dự báo",
+            "description": "Thỏa mãn khi dự báo có nhiệt độ đạt ngưỡng trong khung thời gian. Nóng hôm nay, sương giá đêm nay.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thời tiết dự báo điều đó là đủ, hay tất cả đều phải dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "threshold": {
+                    "name": "Ngưỡng",
+                    "description": "Trên: có lúc trong khung thời gian giá trị vượt lên trên ngưỡng. Dưới: có lúc giá trị xuống dưới ngưỡng. Trong phạm vi: giá trị nằm trong phạm vi suốt khung thời gian. Ngoài phạm vi: có lúc giá trị ra ngoài phạm vi."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Gió theo dự báo",
+            "description": "Thỏa mãn khi dự báo có gió đạt ngưỡng trong khung thời gian. Tính theo gió giật nếu dự báo có, nếu không thì theo tốc độ gió.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thời tiết dự báo điều đó là đủ, hay tất cả đều phải dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "threshold": {
+                    "name": "Ngưỡng",
+                    "description": "Trên: có lúc trong khung thời gian giá trị vượt lên trên ngưỡng. Dưới: có lúc giá trị xuống dưới ngưỡng. Trong phạm vi: giá trị nằm trong phạm vi suốt khung thời gian. Ngoài phạm vi: có lúc giá trị ra ngoài phạm vi."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV theo dự báo",
+            "description": "Thỏa mãn khi dự báo có chỉ số UV đạt ngưỡng trong khung thời gian. Trên 6 là lúc cần bôi kem chống nắng.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thời tiết dự báo điều đó là đủ, hay tất cả đều phải dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "threshold": {
+                    "name": "Ngưỡng",
+                    "description": "Trên: có lúc trong khung thời gian giá trị vượt lên trên ngưỡng. Dưới: có lúc giá trị xuống dưới ngưỡng. Trong phạm vi: giá trị nằm trong phạm vi suốt khung thời gian. Ngoài phạm vi: có lúc giá trị ra ngoài phạm vi."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Dự báo có đợt khô ráo",
+            "description": "Thỏa mãn khi dự báo có một đợt khô ráo trong khung thời gian, ít nhất là dài bằng mức bạn cần. Để phơi đồ, cắt cỏ hoặc sơn.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thời tiết dự báo điều đó là đủ, hay tất cả đều phải dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "dry_for": {
+                    "name": "Khô ráo ít nhất",
+                    "description": "Trời phải khô ráo liên tục trong bao lâu."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Thời tiết theo dự báo",
+            "description": "Thỏa mãn khi dự báo có một giá trị đạt ngưỡng trong khung thời gian. Dành cho những thứ các mục khác không nêu tên, như độ che phủ mây hoặc độ ẩm.",
+            "fields": {
+                "behavior": {
+                    "name": "Hành vi",
+                    "description": "Chỉ cần một trong các thực thể thời tiết dự báo điều đó là đủ, hay tất cả đều phải dự báo như vậy."
+                },
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "value": {
+                    "name": "Giá trị",
+                    "description": "Xem giá trị nào của dự báo."
+                },
+                "threshold": {
+                    "name": "Ngưỡng",
+                    "description": "Trên: có lúc trong khung thời gian giá trị vượt lên trên ngưỡng. Dưới: có lúc giá trị xuống dưới ngưỡng. Trong phạm vi: giá trị nằm trong phạm vi suốt khung thời gian. Ngoài phạm vi: có lúc giá trị ra ngoài phạm vi. Tính theo đơn vị của chính thực thể thời tiết."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Tôi vào rồi 👻\n\nCho tôi vài phút để ngó quanh. Chắc tôi sẽ tìm thấy vài thứ. Chúng đã ở đó từ trước. Hôm nay chẳng có gì bị hỏng cả. Bạn tìm thấy chúng trong [Sửa chữa](/config/repairs).\n\nMuốn xem ngôi nhà của bạn đang ra sao, bằng một con số? [Mở bảng của tôi](/spook). Sau này, bạn tìm thấy nó với tên **Spook** trong thanh bên. Không thấy ở đó? Vào **Cài đặt** > **Thiết bị & dịch vụ** > **Spook** và chọn **Cài đặt Spook**.\n\nMới gặp tôi lần đầu? [Mười phút đầu tiên của bạn]({documentation_url}/usage) sẽ dẫn bạn đi một vòng."
+            "welcome": "Tôi vào rồi 👻\n\nCho tôi vài phút để ngó quanh. Chắc tôi sẽ tìm thấy vài thứ. Chúng đã ở đó từ trước. Hôm nay chẳng có gì bị hỏng cả. Bạn tìm thấy chúng trong [Sửa chữa](/config/repairs).\n\nMuốn xem ngôi nhà của bạn đang ra sao, bằng một con số? [Mở bảng của tôi](/spook). Sau này, bạn tìm thấy nó với tên **Spook** trong thanh bên. Không thấy ở đó? Vào **Cài đặt** > **Thiết bị & dịch vụ** > **Spook** và chọn **Cài đặt Spook**.\n\nMới gặp tôi lần đầu? [Mười phút đầu tiên của bạn]({documentation_url}/usage{referral}) sẽ dẫn bạn đi một vòng."
         },
         "error": {
             "not_installed": "{name} chưa được cài đặt. Hãy cài đặt nó trong Marketplace trước, rồi chọn Tiếp tục."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "Hãy cho biết cần lấy mục nhật ký của những thực thể nào."
+        },
+        "history_window_missing": {
+            "message": "Hãy đặt khung thời gian: nhìn lại xa đến đâu, theo Trong thời gian vừa qua hoặc theo Khoảng thời gian."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Hãy điền Trong thời gian vừa qua là bao lâu, hoặc chuyển khung thời gian sang Khoảng thời gian."
+        },
+        "history_window_period_empty": {
+            "message": "Hãy chọn một Khoảng thời gian, hoặc chuyển khung thời gian sang Trong thời gian vừa qua."
+        },
+        "history_no_recorder": {
+            "message": "Không biết được lịch sử: bộ ghi dữ liệu không chạy, nên không có gì được giữ lại."
+        },
+        "history_entity_excluded": {
+            "message": "Không biết được lịch sử: bộ ghi dữ liệu không giữ lịch sử của {entity_id}. Thực thể này bị loại trừ trong cài đặt của bộ ghi dữ liệu."
+        },
+        "history_before_keep_days": {
+            "message": "Không biết được lịch sử xa đến vậy: bộ ghi dữ liệu giữ {days} ngày lịch sử. Hãy chọn khung thời gian ngắn hơn, hoặc cho bộ ghi dữ liệu giữ nhiều ngày hơn."
+        },
+        "history_before_recorded": {
+            "message": "Không biết được lịch sử xa đến vậy: bộ ghi dữ liệu có lịch sử từ {known_from} trở đi."
+        },
+        "history_recorder_busy": {
+            "message": "Hiện không biết được lịch sử: bộ ghi dữ liệu không trả lời kịp. Hãy thử lại sau giây lát."
+        },
+        "history_loading": {
+            "message": "Chưa biết được lịch sử: nó vẫn đang được tải từ bộ ghi dữ liệu."
+        },
+        "history_could_not_load": {
+            "message": "Không biết được lịch sử: không tải được từ bộ ghi dữ liệu. Sẽ thử lại sau một phút."
+        },
+        "history_everything": {
+            "message": "Không thể xem lại lịch sử của mọi thứ cùng lúc: hãy nêu rõ các thực thể, khu vực, thiết bị, tầng hoặc nhãn cần xem."
+        },
+        "history_recording_off": {
+            "message": "Việc ghi dữ liệu đang tắt, nên không biết được lịch sử."
+        },
+        "history_state_before_kept": {
+            "message": "Không biết được lịch sử: thực thể đã không khả dụng hoặc không xác định từ trước phần lịch sử cũ nhất mà bộ ghi dữ liệu giữ, nên không biết được trạng thái của nó lúc đó."
+        },
+        "value_history_not_yet": {
+            "message": "Chưa biết được lịch sử giá trị: nó vẫn đang được tính từ thống kê."
+        },
+        "value_history_no_statistics": {
+            "message": "Không biết được lịch sử giá trị: {entity_id} không có thống kê dài hạn. Cảm biến có thống kê này khi có lớp trạng thái, như measurement hoặc total."
+        },
+        "value_history_no_usage": {
+            "message": "Không biết được lịch sử giá trị: {entity_id} đo giá trị, không đếm tăng, nên không có mức sử dụng. Hãy dùng Cao nhất, Thấp nhất hoặc Trung bình cho nó."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Không biết được lịch sử giá trị: {entity_id} đếm tăng, nên không có giá trị cao nhất, thấp nhất hay trung bình. Hãy dùng Mức sử dụng cho nó."
+        },
+        "value_history_before_statistics": {
+            "message": "Không biết được lịch sử giá trị xa đến vậy: thống kê của {entity_id} bắt đầu từ {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Không biết được lịch sử giá trị: {entity_id} không có thống kê từ {start} đến {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Lịch sử giá trị chỉ xem các cảm biến, là những thứ có lưu thống kê. {entity_id} không phải là cảm biến."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Không biết được lịch sử giá trị: trạng thái của ngưỡng {entity_id} không phải là số."
+        },
+        "forecast_window_missing": {
+            "message": "Hãy đặt lúc cần xem: theo Trong thời gian tới hoặc theo Khoảng thời gian."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Hãy điền Trong thời gian tới là bao lâu, hoặc chuyển Khi nào sang Khoảng thời gian."
+        },
+        "forecast_window_period_empty": {
+            "message": "Hãy chọn một Khoảng thời gian, hoặc chuyển Khi nào sang Trong thời gian tới."
+        },
+        "forecast_no_entity": {
+            "message": "Không biết được dự báo: không có thực thể thời tiết đó."
+        },
+        "forecast_not_supported": {
+            "message": "Không biết được dự báo: thực thể thời tiết này không có dự báo."
+        },
+        "forecast_none": {
+            "message": "Không biết được dự báo: thực thể thời tiết chưa đưa ra dự báo nào."
+        },
+        "forecast_field_missing": {
+            "message": "Không biết được dự báo: không có {field} cho khung thời gian này."
+        },
+        "forecast_no_low": {
+            "message": "Không biết được dự báo: dự báo chỉ có theo ngày, không có nhiệt độ thấp nhất."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Không biết được dự báo: dự báo có theo từng giờ, hãy đặt khung thời gian ít nhất một giờ."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Không biết được dự báo: dự báo có theo từng nửa ngày, hãy đặt khung thời gian ít nhất 12 giờ hoặc chọn một khoảng thời gian."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Không biết được dự báo: dự báo chỉ có theo ngày, hãy đặt khung thời gian ít nhất một ngày hoặc chọn một khoảng thời gian."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Không biết được dự báo: khung thời gian vượt quá phạm vi của dự báo."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Không biết được dự báo: trạng thái của ngưỡng {entity_id} không phải là số."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Thời tiết theo dự báo chỉ xem các thực thể thời tiết, là những thứ có dự báo: {entity_id} không phải là thực thể thời tiết."
+        },
+        "forecast_no_weather_window": {
+            "message": "Không có đợt nào trong khung thời gian khô ráo đủ lâu, với nhiệt độ và gió đã cho."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} là tài nguyên bảng điều khiển nhiều hơn một lần",
-                        "description": "Tài nguyên bảng điều khiển này được liệt kê nhiều hơn một lần. Số lần được liệt kê: {count}\n\n{resources}\n\nTrình duyệt tải mọi bản sao. Thẻ tự đăng ký ở bản đầu tiên, và bản tiếp theo thất bại, trông giống như một thẻ bị hỏng. Thường là do một tài nguyên cho phiên bản mới đã được thêm bên cạnh tài nguyên cũ.\n\nTôi có thể dọn các bản thừa và giữ lại bản được thêm sau cùng.\n\nSpook 👻 Bạn thân của bạn.",
+                        "description": "Tài nguyên bảng điều khiển này được liệt kê nhiều hơn một lần. Số lần được liệt kê: {count}\n\n{resources}\n\nTrình duyệt tải mọi bản sao. Thẻ tự đăng ký ở bản đầu tiên, và bản tiếp theo thất bại, trông giống như một thẻ bị hỏng. Thường là do một tài nguyên cho phiên bản mới đã được thêm bên cạnh tài nguyên cũ.\n\nTôi có thể dọn các bản thừa. Tôi giữ lại bản được Marketplace cập nhật thường xuyên, hoặc nếu không có thì bản được thêm sau cùng.\n\nSpook 👻 Bạn thân của bạn.",
                         "menu_options": {
-                            "remove": "Dọn các bản thừa, giữ bản gần đây nhất",
+                            "remove": "Dọn các bản thừa, giữ lại một bản",
                             "ignore": "Cứ để đó, đừng nhắc nữa",
                             "manage": "Để tôi tự sửa"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Spook đã dọn vào ở: bắt đầu từ đây"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) có những phần không bao giờ hoạt động được, dù chạy bao nhiêu lần đi nữa.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- Hành động hiện kèm `response_variable` không đưa ra phản hồi, nên yêu cầu phản hồi từ nó sẽ làm bước đó lần nào cũng thất bại. Hãy bỏ `response_variable` đi.\n- Hành động hiện không kèm nó thì chỉ đưa ra phản hồi, nên gọi hành động mà không nhận phản hồi sẽ làm bước đó lần nào cũng thất bại. Hãy thêm `response_variable: result`, và dùng nội dung trong đó.\n- `above` bằng hoặc cao hơn `below`: không giá trị nào đáp ứng được cả hai, nên bộ kích hoạt không bao giờ kích hoạt và điều kiện không bao giờ thỏa mãn. Với một phạm vi, hãy giữ `above` thấp hơn `below`. Với trường hợp dưới một giá trị hoặc trên một giá trị khác, hãy dùng hai bộ kích hoạt, hoặc một điều kiện `or`.\n- `color_temp` hoặc `kelvin`: đèn không còn nhận cái nào trong hai cái này, nên hành động của đèn thất bại. Hãy dùng `color_temp_kelvin`, tính bằng kelvin.\n\n[Chỉnh sửa tự động hóa]({edit}) và thay đổi những gì được liệt kê.\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "{automation} có những phần không bao giờ hoạt động được"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) được tạo từ bản thiết kế `{blueprint}`. Bản thiết kế này có những phần không bao giờ hoạt động được, dù bạn điền gì đi nữa.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- Hành động hiện kèm `response_variable` không đưa ra phản hồi, nên yêu cầu phản hồi từ nó sẽ làm bước đó lần nào cũng thất bại. Hãy bỏ `response_variable` đi.\n- Hành động hiện không kèm nó thì chỉ đưa ra phản hồi, nên gọi hành động mà không nhận phản hồi sẽ làm bước đó lần nào cũng thất bại. Hãy thêm `response_variable: result`, và dùng nội dung trong đó.\n- `above` bằng hoặc cao hơn `below`: không giá trị nào đáp ứng được cả hai, nên bộ kích hoạt không bao giờ kích hoạt và điều kiện không bao giờ thỏa mãn. Với một phạm vi, hãy giữ `above` thấp hơn `below`. Với trường hợp dưới một giá trị hoặc trên một giá trị khác, hãy dùng hai bộ kích hoạt, hoặc một điều kiện `or`.\n- `color_temp` hoặc `kelvin`: đèn không còn nhận cái nào trong hai cái này, nên hành động của đèn thất bại. Hãy dùng `color_temp_kelvin`, tính bằng kelvin.\n\nĐây không phải là thứ để thay đổi trong chính tự động hóa. Hãy tìm phiên bản mới hơn của bản thiết kế, hoặc báo cho tác giả của nó. Nếu bạn rành YAML, bạn cũng có thể tự [thay đổi bản thiết kế](/config/blueprint/dashboard).\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "Bản thiết kế của {automation} có những phần không bao giờ hoạt động được"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) có những cài đặt không có tác dụng. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `max_exceeded` không bao giờ xảy ra với `mode: restart`: ở chế độ đó, một lượt chạy mới không bao giờ bị từ chối.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\n[Chỉnh sửa tự động hóa]({edit}) và chọn chế độ bạn muốn, đặt thời gian chờ tối đa cho lần chờ, hoặc bỏ cài đặt đó đi.\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "{automation} có những cài đặt không có tác dụng"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) được tạo từ bản thiết kế `{blueprint}`. Bản thiết kế này có những cài đặt không có tác dụng, dù bạn điền gì đi nữa. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `max_exceeded` không bao giờ xảy ra với `mode: restart`: ở chế độ đó, một lượt chạy mới không bao giờ bị từ chối.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\nĐây không phải là thứ để thay đổi trong chính tự động hóa. Hãy tìm phiên bản mới hơn của bản thiết kế, hoặc báo cho tác giả của nó. Nếu bạn rành YAML, bạn cũng có thể tự [thay đổi bản thiết kế](/config/blueprint/dashboard).\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "Bản thiết kế của {automation} có những cài đặt không có tác dụng"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) vẫn dùng tên cũ của những thực thể đã được đổi tên.\n\n{entities}\n\nCác bước của nó đều đúng, nhưng Home Assistant chỉ tra cứu các tên khi tải tự động hóa. Cho đến lúc đó, các bước này không còn đến được mục tiêu của chúng nữa.\n\n[Chỉnh sửa tự động hóa]({edit}), thay đổi một thứ nhỏ, như mô tả của nó, rồi lưu lại. Khởi động lại Home Assistant cũng được. Tải lại thì không: việc đó bỏ qua tự động hóa không có thay đổi.\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "{automation} vẫn dùng các tên từ trước khi đổi tên"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) đặt đèn chỉ bằng `color_temp`, thứ mà đèn không còn nhận nữa.\n\n{found}\n\nKích hoạt cảnh sẽ đặt mọi thứ khác của các đèn này, và để nguyên nhiệt độ màu của chúng như cũ.\n\n[Chỉnh sửa cảnh]({edit}): đặt lại nhiệt độ màu của từng đèn, rồi lưu. Hoặc, trong YAML, hãy viết là `color_temp_kelvin`, tính bằng kelvin.\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "{scene} có những đèn mà nó không đặt được"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) có những phần không bao giờ hoạt động được, dù chạy bao nhiêu lần đi nữa.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- Hành động hiện kèm `response_variable` không đưa ra phản hồi, nên yêu cầu phản hồi từ nó sẽ làm bước đó lần nào cũng thất bại. Hãy bỏ `response_variable` đi.\n- Hành động hiện không kèm nó thì chỉ đưa ra phản hồi, nên gọi hành động mà không nhận phản hồi sẽ làm bước đó lần nào cũng thất bại. Hãy thêm `response_variable: result`, và dùng nội dung trong đó.\n- `above` bằng hoặc cao hơn `below`: không giá trị nào đáp ứng được cả hai, nên bộ kích hoạt không bao giờ kích hoạt và điều kiện không bao giờ thỏa mãn. Với một phạm vi, hãy giữ `above` thấp hơn `below`. Với trường hợp dưới một giá trị hoặc trên một giá trị khác, hãy dùng hai bộ kích hoạt, hoặc một điều kiện `or`.\n- `color_temp` hoặc `kelvin`: đèn không còn nhận cái nào trong hai cái này, nên hành động của đèn thất bại. Hãy dùng `color_temp_kelvin`, tính bằng kelvin.\n\n[Chỉnh sửa tập lệnh]({edit}) và thay đổi những gì được liệt kê.\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "{script} có những phần không bao giờ hoạt động được"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) được tạo từ bản thiết kế `{blueprint}`. Bản thiết kế này có những phần không bao giờ hoạt động được, dù bạn điền gì đi nữa.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- Hành động hiện kèm `response_variable` không đưa ra phản hồi, nên yêu cầu phản hồi từ nó sẽ làm bước đó lần nào cũng thất bại. Hãy bỏ `response_variable` đi.\n- Hành động hiện không kèm nó thì chỉ đưa ra phản hồi, nên gọi hành động mà không nhận phản hồi sẽ làm bước đó lần nào cũng thất bại. Hãy thêm `response_variable: result`, và dùng nội dung trong đó.\n- `above` bằng hoặc cao hơn `below`: không giá trị nào đáp ứng được cả hai, nên bộ kích hoạt không bao giờ kích hoạt và điều kiện không bao giờ thỏa mãn. Với một phạm vi, hãy giữ `above` thấp hơn `below`. Với trường hợp dưới một giá trị hoặc trên một giá trị khác, hãy dùng hai bộ kích hoạt, hoặc một điều kiện `or`.\n- `color_temp` hoặc `kelvin`: đèn không còn nhận cái nào trong hai cái này, nên hành động của đèn thất bại. Hãy dùng `color_temp_kelvin`, tính bằng kelvin.\n\nĐây không phải là thứ để thay đổi trong chính tập lệnh. Hãy tìm phiên bản mới hơn của bản thiết kế, hoặc báo cho tác giả của nó. Nếu bạn rành YAML, bạn cũng có thể tự [thay đổi bản thiết kế](/config/blueprint/dashboard).\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "Bản thiết kế của {script} có những phần không bao giờ hoạt động được"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) có những cài đặt không có tác dụng. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `max_exceeded` không bao giờ xảy ra với `mode: restart`: ở chế độ đó, một lượt chạy mới không bao giờ bị từ chối.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\n[Chỉnh sửa tập lệnh]({edit}) và chọn chế độ bạn muốn, đặt thời gian chờ tối đa cho lần chờ, hoặc bỏ cài đặt đó đi.\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "{script} có những cài đặt không có tác dụng"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) được tạo từ bản thiết kế `{blueprint}`. Bản thiết kế này có những cài đặt không có tác dụng, dù bạn điền gì đi nữa. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `max_exceeded` không bao giờ xảy ra với `mode: restart`: ở chế độ đó, một lượt chạy mới không bao giờ bị từ chối.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\nĐây không phải là thứ để thay đổi trong chính tập lệnh. Hãy tìm phiên bản mới hơn của bản thiết kế, hoặc báo cho tác giả của nó. Nếu bạn rành YAML, bạn cũng có thể tự [thay đổi bản thiết kế](/config/blueprint/dashboard).\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "Bản thiết kế của {script} có những cài đặt không có tác dụng"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) vẫn dùng tên cũ của những thực thể đã được đổi tên.\n\n{entities}\n\nCác bước của nó đều đúng, nhưng Home Assistant chỉ tra cứu các tên khi tải tập lệnh. Cho đến lúc đó, các bước này không còn đến được mục tiêu của chúng nữa.\n\n[Chỉnh sửa tập lệnh]({edit}), thay đổi một thứ nhỏ, như mô tả của nó, rồi lưu lại. Khởi động lại Home Assistant cũng được. Tải lại thì không: việc đó bỏ qua tập lệnh không có thay đổi.\n\nSpook 👻 Bạn thân của bạn.",
+            "title": "{script} vẫn dùng các tên từ trước khi đổi tên"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "Lưu bền",
                     "description": "Vấn đề có nên được lưu bền hay không, nghĩa là nó sẽ còn lại sau khi Home Assistant khởi động lại. Mặc định, vấn đề không được lưu bền."
+                },
+                "fixable": {
+                    "name": "Có thể sửa",
+                    "description": "Khi bật, chọn Gửi đi sẽ xóa vấn đề. Tắt để hiện Bỏ qua thay vào đó. Với cả hai cách, hãy dùng repairs.snooze để tạm hoãn vấn đề hoặc repairs.remove để xóa nó. Bật lưu bền để giữ vấn đề qua các lần khởi động lại Home Assistant."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Thẻ này để làm gì, hoặc nằm ở đâu. Dùng null trong YAML để làm trống."
                 }
             }
+        },
+        "history": {
+            "name": "Lịch sử",
+            "description": "Nhìn lại lịch sử của các thực thể và trả lời bốn câu hỏi cùng lúc cho từng thực thể: nó có từng ở một trạng thái không, trong bao lâu, bao nhiêu lần và lần cuối là khi nào.",
+            "fields": {
+                "state": {
+                    "name": "Trạng thái",
+                    "description": "Trạng thái cần tìm."
+                },
+                "window": {
+                    "name": "Khung thời gian",
+                    "description": "Nhìn lại xa đến đâu. Mặc định, lịch sử được giữ 10 ngày."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Lịch sử giá trị",
+            "description": "Nhìn lại giá trị của các cảm biến và trả lời cho từng cảm biến: giá trị cao nhất, thấp nhất, trung bình và mức sử dụng trong khung thời gian. Có So với thì kèm cả những con số đó của khung thời gian sớm hơn, và mức chênh lệch.",
+            "fields": {
+                "window": {
+                    "name": "Khung thời gian",
+                    "description": "Nhìn lại xa đến đâu. Thống kê gần đây có theo từng 5 phút, cũ hơn thì theo từng giờ."
+                },
+                "compared_to": {
+                    "name": "So với",
+                    "description": "So sánh với một khung thời gian sớm hơn: cùng khung đó một ngày, một tuần hoặc một năm trước đó, hoặc khung ngay trước đó. Khoảng thời gian vẫn đang diễn ra, như hôm nay, được so sánh với cùng phần đó của khoảng trước."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Tìm lúc thời tiết phù hợp",
+            "description": "Tìm đợt đầu tiên trong khung thời gian khô ráo đủ lâu, với nhiệt độ và gió bạn đưa ra. Trả về lúc bắt đầu và kết thúc của đợt đó, cho từng thực thể thời tiết.",
+            "fields": {
+                "window": {
+                    "name": "Khi nào",
+                    "description": "Xem phần nào của dự báo. Hôm nay là phần còn lại của hôm nay. Đêm nay là từ bây giờ, hoặc từ 18:00, đến 09:00. Ngày mai là cả ngày."
+                },
+                "dry_for": {
+                    "name": "Khô ráo ít nhất",
+                    "description": "Trời phải khô ráo liên tục trong bao lâu."
+                },
+                "temperature": {
+                    "name": "Nhiệt độ",
+                    "description": "Nhiệt độ mà cả đợt phải đáp ứng."
+                },
+                "wind": {
+                    "name": "Gió",
+                    "description": "Mức gió mà cả đợt không được vượt ra ngoài. Tính theo gió giật nếu dự báo có, nếu không thì theo tốc độ gió."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Nhãn không được dùng",
                 "description": "Tìm các nhãn không gắn trên gì cả và không được gì dùng đến."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Phần không bao giờ hoạt động được trong tự động hóa",
+                "description": "Tìm các bước trong tự động hóa lần nào chạy cũng thất bại, như một hành động bị yêu cầu phản hồi mà nó không đưa ra, cùng các bộ kích hoạt và điều kiện trạng thái dạng số mà không giá trị nào đáp ứng được."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Cài đặt không có tác dụng trong tự động hóa",
+                "description": "Tìm các cài đặt trong tự động hóa mà Home Assistant không bao giờ đọc ở chỗ chúng đang nằm, như `max` với chế độ đơn, hoặc `continue_on_timeout` ở một lần chờ không có thời gian chờ tối đa."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Đèn mà cảnh không đặt được",
+                "description": "Tìm các cảnh đặt đèn chỉ bằng `color_temp`, thứ mà đèn không còn nhận nữa."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Phần không bao giờ hoạt động được trong tập lệnh",
+                "description": "Tìm các bước trong tập lệnh lần nào chạy cũng thất bại, như một hành động bị yêu cầu phản hồi mà nó không đưa ra, cùng các bộ kích hoạt và điều kiện trạng thái dạng số mà không giá trị nào đáp ứng được."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Cài đặt không có tác dụng trong tập lệnh",
+                "description": "Tìm các cài đặt trong tập lệnh mà Home Assistant không bao giờ đọc ở chỗ chúng đang nằm, như `max` với chế độ đơn, hoặc `continue_on_timeout` ở một lần chờ không có thời gian chờ tối đa."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Hiển thị",
                     "description": "Chỉ hiện huy hiệu khi mọi điều kiện này đều đúng. Nếu không có điều kiện nào, nó luôn hiện.",
-                    "unavailable": "Phiên bản Home Assistant này không thể chỉnh sửa các điều kiện ở đây. Hãy dùng trình soạn thảo mã."
+                    "unavailable": "Phiên bản Home Assistant này không thể chỉnh sửa các điều kiện ở đây. Hãy dùng trình soạn thảo mã.",
+                    "not_read": "Phiên bản Home Assistant này chưa đọc được các điều kiện này cho thẻ, nên huy hiệu luôn hiện. Chúng hoạt động từ Home Assistant 2027.1 trở đi."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Con số đã thay đổi"
                 },
                 "model_versions": {
-                    "1": "Phiên bản đầu tiên."
+                    "1": "Phiên bản đầu tiên.",
+                    "2": "Các mục kiểm tra mới: những phần của tự động hóa, tập lệnh và cảnh không bao giờ hoạt động được, và những cài đặt không có tác dụng."
                 },
                 "model_learn_more": "Mọi phiên bản"
             },
             "things": {
                 "title": "Mỗi thứ làm tôi mất bao nhiêu",
                 "intro": "Mọi thứ mà các mục kiểm tra của tôi tìm thấy vấn đề, theo khu vực, và việc sửa nó thêm bao nhiêu vào con số. Chỗ nào tôi biết vì sao nó hỏng, tôi nói luôn.",
-                "empty": "Hiện không có gì trong nhà bạn làm tôi mất điểm.",
+                "empty": "Những gì còn tồn đọng không làm tôi mất điểm, hoặc không thuộc về riêng một thứ nào. Các chế độ xem khác sẽ hiển thị chúng.",
                 "learn_more": "Cách tôi cộng lại",
                 "no_area": "Không thuộc khu vực nào",
                 "gain_title": "Khoảng bao nhiêu sẽ được thêm vào con số khi sửa xong cái này",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Thiết bị Zigbee và Z-Wave ngoại tuyến",
-                    "description": "Các thiết bị Zigbee (ZHA) hoặc Z-Wave mà chính mạng của chúng gọi là ngoại tuyến hoặc đã chết. Tính theo tỷ lệ trên tất cả."
+                    "name": "Thiết bị Zigbee, Z-Wave và Matter ngoại tuyến",
+                    "description": "Các thiết bị Zigbee (ZHA), Z-Wave hoặc Matter mà chính mạng của chúng gọi là ngoại tuyến hoặc đã chết. Tính theo tỷ lệ trên tất cả."
                 },
                 "integration_retrying": {
                     "name": "Bộ tích hợp vẫn đang thử lại",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Pin yếu",
-                    "description": "Thiết bị báo rằng pin của nó yếu. Thiết bị không tự báo thì bị coi là yếu khi ở mức 20 phần trăm hoặc thấp hơn. Tính theo tỷ lệ trên mọi thiết bị dùng pin. Điện thoại, máy hút bụi, máy cắt cỏ, những thứ tự sạc và pin lưu trữ gia đình của bảng điều khiển năng lượng không được tính."
+                    "description": "Thiết bị báo rằng pin của nó yếu. Thiết bị không tự báo thì bị coi là yếu khi ở mức 20 phần trăm hoặc thấp hơn. Tính theo tỷ lệ trên mọi thiết bị dùng pin. Điện thoại, máy hút bụi, máy cắt cỏ, những thứ tự sạc, pin lưu trữ gia đình và những gì bạn loại trừ không được tính."
                 },
                 "home_assistant_age": {
                     "name": "Tuổi của Home Assistant",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Sao lưu tự động đang bật",
-                    "description": "Có lịch trình, và có nơi để cất bản sao lưu.",
+                    "description": "Có lịch trình hoặc tự động hóa tạo bản sao lưu, và có nơi để cất chúng.",
                     "failing": {
                         "name": "Chưa có sao lưu tự động",
-                        "description": "Không có gì tự tạo bản sao lưu. Hãy đặt lịch trình và chọn nơi để cất."
+                        "description": "Không có gì tự tạo bản sao lưu. Hãy đặt lịch trình, hoặc một tự động hóa, và chọn nơi để cất."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Thời gian không được đồng bộ",
                     "description": "Thời gian của hệ thống không được đồng bộ."
                 }
+            },
+            "found": {
+                "at_least": "trong ít nhất {duration}"
+            },
+            "switch": {
+                "off": "Tắt mục kiểm tra",
+                "on": "Bật mục kiểm tra",
+                "switched_off": "Tôi không còn tính: {check}",
+                "where": "Mục kiểm tra này đã tắt. Bạn sẽ thấy nó dưới Không tính, trong lăng kính {lens}.",
+                "refused": "Tôi không xác nhận được việc bật tắt đó. Trang này cho thấy tình trạng hiện tại."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Cho biết tình hình của mạng Thread",
                 "thread_set_preferred_network": "Chọn mạng Thread chính",
                 "mqtt_listen": "Lắng nghe các tin nhắn MQTT",
-                "mqtt_clear_retained": "Xóa các tin nhắn MQTT đã lưu"
+                "mqtt_clear_retained": "Xóa các tin nhắn MQTT đã lưu",
+                "history": "Trả lời có từng ở một trạng thái không, bao lâu, bao nhiêu lần và lần cuối khi nào",
+                "value_history": "Trả lời giá trị cao nhất, thấp nhất, trung bình và mức sử dụng của cảm biến, và so với trước đó",
+                "weather_forecast": "Đọc nội dung dự báo thời tiết, theo từng giờ"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Pin",
                 "level": {
                     "name": "Yếu khi ở mức",
-                    "description": "Pin ở mức phần trăm này hoặc thấp hơn là pin yếu. Độ hạnh phúc của tôi tính theo nó, thẻ và huy hiệu pin của tôi cũng vậy, trừ khi cái nào tự đặt mức riêng. Pin lưu trữ gia đình của bảng điều khiển năng lượng không bao giờ bị coi là yếu: nó cạn là có chủ đích."
+                    "description": "Pin ở mức phần trăm này hoặc thấp hơn là pin yếu. Độ hạnh phúc của tôi tính theo nó, thẻ và huy hiệu pin của tôi cũng vậy, trừ khi cái nào tự đặt mức riêng. Pin lưu trữ gia đình không bao giờ bị coi là yếu: nó cạn là có chủ đích."
                 }
             },
             "happiness": {
                 "title": "Độ hạnh phúc",
                 "counts_after": {
                     "name": "Tính sau",
-                    "description": "Pin yếu, thiết bị Zigbee hoặc Z-Wave ngoại tuyến, một lần khởi động lại Home Assistant hoặc hệ thống đang chờ, hay một bộ tích hợp cứ thử lại mãi có bấy nhiêu giờ trước khi làm giảm độ hạnh phúc của tôi."
+                    "description": "Pin yếu, thiết bị Zigbee, Z-Wave hoặc Matter ngoại tuyến, một lần khởi động lại Home Assistant hoặc hệ thống đang chờ, hay một bộ tích hợp cứ thử lại mãi có bấy nhiêu giờ trước khi làm giảm độ hạnh phúc của tôi."
                 },
                 "backup_late": {
                     "name": "Sao lưu trễ",
@@ -8739,7 +9454,7 @@
                 "title": "Trình soạn thảo mã",
                 "help": {
                     "name": "Spook trong trình soạn thảo mã",
-                    "description": "Ở nơi bạn viết một bản mẫu, như trong công cụ bản mẫu hoặc YAML của một thẻ, tôi chỉ ra chỗ có thể viết tốt hơn, kèm một nút làm việc đó thay bạn. Một bản mẫu có thêm nút định dạng nó theo một kiểu gọn gàng, và một nút liệt kê mọi vấn đề trong trình soạn thảo. Những gì tôi nói đều mang con ma của tôi. Khi tắt đi, trình soạn thảo mã lại hoàn toàn là của Home Assistant. Điều này áp dụng cho riêng bạn, trong mọi trình duyệt bạn đăng nhập."
+                    "description": "Ở nơi bạn viết một bản mẫu, như trong công cụ bản mẫu hoặc YAML của một thẻ, tôi chỉ ra chỗ có thể viết tốt hơn, kèm một nút làm việc đó thay bạn. Một bản mẫu có thêm nút định dạng nó theo một kiểu gọn gàng, và một nút liệt kê mọi vấn đề trong trình soạn thảo. Những gì tôi nói đều mang con ma của tôi. Khi tắt đi, trình soạn thảo mã lại hoàn toàn là của Home Assistant, và Mở trong VS Code cũng biến mất, kể cả trong công cụ bản mẫu và trong menu của các tự động hóa, tập lệnh, cảnh và bảng điều khiển của bạn. Điều này áp dụng cho riêng bạn, trong mọi trình duyệt bạn đăng nhập."
                 },
                 "theme": {
                     "name": "Chủ đề trình soạn thảo",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Trạng thái là văn bản, không bao giờ là số, nên {comparison} không bao giờ đúng theo cách nó được viết. Hãy so sánh nó với văn bản, hoặc đổi nó thành số trước.",
                 "never_true": "Cái này không bao giờ thỏa mãn được: nó không bao giờ cho kết quả đúng.",
                 "never_fires": "Cái này không bao giờ kích hoạt: nó không bao giờ chuyển từ sai sang đúng.",
-                "never_rendered": "Home Assistant không bao giờ kết xuất bản mẫu ở đây: nó so sánh chính đoạn văn bản này với trạng thái, và không trạng thái nào bao giờ là đoạn văn bản này. Hãy dùng bộ kích hoạt hoặc điều kiện bản mẫu thay thế."
+                "never_rendered": "Home Assistant không bao giờ kết xuất bản mẫu ở đây: nó so sánh chính đoạn văn bản này với trạng thái, và không trạng thái nào bao giờ là đoạn văn bản này. Hãy dùng bộ kích hoạt hoặc điều kiện bản mẫu thay thế.",
+                "unknown_state_always_a_number": "{entity_id} luôn là một con số, nên không bao giờ là {state}."
+            },
+            "vscode": {
+                "label": "Mở trong VS Code",
+                "insiders": "Mở trong VS Code Insiders",
+                "tooltip": "Mở phiên bản đã lưu trong VS Code. Các thay đổi chưa lưu vẫn ở lại đây.",
+                "saved": "Thao tác này mở phiên bản đã lưu trong Home Assistant.",
+                "template": "Mở bản mẫu này trong vùng nháp của VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Server cần có Spook được cài đặt trong đó. Thao tác này mở ứng dụng trong một thẻ mới, và mục này sẽ theo sau khi Spook đã kết nối ở đó.",
+                "studio_sent": "Đã gửi đến Studio Code Server. Hãy chuyển sang thẻ đó để tiếp tục.",
+                "studio_waiting": "Studio Code Server mở trong một thẻ mới. Mục này sẽ theo sang đó, nếu Spook kết nối trong vòng hai phút. Đến lúc đó vẫn chưa có gì? Hãy kiểm tra xem Spook đã được cài đặt trong Studio Code Server chưa, rồi thử lại.",
+                "web": "VS Code for the Web",
+                "web_hint": "Hãy kết nối Spook với ngôi nhà này trong vscode.dev bằng cùng tài khoản, rồi thử lại ở đây.",
+                "sent": "Đã gửi đến VS Code for the Web. Hãy chuyển sang thẻ đó để tiếp tục.",
+                "error": "Không mở được trong VS Code. Hãy kiểm tra kết nối của bạn và thử lại.",
+                "close": "Đóng"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} là một thứ duy nhất mà {count} bộ tích hợp cùng thấy. Tôi chỉ vẽ nó một lần.",
                     "twins_many": "Số thứ mà nhiều bộ tích hợp cùng thấy: {count}. Tôi vẽ mỗi thứ một lần.",
                     "loose": "Số thực thể ở đây mà không có thiết bị đi cùng: {count}. Thiết bị của chúng ở phòng khác, hoặc chúng không có thiết bị, như một biến trợ giúp.",
-                    "services": "Số dịch vụ ở đây: {count}. Giống như dự báo thời tiết, chúng không ở đâu cả, nên tôi không đưa chúng vào bức hình."
+                    "services": "Số dịch vụ ở đây: {count}. Giống như dự báo thời tiết, chúng không ở đâu cả, nên tôi không đưa chúng vào bức hình.",
+                    "from_whole_title": "Phòng của nó lấy theo thiết bị mà nó là một phần",
+                    "from_whole": "{device} không có phòng trong Home Assistant. Thiết bị mà nó là một phần nằm trong phòng này, nên tôi cũng đặt nó ở đây."
                 },
                 "empty": {
                     "title": "Trong này chưa có gì",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Hiển thị trong {area}",
                     "alone": "Không có gì kết nối qua nó. Nó không là một phần của thứ gì, và cũng không có gì khác thấy nó lần thứ hai.",
                     "alone_network": "Trong Home Assistant, không có gì kết nối qua nó. Trong mạng của nó, số thiết bị nằm trên nó hoặc phía sau nó: {count}.",
-                    "alone_passes_on": "Trong Home Assistant, không có gì kết nối qua nó. Trong mạng của nó, nó chuyển tiếp cho các thiết bị khác."
+                    "alone_passes_on": "Trong Home Assistant, không có gì kết nối qua nó. Trong mạng của nó, nó chuyển tiếp cho các thiết bị khác.",
+                    "from_whole": "{device} không có phòng trong Home Assistant. Thiết bị mà nó là một phần thì có, nên tôi cũng đặt nó ở đó."
                 },
                 "missing": {
                     "device_title": "Không có thiết bị nào như vậy",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Kết nối qua {hub}, ở {area}.",
                     "twin": "Một thứ duy nhất, được {integrations} nhìn thấy.",
                     "room_from_twin": "Home Assistant không xếp nó vào phòng nào. Tôi đặt nó ở đây, cùng chỗ với bản song sinh của nó.",
-                    "twin_without_room": "Trong Home Assistant, phía {integration} của nó không có phòng. Tôi dựa theo phía này."
+                    "twin_without_room": "Trong Home Assistant, phía {integration} của nó không có phòng. Tôi dựa theo phía này.",
+                    "room_from_whole": "Home Assistant không xếp nó vào phòng nào. Tôi đặt nó ở đây, cùng chỗ với thiết bị mà nó là một phần."
                 },
                 "badge": {
                     "unreachable": "Không liên lạc được",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Ở {floor}",
                     "only_show": "Ở đây tôi chỉ hiển thị.",
-                    "only_show_text": "Mục sửa chữa được khắc phục, hoặc bỏ qua, trên trang sửa chữa của Home Assistant.",
+                    "only_show_text": "Chọn một mục sửa chữa, và Home Assistant sẽ mở hộp thoại riêng của nó cho mục đó.",
                     "summary": "Số thứ cần để mắt: {count}. Phòng: {rooms} trên {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Bức hình cho thấy gì"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Bản nháp từ VS Code",
+            "about": "Đây là bản nháp. Bạn lưu nó trong VS Code.",
+            "held": "Có thứ mới tải từ một địa chỉ khác, hoặc là mã. Hãy hiện nó, và những gì bạn gõ sau đó cũng hiện ngay.",
+            "show": "Hiện nó",
+            "back": "Hiện ở đây",
+            "away": "VS Code đang mất kết nối. Đây là phiên bản cuối cùng nó gửi, và các thay đổi ở đây không đến được YAML.",
+            "mistake": "YAML có lỗi. Đây là phiên bản cuối cùng hoạt động được.",
+            "undrawn": "Không vẽ được phiên bản mới nhất, nên những gì bạn thấy có thể cũ hơn. Spook sẽ thử lại khi YAML thay đổi.",
+            "large": "Bản nháp quá lớn để gửi đến đây. Đây là phiên bản cuối cùng còn vừa.",
+            "waiting": "YAML đã thay đổi trong VS Code. Bạn sẽ thấy điều đó ở đây khi đóng thứ đang mở.",
+            "none_away": "VS Code không hiện bản nháp nào ở đây. Hãy mở bản xem trước từ VS Code, và đăng nhập ở đây bằng cùng tài khoản như ở đó.",
+            "none_mistake": "YAML có lỗi. Bảng điều khiển sẽ hiện ở đây khi lỗi đó được sửa.",
+            "none_undrawn": "Không vẽ được bảng điều khiển. Spook sẽ thử lại khi YAML thay đổi.",
+            "none_large": "Bản nháp quá lớn để gửi đến đây.",
+            "elsewhere": "Bản nháp này đang mở trong một thẻ khác.",
+            "end_closed": "Bản nháp này đã đóng trong VS Code. Bạn có thể đóng thẻ này.",
+            "end_home": "VS Code không còn kết nối với ngôi nhà này. Bạn có thể đóng thẻ này.",
+            "end_rights": "Chỉ quản trị viên mới xem được bản nháp, và bạn không còn là quản trị viên. Bạn có thể đóng thẻ này.",
+            "end_unsupported": "Spook không biết cách hiện bản nháp trên phiên bản Home Assistant này. VS Code hiện một bản phác thảo của nó.",
+            "only_looking": "Bản xem trước của bản nháp không thay đổi gì trong nhà bạn.",
+            "stays": "Bản xem trước chỉ ở trên bảng điều khiển này.",
+            "part_include": "Được viết trong một tệp khác",
+            "part_held": "Chưa hiện",
+            "refused_elsewhere": "Chưa thay đổi. Phần này được viết trong một tệp khác, hoặc được dùng ở nhiều chỗ. Hãy thay đổi ở đó.",
+            "refused_unsafe": "Chưa thay đổi. YAML sẽ mất thứ gì đó, như một chú thích. Hãy thay đổi trong VS Code.",
+            "refused_alike": "Chưa thay đổi. Có thứ khác ở đây trông giống hệt, nhưng YAML của nó lại khác. Hãy thay đổi trong VS Code.",
+            "refused_too_much": "Chưa thay đổi. Quá nhiều thay đổi cùng lúc để biết phần nào nằm ở đâu trong YAML. Hãy thay đổi trong VS Code.",
+            "refused_moved_on": "Chưa thay đổi. Chính phần này vừa thay đổi trong VS Code. Hãy đóng thứ đang mở ở đây để thấy điều đó, rồi thử lại.",
+            "refused_mistake": "Chưa thay đổi. YAML hiện đang có lỗi. Hãy sửa lỗi đó trong VS Code trước.",
+            "refused_locked": "Chưa thay đổi. VS Code không nhận thay đổi này.",
+            "refused_away": "Chưa thay đổi. VS Code đang mất kết nối."
         }
     }
 }
