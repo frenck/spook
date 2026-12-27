@@ -32,7 +32,9 @@ def entry_fixture(hass: HomeAssistant) -> MockConfigEntry:
     return config_entry
 
 
-def _finding(hass: HomeAssistant, issue_id: str) -> None:
+def _finding(
+    hass: HomeAssistant, issue_id: str, translation_key: str = "unused_labels"
+) -> None:
     """File a finding the way a repair does."""
     ir.async_create_issue(
         hass,
@@ -40,7 +42,7 @@ def _finding(hass: HomeAssistant, issue_id: str) -> None:
         issue_id,
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
-        translation_key="unused_labels",
+        translation_key=translation_key,
     )
 
 
@@ -61,7 +63,10 @@ async def test_no_welcome_without_a_setup_by_somebody(
 async def test_welcome_counts_the_open_findings(
     hass: HomeAssistant, entry: MockConfigEntry, freezer: FrozenDateTimeFactory
 ) -> None:
-    """The count follows what is open, ignored ones and the note left out."""
+    """The count follows what is open.
+
+    Left out are the ignored ones, the note, and what somebody made themselves.
+    """
     async_welcome_on_setup(hass)
     stop = await async_setup_welcome(hass, entry)
 
@@ -76,6 +81,8 @@ async def test_welcome_counts_the_open_findings(
     _finding(hass, "unused_labels_two")
     _finding(hass, "unused_labels_three")
     ir.async_ignore_issue(hass, DOMAIN, "unused_labels_three", ignore=True)
+    _finding(hass, "user_one", "user_issue")
+    _finding(hass, "user_two", "user_issue_not_fixable")
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()

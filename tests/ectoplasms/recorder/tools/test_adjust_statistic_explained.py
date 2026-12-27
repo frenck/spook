@@ -31,8 +31,10 @@ from custom_components.spook.recorder_database.statistics_explaining import (
     _explain,
     _glitch,
     _Other,
+    _others,
 )
 import pytest
+from tests.energy_settings_helpers import async_save_energy
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -151,7 +153,8 @@ async def house(hass: HomeAssistant) -> None:
 
     hass.config.components.add("energy")
     manager = await async_get_manager(hass)
-    await manager.async_update(
+    await async_save_energy(
+        manager,
         {
             "energy_sources": [
                 {
@@ -170,7 +173,7 @@ async def house(hass: HomeAssistant) -> None:
                 {"stat_consumption": _CHARGER, "name": "EV charger"}
             ],
             "device_consumption_water": [],
-        }  # type: ignore[typeddict-item]
+        },  # type: ignore[typeddict-item]
     )
 
 
@@ -406,3 +409,125 @@ async def test_the_devices_inside_the_meter_itself_count(hass: HomeAssistant) ->
 
     assert devices["sensor.oven"].top_device
     assert not devices["sensor.oven_light"].top_device
+
+
+async def test_heat_devices_count(hass: HomeAssistant) -> None:
+    """Test the heat devices of Home Assistant 2027.1 explain a jump too."""
+    devices = _devices(
+        hass,
+        "sensor.heat_meter",
+        {"device_consumption_heat": [{"stat_consumption": "sensor.floor_heating"}]},
+    )
+
+    assert devices["sensor.floor_heating"].top_device
+    assert devices["sensor.floor_heating"].on_dashboard
+
+
+async def test_only_devices_of_what_the_meter_counts(hass: HomeAssistant) -> None:
+    """Test a grid meter is not explained by heat on its own supply.
+
+    Heat can be in kWh, like electricity. On the dashboard as the grid, the
+    meter counts electricity: only electricity devices explain its jumps.
+    """
+    devices = _devices(
+        hass,
+        "sensor.grid",
+        {
+            "energy_sources": [
+                {"type": "grid", "flow_from": [{"stat_energy_from": "sensor.grid"}]}
+            ],
+            "device_consumption": [{"stat_consumption": "sensor.oven"}],
+            "device_consumption_heat": [{"stat_consumption": "sensor.floor_heating"}],
+        },
+    )
+
+    assert set(devices) == {"sensor.oven"}
+
+
+async def test_devices_of_something_else_are_no_other_meter_either(
+    hass: HomeAssistant,
+) -> None:
+    """Test heat on its own supply does not come back as an ordinary meter.
+
+    The recorder keeps statistics of a heat device too. Left out as a device
+    of the grid meter, it is not compared with as any other meter either.
+    """
+    others = _others(
+        hass,
+        "sensor.grid",
+        {
+            "energy_sources": [
+                {"type": "grid", "flow_from": [{"stat_energy_from": "sensor.grid"}]}
+            ],
+            "device_consumption": [{"stat_consumption": "sensor.oven"}],
+            "device_consumption_heat": [{"stat_consumption": "sensor.floor_heating"}],
+        },
+        {
+            "sensor.oven": "recorder",
+            "sensor.floor_heating": "recorder",
+            "sensor.kettle": "recorder",
+        },
+    )
+
+    assert set(others) == {"sensor.oven", "sensor.kettle"}
+    assert others["sensor.oven"].on_dashboard
+    assert not others["sensor.kettle"].on_dashboard
+
+
+async def test_a_heat_source_leaves_the_meters_of_its_device_alone(
+    hass: HomeAssistant,
+) -> None:
+    """Test the electricity meter of a heat pump still explains a grid jump.
+
+    The heat it makes is a heat source on the dashboard, and is left out.
+    What it draws is a meter of the same device, and is compared with.
+    """
+    entry = MockConfigEntry(domain="heat_pump")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("heat_pump", "pump")}
+    )
+    entity_registry = er.async_get(hass)
+    for key in ("heat_made", "electricity_used"):
+        entity_registry.async_get_or_create(
+            "sensor",
+            "heat_pump",
+            key,
+            config_entry=entry,
+            device_id=device.id,
+            suggested_object_id=key,
+        )
+
+    others = _others(
+        hass,
+        "sensor.grid",
+        {
+            "energy_sources": [
+                {"type": "grid", "flow_from": [{"stat_energy_from": "sensor.grid"}]},
+                {"type": "heat", "stat_energy_from": "sensor.heat_made"},
+            ],
+        },
+        {"sensor.heat_made": "recorder", "sensor.electricity_used": "recorder"},
+    )
+
+    assert set(others) == {"sensor.electricity_used"}
+
+
+async def test_another_heat_source_explains_nothing(hass: HomeAssistant) -> None:
+    """Test a second counter of the heat supply does not explain a heat jump.
+
+    Like a second grid meter, it moves with the meter by what it is.
+    """
+    others = _others(
+        hass,
+        "sensor.heat_supply",
+        {
+            "energy_sources": [
+                {"type": "heat", "stat_energy_from": "sensor.heat_supply"},
+                {"type": "heat", "stat_energy_from": "sensor.heat_supply_too"},
+            ],
+        },
+        {"sensor.heat_supply_too": "recorder", "sensor.kettle": "recorder"},
+    )
+
+    assert set(others) == {"sensor.kettle"}

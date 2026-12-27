@@ -7,6 +7,7 @@ from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from ....const import LOGGER
+from ....energy_dashboard.core_format import preferences_of
 from ....energy_dashboard.preferences import (
     SIGNAL_ENERGY_SETTINGS_SAVED,
     async_follow_energy_settings,
@@ -65,7 +66,7 @@ class SpookRepair(AbstractSpookRepair):
         # load after Spook, and this is where it is known to be there.
         await async_follow_energy_settings(self.hass)
 
-        preferences = (await async_get_manager(self.hass)).data or {}
+        preferences = preferences_of(await async_get_manager(self.hass))
         if not solar_forecasts(preferences):
             self.async_found_nothing_to_look_at()
 

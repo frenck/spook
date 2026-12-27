@@ -116,8 +116,8 @@
     },
     {
       "id": "create-issue",
-      "hash": "5b6f36e9e48a304d",
-      "source": "2426c96a2ace79fd",
+      "hash": "697eb424a59ab96c",
+      "source": "ad56ee9e690b82f3",
       "glossary": {
         "Add action": "Ajouter une action",
         "Repairs: Create issue 👻": "Repairs: Créer une correction 👻",
@@ -132,6 +132,7 @@
         "Attribute": "Attribut",
         "Type": "Type",
         "Required": "Obligatoire",
+        "Ignore": "Ignorer",
         "action": "action",
         "attribute": "attribut",
         "automation": "automatisation",
@@ -144,6 +145,7 @@
         "repairs dashboard": "page des corrections",
         "restart": "redémarrer",
         "script": "script",
+        "snooze": "mettre en veille",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "example actions in YAML": "exemples d'actions en YAML",
@@ -164,7 +166,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-12"
+      "date": "2026-12-26"
     },
     {
       "id": "ignore-all-issues",

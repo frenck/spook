@@ -24,6 +24,7 @@ from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.util import dt as dt_util
 
+from custom_components.spook.energy_dashboard import core_format
 from custom_components.spook.energy_dashboard import devices as energy_devices
 from custom_components.spook.energy_dashboard import tools as energy_tools
 from custom_components.spook.ectoplasms.energy.services import (
@@ -32,6 +33,7 @@ from custom_components.spook.ectoplasms.energy.services import (
 )
 import pytest
 from tests.ectoplasms.energy.tools.conftest import ENERGY, POWER, before, set_sensor
+from tests.energy_settings_helpers import async_save_energy, energy_lists
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -51,6 +53,11 @@ SMART_PLUG = "sensor.smart_plug_energy"
 HEAT_PUMP = "sensor.heat_pump_energy"
 COMPRESSOR = "sensor.heat_pump_compressor_energy"
 SUPPLIER = "supplier:energy_used"
+
+
+# What a write of the electricity devices hands the energy manager: the list
+# itself, or all devices when it keeps them by resource.
+_WRITTEN = "devices" if core_format.BY_RESOURCE else "device_consumption"
 
 
 @pytest.fixture(autouse=True)
@@ -85,7 +92,7 @@ async def _remove(hass: HomeAssistant, **data: Any) -> None:
 def _devices(energy: EnergyManager) -> list[dict[str, Any]]:
     """Return the individual devices on the energy dashboard."""
     assert energy.data is not None
-    return list(energy.data["device_consumption"])
+    return list(energy_lists(energy)["device_consumption"])
 
 
 async def test_a_new_smart_plug(
@@ -110,10 +117,10 @@ async def test_a_new_smart_plug(
         },
     ]
     assert energy.data is not None
-    assert energy.data["energy_sources"] == preferences["energy_sources"]
-    assert energy.data["device_consumption_water"] == []
+    assert energy_lists(energy)["energy_sources"] == preferences["energy_sources"]
+    assert energy_lists(energy)["device_consumption_water"] == []
     assert writes.call_count == 1
-    assert set(writes.call_args.args[0]) == {"device_consumption"}
+    assert set(writes.call_args.args[0]) == {_WRITTEN}
 
 
 async def test_a_heat_pump_inside_the_main_meter(
@@ -391,7 +398,7 @@ async def test_a_device_taken_off_while_the_recorder_answered(
     asked = energy_devices.async_check
 
     async def _removed_meanwhile(*args: Any, **kwargs: Any) -> Any:
-        await energy.async_update({"device_consumption": []})
+        await async_save_energy(energy, {"device_consumption": []})
         return await asked(*args, **kwargs)
 
     with (
@@ -532,7 +539,7 @@ async def test_home_assistant_refuses(
     told, rather than written back broken with one more on it.
     """
     broken = [{**FRIDGE, "stat_rate": 5}]
-    await energy.async_update({"device_consumption": broken})  # type: ignore[typeddict-item]
+    await async_save_energy(energy, {"device_consumption": broken})  # type: ignore[typeddict-item]
     writes.reset_mock()
 
     with pytest.raises(
@@ -568,7 +575,7 @@ async def test_the_power_sensor(
     set_sensor(hass, "power_without_unit", "3", None, POWER)
     assert energy.data is not None
     taken = [{**FRIDGE, "stat_rate": "sensor.dishwasher_power"}]
-    await energy.async_update({"device_consumption": taken})  # type: ignore[typeddict-item]
+    await async_save_energy(energy, {"device_consumption": taken})  # type: ignore[typeddict-item]
 
     with pytest.raises(ServiceValidationError, match=message):
         await _add(hass, stat_consumption=SMART_PLUG, stat_rate=stat_rate)
@@ -653,13 +660,14 @@ async def test_remove_leaves_the_power_sensor_of_another_device(
     The old row of the probe counted its energy; the new one shows it as the
     power sensor of the smart plug. That one keeps it.
     """
-    await energy.async_update(  # type: ignore[typeddict-item]
+    await async_save_energy(
+        energy,  # type: ignore[typeddict-item]
         {
             "device_consumption": [
                 {"stat_consumption": "sensor.probe"},
                 {"stat_consumption": SMART_PLUG, "stat_rate": "sensor.probe"},
             ]
-        }
+        },
     )
 
     await _remove(hass, stat_consumption="sensor.probe")
@@ -681,9 +689,9 @@ async def test_remove_a_replaced_device(
 
     assert _devices(energy) == [{"stat_consumption": SMART_PLUG}]
     assert energy.data is not None
-    assert energy.data["energy_sources"] == preferences["energy_sources"]
+    assert energy_lists(energy)["energy_sources"] == preferences["energy_sources"]
     assert writes.call_count == 1
-    assert set(writes.call_args.args[0]) == {"device_consumption"}
+    assert set(writes.call_args.args[0]) == {_WRITTEN}
 
 
 async def test_remove_one_that_is_not_there_writes_nothing(

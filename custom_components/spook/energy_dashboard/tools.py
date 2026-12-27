@@ -20,25 +20,12 @@ from typing import TYPE_CHECKING, Any, Final
 import probatio
 
 from homeassistant import config_entries
-from homeassistant.components.energy.data import (
-    DEVICE_CONSUMPTION_SCHEMA,
-    ENERGY_SOURCE_SCHEMA,
-    async_get_manager,
-)
+from homeassistant.components.energy.data import async_get_manager
 
 # The check the energy dashboard runs on each of its meters. Private, and
 # used all the same: it is the only place its rules are written down, and a
 # copy here would drift from them. Unchanged from 2026.11.0 to 2026.12.
 from homeassistant.components.energy.validate import (
-    ENERGY_UNIT_ERROR,
-    ENERGY_USAGE_DEVICE_CLASSES,
-    ENERGY_USAGE_UNITS,
-    GAS_UNIT_ERROR,
-    GAS_USAGE_DEVICE_CLASSES,
-    GAS_USAGE_UNITS,
-    WATER_UNIT_ERROR,
-    WATER_USAGE_DEVICE_CLASSES,
-    WATER_USAGE_UNITS,
     ValidationIssues,
     _async_validate_usage_stat,
 )
@@ -67,6 +54,20 @@ from ..house.matching import Wanted, area_id_of, plain_name
 from ..llm_tools.base import error
 from ..recorder_database.questions import RecorderDidNotAnswer, async_ask_in_time
 from ..ui_helpers.sources import async_helper_sources
+from .core_format import (
+    ENERGY_UNIT_ERROR,
+    ENERGY_USAGE_DEVICE_CLASSES,
+    ENERGY_USAGE_UNITS,
+    GAS_UNIT_ERROR,
+    GAS_USAGE_DEVICE_CLASSES,
+    GAS_USAGE_UNITS,
+    WATER_UNIT_ERROR,
+    WATER_USAGE_DEVICE_CLASSES,
+    WATER_USAGE_UNITS,
+    async_save,
+    checked_list,
+    preferences_of,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -207,16 +208,25 @@ _DEVICE_LISTS: Final = {
 #: of its own and the device it is part of.
 DEVICE_PLACES: Final = frozenset(_DEVICE_LISTS.values())
 
+# Every list of devices that is on the dashboard, also those these tools do
+# not put anything in: the heat devices of Home Assistant 2027.1 and later.
+_DEVICE_LISTS_ON_DASHBOARD: Final = {
+    **_DEVICE_LISTS,
+    "device_consumption_heat": "heat_device",
+}
+
 # Where something is on the energy dashboard, in words.
 _PLACE_WORDS: Final = {
     "device": "an individual device",
     "water_device": "an individual water device",
     "gas_device": "an individual gas device",
+    "heat_device": "an individual heat device",
     "grid": "part of a grid connection",
     "solar": "a solar source",
     "battery": "part of a home battery",
     "gas": "a gas source",
     "water": "a water source",
+    "heat": "a heat source",
     "home": "the meter of the whole home",
 }
 
@@ -298,7 +308,7 @@ def place_words(place: str) -> str:
 
 async def async_preferences(hass: HomeAssistant) -> Mapping[str, Any]:
     """Return the preferences of the energy dashboard, empty when never saved."""
-    return (await async_get_manager(hass)).data or {}
+    return preferences_of(await async_get_manager(hass))
 
 
 def _statistics_in(value: Any) -> set[str]:
@@ -329,7 +339,7 @@ def on_dashboard(preferences: Mapping[str, Any]) -> dict[str, set[str]]:
         for statistic_id in _statistics_in(source):
             found[statistic_id].add(source.get("type", "source"))
 
-    for key, place in _DEVICE_LISTS.items():
+    for key, place in _DEVICE_LISTS_ON_DASHBOARD.items():
         for device in preferences.get(key) or []:
             for statistic_id in _statistics_in(device):
                 found[statistic_id].add(place)
@@ -492,7 +502,7 @@ def power_counted_elsewhere(
         if power_entity_id in found and not found & own:
             places.add(source.get("type", "source"))
 
-    for key, place in _DEVICE_LISTS.items():
+    for key, place in _DEVICE_LISTS_ON_DASHBOARD.items():
         for device in preferences.get(key) or []:
             found = _statistics_in(device)
             if power_entity_id in found and not found & own:
@@ -1541,11 +1551,11 @@ async def async_add(
     """
     manager = await async_get_manager(hass)
     key = PLACES[place].key
-    current = list((manager.data or {}).get(key) or [])
+    current = list(preferences_of(manager).get(key) or [])
 
     # Checked before, with an answer of the recorder awaited in between. A
     # request close by may have put the same meter on in the meantime.
-    dashboard = on_dashboard(manager.data or {})
+    dashboard = on_dashboard(preferences_of(manager))
     if meanwhile := sorted(
         statistic
         for item in items
@@ -1565,7 +1575,7 @@ async def async_add(
     # power sensor, put on in the meantime, as any kind of meter.
     for item in items:
         meter = item.get("stat_consumption") or item.get("stat_energy_from")
-        if meter and (twice := counted_twice(hass, manager.data or {}, meter)):
+        if meter and (twice := counted_twice(hass, preferences_of(manager), meter)):
             return (
                 f"{meter} was not added, and nothing was saved. {twice} That "
                 "changed just now, by another request."
@@ -1596,17 +1606,5 @@ async def async_add(
             "says of its settings now."
         )
 
-    await manager.async_update({key: checked})  # type: ignore[misc]
+    await async_save(manager, {key: checked})
     return None
-
-
-def checked_list(key: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return a list of the energy preferences, checked the way its own save does.
-
-    Home Assistant stores whatever its manager is handed. Its websocket
-    command, which the energy settings save through, checks first. Raises
-    `probatio.Invalid` for what that check refuses.
-    """
-    if key == "energy_sources":
-        return ENERGY_SOURCE_SCHEMA(items)
-    return probatio.Schema([DEVICE_CONSUMPTION_SCHEMA])(items)

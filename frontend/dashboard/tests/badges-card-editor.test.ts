@@ -981,6 +981,54 @@ describe("one badge", () => {
 });
 
 describe("visibility of one badge", () => {
+  afterEach(() => {
+    delete window.loadCardHelpers;
+  });
+
+  it("says the badge shows anyway when Home Assistant cannot read them", async () => {
+    window.loadCardHelpers = async () =>
+      ({
+        createBadgeElement: () => document.createElement("div"),
+      }) as unknown as CardHelpers;
+    const editor = await open({
+      badges: [
+        {
+          type: "entity",
+          entity: "light.ceiling",
+          visibility: [{ condition: "user", users: ["a"] }],
+        },
+      ],
+    });
+
+    await press(editor, 0, "edit");
+
+    expect(root(editor).textContent).toContain(
+      "badges_card.editor.visibility.not_read",
+    );
+    // The section stays, so the conditions can be edited for after the update.
+    expect(root(editor).textContent).toContain(
+      "badges_card.editor.visibility.description",
+    );
+  });
+
+  it("says nothing of it when Home Assistant reads them", async () => {
+    window.loadCardHelpers = async () =>
+      ({
+        createBadgeElement: () => document.createElement("div"),
+        subscribeVisibility: () => ({ unsubscribe: () => undefined }),
+      }) as unknown as CardHelpers;
+    const editor = await open({ badges: ["light.ceiling"] });
+
+    await press(editor, 0, "edit");
+
+    expect(root(editor).textContent).toContain(
+      "badges_card.editor.visibility.description",
+    );
+    expect(root(editor).textContent).not.toContain(
+      "badges_card.editor.visibility.not_read",
+    );
+  });
+
   it("says it cannot edit them without the card dialog's editor", async () => {
     const editor = await open({ badges: ["light.ceiling"] });
 

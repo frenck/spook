@@ -20,6 +20,7 @@ from custom_components.spook.recorder_database.statistics_fixing import (
 )
 import pytest
 from tests.ectoplasms.recorder.tools.conftest import HOURS, async_add_statistics
+from tests.energy_settings_helpers import async_save_energy
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -75,8 +76,9 @@ async def test_the_preview_shows_the_energy_dashboard(
 ) -> None:
     """Test a statistic the energy dashboard draws says where it is drawn."""
     manager = await async_get_manager(hass)
-    await manager.async_update(
-        {"device_consumption": [{"stat_consumption": gone, "name": "Old meter"}]}
+    await async_save_energy(
+        manager,
+        {"device_consumption": [{"stat_consumption": gone, "name": "Old meter"}]},
     )
 
     result = await call(_NAME, hass_admin_user, statistic_ids=[gone])
@@ -118,8 +120,9 @@ async def test_a_preview_that_changed_since_clears_nothing(
     preview = await call(_NAME, hass_admin_user, statistic_ids=[gone])
 
     manager = await async_get_manager(hass)
-    await manager.async_update(
-        {"device_consumption": [{"stat_consumption": gone, "name": "Old meter"}]}
+    await async_save_energy(
+        manager,
+        {"device_consumption": [{"stat_consumption": gone, "name": "Old meter"}]},
     )
     result = await call(
         _NAME, hass_admin_user, statistic_ids=[gone], confirm=preview.data["confirm"]

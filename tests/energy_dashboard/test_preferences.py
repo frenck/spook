@@ -13,14 +13,11 @@ from typing import Any
 import pytest
 
 from homeassistant.components.energy import const as energy_const
-from homeassistant.components.energy.data import (
-    DEVICE_CONSUMPTION_SCHEMA,
-    ENERGY_SOURCE_SCHEMA,
-)
 
 from custom_components.spook.energy_dashboard.preferences import (
     energy_preferences_without,
 )
+from tests.energy_settings_helpers import checked_device, checked_sources
 
 GONE = "sensor.gone"
 
@@ -525,7 +522,7 @@ def test_what_is_left_of_a_battery_is_taken_by_home_assistant(
     """Test a battery that lost a meter or a sensor still validates."""
     cleaned = energy_preferences_without(_sources(battery), {GONE})
 
-    assert ENERGY_SOURCE_SCHEMA(cleaned["energy_sources"])
+    assert checked_sources(cleaned["energy_sources"])
 
 
 def test_what_is_left_of_the_gas_devices_is_taken_by_home_assistant() -> None:
@@ -539,7 +536,4 @@ def test_what_is_left_of_the_gas_devices_is_taken_by_home_assistant() -> None:
 
     cleaned = energy_preferences_without(preferences, {GONE})
 
-    assert [
-        DEVICE_CONSUMPTION_SCHEMA(device)
-        for device in cleaned["device_consumption_gas"]
-    ]
+    assert [checked_device(device) for device in cleaned["device_consumption_gas"]]

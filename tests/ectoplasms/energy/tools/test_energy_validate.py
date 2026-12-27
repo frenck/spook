@@ -23,6 +23,11 @@ from tests.ectoplasms.energy.tools.conftest import (
     add_powercalc_energy,
     set_sensor,
 )
+from tests.energy_settings_helpers import (
+    async_save_energy,
+    energy_lists,
+    validation_of,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -48,13 +53,14 @@ async def test_energy_validate(
     A fridge that is gone is reported as it is on the settings page, with
     the fridge and not with the device next to it.
     """
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy", "name": "Desk"},
             ]
-        }
+        },
     )
     hass.states.async_remove("sensor.fridge_energy")
 
@@ -226,26 +232,23 @@ async def test_a_check_waited_for_is_about_the_settings_it_checked(
     held = asyncio.Event()
 
     async def _async_validate(_hass: HomeAssistant) -> EnergyPreferencesValidation:
-        read = dict(energy.data or {})
+        read = validation_of(energy, lambda _item: ValidationIssues())
         await held.wait()
-        return EnergyPreferencesValidation(
-            energy_sources=[ValidationIssues() for _ in read["energy_sources"]],
-            device_consumption=[ValidationIssues() for _ in read["device_consumption"]],
-            device_consumption_water=[],
-        )
+        return read
 
     monkeypatch.setattr(energy_findings, "async_validate", _async_validate)
     monkeypatch.setattr(energy_findings, "RECORDER_ANSWERS_WITHIN", 0.01)
     result = await call(_NAME, hass_admin_user)
     assert result.error
 
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy"},
             ]
-        }
+        },
     )
     monkeypatch.setattr(energy_findings, "RECORDER_ANSWERS_WITHIN", 5)
     hass.loop.call_soon(held.set)
@@ -275,13 +278,14 @@ async def test_settings_that_change_during_the_check_are_checked_again(
         nonlocal runs
         runs += 1
         if runs == 1:
-            await energy.async_update(
+            await async_save_energy(
+                energy,
                 {
                     "device_consumption": [
-                        *(energy.data or {})["device_consumption"],
+                        *energy_lists(energy)["device_consumption"],
                         {"stat_consumption": "sensor.smart_plug_energy"},
                     ]
-                }
+                },
             )
         return await real_validate(hass)
 
@@ -345,10 +349,11 @@ async def test_a_battery_with_the_charge_of_another(
             (f"battery_{number}_out", "kWh", ENERGY),
             (f"battery_{number}_charge", "%", _SOC),
         )
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "energy_sources": [
-                *(energy.data or {})["energy_sources"],
+                *energy_lists(energy)["energy_sources"],
                 {
                     "type": "battery",
                     "stat_energy_from": "sensor.battery_1_out",
@@ -362,7 +367,7 @@ async def test_a_battery_with_the_charge_of_another(
                     "stat_soc": "sensor.battery_1_charge",
                 },
             ]
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user)
@@ -389,17 +394,18 @@ async def test_solar_counted_as_a_device(
         ("inverter_yield", "kWh", ENERGY),
         ("inverter_today", "kWh", ENERGY),
     )
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "energy_sources": [
-                *(energy.data or {})["energy_sources"],
+                *energy_lists(energy)["energy_sources"],
                 {"type": "solar", "stat_energy_from": "sensor.inverter_yield"},
             ],
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.inverter_today"},
             ],
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user)
@@ -428,14 +434,15 @@ async def test_names_on_the_dashboard(
         "1",
         {**ENERGY, "unit_of_measurement": "kWh"},
     )
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy"},
                 {"stat_consumption": "sensor.dishwasher_energy"},
             ]
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user)
@@ -458,14 +465,15 @@ async def test_an_estimate_next_to_a_meter(
 ) -> None:
     """Test an estimate on the dashboard next to a meter of the same device."""
     estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy", "name": "Plug"},
                 {"stat_consumption": estimate, "name": "Plug estimate"},
             ]
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user)

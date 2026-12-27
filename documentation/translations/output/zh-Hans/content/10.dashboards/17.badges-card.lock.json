@@ -86,14 +86,14 @@
     },
     {
       "id": "on-an-older-home-assistant",
-      "hash": "3a895130afb6ba47",
-      "source": "1ed6e0251d0daafd",
+      "hash": "e7bc2ee3e702e834",
+      "source": "04c389aab2d6c24f",
       "glossary": {
         "condition": "条件",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-27"
     }
   ]
 }

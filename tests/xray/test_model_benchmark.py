@@ -97,9 +97,11 @@ _READ_SECONDS = 0.25
 _OVERVIEW_SECONDS = 0.1
 # A row says enough to draw the device without asking again: what it is,
 # its integration's name, its twin, its room's source, its battery. That is
-# most of the bytes. Home Assistant's websocket compresses what it sends,
-# so what travels is held to a ceiling of its own.
-_OVERVIEW_BYTES = 160_000
+# most of the bytes, and a flag for each way a room comes from another
+# device is a row's worth of them: 400 devices say about 10 kB more.
+# Home Assistant's websocket compresses what it sends, so what travels is
+# held to a ceiling of its own.
+_OVERVIEW_BYTES = 170_000
 _OVERVIEW_GZIPPED_BYTES = 30_000
 _AREA_BYTES = 50_000
 # The focus of the busiest hub names every device behind it, with its row.

@@ -36,6 +36,7 @@ from tests.repair_helpers import (
     async_wait_out_the_repair,
     wire_fix_flow,
 )
+from tests.energy_settings_helpers import async_save_energy, energy_lists
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -135,7 +136,7 @@ async def _energy_settings(
     """Give Home Assistant these energy sources, with energy loaded."""
     hass.config.components.add("energy")
     manager = await async_get_manager(hass)
-    await manager.async_update({"energy_sources": sources})
+    await async_save_energy(manager, {"energy_sources": sources})
     return manager
 
 
@@ -171,7 +172,9 @@ async def test_home_assistant_keeps_a_removed_forecast(
 
     manager = await async_get_manager(hass)
     assert manager.data
-    assert manager.data["energy_sources"][0]["config_entry_solar_forecast"] == [
+    assert energy_lists(manager)["energy_sources"][0][
+        "config_entry_solar_forecast"
+    ] == [
         live.entry_id,
         gone.entry_id,
     ]
@@ -247,7 +250,7 @@ async def test_unticking_it_takes_the_issue_away(
     await async_wait_out_the_repair(hass, freezer)
     assert async_issue_about(issue_registry, _ISSUE_ID)
 
-    await manager.async_update({"energy_sources": [_solar()]})
+    await async_save_energy(manager, {"energy_sources": [_solar()]})
     await async_wait_out_the_repair(hass, freezer)
     await repair.async_deactivate()
 
@@ -341,15 +344,15 @@ async def test_taking_out_keeps_what_is_still_there(hass: HomeAssistant) -> None
     manager = await _energy_settings(
         hass, [_solar(gone, live.entry_id), _solar(gone), battery]
     )
-    await manager.async_update(
-        {"device_consumption": [{"stat_consumption": "sensor.fridge"}]}
+    await async_save_energy(
+        manager, {"device_consumption": [{"stat_consumption": "sensor.fridge"}]}
     )
 
     result = await _flow(hass, gone).async_step_remove()
 
     assert result["type"] == "create_entry"
     assert manager.data
-    assert manager.data["energy_sources"] == [
+    assert energy_lists(manager)["energy_sources"] == [
         _solar(live.entry_id),
         {
             "type": "solar",
@@ -358,7 +361,9 @@ async def test_taking_out_keeps_what_is_still_there(hass: HomeAssistant) -> None
         },
         battery,
     ]
-    assert manager.data["device_consumption"] == [{"stat_consumption": "sensor.fridge"}]
+    assert energy_lists(manager)["device_consumption"] == [
+        {"stat_consumption": "sensor.fridge"}
+    ]
 
 
 async def test_one_that_is_there_by_the_press_stays(hass: HomeAssistant) -> None:
@@ -374,7 +379,7 @@ async def test_one_that_is_there_by_the_press_stays(hass: HomeAssistant) -> None
 
     assert result["type"] == "create_entry"
     assert manager.data
-    assert manager.data["energy_sources"] == [_solar(back.entry_id)]
+    assert energy_lists(manager)["energy_sources"] == [_solar(back.entry_id)]
 
 
 async def test_nothing_is_taken_out_that_was_never_shown(
@@ -388,7 +393,7 @@ async def test_nothing_is_taken_out_that_was_never_shown(
     await _flow(hass, shown).async_step_remove()
 
     assert manager.data
-    assert manager.data["energy_sources"] == [_solar(later)]
+    assert energy_lists(manager)["energy_sources"] == [_solar(later)]
 
 
 async def test_settings_changed_elsewhere_take_out_nothing(
@@ -403,4 +408,4 @@ async def test_settings_changed_elsewhere_take_out_nothing(
     assert result["type"] == "abort"
     assert result["reason"] == "nothing_to_remove"
     assert manager.data
-    assert manager.data["energy_sources"] == [_solar()]
+    assert energy_lists(manager)["energy_sources"] == [_solar()]

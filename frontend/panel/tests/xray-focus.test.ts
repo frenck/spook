@@ -83,6 +83,7 @@ const row = (
   domain: null,
   battery_low: false,
   area_inherited: false,
+  area_from_whole: false,
   icon: null,
   twin_of: null,
   area: null,
@@ -163,6 +164,7 @@ const climate = (): XrayFocus =>
         area: area("hallway", "Hallway"),
         floor: null,
         area_inherited: false,
+        area_from_whole: false,
       },
       {
         kind: "through",
@@ -171,6 +173,7 @@ const climate = (): XrayFocus =>
         area: area("utility", "Utility room"),
         floor: null,
         area_inherited: false,
+        area_from_whole: false,
       },
     ],
     others: {
@@ -219,6 +222,7 @@ const lamp = (): XrayFocus =>
         area: area("living", "Living room"),
         floor: null,
         area_inherited: false,
+        area_from_whole: false,
       },
       {
         kind: "same_thing",
@@ -227,6 +231,7 @@ const lamp = (): XrayFocus =>
         area: area("living", "Living room"),
         floor: null,
         area_inherited: true,
+        area_from_whole: false,
       },
       {
         kind: "through",
@@ -235,6 +240,7 @@ const lamp = (): XrayFocus =>
         area: area("hallway", "Hallway"),
         floor: null,
         area_inherited: false,
+        area_from_whole: false,
       },
       {
         kind: "through",
@@ -243,6 +249,7 @@ const lamp = (): XrayFocus =>
         area: area("utility", "Utility room"),
         floor: null,
         area_inherited: false,
+        area_from_whole: false,
       },
     ],
     others: {
@@ -261,6 +268,7 @@ const lamp = (): XrayFocus =>
         hub: "ap",
         area: "living",
         area_inherited: true,
+        area_from_whole: false,
         same_as: ["bridge"],
         twin_of: "bridge",
       }),
@@ -396,6 +404,22 @@ describe("reading the walk", () => {
       via: "through",
       over: "Zigbee Home Automation",
     });
+  });
+
+  it("says a stop's room came from the device it is a part of", () => {
+    const answer = climate();
+    // The premise: Home Assistant has the plug in no room of its own, and
+    // the room it shows is the room of the device it is a part of.
+    answer.others.plug!.area_inherited = false;
+    answer.others.plug!.area_from_whole = true;
+    const read = readFocus(answer);
+
+    expect(read.stops[1]).toMatchObject({
+      id: "plug",
+      fromWhole: true,
+      inherited: false,
+    });
+    expect(read.stops[0]?.fromWhole).toBe(false);
   });
 
   it("puts stops in the same room on one card", () => {
@@ -3228,6 +3252,7 @@ describe("the page of a device under Problems", () => {
     integration_name: null,
     battery_low: false,
     area_inherited: false,
+    area_from_whole: false,
     icon: null,
     twin_of: null,
     ...overrides,

@@ -91,6 +91,11 @@ export interface XrayDevice {
    */
   area_inherited: boolean;
   /**
+   * In the area of the device it is a part of, while Home Assistant has it
+   * in no area of its own.
+   */
+  area_from_whole: boolean;
+  /**
    * The device that stands for the physical thing, when it is not this one:
    * null on that device, and on a device without twins.
    */

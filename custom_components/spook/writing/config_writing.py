@@ -80,7 +80,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
-    from homeassistant.components.config.view import BaseEditConfigView
     from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant
 
 KINDS: Final = (AUTOMATION_DOMAIN, SCRIPT_DOMAIN, SCENE_DOMAIN)
@@ -164,7 +163,7 @@ def writing(hass: HomeAssistant) -> asyncio.Lock:
     return hass.data.setdefault(_WRITING, asyncio.Lock())
 
 
-def _view(hass: HomeAssistant, kind: Kind) -> BaseEditConfigView[Any]:
+def _view(hass: HomeAssistant, kind: Kind) -> Any:
     """Return the editor's view for this kind, its lock shared with the editor."""
     return editor_view(hass, kind.domain)
 

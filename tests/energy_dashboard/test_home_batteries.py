@@ -11,10 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from homeassistant.components.energy.data import (
-    ENERGY_SOURCE_SCHEMA,
-    async_get_manager,
-)
+from homeassistant.components.energy.data import async_get_manager
 from homeassistant.const import EVENT_COMPONENT_LOADED, EntityCategory
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
@@ -33,6 +30,7 @@ from tests.battery_device_helpers import (
     add_battery_device,
 )
 from tests.dispatcher_helpers import listen
+from tests.energy_settings_helpers import async_save_energy, checked_sources
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -77,7 +75,7 @@ def test_every_name_of_a_battery_counts() -> None:
         "entity_capacity": "sensor.capacity",
     }
     solar = {"type": "solar", "stat_energy_from": "sensor.solar"}
-    preferences = {"energy_sources": ENERGY_SOURCE_SCHEMA([battery, solar])}
+    preferences = {"energy_sources": checked_sources([battery, solar])}
 
     assert home_battery_names(preferences) == {
         "sensor.out",
@@ -114,7 +112,8 @@ async def test_the_device_of_a_meter_is_the_home_battery(
     device_id = _device(hass, "inverter")
     meter = _meter(hass, device_id)
     hass.config.components.add("energy")
-    await (await async_get_manager(hass)).async_update(
+    await async_save_energy(
+        await async_get_manager(hass),
         {
             "energy_sources": [
                 {
@@ -123,7 +122,7 @@ async def test_the_device_of_a_meter_is_the_home_battery(
                     "stat_energy_to": "inverter:imported",
                 }
             ]
-        }
+        },
     )
 
     stop = await async_setup_home_batteries(hass)
@@ -160,12 +159,13 @@ async def test_saving_the_energy_settings_reads_them_again(
     )
 
     async def _batteries(*meters: str) -> None:
-        await manager.async_update(
+        await async_save_energy(
+            manager,
             {
                 "energy_sources": [
                     {"type": "battery", "stat_energy_from": meter} for meter in meters
                 ]
-            }
+            },
         )
         await hass.async_block_till_done()
 
@@ -189,8 +189,8 @@ async def test_stopping_forgets_them(hass: HomeAssistant) -> None:
     meter = _meter(hass, device_id)
     hass.config.components.add("energy")
     manager = await async_get_manager(hass)
-    await manager.async_update(
-        {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
+    await async_save_energy(
+        manager, {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
     )
     stop = await async_setup_home_batteries(hass)
     assert async_home_battery_devices(hass) == {device_id}
@@ -198,8 +198,8 @@ async def test_stopping_forgets_them(hass: HomeAssistant) -> None:
     stop()
     assert async_home_battery_devices(hass) == frozenset()
 
-    await manager.async_update(
-        {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
+    await async_save_energy(
+        manager, {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
     )
     await hass.async_block_till_done()
     assert async_home_battery_devices(hass) == frozenset()
@@ -217,8 +217,9 @@ async def test_a_meter_that_moves_or_comes_later_is_followed(
     second = _device(hass, "second")
     meter = "sensor.inverter_first_meter"
     hass.config.components.add("energy")
-    await (await async_get_manager(hass)).async_update(
-        {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
+    await async_save_energy(
+        await async_get_manager(hass),
+        {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]},
     )
     stop = await async_setup_home_batteries(hass)
     assert async_home_battery_devices(hass) == frozenset()
@@ -259,8 +260,8 @@ async def test_energy_loading_after_spook_is_read(hass: HomeAssistant) -> None:
     assert async_home_battery_devices(hass) == frozenset()
 
     manager = await async_get_manager(hass)
-    await manager.async_update(
-        {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
+    await async_save_energy(
+        manager, {"energy_sources": [{"type": "battery", "stat_energy_from": meter}]}
     )
     hass.config.components.add("energy")
     hass.bus.async_fire(EVENT_COMPONENT_LOADED, {"component": "energy"})
@@ -269,7 +270,7 @@ async def test_energy_loading_after_spook_is_read(hass: HomeAssistant) -> None:
     assert async_home_battery_devices(hass) == {device_id}
 
     # And followed from then on.
-    await manager.async_update({"energy_sources": []})
+    await async_save_energy(manager, {"energy_sources": []})
     await hass.async_block_till_done()
     assert async_home_battery_devices(hass) == frozenset()
     stop()

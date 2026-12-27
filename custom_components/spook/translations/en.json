@@ -3214,6 +3214,10 @@
       },
       "title": "{title}"
     },
+    "user_issue_not_fixable": {
+      "description": "{description}",
+      "title": "{title}"
+    },
     "welcome": {
       "fix_flow": {
         "step": {
@@ -6180,6 +6184,10 @@
         "persistent": {
           "name": "Persistent",
           "description": "If the issue should be persistent, which means it will survive restarts of Home Assistant. By default, issues are not persistent."
+        },
+        "fixable": {
+          "name": "Fixable",
+          "description": "When on, selecting Submit removes the issue. Turn off to show Ignore instead. With either setting, use repairs.snooze to snooze the issue or repairs.remove to remove it. Enable persistent to keep it across Home Assistant restarts."
         }
       }
     },
@@ -8440,7 +8448,8 @@
         "visibility": {
           "name": "Visibility",
           "description": "Show the badge only when all of these conditions hold. Without any, it always shows.",
-          "unavailable": "This version of Home Assistant cannot edit the conditions here. Use the code editor."
+          "unavailable": "This version of Home Assistant cannot edit the conditions here. Use the code editor.",
+          "not_read": "This version of Home Assistant cannot read these conditions for a card yet, so the badge always shows. They work from Home Assistant 2027.1 on."
         }
       }
     },
@@ -8846,8 +8855,8 @@
           }
         },
         "mesh_devices_offline": {
-          "name": "Zigbee and Z-Wave devices offline",
-          "description": "Zigbee (ZHA) or Z-Wave devices their own network calls offline or dead. A share of all of them."
+          "name": "Zigbee, Z-Wave and Matter devices offline",
+          "description": "Zigbee (ZHA), Z-Wave or Matter devices their own network calls offline or dead. A share of all of them."
         },
         "integration_retrying": {
           "name": "Integrations still retrying",
@@ -9442,7 +9451,7 @@
         "title": "Happiness",
         "counts_after": {
           "name": "Counts after",
-          "description": "A low battery, a Zigbee or Z-Wave device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
+          "description": "A low battery, a Zigbee, Z-Wave or Matter device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
         },
         "backup_late": {
           "name": "Backup late",
@@ -10281,6 +10290,8 @@
           "twin": "{list}. It is one thing, so I draw it once.",
           "inherited_title": "Its room comes from its twin",
           "inherited": "{device} has no room in Home Assistant. Its twin is in this room, so I put it here too.",
+          "from_whole_title": "Its room comes from the device it is a part of",
+          "from_whole": "{device} has no room in Home Assistant. The device it is a part of is in this room, so I put it here too.",
           "open_in": "Open in Home Assistant",
           "way_home": "Show its way home",
           "close": "Close {device}",
@@ -10423,6 +10434,7 @@
           "seen_as": "As {device}. Open it in Home Assistant.",
           "parts": "Its parts: {count}",
           "inherited": "{device} has no room in Home Assistant. Its twin has one, so I put it there too.",
+          "from_whole": "{device} has no room in Home Assistant. The device it is a part of has one, so I put it there too.",
           "entity_settings": "Open its settings",
           "show_in_room": "Show it in {area}",
           "alone": "Nothing connects through it. It is not part of anything, and nothing else sees it twice.",
@@ -10644,6 +10656,7 @@
           "via_elsewhere": "Connects through {hub}, in {area}.",
           "twin": "One thing, seen by {integrations}.",
           "room_from_twin": "Home Assistant has it in no room. I put it here, where its twin is.",
+          "room_from_whole": "Home Assistant has it in no room. I put it here, where the device it is a part of is.",
           "twin_without_room": "In Home Assistant, its {integration} side has no room. I go by this one."
         },
         "badge": {

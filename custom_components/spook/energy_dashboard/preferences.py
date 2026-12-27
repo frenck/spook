@@ -20,6 +20,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..recorder_database.questions import RecorderDidNotAnswer
 from ..recorder_database.statistics_sources import async_known_to_home_assistant
+from .core_format import DEVICE_LISTS, issues_of, preferences_of
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -122,20 +123,8 @@ async def async_has_energy_settings(hass: HomeAssistant) -> bool:
     Home Assistant has none until somebody saves the energy settings once,
     and has nothing to validate then.
     """
-    preferences = (await async_get_manager(hass)).data
-    if preferences is None:
-        return False
-
-    return any(
-        preferences.get(part)
-        for part in (
-            "energy_sources",
-            "device_consumption",
-            "device_consumption_water",
-            # Gas devices only exist from Home Assistant 2026.12.
-            "device_consumption_gas",
-        )
-    )
+    preferences = preferences_of(await async_get_manager(hass))
+    return any(preferences.get(part) for part in ("energy_sources", *DEVICE_LISTS))
 
 
 async def _async_entity_settings(hass: HomeAssistant) -> set[str]:
@@ -146,7 +135,7 @@ async def _async_entity_settings(hass: HomeAssistant) -> set[str]:
     that has to be there, because its value is read live while the dashboard
     adds things up.
     """
-    return _entity_settings_in((await async_get_manager(hass)).data or {})
+    return _entity_settings_in(preferences_of(await async_get_manager(hass)))
 
 
 async def async_unknown_energy_entities(hass: HomeAssistant) -> set[str]:
@@ -164,18 +153,9 @@ async def async_unknown_energy_entities(hass: HomeAssistant) -> set[str]:
 
     validation = await async_validate(hass)
     unknown: set[str] = set()
-    for issues_group in (
-        validation.energy_sources,
-        validation.device_consumption,
-        validation.device_consumption_water,
-        # Gas devices only exist from Home Assistant 2026.12.
-        getattr(validation, "device_consumption_gas", []),
-    ):
-        for issues in issues_group:
-            if (issue := issues.issues.get(_MISSING_ISSUE_TYPE)) is not None:
-                unknown.update(
-                    affected for affected, _detail in issue.affected_entities
-                )
+    for issues in issues_of(validation):
+        if (issue := issues.issues.get(_MISSING_ISSUE_TYPE)) is not None:
+            unknown.update(affected for affected, _detail in issue.affected_entities)
 
     # Home Assistant reports "entity not defined" for anything it cannot find
     # a state for, and having no state covers more than being unknown: an
@@ -316,7 +296,7 @@ def _source(source: dict[str, Any], unknown: set[str]) -> dict[str, Any] | None:
     if source.get("type") == "battery":
         return _battery(source, unknown)
 
-    # Solar, gas and water cannot do without their meters.
+    # Solar, the home, gas, water and heat cannot do without their meters.
     if any(
         source.get(meter) in unknown for meter in ("stat_energy_from", "stat_energy_to")
     ):
@@ -385,11 +365,7 @@ def energy_preferences_without(
         )
         cleaned["energy_sources"] = [source for source in sources if source]
 
-    for key in (
-        "device_consumption",
-        "device_consumption_water",
-        "device_consumption_gas",
-    ):
+    for key in DEVICE_LISTS:
         if key in preferences:
             cleaned[key] = _devices(copy.deepcopy(preferences[key]), unknown)
 

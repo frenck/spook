@@ -31,6 +31,7 @@ class SpookService(AbstractSpookService):
             ir.IssueSeverity,
         ),
         vol.Optional("persistent", default=False): cv.boolean,
+        vol.Optional("fixable", default=True): cv.boolean,
     }
 
     async def async_handle_service(self, call: ServiceCall) -> None:
@@ -38,12 +39,16 @@ class SpookService(AbstractSpookService):
         ir.async_create_issue(
             self.hass,
             domain=DOMAIN,
-            is_fixable=True,
+            is_fixable=call.data["fixable"],
             is_persistent=call.data["persistent"],
             issue_domain=call.data["domain"],
             issue_id=f"user_{call.data['issue_id']}",
             severity=call.data["severity"],
-            translation_key="user_issue",
+            # Home Assistant reads the text of an issue without a Submit button
+            # from another place, and one translation key cannot have both.
+            translation_key=(
+                "user_issue" if call.data["fixable"] else "user_issue_not_fixable"
+            ),
             translation_placeholders={
                 "title": call.data["title"],
                 "description": call.data["description"],

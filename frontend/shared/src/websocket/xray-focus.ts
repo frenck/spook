@@ -91,6 +91,8 @@ export interface XrayFocusStep {
   floor: XrayFocusFloor | null;
   /** `to` is in the room of its twin, without one of its own. */
   area_inherited: boolean;
+  /** `to` is in the room of the device it is a part of, without one of its own. */
+  area_from_whole: boolean;
 }
 
 /**

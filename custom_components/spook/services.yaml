@@ -5403,6 +5403,17 @@ repairs_create:
       required: false
       selector:
         boolean:
+    fixable:
+      name: Fixable
+      description: >-
+        When on, selecting Submit removes the issue. Turn off to show
+        Ignore instead. With either setting, use repairs.snooze to snooze
+        the issue or repairs.remove to remove it. Enable persistent to keep
+        it across Home Assistant restarts.
+      required: false
+      default: true
+      selector:
+        boolean:
 
 repairs_ignore_all:
   name: Ignore all issues 👻

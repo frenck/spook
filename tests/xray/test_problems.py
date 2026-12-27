@@ -27,6 +27,7 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.unknown_area_senso
     SpookRepair as UnknownAreaSensorsRepair,
 )
 from custom_components.spook.xray import problems as xray_problems
+from custom_components.spook.base.settings import async_get_settings
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.base.core_compat import async_is_issue_hidden
 from custom_components.spook.issues.exclusions import (
@@ -56,6 +57,7 @@ from custom_components.spook.xray.problems import (
 )
 from custom_components.spook.xray.unreachable import UNKNOWN, Unreachable
 from custom_components.spook.xray.usage import async_get_xray_usage, async_reach
+from tests.battery_device_helpers import async_follow_exclusions
 from tests.dispatcher_helpers import listen
 from tests.home_battery_helpers import async_make_home_battery
 from tests.xray.xray_problems_house import (
@@ -1226,7 +1228,7 @@ def test_every_note_spook_raises_about_itself_is_known() -> None:
     raises on its own is either a note about itself, skipped, or listed
     here as counting. A new one is neither until somebody says which.
     """
-    counts_in_xray = {"user_issue"}
+    counts_in_xray = {"user_issue", "user_issue_not_fixable"}
 
     raised = _keys_raised_outside_repairs()
 
@@ -1239,8 +1241,8 @@ def _keys_raised_outside_repairs() -> set[str]:
 
     Read from the source: every call to something named `async_create_issue`,
     however it is reached, outside `repairs.py` and other than on `self.`,
-    which is the base of Spook's repairs. Its key is a string or a constant
-    of the same module.
+    which is the base of Spook's repairs. Its key is a string, a constant of
+    the same module, or one of two strings.
     """
     package = Path(xray_problems.__file__).parent.parent
     keys: set[str] = set()
@@ -1274,9 +1276,12 @@ def _keys_raised_outside_repairs() -> set[str]:
             assert key is not None, f"{path}:{call.lineno} has no translation_key"
             if isinstance(key, ast.Name):
                 keys.add(constants[key.id])
-            else:
-                assert isinstance(key, ast.Constant), f"{path}:{call.lineno}"
-                keys.add(key.value)
+                continue
+
+            choices = [key.body, key.orelse] if isinstance(key, ast.IfExp) else [key]
+            for choice in choices:
+                assert isinstance(choice, ast.Constant), f"{path}:{call.lineno}"
+                keys.add(choice.value)
     return keys
 
 
@@ -1289,3 +1294,50 @@ def _creates_an_issue(func: ast.expr) -> bool:
         and func.attr == "async_create_issue"
         and not (isinstance(func.value, ast.Name) and func.value.id == "self")
     )
+
+
+@pytest.mark.parametrize("way", ["label", "list"])
+async def test_a_skipped_device_that_went_wants_no_look(
+    hass: HomeAssistant, house: ProblemsHouse, way: str
+) -> None:
+    """Test #3374: a device Spook's label or list keeps out is not unreachable.
+
+    Not in the room's problems, nor in the counts. It stays in the room:
+    skipping says not to report it, not to hide it. Taken off again, it
+    wants a look again.
+    """
+    await async_follow_exclusions(hass)
+    door = house.devices["Door"]
+    settings = async_get_settings(hass)
+    label_id = settings.exclusion_label_id
+    assert label_id is not None
+
+    def skip(*, skipped: bool) -> None:
+        if way == "label":
+            dr.async_get(hass).async_update_device(
+                door, labels={label_id} if skipped else set()
+            )
+        elif skipped:
+            settings.async_add_exclusion("device", door)
+        else:
+            settings.async_remove_exclusion("device", door)
+
+    skip(skipped=True)
+    await hass.async_block_till_done()
+    found = await _problems(hass)
+
+    assert door not in found["devices"]
+    (hall,) = (place for place in found["places"] if place["area"] == "hall")
+    assert door not in hall["devices"]
+    assert hall["total"] == EXPECTED["hall"]["total"]
+    assert hall["fine"] == 1
+    assert found["counts"]["unreachable"] == 4  # noqa: PLR2004
+    overview = async_overview(hass, await async_get_xray(hass).async_index())
+    assert overview["counts"]["unavailable"] == 4  # noqa: PLR2004
+
+    skip(skipped=False)
+    await hass.async_block_till_done()
+    found = await _problems(hass)
+
+    assert found["devices"][door]["mark"] == MARK_UNREACHABLE
+    assert found["counts"]["unreachable"] == 5  # noqa: PLR2004

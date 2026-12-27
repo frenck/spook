@@ -127,4 +127,5 @@ Every kind of issue Spook raises in Repairs, under the `spook` domain. An issue 
 - `unused_custom_integrations_by_hand`: "{integration} is installed, and nothing uses it". The custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not in your YAML configuration, and no other integration needs it. Fix offers: Remove this folder; Keep it, stop telling me; Let me do it myself. Documentation: https://spook.boo/homeassistant#unused-custom-integrations
 - `unused_labels`: "Unused label: {label}". The label {label} is not applied to any entity, device, or area, and nothing mentions it. Fix offers: Remove this unused label; Keep it, stop telling me; Let me fix it myself. Documentation: https://spook.boo/homeassistant#unused-labels
 - `user_issue`: "{title}". Its text is whatever the caller gave it. Fixable.
+- `user_issue_not_fixable`: "{title}". Its text is whatever the caller gave it.
 - `welcome`: "Spook moved in: start here". I am taking my first look around your home. What I find shows up here in Repairs, right below this note. Fixable.

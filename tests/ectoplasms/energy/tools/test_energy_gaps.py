@@ -35,6 +35,7 @@ from tests.ectoplasms.energy.tools.conftest import (
     offered,
     set_sensor,
 )
+from tests.energy_settings_helpers import async_save_energy, energy_lists
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -306,13 +307,14 @@ async def test_an_energy_sensor_on_the_dashboard_is_no_gap(
     Not with its energy sensor, and not with its power sensor either: that
     one is counted with the energy on the dashboard.
     """
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy"},
             ]
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user)
@@ -370,13 +372,14 @@ async def test_production_is_skipped(
         "sensor", "test", "dc_power", suggested_object_id="dc_power", device_id=inverter
     )
     set_sensor(hass, "dc_power", "1500", "W", POWER)
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "energy_sources": [
-                *(energy.data or {})["energy_sources"],
+                *energy_lists(energy)["energy_sources"],
                 {"type": "solar", "stat_energy_from": "sensor.inverter_energy"},
             ]
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user)
@@ -399,13 +402,14 @@ async def test_included_in_where_the_registry_shows_it(
     Only through the device registry: a lamp in the same room is nothing.
     """
     plug = _device_of(hass, "sensor.smart_plug_energy")
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy"},
             ]
-        }
+        },
     )
     _sensor_on_new_device(hass, "lamp_power", "Lamp", "W", POWER, via_device_id=plug)
     _sensor_on_new_device(hass, "desk_lamp_power", "Desk lamp", "W", POWER)
@@ -430,13 +434,14 @@ async def test_a_child_device_is_included_in_its_parent(
     warning, and an error from Home Assistant 2027.9.
     """
     plug = _device_of(hass, "sensor.smart_plug_energy")
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": "sensor.smart_plug_energy"},
             ]
-        }
+        },
     )
     device_registry = dr.async_get(hass)
     parent = device_registry.async_get(plug)
@@ -613,13 +618,14 @@ async def test_a_powercalc_group_without_a_device_is_one_device(
     assert "sensor.group_power" not in rows
     assert not result.data["skipped"]
 
-    await energy.async_update(
+    await async_save_energy(
+        energy,
         {
             "device_consumption": [
-                *(energy.data or {})["device_consumption"],
+                *energy_lists(energy)["device_consumption"],
                 {"stat_consumption": estimate},
             ]
-        }
+        },
     )
 
     result = await call(_NAME, hass_admin_user)

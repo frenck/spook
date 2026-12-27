@@ -8,6 +8,7 @@ afterEach(() => {
   document.body.innerHTML = "";
   document.head.innerHTML = "";
   document.documentElement.classList.remove("dark");
+  document.documentElement.style.backgroundColor = "";
   document.documentElement.removeAttribute("lang");
 });
 
@@ -48,6 +49,22 @@ describe("<spook-panel>", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
 
     element.hass = { ...hass, themes: { darkMode: false } };
+    await flushPromises();
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+  });
+
+  it("is dark in a dark theme that Home Assistant calls light", async () => {
+    document.documentElement.style.backgroundColor = "rgb(17, 17, 17)";
+    const { hass } = homeAssistant();
+    const themes = { darkMode: false, theme: "mine", themes: { mine: {} } };
+    const element = create();
+    element.hass = { ...hass, themes };
+    document.body.append(element);
+    await flushPromises();
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+
+    document.documentElement.style.backgroundColor = "rgb(250, 250, 250)";
+    element.hass = { ...hass, themes: { ...themes } };
     await flushPromises();
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });

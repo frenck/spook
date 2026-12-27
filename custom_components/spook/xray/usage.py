@@ -505,7 +505,7 @@ def _room(model: Model, device_id: str | None) -> str | None:
     """
     if device_id is None or (device := model.devices.get(device_id)) is None:
         return None
-    return None if device.area_inherited else device.area_id
+    return None if device.area_inherited or device.area_from_whole else device.area_id
 
 
 def _device_labels(

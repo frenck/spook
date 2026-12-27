@@ -129,9 +129,9 @@ UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: Final = "unused_custom_integrations_grace
 #: Days a new area, floor or label, or a blueprint added or edited, is left
 #: alone before the tidiness repairs judge it: time to finish setting it up.
 TIDINESS_GRACE_DAYS: Final = "tidiness_grace_days"
-#: Hours a low battery, an offline Zigbee or Z-Wave device, a waiting restart
-#: or reboot, or an integration that keeps retrying is left alone before it
-#: costs Spook's happiness.
+#: Hours a low battery, an offline Zigbee, Z-Wave or Matter device, a waiting
+#: restart or reboot, or an integration that keeps retrying is left alone
+#: before it costs Spook's happiness.
 HAPPINESS_COUNTS_AFTER_HOURS: Final = "happiness_counts_after_hours"
 #: Minutes an integration that failed to set up, or one that keeps retrying,
 #: is left alone before it shows on the failed integrations card. A failed

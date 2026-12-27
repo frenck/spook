@@ -3,7 +3,8 @@
 The automation, script and scene editors save through Home Assistant's
 config views: they validate, write the file and reload. Spook's tools use
 those very views, so what they save, and what they refuse, is exactly what
-the editor would.
+the editor would. From Home Assistant Core 2027.1 the views do it through an
+editor each of those integrations shares, and Spook uses that same editor.
 
 Kept apart from the writing itself, so a check of a draft validates with the
 same view a save does, without pulling in what a save needs.
@@ -21,10 +22,6 @@ from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.components.automation.config import (
     async_validate_config_item as async_validate_automation,
 )
-from homeassistant.components.config.automation import EditAutomationConfigView
-from homeassistant.components.config.scene import EditSceneConfigView
-from homeassistant.components.config.script import EditScriptConfigView
-from homeassistant.components.config.view import BaseEditConfigView
 from homeassistant.components.scene import DOMAIN as SCENE_DOMAIN
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.components.script.config import (
@@ -40,33 +37,126 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import slugify
 from homeassistant.util.hass_dict import HassKey
 
-# Home Assistant Core 2027.1 renamed the scene editor's schema, and made it
-# turn down a platform config or a list of scenes. Before, it is the scene
-# platform schema itself. Can go once Spook requires Core 2027.1 or later.
+# Home Assistant Core 2027.1 moved what the views do into an editor for each
+# file, which each integration hands out and the views share. Before, the views
+# do it themselves. The older half can go once Spook requires Core 2027.1 or
+# later.
 try:
-    from homeassistant.components.config.scene import SCENE_SCHEMA
-except ImportError:
-    from homeassistant.components.config.scene import (
-        PLATFORM_SCHEMA as SCENE_SCHEMA,
+    from homeassistant.components.automation import (
+        async_get_config_editor as async_get_automation_editor,
     )
+    from homeassistant.components.scene import (
+        async_get_config_editor as async_get_scene_editor,
+    )
+    from homeassistant.components.script import (
+        async_get_config_editor as async_get_script_editor,
+    )
+except ImportError:
+    from homeassistant.components.config.automation import EditAutomationConfigView
+    from homeassistant.components.config.scene import EditSceneConfigView
+    from homeassistant.components.config.script import EditScriptConfigView
+    from homeassistant.components.config.view import BaseEditConfigView
+
+    # Early builds of Core 2027.1 have the views, with a scene schema that
+    # turns down a platform config or a list of scenes. Before, it is the
+    # scene platform schema itself.
+    try:
+        from homeassistant.components.config.scene import SCENE_SCHEMA
+    except ImportError:
+        from homeassistant.components.config.scene import (
+            PLATFORM_SCHEMA as SCENE_SCHEMA,
+        )
+
+    SHARED_EDITORS: Final = False
+else:
+    SHARED_EDITORS: Final = True  # type: ignore[misc]
 
 if TYPE_CHECKING:
+    import asyncio
+    from collections.abc import Awaitable, Callable
+
     from homeassistant.core import HomeAssistant
 
 # What a draft is checked under when it has no ID of its own yet. A valid
 # ID for all three: the scripts' one turns down only a few action names.
 DRAFT_KEY: Final = "draft"
 
-_VIEWS: HassKey[dict[str, BaseEditConfigView[Any]]] = HassKey("spook_config_views")
+_VIEWS: HassKey[dict[str, Any]] = HassKey("spook_config_views")
 
 
-def registered_view(hass: HomeAssistant, domain: str) -> BaseEditConfigView[Any] | None:
+class SharedEditor:
+    """The editor an integration shares, used the way the older views are.
+
+    Its lock is the one a save in the editor holds, and its checks, its IDs and
+    its key order are the editor's own: it is the very same editor. What it
+    does inside its lock is not handed out, so it is used the way the views
+    were: Spook holds the lock, reads, puts, and writes itself.
+    """
+
+    #: The older views check a scene with a schema. The editors have a
+    #: validator for all three.
+    data_schema: Callable[[Any], Any] | None = None
+
+    def __init__(self, editor: Any) -> None:
+        """Wrap the editor of one file."""
+        self.editor = editor
+        self.path: str = editor.path
+        self.key_schema: Callable[[Any], str] = editor.key_schema
+        self.data_validator: Callable[
+            [HomeAssistant, str, dict[str, Any]], Awaitable[Any]
+        ] = editor.async_validate
+
+    @property
+    def mutation_lock(self) -> asyncio.Lock:
+        """Return the lock the editor holds while it reads and writes."""
+        # pylint: disable-next=protected-access
+        return self.editor._lock  # type: ignore[no-any-return] # noqa: SLF001
+
+    async def read_config(self, _hass: HomeAssistant) -> Any:
+        """Return what the file holds."""
+        # pylint: disable-next=protected-access
+        return await self.editor._async_read()  # noqa: SLF001
+
+    def _get_value(self, _hass: HomeAssistant, data: Any, config_key: str) -> Any:
+        """Return the one stored under this key, None if it is not there."""
+        # pylint: disable-next=protected-access
+        return self.editor._get_value(data, config_key)  # noqa: SLF001
+
+    def _write_value(
+        self, _hass: HomeAssistant, data: Any, config_key: str, new_value: Any
+    ) -> None:
+        """Put one in the file contents."""
+        # pylint: disable-next=protected-access
+        self.editor._write_value(data, config_key, new_value)  # noqa: SLF001
+
+    def _delete_value(self, _hass: HomeAssistant, data: Any, config_key: str) -> Any:
+        """Take one out of the file contents."""
+        # pylint: disable-next=protected-access
+        return self.editor._delete_value(data, config_key)  # noqa: SLF001
+
+
+def _shared_editor(hass: HomeAssistant, domain: str) -> SharedEditor:
+    """Return the editor this integration shares with the config views."""
+    if domain == AUTOMATION_DOMAIN:
+        return SharedEditor(async_get_automation_editor(hass))
+    if domain == SCRIPT_DOMAIN:
+        return SharedEditor(async_get_script_editor(hass))
+    return SharedEditor(async_get_scene_editor(hass))
+
+
+def registered_view(hass: HomeAssistant, domain: str) -> Any | None:
     """Return the view the config integration registered for this domain.
 
     Home Assistant keeps no reference to it but the route it serves: its
     handler is a closure over the view. Read with `inspect`, which is what
     reading a closure is for, and only taken when it is the editor's view.
+
+    From Home Assistant Core 2027.1 there is no need to look for it: the
+    editor behind the view is handed out, and the same for every caller.
     """
+    if SHARED_EDITORS:
+        return _shared_editor(hass, domain)
+
     if (http := getattr(hass, "http", None)) is None:
         return None
 
@@ -83,7 +173,7 @@ def registered_view(hass: HomeAssistant, domain: str) -> BaseEditConfigView[Any]
     return None
 
 
-def editor_view(hass: HomeAssistant, domain: str) -> BaseEditConfigView[Any]:
+def editor_view(hass: HomeAssistant, domain: str) -> Any:
     """Return the editor's view for automations, scripts or scenes.
 
     The one the config integration registered, so its lock is shared with
