@@ -1,1 +1,33 @@
-{}
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Forrás entitás",
+                    "name": "Megnevezés",
+                    "states": "Csak ezekre az állapotokra váltás számít"
+                },
+                "data_description": {
+                    "states": "Hagyd üresen, ha azt szeretnéd látni, mióta van a forrás a mostani állapotában. Ha megadsz egyet, például `on`, azt mutatja, mikor váltott utoljára arra az állapotra, és ez megmarad akkor is, ha az állapot újra megváltozik."
+                },
+                "description": "Ez a segéd megmutatja, mióta van egy entitás az állapotában, és ezt újraindítás után is megőrzi. Ha az entitás egy pillanatra nem elérhető, az nem számít változásnak.",
+                "title": "Állapotban töltött idő 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Forrás entitás",
+                    "states": "Csak ezekre az állapotokra váltás számít"
+                },
+                "data_description": {
+                    "states": "Hagyd üresen, ha azt szeretnéd látni, mióta van a forrás a mostani állapotában. Ha megadsz egyet, például `on`, azt mutatja, mikor váltott utoljára arra az állapotra, és ez megmarad akkor is, ha az állapot újra megváltozik."
+                },
+                "title": "Állapotban töltött idő 👻"
+            }
+        }
+    },
+    "title": "Állapotban töltött idő 👻"
+}
