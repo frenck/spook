@@ -486,8 +486,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "64751d490d13a82d",
-      "source": "e67b3a2cee416219",
+      "hash": "e6c0f818757a55d3",
+      "source": "531419c0a07c5623",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -519,8 +519,8 @@
         "list of strings": "lista de cadenas",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-27"
     },
     {
       "id": "repair-issue-resolved",

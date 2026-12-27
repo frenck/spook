@@ -501,8 +501,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "9073783e4df890ba",
-      "source": "e67b3a2cee416219",
+      "hash": "c804e18f8e0b1eaf",
+      "source": "531419c0a07c5623",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -536,8 +536,8 @@
         "list": "lista",
         "list of strings": "lista di stringhe"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-27"
     },
     {
       "id": "repair-issue-resolved",

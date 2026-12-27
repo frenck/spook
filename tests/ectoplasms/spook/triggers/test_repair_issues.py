@@ -38,6 +38,7 @@ def _raise(
     domain: str = "demo",
     issue_id: str = "boiler",
     severity: ir.IssueSeverity = ir.IssueSeverity.WARNING,
+    placeholders: dict[str, str] | None = None,
 ) -> None:
     """Report a repair issue, the way an integration would."""
     ir.async_create_issue(
@@ -47,6 +48,7 @@ def _raise(
         is_fixable=False,
         severity=severity,
         translation_key=issue_id,
+        translation_placeholders=placeholders,
     )
 
 
@@ -57,7 +59,11 @@ async def _condition(hass: HomeAssistant, **options: list[str]) -> SpookConditio
     return condition
 
 
-async def _automation(hass: HomeAssistant, triggers: list[dict]) -> list[dict]:
+async def _automation(
+    hass: HomeAssistant,
+    triggers: list[dict],
+    data: dict[str, str] | None = None,
+) -> list[dict]:
     """Set up an automation on the given triggers and record every run."""
     ran: list[dict] = []
 
@@ -77,7 +83,8 @@ async def _automation(hass: HomeAssistant, triggers: list[dict]) -> list[dict]:
                     "action": [
                         {
                             "action": "test.mark",
-                            "data": {
+                            "data": data
+                            or {
                                 "domain": "{{ trigger.domain }}",
                                 "issue_id": "{{ trigger.issue_id }}",
                                 "severity": "{{ trigger.severity | default('none') }}",
@@ -129,6 +136,41 @@ async def test_it_fires_when_an_issue_turns_up(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
 
     assert ran == [{"domain": "demo", "issue_id": "boiler", "severity": "error"}]
+
+
+@pytest.mark.parametrize(
+    ("placeholders", "expected"),
+    [
+        (
+            {"title": "Freezer is warm", "description": "It is -4 °C in there."},
+            {"title": "Freezer is warm", "description": "It is -4 °C in there."},
+        ),
+        (None, {"title": "nothing", "description": "nothing"}),
+    ],
+)
+async def test_it_carries_what_fills_in_the_text(
+    hass: HomeAssistant,
+    placeholders: dict[str, str] | None,
+    expected: dict[str, str],
+) -> None:
+    """The text of a `repairs.create` issue is in its placeholders.
+
+    An issue without any has none to give, and a template with a default for
+    that has to keep working.
+    """
+    ran = await _automation(
+        hass,
+        [{"platform": "spook.repair_issue_created"}],
+        {
+            key: f"{{{{ trigger.translation_placeholders.{key} | default('nothing') }}}}"
+            for key in ("title", "description")
+        },
+    )
+
+    _raise(hass, placeholders=placeholders)
+    await hass.async_block_till_done()
+
+    assert ran == [expected]
 
 
 async def test_reporting_the_same_issue_again_does_not_fire(

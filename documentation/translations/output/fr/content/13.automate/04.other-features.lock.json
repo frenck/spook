@@ -498,8 +498,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "56809a9f32ca7c34",
-      "source": "e67b3a2cee416219",
+      "hash": "51f60ca4cd2287a3",
+      "source": "531419c0a07c5623",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -532,8 +532,8 @@
         "list of strings": "liste de chaînes",
         "list": "liste"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-27"
     },
     {
       "id": "repair-issue-resolved",
