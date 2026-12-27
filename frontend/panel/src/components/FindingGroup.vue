@@ -19,6 +19,7 @@ import {
   isUrgent,
   issueMenu,
   opensAtFirst,
+  vscodeMenuItem,
   type FindingGroup,
 } from "../findings";
 import { useHass } from "../hass";
@@ -38,6 +39,8 @@ const props = defineProps<{
   cameBack: (issue: RepairsIssue) => boolean;
   /** Where X-ray shows the thing, when it has a page for it. */
   xray?: string;
+  /** Whether VS Code can open the thing. */
+  inVscode?: boolean;
   /** Skipped from here: gone once Spook has looked again. */
   keptOut?: boolean;
   /** Skipping, or taking that back, is on its way. */
@@ -51,6 +54,8 @@ const emit = defineEmits<{
   ignoreAll: [];
   keepOut: [];
   letBackIn: [];
+  /** With the finding to land on, or without for the thing as a whole. */
+  openInVscode: [issue?: RepairsIssue];
 }>();
 
 const hass = useHass();
@@ -131,13 +136,21 @@ const showsLines = computed(() => foldable.value && unfolded.value);
 
 const menu = computed(() => {
   const onlyIssue = only.value;
+  const vscode = t("code_editor.vscode.label");
   const items: DropdownMenuItem[] = onlyIssue
     ? issueMenu(
         onlyIssue,
-        { ignore: t("repairs.ignore"), learnMore: t("repairs.learn_more") },
+        {
+          ignore: t("repairs.ignore"),
+          learnMore: t("repairs.learn_more"),
+          vscode,
+        },
         () => emit("ignore", onlyIssue),
+        props.inVscode ? () => emit("openInVscode", onlyIssue) : undefined,
       )
-    : [];
+    : props.inVscode
+      ? [vscodeMenuItem(vscode, () => emit("openInVscode"))]
+      : [];
   if (props.group.owner && props.name) {
     items.push({
       label: t("repairs.keep_out", { name: props.name.name }),
@@ -310,7 +323,9 @@ const menu = computed(() => {
         :issue="issue"
         :checks="checksOf(issue)"
         :came-back="cameBack(issue)"
+        :in-vscode="inVscode"
         @ignore="emit('ignore', issue)"
+        @open-in-vscode="emit('openInVscode', issue)"
         @undo="emit('undo', issue)"
       />
     </div>

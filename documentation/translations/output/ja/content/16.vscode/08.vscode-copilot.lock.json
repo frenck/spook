@@ -1,0 +1,105 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/08.vscode-copilot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/08.vscode-copilot.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d5a9044aee2ec3d4",
+      "source": "d7aa7fef264398c0",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "1010da6533698a7c",
+      "source": "c4d2d88fda29ea0c",
+      "glossary": {
+        "automation": "オートメーション"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "it-just-knows",
+      "hash": "7874e60019774539",
+      "source": "1783093fb37e6f7b",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "asking-about-what-is-in-front-of-you",
+      "hash": "d34ad48077352e6e",
+      "source": "0773c095c8699e11",
+      "glossary": {
+        "custom integration": "カスタム統合",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "integration": "統合",
+        "logs": "ログ",
+        "repair": "修復"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "guided-workflows",
+      "hash": "f4314872af694fe0",
+      "source": "c6e82f8d76553c83",
+      "glossary": {
+        "alert": "アラート",
+        "automation": "オートメーション"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "checks-copilot-can-run",
+      "hash": "5688820b2aafd697",
+      "source": "61a1345b61ef6f17",
+      "glossary": {
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "tools": "ツール"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reviewing-a-suggestion",
+      "hash": "3a8c805db9ba21a9",
+      "source": "faf33851ad9075d8",
+      "glossary": {
+        "area": "エリア",
+        "device": "デバイス"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "your-home-through-mcp",
+      "hash": "7a8bc0c8c8dc2a45",
+      "source": "3c99056083e963c8",
+      "glossary": {
+        "AI agent": "AIエージェント",
+        "sidebar": "サイドバー",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    }
+  ]
+}

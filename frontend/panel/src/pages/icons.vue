@@ -26,6 +26,7 @@
  * exist. The search, the set and the icon that is open are in the address,
  * so a search is a link.
  */
+import { referralLink } from "@spook/shared/referral";
 import {
   computed,
   nextTick,
@@ -61,7 +62,7 @@ import {
 } from "../icon-browser";
 import { iconsInUse } from "../icon-usages";
 
-const DOCUMENTATION = "https://spook.boo/icons#your-own-icons";
+const DOCUMENTATION = referralLink("https://spook.boo/icons#your-own-icons");
 
 // Where the folder is, until Spook says so itself.
 const FOLDER = "spook/icons";

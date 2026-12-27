@@ -215,6 +215,12 @@ export interface HomeAssistant {
 
   /** The websocket connection the frontend holds to Home Assistant. */
   connection: {
+    /** Sends a command, and resolves with what Home Assistant answers. */
+    sendMessagePromise<Result>(message: {
+      type: string;
+      [key: string]: unknown;
+    }): Promise<Result>;
+
     /**
      * Calls back on every event of this type. Resolves with what stops it,
      * once Home Assistant confirmed the subscription.

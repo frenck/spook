@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from "@nuxt/ui";
 
-const { sections, currentSection, tabs } = useDocsNavigation();
+const { sections, currentSection, currentGroup, tabs } = useDocsNavigation();
 
 const route = useRoute();
 const { t } = useI18n();
@@ -28,10 +28,12 @@ const compact = (count: number) =>
     maximumFractionDigits: 1,
   }).format(count);
 
-// Themes and Icons have their own place in the header, so they light up
-// there, and Docs does not.
+// Themes, Icons and VS Code have their own place in the header, so they light
+// up there, and Docs does not. VS Code is a whole group of the docs: every
+// page in it counts.
 const onThemes = computed(() => pagePath.value === "/themes");
 const onIcons = computed(() => pagePath.value === "/icons");
+const onVSCode = computed(() => currentGroup.value?.path === "/vscode");
 const docs = computed(() =>
   sections.value.find((section) => section.key === "docs"),
 );
@@ -73,11 +75,20 @@ const items = computed<NavigationMenuItem[]>(() => [
     active: onIcons.value,
   },
   {
+    label: t("nav.vscode"),
+    icon: "i-mdi-microsoft-visual-studio-code",
+    to: localTo("/vscode"),
+    active: onVSCode.value,
+  },
+  {
     label: t("nav.docs"),
     icon: docs.value?.icon,
     to: docs.value?.to,
     active:
-      currentSection.value?.key === "docs" && !onThemes.value && !onIcons.value,
+      currentSection.value?.key === "docs" &&
+      !onThemes.value &&
+      !onIcons.value &&
+      !onVSCode.value,
   },
   ...(hasPosts.value
     ? [
@@ -160,7 +171,7 @@ const more = computed(() => [
         color="neutral"
         variant="ghost"
         icon="i-mdi-github"
-        to="https://github.com/frenck/spook"
+        :to="outboundLink('https://github.com/frenck/spook')"
         target="_blank"
         :aria-label="
           outside?.stars

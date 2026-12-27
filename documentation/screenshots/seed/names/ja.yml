@@ -44,9 +44,12 @@ input_boolean:
   bedroom_lamp: 寝室のランプ
   dehumidifier_power: 除湿機の電源
   guest_mode: ゲストモード
+  hallway_motion: 廊下の人感センサー
+  sleep_mode: おやすみモード
 
 input_number:
   bedroom_temperature: 寝室の温度
+  hallway_lux: 廊下の明るさ
   kitchen_fan_speed: 換気扇の強さの記憶
 
 input_select:
@@ -86,6 +89,9 @@ device_tracker:
   new_phone: 新しいスマートフォン
 
 automation:
+  hallway_motion:
+    name: 人が通ったら廊下の照明
+    description: 暗いときに人が通ると、廊下の照明をつけます。
   hallway_light_at_sunset:
     name: 日没に廊下の照明をつける
     description: 日が沈んだら廊下の照明をつけます。

@@ -55,6 +55,7 @@ from homeassistant.loader import (
 from ..base.core_compat import async_get_child_devices_for_parent
 from ..const import DOMAIN
 from ..dashboards.tools import fingerprint
+from ..issues.documentation import help_link
 from ..llm_tools.base import DEFAULT_LIMIT, MAX_LIMIT
 from ..ui_helpers.writing import async_used_by
 from .finding import (
@@ -431,7 +432,7 @@ def entry_refusal(entry: ConfigEntry) -> str | None:
         return (
             "This is Spook itself. Deselect the Spook API everywhere first, "
             "then remove it in Settings, Devices & services, as "
-            "https://spook.boo/uninstalling describes. Nothing was removed."
+            f"{help_link('https://spook.boo/uninstalling')} describes. Nothing was removed."
         )
     return None
 

@@ -80,7 +80,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         # counts UTF-16 code units: a character past U+FFFF, like most
         # emoji, is two of those. Without this, every mark after one sits off.
         if not text.isascii():
-            in_utf16 = _in_utf16(
+            in_utf16 = places_in_utf16(
                 text, {finding[side] for finding in findings for side in ("from", "to")}
             )
             for finding in findings:
@@ -90,7 +90,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         connection.send_result(msg["id"], {"findings": findings})
 
 
-def _in_utf16(text: str, indexes: set[int]) -> dict[int, int]:
+def places_in_utf16(text: str, indexes: set[int]) -> dict[int, int]:
     """Return where characters of the text are, in UTF-16 code units.
 
     In one go through the text, however many there are: a character past

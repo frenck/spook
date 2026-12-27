@@ -1,0 +1,120 @@
+import { commands, type ExtensionContext, type Uri, window } from "vscode";
+
+import { displayName } from "../../../connection/home.ts";
+import { homeName } from "../../../connection/home-name.ts";
+import type { Remote } from "../../../connection/session.ts";
+import { compareText, t } from "../../../i18n.ts";
+import type { Draft } from "../../drafts/draft.ts";
+import { showFailure } from "../../open-update.ts";
+import type { ExplorerFile } from "../explorer-model.ts";
+import { changeRegistry, registryTarget } from "../registry-change.ts";
+import { type Label, labelOptions, sameLabels } from "./label-options.ts";
+
+type Expected = NonNullable<ReturnType<typeof labelOptions>>["expected"];
+
+function applyLabels(remote: Remote, expected: Expected, labels: Label[]) {
+  return changeRegistry(
+    remote,
+    "spook/editor/change_labels",
+    { ...expected, labels },
+    {
+      conflict: t(
+        "The item or labels changed in Home Assistant. Refresh and choose again.",
+      ),
+      unconfirmed: t(
+        "Could not confirm the labels for {0} on {1}. Refresh Home before trying again.",
+        expected.entity_id,
+        homeName(remote),
+      ),
+    },
+    (answer) => sameLabels(answer.labels, labels),
+  );
+}
+
+export function registerLabelChange(
+  context: ExtensionContext,
+  current: () => Remote | undefined,
+  lookup: (uri: Uri) => Draft | undefined,
+) {
+  async function change(source?: ExplorerFile | Uri) {
+    const target = registryTarget(
+      source,
+      current(),
+      lookup,
+      "editor.change_labels",
+      "labels",
+    );
+    if (!target) return;
+    const { remote, id, node, uri, draft } = target;
+    const value = await remote.client.request("spook/editor/label_options", {
+      entity_id: id,
+    });
+    if (current() !== remote) return;
+    const options = labelOptions(value, id);
+    if (!options || !target.matches(options.expected))
+      throw new Error(
+        t(
+          "This item or its labels changed. Refresh Home or reload the item before changing labels.",
+        ),
+      );
+    const { expected, available } = options;
+    const here = () =>
+      current() === remote &&
+      (node
+        ? node.ref.id === id
+        : uri &&
+          lookup(uri) === draft &&
+          draft?.ref.id === id &&
+          draft.revision === expected.revision);
+    if (!here()) return;
+    const home = homeName(remote);
+    if (!available.length) {
+      void window.showInformationMessage(
+        t("No labels exist on {0}. Create one in Home Assistant first.", home),
+      );
+      return;
+    }
+
+    const before = new Set(expected.current.map((label) => label.id));
+    const choices = available
+      .sort((a, b) => compareText(a.name, b.name) || compareText(a.id, b.id))
+      .map((label) => ({
+        label: displayName(label.name, label.id),
+        description: label.id,
+        picked: before.has(label.id),
+        value: label,
+      }));
+    const picked = await window.showQuickPick(choices, {
+      title: `${t("Change labels")} · ${id} · ${home}`,
+      placeHolder: t(
+        "Select the labels to keep or add. Clear all to remove every label.",
+      ),
+      canPickMany: true,
+      matchOnDescription: true,
+    });
+    if (!picked || !here()) return;
+    const selected = picked.map((item) => item.value);
+    const after = new Set(selected.map((label) => label.id));
+    if (choices.every(({ value: { id } }) => before.has(id) === after.has(id)))
+      return;
+    await applyLabels(remote, expected, selected);
+    if (here())
+      window.setStatusBarMessage(
+        "$(check) " + t("Updated labels for {0}", id) + " · " + home,
+        3500,
+      );
+  }
+
+  context.subscriptions.push(
+    commands.registerCommand(
+      "spook.changeLabels",
+      async (source?: ExplorerFile | Uri) => {
+        try {
+          await change(source);
+        } catch (error) {
+          showFailure(error, t("Could not change these labels."));
+        }
+      },
+    ),
+  );
+}

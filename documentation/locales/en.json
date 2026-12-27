@@ -7,6 +7,7 @@
     "docs": "Docs",
     "themes": "Themes",
     "icons": "Icons",
+    "vscode": "VS Code",
     "blog": "Blog",
     "about": "About",
     "overview": "Overview",
@@ -26,6 +27,7 @@
       "dashboards": "Dashboards",
       "themes": "Themes",
       "icons": "Icons",
+      "vscode": "VS Code",
       "ai-agents": "AI agents",
       "reference": "Reference",
       "enhanced-integrations": "Integrations",
@@ -166,6 +168,7 @@
     "codeEditorText": "Spook reads along when you write YAML or a template: names behind IDs, checks before you save, and what happens in your home right now.",
     "assistants": "AI agents",
     "assistantsCount": "For administrators",
+    "vscodeText": "Edit your automations, scripts, scenes and dashboards in Visual Studio Code, with live values from your home and the runs that show what happened.",
     "assistantsText": "Connect the AI app you already use, like ChatGPT, Claude or Copilot, and ask what is wrong in your home, where something is used, or whether a draft automation holds up.",
     "themes": "Themes",
     "themesText": "Over thirty themes for Home Assistant, in light and dark: for your eyes, for your screen, classics from your code editor, and some just for fun.",
@@ -486,6 +489,14 @@
       "question": "What's wrong with my home?",
       "answer": "Spook 👻 found two things. The Garden hub integration did not set up, and keeps retrying. And three batteries are low: the porch, outside temperature and shed sensors.",
       "sketch": "A sketch of a conversation, not a screenshot."
+    },
+    "vscode": {
+      "headline": "Visual Studio Code 🧑‍💻",
+      "title": "Rather write it yourself?",
+      "description": "Spook for Home Assistant is also available as an extension for Visual Studio Code. Open an automation by its name, edit it as YAML, and save it straight back. No files, no SSH, no Samba. While you type, I show what your home says right now, and I take a run back to the line where it stopped.",
+      "more": "Spook in VS Code",
+      "install": "Install the extension",
+      "alt": "VS Code in Spook's colors, with the Home Assistant sidebar of a home and Welcome to Spook: connect to a remote Home Assistant, your homes, and what the sidebar and Explorer are for."
     },
     "steps": {
       "headline": "How the haunting works 🕯️",

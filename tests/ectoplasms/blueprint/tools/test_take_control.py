@@ -17,6 +17,8 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util.yaml import dump
 
 from custom_components.spook.writing.config_writing import async_reload, kind_of
+from custom_components.spook.writing.last_writes import LastWrite, Writer, last_write
+from custom_components.spook.writing.managed_editor import AUTOMATIONS
 
 from .conftest import (
     IMPORTED_PATH,
@@ -97,6 +99,7 @@ async def test_take_control_once_confirmed_keeps_id_and_name(
 ) -> None:
     """Test the confirm saves plain config under the same ID, and it runs."""
     unique_id = er.async_get(hass).async_get(_KITCHEN).unique_id
+    opened = await AUTOMATIONS.async_open(hass, _KITCHEN)
     preview = await call(hass, _TAKE_CONTROL, hass_admin_user, entity_id=_KITCHEN)
 
     refused = await call(
@@ -117,6 +120,10 @@ async def test_take_control_once_confirmed_keeps_id_and_name(
     assert result.data["action"] == "taken_control"
     assert result.data["loaded"] is True
     assert result.data["before"]["use_blueprint"]["path"] == MOTION_LIGHT_PATH
+
+    # VS Code can tell that an agent did this.
+    now = await AUTOMATIONS.async_open(hass, _KITCHEN)
+    assert last_write(hass, now.revision) == LastWrite(Writer.AGENT, (opened.revision,))
 
     stored = _stored(hass, "1700000000000")
     assert stored == {"id": "1700000000000", **_KITCHEN_FILLED_IN}

@@ -46,9 +46,12 @@ input_boolean:
   bedroom_lamp: 卧室台灯
   dehumidifier_power: 除湿机电源
   guest_mode: 访客模式
+  hallway_motion: 走廊有人移动
+  sleep_mode: 睡眠模式
 
 input_number:
   bedroom_temperature: 卧室温度
+  hallway_lux: 走廊亮度
   kitchen_fan_speed: 油烟机档位记忆
 
 input_select:
@@ -88,6 +91,9 @@ device_tracker:
   new_phone: 新手机
 
 automation:
+  hallway_motion:
+    name: 走廊有人时开灯
+    description: 天黑时有人经过，就打开走廊灯。
   hallway_light_at_sunset:
     name: 日落时打开走廊灯
     description: 太阳下山时打开走廊灯。

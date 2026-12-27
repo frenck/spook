@@ -38,6 +38,7 @@ body:
         - A trigger or condition
         - A helper (like inverse, calibration, or time in state)
         - An entity Spook adds
+        - The VS Code extension
         - Setting Spook up, or updating it
         - Something else
 
@@ -99,6 +100,14 @@ body:
       label: Anything in the logs?
       description: >-
         Check your [Home Assistant logs](https://my.home-assistant.io/redirect/logs/) for anything related, and paste it here. Want more detail? Turn on debug logging for Spook on its page under **Settings** > **Devices & services**, try again, and paste what that shows.
+      render: plain text
+
+  - type: textarea
+    id: vscode
+    attributes:
+      label: The report from VS Code
+      description: >-
+        Only for the VS Code extension. Run **Spook: Report a Problem…** from the Command Palette in VS Code, choose **Copy and Open the Issue Form**, and paste it here. It shows you everything it copies before it does.
       render: plain text
 
   - type: textarea

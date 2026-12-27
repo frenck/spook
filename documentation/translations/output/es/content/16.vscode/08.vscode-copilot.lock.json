@@ -1,0 +1,105 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/08.vscode-copilot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/08.vscode-copilot.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d5a9044aee2ec3d4",
+      "source": "d7aa7fef264398c0",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "f12dc1b53e15f9bf",
+      "source": "c4d2d88fda29ea0c",
+      "glossary": {
+        "automation": "automatización"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "it-just-knows",
+      "hash": "8cb91a20333f292a",
+      "source": "1783093fb37e6f7b",
+      "glossary": {
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "script": "script",
+        "template": "plantilla",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "asking-about-what-is-in-front-of-you",
+      "hash": "c8aa710917381d69",
+      "source": "0773c095c8699e11",
+      "glossary": {
+        "custom integration": "integración personalizada",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "integration": "integración",
+        "logs": "registros",
+        "repair": "reparación"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "guided-workflows",
+      "hash": "f9f8fbc8351ccef1",
+      "source": "c6e82f8d76553c83",
+      "glossary": {
+        "alert": "alerta",
+        "automation": "automatización"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "checks-copilot-can-run",
+      "hash": "7275406d309dd587",
+      "source": "61a1345b61ef6f17",
+      "glossary": {
+        "automation": "automatización",
+        "entity": "entidad",
+        "restart": "reiniciar",
+        "script": "script",
+        "trigger": "disparador",
+        "tools": "herramientas"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reviewing-a-suggestion",
+      "hash": "14477a2f29de2690",
+      "source": "faf33851ad9075d8",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "your-home-through-mcp",
+      "hash": "06bf9401ebcc5820",
+      "source": "3c99056083e963c8",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "sidebar": "panel lateral",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    }
+  ]
+}

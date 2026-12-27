@@ -44,9 +44,12 @@ input_boolean:
   bedroom_lamp: Lampe de la chambre
   dehumidifier_power: Alimentation déshumidificateur
   guest_mode: Mode invités
+  hallway_motion: Mouvement dans le couloir
+  sleep_mode: Mode sommeil
 
 input_number:
   bedroom_temperature: Température de la chambre
+  hallway_lux: Luminosité du couloir
   kitchen_fan_speed: Mémoire de la hotte
 
 input_select:
@@ -86,6 +89,9 @@ device_tracker:
   new_phone: Nouveau téléphone
 
 automation:
+  hallway_motion:
+    name: Lumière du couloir au passage
+    description: "Allume la lumière du couloir quand quelqu'un passe dans le noir."
   hallway_light_at_sunset:
     name: Lumière du couloir au coucher du soleil
     description: Allume la lumière du couloir quand le soleil se couche.

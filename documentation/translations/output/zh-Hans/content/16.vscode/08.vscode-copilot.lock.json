@@ -1,0 +1,105 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/08.vscode-copilot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/08.vscode-copilot.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d5a9044aee2ec3d4",
+      "source": "d7aa7fef264398c0",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "9ad57e5a6da4cb7d",
+      "source": "c4d2d88fda29ea0c",
+      "glossary": {
+        "automation": "自动化"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "it-just-knows",
+      "hash": "634a57344b1ed0b7",
+      "source": "1783093fb37e6f7b",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "script": "脚本",
+        "template": "模板",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "asking-about-what-is-in-front-of-you",
+      "hash": "dd3af460c4c325ca",
+      "source": "0773c095c8699e11",
+      "glossary": {
+        "custom integration": "自定义集成",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "integration": "集成",
+        "logs": "日志",
+        "repair": "修复"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "guided-workflows",
+      "hash": "9f7555f2b6bc4c73",
+      "source": "c6e82f8d76553c83",
+      "glossary": {
+        "alert": "警报",
+        "automation": "自动化"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "checks-copilot-can-run",
+      "hash": "b2f0569801983af8",
+      "source": "61a1345b61ef6f17",
+      "glossary": {
+        "automation": "自动化",
+        "entity": "实体",
+        "restart": "重启",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reviewing-a-suggestion",
+      "hash": "54f1a9fa79824a9c",
+      "source": "faf33851ad9075d8",
+      "glossary": {
+        "area": "区域",
+        "device": "设备"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "your-home-through-mcp",
+      "hash": "33e3b1398b6d2ace",
+      "source": "3c99056083e963c8",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "sidebar": "侧边栏",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    }
+  ]
+}

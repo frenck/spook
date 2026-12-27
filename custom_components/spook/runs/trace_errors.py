@@ -10,7 +10,7 @@ what cleans diagnostics; a plain word like this is not, so it goes.
 from __future__ import annotations
 
 import re
-from typing import Final
+from typing import Any, Final
 
 from ..house.integration_diagnostics import without_secrets
 
@@ -98,3 +98,36 @@ def safe_error_message(message: str) -> str:
     message = _CONVERSION_VALUE.sub(r"\g<lead><value>", message)
     message = _CREDENTIAL_FIELD.sub(r"\g<lead><secret>", message)
     return str(without_secrets(message))[:_MESSAGE_LENGTH]
+
+
+def aborting_error(steps: dict[str, list[dict[str, Any]]]) -> tuple[str, str] | None:
+    """Return where an aborted run failed, and the error as it was given.
+
+    Home Assistant ends a run as aborted for two reasons: a step that ended
+    it with an error, like a stop, and a condition step in the actions that
+    did not hold. A step with an error keeps it, a condition clears it. None
+    means there is no error, so a condition ended the run.
+    """
+    ran = [
+        (str(element.get("timestamp")), order, path, element)
+        for order, (path, elements) in enumerate(steps.items())
+        for element in elements
+    ]
+    if not ran:
+        return None
+
+    # The step that ended the run is the last one to run. An earlier step
+    # can keep an error of its own, with continue_on_error, that did not.
+    _, _, path, last = max(ran, key=lambda step: (step[0], step[1]))
+    if step_error := last.get("error"):
+        return path, str(step_error)
+
+    # In parallel, the branch that stopped with an error is not always the
+    # last to run: Home Assistant waits for the others first. The error is
+    # then on the step around them, so the steps around the last one count.
+    around = [
+        (other, str(element["error"]))
+        for _, _, other, element in ran
+        if element.get("error") and path.startswith(f"{other}/")
+    ]
+    return max(around, key=lambda step: len(step[0]), default=None)

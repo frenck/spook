@@ -1,0 +1,113 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/05.vscode-dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/05.vscode-dashboards.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "7367adc3ad300674",
+      "source": "639d421a3f1488c7",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "intro",
+      "hash": "09f35f4813b28703",
+      "source": "b9d57fb72fcda720",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "opening-one",
+      "hash": "0f2f7f4752fe11a8",
+      "source": "a91ec47d552377e6",
+      "glossary": {
+        "Dashboards": "ダッシュボード",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "sidebar": "サイドバー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "writing-cards",
+      "hash": "0a1424642d686e1f",
+      "source": "64bf68f901e15692",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "icon": "アイコン",
+        "script": "スクリプト",
+        "state": "状態",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "seeing-it",
+      "hash": "44287d1e753e5dd9",
+      "source": "69cf0b170b0455d9",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "editing-in-the-preview",
+      "hash": "213c4c85df3aa7cb",
+      "source": "07cf8b811508f97b",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "the-saved-one",
+      "hash": "591548a9a4ee29a8",
+      "source": "b9e69fffba3f0a7c",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "moving-things-around",
+      "hash": "1c231aa58e342698",
+      "source": "0461c46444b20c04",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "pointing-at-the-real-thing",
+      "hash": "334e56330d59db2c",
+      "source": "e56556ff758c94d2",
+      "glossary": {
+        "automation": "オートメーション",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

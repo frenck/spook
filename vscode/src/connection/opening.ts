@@ -1,0 +1,109 @@
+import { type ExtensionContext, Uri, workspace } from "vscode";
+
+import { timed } from "../log.ts";
+import { manifestOf } from "../manifest.ts";
+import type { Opening } from "../protocol/client.ts";
+import type { Contract } from "../protocol/compatibility.ts";
+import { type Address, homeURL, studioHome } from "./home.ts";
+import type { Access, ConnectionHost } from "./host.ts";
+import { connectHome, type Place, type Session } from "./session.ts";
+
+// What it takes to open the connection of this window.
+export type ConnectionTools = {
+  context: ExtensionContext;
+  host: ConnectionHost;
+  session: Session;
+};
+
+// What this extension can talk about with Spook in a home.
+export async function ownContract({
+  extensionUri,
+}: ExtensionContext): Promise<Contract> {
+  const bytes = await workspace.fs.readFile(
+    Uri.joinPath(extensionUri, "dist/contract.json"),
+  );
+  return JSON.parse(new TextDecoder().decode(bytes)) as Contract;
+}
+
+export function ownVersion(context: ExtensionContext) {
+  return manifestOf(context).version;
+}
+
+export function partsOf(access?: Access): Partial<Exclude<Access, string>> {
+  return typeof access === "string" ? { token: access } : (access ?? {});
+}
+
+export function renewSignIn(
+  host: ConnectionHost,
+  home: string,
+  signal: AbortSignal,
+  at?: Address,
+) {
+  return timed("renew sign-in", () => host.refresh(home, signal, at), signal);
+}
+
+export function switchSession(
+  session: Session,
+  ...[open, signal, watch]: Parameters<Session["switchTo"]>
+) {
+  return timed("connect", () => session.switchTo(open, signal, watch), signal);
+}
+
+// A connection to a home that may turn out to be another one.
+export async function openHome(
+  host: ConnectionHost,
+  place: Place,
+  token: string,
+  opening: Opening,
+  attempt: { login: boolean; asked: boolean; signal: AbortSignal },
+) {
+  const remote = await connectHome(place, token, opening, host.socket);
+  try {
+    await host.recognise?.(remote, attempt);
+  } catch (error) {
+    remote.client.close();
+    throw error;
+  }
+  return remote;
+}
+
+// Connects with the sign-in that is saved, so without any question.
+export async function openSaved(
+  { context, host, session }: ConnectionTools,
+  home: string,
+  signal: AbortSignal,
+) {
+  const { desktop, studio } = host;
+  if (desktop && !workspace.isTrusted) return;
+  const version = ownVersion(context);
+
+  if (home === studioHome) {
+    if (!studio || !workspace.isTrusted) return;
+    const contract = await ownContract(context);
+    if (signal.aborted) return;
+    return switchSession(
+      session,
+      (closed) => studio({ version, contract, closed, signal }),
+      signal,
+    );
+  }
+
+  const access = await renewSignIn(host, home, signal);
+  const { token, address = homeURL(home), watch } = partsOf(access);
+  if (!token || signal.aborted) return;
+  const contract = await ownContract(context);
+  if (signal.aborted) return;
+  return switchSession(
+    session,
+    (closed) =>
+      openHome(
+        host,
+        { home, address },
+        token,
+        { version, contract, closed, signal },
+        { login: false, asked: false, signal },
+      ),
+    signal,
+    watch,
+  );
+}

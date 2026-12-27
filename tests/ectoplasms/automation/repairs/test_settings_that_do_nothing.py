@@ -13,6 +13,7 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.automation.repairs.settings_that_do_nothing import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -78,7 +79,8 @@ async def test_settings_that_do_nothing_are_reported(
     assert issue.translation_placeholders["automation"] == "Haunted"
     assert issue.translation_placeholders["edit"] == "/config/automation/edit/haunted"
     assert (
-        issue.learn_more_url == "https://spook.boo/automation#settings-that-do-nothing"
+        issue.learn_more_url
+        == f"https://spook.boo/automation{REFERRAL}#settings-that-do-nothing"
     )
 
 

@@ -1,0 +1,135 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/02.vscode-editing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/02.vscode-editing.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c327a542b5bb1c58",
+      "source": "abe13939ec6cfa7a",
+      "glossary": {
+        "automation": "Automation",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "08db5c2ea027f22d",
+      "source": "b72433af4990ccf4",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "opening-one",
+      "hash": "ab36516d2f44fc48",
+      "source": "6b98b066f204addd",
+      "glossary": {
+        "Automations": "Automationen",
+        "Scripts": "Skripte",
+        "Scenes": "Szenen",
+        "Dashboards": "Dashboards",
+        "Labels": "Labels",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "label": "Label",
+        "scene": "Szene",
+        "script": "Skript",
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "drafts-and-saving",
+      "hash": "bd0cf76ab1c4edf2",
+      "source": "cab1d647fea4f63d",
+      "glossary": {
+        "File": "Datei",
+        "Save": "Speichern",
+        "action": "Aktion",
+        "AI agent": "KI-Agent",
+        "area": "Bereich",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "scene": "Szene",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "check-before-you-save",
+      "hash": "ff19162ef40c9c28",
+      "source": "6cc1c3ed8acb7592",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "new-duplicate-rename-delete",
+      "hash": "9e53aa106e2ff191",
+      "source": "7330c4da625fd29b",
+      "glossary": {
+        "Automations": "Automationen",
+        "Scripts": "Skripte",
+        "Scenes": "Szenen",
+        "Dashboards": "Dashboards",
+        "area": "Bereich",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "icon": "Symbol",
+        "label": "Label",
+        "scene": "Szene",
+        "script": "Skript",
+        "sidebar": "Seitenleiste",
+        "state": "Zustand",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "drafts-that-survive",
+      "hash": "9d5aadfb12d04657",
+      "source": "c5c0fdfb0dc906da",
+      "glossary": {
+        "AI agent": "KI-Agent",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "restart": "neu starten",
+        "scene": "Szene",
+        "script": "Skript",
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    }
+  ]
+}

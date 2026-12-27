@@ -25,6 +25,7 @@ from .const import DOMAIN, LOGGER
 from .discovery import DATA_DISCOVERY, marketplace
 from .discovery.guards import async_candidates_to_offer, async_needs_infrared_emitter
 from .discovery.infrared import InfraredServiceInfo
+from .issues.documentation import REFERRAL_QUERY, help_link
 from .issues.welcome import async_welcome_on_setup
 
 if TYPE_CHECKING:
@@ -34,7 +35,7 @@ if TYPE_CHECKING:
     from .discovery import DiscoveredDevice
     from .discovery.entries import CatalogEntry
 
-DISCOVERY_DOCUMENTATION_URL: Final = "https://spook.boo/discovery"
+DISCOVERY_DOCUMENTATION_URL: Final = help_link("https://spook.boo/discovery")
 
 # The steps of the menu that picks one integration out of a few: this,
 # followed by the integration's domain.
@@ -95,7 +96,9 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
                 data={},
                 description="welcome",
                 description_placeholders={
+                    # Existing translations append /usage to this base URL.
                     "documentation_url": str(integration.documentation),
+                    "referral": f"?{REFERRAL_QUERY}",
                 },
             )
 
@@ -103,7 +106,7 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=vol.Schema({}),
             description_placeholders={
-                "issue_tracker_url": str(integration.issue_tracker),
+                "issue_tracker_url": help_link(str(integration.issue_tracker)),
             },
         )
 
@@ -368,7 +371,9 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         Names, numbers and links only, no words of Spook's own: the line
         reads the same in every language. The description is the author's.
         """
-        line = f"- **[{entry.name}]({entry.repository_url})** · {entry.author}"
+        line = (
+            f"- **[{entry.name}]({help_link(entry.repository_url)})** · {entry.author}"
+        )
         if entry.repository is None:
             return line
 
@@ -607,7 +612,7 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
             "device": self._device.device or entry.device,
             "name": entry.name,
             "author": entry.author,
-            "repository_url": entry.repository_url,
+            "repository_url": help_link(entry.repository_url),
             "documentation_url": DISCOVERY_DOCUMENTATION_URL,
         }
         if entry.repository is not None:

@@ -23,8 +23,8 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook.runs import why as why_tools
-from custom_components.spook.runs.why import describe_trigger
+from custom_components.spook.runs import arguments, automations_in_window
+from custom_components.spook.runs.words import describe_trigger
 import pytest
 from tests.ectoplasms.homeassistant.tools.why_house import (
     Light,
@@ -406,7 +406,7 @@ async def test_runs_without_a_trace_are_not_nothing_on_record(
     assert "nothing on record" not in result.data["summary"]
     assert result.data["summary"] == (
         "Porch did change in the window, once, the last time to on "
-        f"{why_tools.spoken_time(result.data['entity_changes'][0]['when'])}. "
+        f"{arguments.spoken_time(result.data['entity_changes'][0]['when'])}. "
         "Porch motion started its actions once in the window, and no trace "
         "of those runs is kept, so what they did to Porch is not known."
     )
@@ -647,7 +647,7 @@ async def test_history_past_the_rows_read_is_unknown(
     Only so many states are read. What comes after the last one read is
     not known, and the last one is not stretched over it.
     """
-    monkeypatch.setattr(why_tools, "_STATES_PER_WINDOW", 2)
+    monkeypatch.setattr(automations_in_window, "_STATES_PER_WINDOW", 2)
     await async_automations(hass, _porch_automation())
     porch.make_unavailable()
     await hass.async_block_till_done()
@@ -669,7 +669,7 @@ async def test_runs_past_the_runs_read_are_not_taken_as_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test an automation whose runs were not read is not said to never trigger."""
-    monkeypatch.setattr(why_tools, "_RUNS_PER_WINDOW", 1)
+    monkeypatch.setattr(automations_in_window, "_RUNS_PER_WINDOW", 1)
     await async_automations(
         hass,
         _porch_automation(),
@@ -968,7 +968,7 @@ async def test_runs_without_a_trace_are_a_lower_bound_when_not_all_were_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test the runs before the oldest trace are "at least" when the scan stopped."""
-    monkeypatch.setattr(why_tools, "_RUNS_PER_WINDOW", 1)
+    monkeypatch.setattr(automations_in_window, "_RUNS_PER_WINDOW", 1)
     await async_automations(hass, _porch_automation(trace={"stored_traces": 1}))
     await _motion(hass, "on", "off", "on")
 

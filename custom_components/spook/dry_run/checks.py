@@ -15,9 +15,9 @@ import probatio
 
 from homeassistant.const import ATTR_SUPPORTED_FEATURES
 
-from ..runs.trace_errors import safe_error_message
 from .reading import NotKnown
 from .walk import StepError
+from .why import of_home_assistant, why
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection
@@ -30,9 +30,6 @@ _ENTITY_HANDLERS: Final = frozenset(
     {"batched_entity_service_call", "entity_service_call"}
 )
 _REQUIRED_FEATURES: Final = "required_features"
-_SHAPE_CHANGED: Final = (
-    "Home Assistant keeps the features it needs where Spook cannot read them"
-)
 
 # What stands in for a value that is not known, while the keys are checked.
 PLACEHOLDER: Final = object()
@@ -48,14 +45,14 @@ def required_features(action: Service) -> tuple[int, ...] | None:
     """
     handler = getattr(getattr(action, "job", None), "target", None)
     if handler is None:
-        raise NotKnown(_SHAPE_CHANGED)
+        raise NotKnown(why("features_unreadable"))
     if not isinstance(handler, partial):
         # Not one of Home Assistant's entity actions, like a notifier.
         return None
     if getattr(handler.func, "__name__", None) not in _ENTITY_HANDLERS:
         return None
     if _REQUIRED_FEATURES not in handler.keywords:
-        raise NotKnown(_SHAPE_CHANGED)
+        raise NotKnown(why("features_unreadable"))
 
     features = handler.keywords[_REQUIRED_FEATURES]
     if features is None:
@@ -63,7 +60,7 @@ def required_features(action: Service) -> tuple[int, ...] | None:
     try:
         return tuple(int(feature) for feature in features)
     except TypeError, ValueError:
-        raise NotKnown(_SHAPE_CHANGED) from None
+        raise NotKnown(why("features_unreadable")) from None
 
 
 def has_features(state: State, required: tuple[int, ...]) -> bool:
@@ -117,10 +114,10 @@ def check_partly_known(
             if isinstance(error, probatio.ExtraKeysInvalid) and _extra_whatever(
                 schema, probe, key
             ):
-                raise StepError(safe_error_message(str(error)), stops_always=True)
+                raise StepError(of_home_assistant(error), stops_always=True)
             continue
         if key is not None and key in probe:
-            raise StepError(safe_error_message(str(error)), stops_always=True)
+            raise StepError(of_home_assistant(error), stops_always=True)
         depends = True
     if depends:
         raise PartlyKnown

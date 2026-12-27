@@ -20,6 +20,7 @@ from custom_components.spook.ectoplasms.automation.repairs import (
 from custom_components.spook.ectoplasms.automation.repairs.split_device_references import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.device_registry_helpers import OLD_DEVICE_ID, split_device
 from tests.repair_helpers import async_issue_about
 
@@ -103,7 +104,9 @@ async def test_an_old_id_is_reported_as_stopping_in_2027_8(
             f"  - Kitchen lamp, from Hue Bridge (`hue`): `{device.id}`"
         ),
     }
-    assert issue.learn_more_url == "https://spook.boo/automation#split-devices"
+    assert (
+        issue.learn_more_url == f"https://spook.boo/automation{REFERRAL}#split-devices"
+    )
 
 
 @pytest.mark.parametrize(

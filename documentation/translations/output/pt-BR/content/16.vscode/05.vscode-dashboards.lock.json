@@ -1,0 +1,111 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/05.vscode-dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/05.vscode-dashboards.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "658d58ddca944735",
+      "source": "639d421a3f1488c7",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "intro",
+      "hash": "813bb334761a1650",
+      "source": "b9d57fb72fcda720",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "opening-one",
+      "hash": "ec72c9db7a03b62f",
+      "source": "a91ec47d552377e6",
+      "glossary": {
+        "Dashboards": "Dashboards",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "writing-cards",
+      "hash": "24f9024124e97d2e",
+      "source": "64bf68f901e15692",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "icon": "ícone",
+        "script": "script",
+        "state": "estado"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "seeing-it",
+      "hash": "00cf8654a4409628",
+      "source": "69cf0b170b0455d9",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "editing-in-the-preview",
+      "hash": "cc757fea769bcaa4",
+      "source": "07cf8b811508f97b",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "the-saved-one",
+      "hash": "81ccfd78bb305c40",
+      "source": "b9e69fffba3f0a7c",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "moving-things-around",
+      "hash": "eaae380f58828ba2",
+      "source": "0461c46444b20c04",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard",
+        "entity": "entidade"
+      },
+      "model": "manual",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "pointing-at-the-real-thing",
+      "hash": "d5a93777d01a1c8b",
+      "source": "e56556ff758c94d2",
+      "glossary": {
+        "automation": "automação",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

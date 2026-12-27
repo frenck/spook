@@ -788,3 +788,51 @@ async def test_unloaded_does_not_follow_states(
     await hass.async_block_till_done()
 
     assert _renamed_to(hass, "light.a") == "light.b"
+
+
+async def test_confirmed_replacements(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Bound the candidates by rename time and reject stale or reclaimed names."""
+    freezer.move_to("2026-11-26 12:00:00+00:00")
+    await async_setup_entity_renames(hass)
+    for name in ("desk", "kitchen", "entry"):
+        _rename(entity_registry, _create(entity_registry, name), f"light.new_{name}")
+        await hass.async_block_till_done()
+        freezer.tick(timedelta(seconds=1))
+    history = async_get_entity_renames(hass)
+    assert history.async_replacements(limit=2) == {
+        "light.entry": "light.new_entry",
+        "light.kitchen": "light.new_kitchen",
+    }
+    # Even before event listeners run, neither reclaimed ID is a safe edit.
+    _create(entity_registry, "entry", "stranger")
+    hass.states.async_set("light.kitchen", "on")
+    assert history.async_replacements(limit=3) == {"light.desk": "light.new_desk"}
+    freezer.tick(KEEP_RENAMES_FOR)
+    assert history.async_replacements(limit=3) == {}
+
+
+async def test_restored_replacements(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Only valid, same-domain previous IDs may be offered as replacements."""
+    freezer.move_to("2026-11-26 12:00:00+00:00")
+    entry = entity_registry.async_get(_create(entity_registry, "b"))
+    record = _stored_rename(entry.id)
+    history = EntityRenames(
+        hass,
+        None,
+        {
+            "light.a": record,
+            "sensor.other": record,
+            "malformed": record,
+            "light.template_{{ value }}": record,
+            "light." + "a" * 250: record,
+        },
+    )
+    assert history.async_replacements(limit=10) == {"light.a": "light.b"}

@@ -23,6 +23,7 @@ from custom_components.spook.usage.registry_removing import (
     NOT_WHAT_WAS_SHOWN,
 )
 import pytest
+from tests.documentation_helpers import REFERRAL
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 from tests.ectoplasms.homeassistant.tools.garden_hub import (
     AUTOMATION,
@@ -198,6 +199,8 @@ async def test_what_the_ui_does_not_delete_is_refused(
 
     assert result.error
     assert why in result.data["error"]
+    if domain == SPOOK:
+        assert f"https://spook.boo/uninstalling{REFERRAL}" in result.data["error"]
     assert hass.config_entries.async_get_entry(entry.entry_id) is not None
 
 

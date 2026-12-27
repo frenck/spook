@@ -655,6 +655,30 @@ def test_without_never_rendered_keeps_attributes_of_any_name() -> None:
     }
 
 
+def test_without_never_rendered_leaves_a_note_out() -> None:
+    """A note is kept with a step and never rendered, unlike one in its data."""
+    config = {
+        "triggers": [{"note": "{{ states('light.one') }}", "trigger": "x"}],
+        "actions": [
+            {
+                "note": "{{ states('light.two') }}",
+                "action": "notify.phone",
+                "data": {"note": "{{ states('light.three') }}"},
+            }
+        ],
+    }
+
+    assert without_never_rendered(config) == {
+        "triggers": [{"trigger": "x"}],
+        "actions": [
+            {
+                "action": "notify.phone",
+                "data": {"note": "{{ states('light.three') }}"},
+            }
+        ],
+    }
+
+
 @pytest.mark.parametrize("event_type", [42, 4.2, True, {"half": "way"}])
 def test_an_event_type_of_another_shape_names_no_integration(event_type: Any) -> None:
     """Test an event type that is no text or list is somebody's own, not an error.

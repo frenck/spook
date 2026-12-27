@@ -1,0 +1,161 @@
+import {
+  commands,
+  type ExtensionContext,
+  Selection,
+  type TextDocument,
+  window,
+} from "vscode";
+
+import { homeName } from "../../connection/home-name.ts";
+import type { Remote } from "../../connection/session.ts";
+import { t } from "../../i18n.ts";
+import { can } from "../../protocol/capabilities.ts";
+import { prepareBlueprint } from "../blueprints/create.ts";
+import { showFailure } from "../open-update.ts";
+import { SpookTooOld } from "../too-old.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
+import type {
+  ExplorerCategory,
+  ExplorerFolder,
+} from "../workspace/explorer-model.ts";
+import { canCreate } from "./create.ts";
+import type { DocumentKind, Draft, PendingCategory } from "./draft.ts";
+import { captureScene } from "./scene-capture-editor.ts";
+import { starter } from "./starter.ts";
+
+type Target = ExplorerFolder | ExplorerCategory;
+
+export function registerCreation(
+  context: ExtensionContext,
+  current: () => Remote | undefined,
+  select: () => Promise<Remote | undefined>,
+  openNew: DraftFiles["openNew"],
+  scene: {
+    lookup: DraftFiles["lookup"];
+    members: (node: unknown) => string[] | undefined;
+  },
+) {
+  async function open(
+    home: string,
+    kind: DocumentKind,
+    plan: ReturnType<typeof starter>,
+    remote: Remote | undefined,
+    category?: PendingCategory,
+  ) {
+    const doc = await openNew(home, kind, plan.text, plan.label, category);
+    if (current() !== remote) {
+      void window.showInformationMessage(
+        t("The new {0} is in Local Drafts for {1}.", t(kind), homeName(home)),
+      );
+      return;
+    }
+    await window.showTextDocument(doc, {
+      preview: false,
+      selection: new Selection(
+        doc.positionAt(plan.start),
+        doc.positionAt(plan.end),
+      ),
+    });
+  }
+
+  async function create(
+    kind: DocumentKind,
+    fromBlueprint: boolean,
+    category?: PendingCategory,
+  ) {
+    const remote = current() ?? (category ? undefined : await select());
+    if (!remote || current() !== remote) return;
+    if (!canCreate(remote, kind)) throw new SpookTooOld(remote, "create");
+    let plan;
+    if (fromBlueprint && kind !== "dashboard" && kind !== "scene") {
+      const picked = await prepareBlueprint(
+        remote,
+        kind,
+        () => current() === remote,
+      );
+      if (!picked || current() !== remote) return;
+      plan = { ...picked, start: picked.offset, end: picked.offset };
+    } else plan = starter(kind);
+    await open(remote.home, kind, plan, remote, category);
+  }
+
+  context.subscriptions.push(
+    commands.registerCommand(
+      "spook.captureScene",
+      async (node?: unknown, selection?: unknown[]) => {
+        try {
+          const remote = current() ?? (node ? undefined : await select());
+          if (!remote || current() !== remote) return;
+          const ids = new Set<string>();
+          if (node && (node as ExplorerFolder).kind === "scene") {
+            if ((node as ExplorerFolder).remote !== remote) return;
+          } else if (node) {
+            for (const item of selection?.includes(node) ? selection : [node]) {
+              const members = scene.members(item);
+              if (!members) return;
+              for (const id of members) ids.add(id);
+            }
+          }
+          const plan = await captureScene(remote, current, ids, scene.lookup);
+          if (plan && current() === remote)
+            await open(remote.home, "scene", plan, remote);
+        } catch (error) {
+          showFailure(error, t("Could not capture scene."));
+        }
+      },
+    ),
+  );
+
+  for (const kind of ["automation", "script", "dashboard", "scene"] as const) {
+    const command = newCommand(kind);
+    const variants =
+      kind === "dashboard" || kind === "scene"
+        ? [command]
+        : [command, command + "FromBlueprint"];
+    for (const id of variants) {
+      context.subscriptions.push(
+        commands.registerCommand(id, async (folder?: Target) => {
+          let category: PendingCategory | undefined;
+          if (folder) {
+            const remote = current();
+            if (!remote || folder.remote !== remote) return;
+            if (folder.kind === "category") {
+              if (
+                kind === "dashboard" ||
+                folder.scope !== kind ||
+                !can(remote, "editor.change_category")
+              )
+                return;
+              category = { id: folder.id, name: folder.label };
+            } else if (folder.kind !== kind) return;
+          }
+          try {
+            await create(kind, id !== command, category);
+          } catch (error) {
+            showFailure(error, t("Could not create the item."));
+          }
+        }),
+      );
+    }
+  }
+  return async (doc: TextDocument, draft: Draft) => {
+    if (!doc || doc.isClosed || !draft?.home)
+      throw new Error(t("Open the draft again before duplicating it."));
+    const remote = current();
+    const plan = starter(draft.kind, {
+      text: doc.getText(),
+      name: draft.ref.id,
+    });
+    // The editor buffer belongs to its original home even while disconnected.
+    await open(draft.home, draft.kind, plan, remote);
+    if (current() === remote)
+      window.setStatusBarMessage(
+        t("Created a local copy for {0}.", homeName(draft.home)),
+        4000,
+      );
+  };
+}
+
+export function newCommand(kind: DocumentKind) {
+  return "spook.new" + kind[0].toUpperCase() + kind.slice(1);
+}

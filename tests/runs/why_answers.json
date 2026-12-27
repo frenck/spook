@@ -1,0 +1,1085 @@
+{
+  "with the recorder": {
+    "why hall": {
+      "entity_id": "light.hall",
+      "summary": "Hall went from off to on <at>, because of automation Hall, after Motion went from off to on <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "light.hall",
+          "name": "Hall",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["live_state", "recorder_state"]
+        },
+        {
+          "step": "automation",
+          "when": "<at>",
+          "entity_id": "automation.hall",
+          "name": "Hall",
+          "trigger": "state of binary_sensor.motion",
+          "called": "light.turn_on",
+          "at_step": "action/0",
+          "trace_id": "automation:<run>",
+          "rests_on": ["recorder_event", "trace"]
+        },
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "binary_sensor.motion",
+          "name": "Motion",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["recorder_state", "trace"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "binary_sensor.motion",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["recorder_state", "trace"]
+      }
+    },
+    "why porch": {
+      "entity_id": "light.porch",
+      "summary": "Porch went from off to on <at>, because of automation Forgets, after Motion went from off to on <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "light.porch",
+          "name": "Porch",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["live_state", "recorder_state"]
+        },
+        {
+          "step": "automation",
+          "when": "<at>",
+          "entity_id": "automation.forgets",
+          "name": "Forgets",
+          "trigger": "state of binary_sensor.motion",
+          "rests_on": ["recorder_event"]
+        },
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "binary_sensor.motion",
+          "name": "Motion",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["recorder_state"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "binary_sensor.motion",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["recorder_state"]
+      }
+    },
+    "why attic": {
+      "entity_id": "light.attic",
+      "summary": "Attic went from off to unavailable <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "light.attic",
+          "name": "Attic",
+          "from": "off",
+          "to": "unavailable",
+          "rests_on": ["live_state", "recorder_state"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "light.attic",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["live_state", "recorder_state"]
+      }
+    },
+    "why cellar": {
+      "entity_id": "light.cellar",
+      "summary": "Cellar went from off to on <at>, because of automation Waits, after Motion went from off to on <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "light.cellar",
+          "name": "Cellar",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["live_state", "recorder_state"]
+        },
+        {
+          "step": "automation",
+          "when": "<at>",
+          "entity_id": "automation.waits",
+          "name": "Waits",
+          "trigger": "state of binary_sensor.motion",
+          "called": "light.turn_on",
+          "at_step": "action/0",
+          "trace_id": "automation:<run>",
+          "rests_on": ["recorder_event", "trace"]
+        },
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "binary_sensor.motion",
+          "name": "Motion",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["recorder_state", "trace"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "binary_sensor.motion",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["recorder_state", "trace"]
+      }
+    },
+    "why shed": {
+      "entity_id": "light.shed",
+      "summary": "Shed went from off to on <at>, because of automation One, after Motion went from off to on <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "light.shed",
+          "name": "Shed",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["live_state", "recorder_state"]
+        },
+        {
+          "step": "automation",
+          "when": "<at>",
+          "entity_id": "automation.one",
+          "name": "One",
+          "trigger": "state of binary_sensor.motion",
+          "rests_on": ["recorder_event"]
+        },
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "binary_sensor.motion",
+          "name": "Motion",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["recorder_state"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "binary_sensor.motion",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["recorder_state"]
+      }
+    },
+    "why at a moment": {
+      "entity_id": "light.hall",
+      "summary": "Hall went from off to on <at>, because of automation Hall, after Motion went from off to on <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "light.hall",
+          "name": "Hall",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["live_state", "recorder_state"]
+        },
+        {
+          "step": "automation",
+          "when": "<at>",
+          "entity_id": "automation.hall",
+          "name": "Hall",
+          "trigger": "state of binary_sensor.motion",
+          "called": "light.turn_on",
+          "at_step": "action/0",
+          "trace_id": "automation:<run>",
+          "rests_on": ["recorder_event", "trace"]
+        },
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "binary_sensor.motion",
+          "name": "Motion",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["recorder_state", "trace"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "binary_sensor.motion",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["recorder_state", "trace"]
+      }
+    },
+    "why motion": {
+      "entity_id": "binary_sensor.motion",
+      "summary": "Motion went from off to on <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "binary_sensor.motion",
+          "name": "Motion",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["live_state", "recorder_state"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "binary_sensor.motion",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["live_state", "recorder_state"]
+      }
+    },
+    "why automation": {
+      "entity_id": "automation.hall",
+      "summary": "Hall became on <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "automation.hall",
+          "name": "Hall",
+          "to": "on",
+          "rests_on": ["recorder_state"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "automation.hall",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["recorder_state"]
+      }
+    },
+    "why long ago": {
+      "error": "The recorder has no state change of light.hall at or before <at>. It keeps 10 days, and what it does not keep cannot be explained."
+    },
+    "why not hall": {
+      "entity_id": "light.hall",
+      "name": "Hall",
+      "window": {
+        "start": "<at>",
+        "end": "<at>"
+      },
+      "entity_changed": true,
+      "entity_changes": [
+        {
+          "when": "<at>",
+          "to": "on"
+        }
+      ],
+      "deduction": "This is a deduction from the records. Each finding says what it rests on.",
+      "automations": [
+        {
+          "entity_id": "automation.hall",
+          "name": "Hall",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "acted",
+              "when": "<at>",
+              "action": "light.turn_on",
+              "at_step": "action/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran and called light.turn_on at action/0, and Hall was on right before.",
+              "rests_on": ["recorder_state", "trace"]
+            },
+            {
+              "finding": "acted",
+              "when": "<at>",
+              "action": "light.turn_on",
+              "at_step": "action/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran and called light.turn_on at action/0, and Hall was off right before.",
+              "rests_on": ["recorder_state", "trace"]
+            }
+          ],
+          "verdict": "acted"
+        }
+      ],
+      "summary": "Hall did change in the window, once, the last time to on <at>. Hall ran and called light.turn_on at action/0, and Hall was on right before."
+    },
+    "why not porch": {
+      "entity_id": "light.porch",
+      "name": "Porch",
+      "window": {
+        "start": "<at>",
+        "end": "<at>"
+      },
+      "entity_changed": true,
+      "entity_changes": [
+        {
+          "when": "<at>",
+          "to": "on"
+        }
+      ],
+      "deduction": "This is a deduction from the records. Each finding says what it rests on.",
+      "automations": [
+        {
+          "entity_id": "automation.both",
+          "name": "Both",
+          "runs_in_window": 0,
+          "findings": [
+            {
+              "finding": "condition_said_no",
+              "when": "<at>",
+              "condition": {
+                "condition": "and",
+                "conditions": [
+                  {
+                    "condition": "state",
+                    "entity_id": "sensor.lux",
+                    "state": "0"
+                  }
+                ]
+              },
+              "at_step": "condition/0",
+              "result": {
+                "result": false
+              },
+              "trace_id": "automation:<run>",
+              "detail": "It ran, but the and of its conditions said no.",
+              "rests_on": ["trace"]
+            },
+            {
+              "finding": "condition_said_no",
+              "when": "<at>",
+              "condition": {
+                "condition": "and",
+                "conditions": [
+                  {
+                    "condition": "state",
+                    "entity_id": "sensor.lux",
+                    "state": "0"
+                  }
+                ]
+              },
+              "at_step": "condition/0",
+              "result": {
+                "result": false
+              },
+              "trace_id": "automation:<run>",
+              "detail": "It ran, but the and of its conditions said no.",
+              "rests_on": ["trace"]
+            }
+          ],
+          "verdict": "condition_failed"
+        },
+        {
+          "entity_id": "automation.forgets",
+          "name": "Forgets",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "no_traces",
+              "detail": "It is set to keep no traces.",
+              "rests_on": ["configuration"]
+            },
+            {
+              "finding": "ran_without_trace",
+              "detail": "It started its actions 2 times in the window, and no trace of those runs is kept, so what they did to Porch is not known.",
+              "rests_on": ["recorder_event", "trace"]
+            }
+          ],
+          "verdict": "cannot_tell"
+        },
+        {
+          "entity_id": "automation.off",
+          "name": "Off",
+          "runs_in_window": 0,
+          "findings": [
+            {
+              "finding": "was_off",
+              "state": "off",
+              "start": "<at>",
+              "end": "<at>",
+              "detail": "It was off from <at> to <at>, and an automation that is not on does not trigger.",
+              "rests_on": ["recorder_state"]
+            },
+            {
+              "finding": "never_triggered",
+              "waits_for": ["Motion to turn on"],
+              "triggers": [
+                {
+                  "trigger": "state",
+                  "entity_id": "binary_sensor.motion",
+                  "to": "on"
+                }
+              ],
+              "watched": [
+                {
+                  "entity_id": "binary_sensor.motion",
+                  "at_start": null,
+                  "changes": 4,
+                  "last_changes": [
+                    {
+                      "when": "<at>",
+                      "to": "off"
+                    },
+                    {
+                      "when": "<at>",
+                      "to": "on"
+                    },
+                    {
+                      "when": "<at>",
+                      "to": "off"
+                    },
+                    {
+                      "when": "<at>",
+                      "to": "on"
+                    }
+                  ]
+                }
+              ],
+              "detail": "It did not trigger in the window: it waits for Motion to turn on.",
+              "rests_on": [
+                "recorder_state",
+                "recorder_event",
+                "trace",
+                "configuration"
+              ]
+            }
+          ],
+          "verdict": "off"
+        },
+        {
+          "entity_id": "automation.porch",
+          "name": "Porch",
+          "runs_in_window": 0,
+          "findings": [
+            {
+              "finding": "condition_said_no",
+              "when": "<at>",
+              "condition": {
+                "condition": "numeric_state",
+                "entity_id": "sensor.lux",
+                "below": 20
+              },
+              "at_step": "condition/0",
+              "result": {
+                "result": false
+              },
+              "trace_id": "automation:<run>",
+              "detail": "It ran, but the condition that Lux is below 20 said no: Lux was 34.0.",
+              "rests_on": ["trace"]
+            },
+            {
+              "finding": "condition_said_no",
+              "when": "<at>",
+              "condition": {
+                "condition": "numeric_state",
+                "entity_id": "sensor.lux",
+                "below": 20
+              },
+              "at_step": "condition/0",
+              "result": {
+                "result": false
+              },
+              "trace_id": "automation:<run>",
+              "detail": "It ran, but the condition that Lux is below 20 said no: Lux was 34.0.",
+              "rests_on": ["trace"]
+            }
+          ],
+          "verdict": "condition_failed"
+        }
+      ],
+      "summary": "Porch did change in the window, once, the last time to on <at>. Both ran, but the and of its conditions said no. Porch ran, but the condition that Lux is below 20 said no: Lux was 34.0. Off was off from <at> to <at>, and an automation that is not on does not trigger. Forgets started its actions 2 times in the window, and no trace of those runs is kept, so what they did to Porch is not known."
+    },
+    "why not attic": {
+      "entity_id": "light.attic",
+      "name": "Attic",
+      "window": {
+        "start": "<at>",
+        "end": "<at>"
+      },
+      "entity_changed": true,
+      "entity_changes": [
+        {
+          "when": "<at>",
+          "to": "unavailable"
+        }
+      ],
+      "deduction": "This is a deduction from the records. Each finding says what it rests on.",
+      "entity_unavailable": [
+        {
+          "state": "unavailable",
+          "start": "<at>",
+          "end": "<at>"
+        }
+      ],
+      "automations": [
+        {
+          "entity_id": "automation.attic",
+          "name": "Attic",
+          "acts_through": "script.attic_on",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "target_unavailable",
+              "when": "<at>",
+              "action": "light.turn_on",
+              "at_step": "action/0 > script.attic_on: sequence/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran and called light.turn_on at action/0 > script.attic_on: sequence/0, but Attic was unavailable then.",
+              "rests_on": ["recorder_state", "trace"]
+            },
+            {
+              "finding": "target_unavailable",
+              "when": "<at>",
+              "action": "light.turn_on",
+              "at_step": "action/0 > script.attic_on: sequence/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran and called light.turn_on at action/0 > script.attic_on: sequence/0, but Attic was unavailable then.",
+              "rests_on": ["recorder_state", "trace"]
+            }
+          ],
+          "verdict": "acted_while_unavailable"
+        }
+      ],
+      "summary": "Attic did change in the window, once, the last time to unavailable <at>. Attic ran and called light.turn_on at action/0 > script.attic_on: sequence/0, but Attic was unavailable then."
+    },
+    "why not cellar": {
+      "entity_id": "light.cellar",
+      "name": "Cellar",
+      "window": {
+        "start": "<at>",
+        "end": "<at>"
+      },
+      "entity_changed": true,
+      "entity_changes": [
+        {
+          "when": "<at>",
+          "to": "on"
+        }
+      ],
+      "deduction": "This is a deduction from the records. Each finding says what it rests on.",
+      "automations": [
+        {
+          "entity_id": "automation.never",
+          "name": "Never",
+          "runs_in_window": 0,
+          "findings": [
+            {
+              "finding": "never_triggered",
+              "waits_for": [
+                "Motion to become broken",
+                "Lux to go above 100",
+                "the time to be 03:00:00",
+                "a webhook trigger"
+              ],
+              "triggers": [
+                {
+                  "trigger": "state",
+                  "entity_id": "binary_sensor.motion",
+                  "to": "broken"
+                },
+                {
+                  "trigger": "numeric_state",
+                  "entity_id": "sensor.lux",
+                  "above": 100
+                },
+                {
+                  "trigger": "time",
+                  "at": "03:00:00"
+                },
+                {
+                  "trigger": "webhook"
+                }
+              ],
+              "watched": [
+                {
+                  "entity_id": "binary_sensor.motion",
+                  "at_start": null,
+                  "changes": 4,
+                  "last_changes": [
+                    {
+                      "when": "<at>",
+                      "to": "off"
+                    },
+                    {
+                      "when": "<at>",
+                      "to": "on"
+                    },
+                    {
+                      "when": "<at>",
+                      "to": "off"
+                    },
+                    {
+                      "when": "<at>",
+                      "to": "on"
+                    }
+                  ],
+                  "deduction": "Motion never became broken"
+                },
+                {
+                  "entity_id": "sensor.lux",
+                  "at_start": null,
+                  "changes": 1,
+                  "last_changes": [
+                    {
+                      "when": "<at>",
+                      "to": "34"
+                    }
+                  ],
+                  "lowest": 34.0,
+                  "highest": 34.0,
+                  "deduction": "Lux never went above 100"
+                }
+              ],
+              "detail": "It did not trigger in the window: it waits for Motion to become broken or Lux to go above 100 or the time to be 03:00:00 or a webhook trigger, and Motion never became broken and Lux never went above 100.",
+              "rests_on": [
+                "recorder_state",
+                "recorder_event",
+                "trace",
+                "configuration"
+              ]
+            }
+          ],
+          "verdict": "did_not_trigger"
+        },
+        {
+          "entity_id": "automation.waits",
+          "name": "Waits",
+          "runs_in_window": 1,
+          "findings": [
+            {
+              "finding": "still_running",
+              "when": "<at>",
+              "trace_id": "automation:<run>",
+              "detail": "It triggered while an earlier run was still going, and its mode is single, so this run did not start.",
+              "rests_on": ["trace"]
+            },
+            {
+              "finding": "acted",
+              "when": "<at>",
+              "action": "light.turn_on",
+              "at_step": "action/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran and called light.turn_on at action/0, and Cellar was off right before.",
+              "rests_on": ["recorder_state", "trace"]
+            }
+          ],
+          "verdict": "blocked_by_mode"
+        }
+      ],
+      "summary": "Cellar did change in the window, once, the last time to on <at>. Waits triggered while an earlier run was still going, and its mode is single, so this run did not start. Never did not trigger in the window: it waits for Motion to become broken or Lux to go above 100 or the time to be 03:00:00 or a webhook trigger, and Motion never became broken and Lux never went above 100."
+    },
+    "why not shed": {
+      "entity_id": "light.shed",
+      "name": "Shed",
+      "window": {
+        "start": "<at>",
+        "end": "<at>"
+      },
+      "entity_changed": true,
+      "entity_changes": [
+        {
+          "when": "<at>",
+          "to": "on"
+        }
+      ],
+      "deduction": "This is a deduction from the records. Each finding says what it rests on.",
+      "automations": [
+        {
+          "entity_id": "automation.broken",
+          "name": "Broken",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "error",
+              "when": "<at>",
+              "at_step": "action/0",
+              "trace_id": "automation:<run>",
+              "detail": "It stopped with an error at action/0.",
+              "rests_on": ["trace"]
+            },
+            {
+              "finding": "error",
+              "when": "<at>",
+              "at_step": "action/0",
+              "trace_id": "automation:<run>",
+              "detail": "It stopped with an error at action/0.",
+              "rests_on": ["trace"]
+            }
+          ],
+          "verdict": "error"
+        },
+        {
+          "entity_id": "automation.elsewhere",
+          "name": "Elsewhere",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "other_branch",
+              "when": "<at>",
+              "branches": [
+                {
+                  "at_step": "action/0",
+                  "choice": "default"
+                }
+              ],
+              "last_step": "action/0/default/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran, but called nothing on Shed: it took another branch.",
+              "rests_on": ["trace"]
+            },
+            {
+              "finding": "other_branch",
+              "when": "<at>",
+              "branches": [
+                {
+                  "at_step": "action/0",
+                  "choice": "default"
+                }
+              ],
+              "last_step": "action/0/default/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran, but called nothing on Shed: it took another branch.",
+              "rests_on": ["trace"]
+            }
+          ],
+          "verdict": "ran_without_acting"
+        },
+        {
+          "entity_id": "automation.one",
+          "name": "One",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "acted",
+              "when": "<at>",
+              "action": "light.turn_on",
+              "at_step": "action/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran and called light.turn_on at action/0, and Shed was on right before.",
+              "rests_on": ["recorder_state", "trace"]
+            },
+            {
+              "finding": "traces_do_not_reach_back",
+              "oldest_trace": "<at>",
+              "runs_without_trace": 1,
+              "detail": "It keeps a trace of its last 1 runs only, and the oldest is from <at>: what happened before that in the window is not in a trace. 1 runs started their actions in that time.",
+              "rests_on": ["recorder_event", "trace"]
+            }
+          ],
+          "verdict": "acted"
+        }
+      ],
+      "summary": "Shed did change in the window, once, the last time to on <at>. Broken stopped with an error at action/0. Elsewhere ran, but called nothing on Shed: it took another branch. One ran and called light.turn_on at action/0, and Shed was on right before."
+    },
+    "why not motion": {
+      "entity_id": "binary_sensor.motion",
+      "name": "Motion",
+      "window": {
+        "start": "<at>",
+        "end": "<at>"
+      },
+      "entity_changed": true,
+      "entity_changes": [
+        {
+          "when": "<at>",
+          "to": "on"
+        },
+        {
+          "when": "<at>",
+          "to": "off"
+        },
+        {
+          "when": "<at>",
+          "to": "on"
+        }
+      ],
+      "automations": [],
+      "summary": "Motion did change in the window, 3 times, the last time to on <at>. No automation acts on Motion: none has it as a target, directly, through its device, area, floor or label, or through a script it calls. A target written as a template is not read."
+    },
+    "why not since long ago": {
+      "entity_id": "light.hall",
+      "name": "Hall",
+      "window": {
+        "start": "<at>",
+        "end": "<at>"
+      },
+      "entity_changed": true,
+      "entity_changes": [
+        {
+          "when": "<at>",
+          "to": "on"
+        }
+      ],
+      "deduction": "This is a deduction from the records. Each finding says what it rests on.",
+      "automations": [
+        {
+          "entity_id": "automation.hall",
+          "name": "Hall",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "acted",
+              "when": "<at>",
+              "action": "light.turn_on",
+              "at_step": "action/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran and called light.turn_on at action/0, and Hall was on right before.",
+              "rests_on": ["recorder_state", "trace"]
+            },
+            {
+              "finding": "acted",
+              "when": "<at>",
+              "action": "light.turn_on",
+              "at_step": "action/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran and called light.turn_on at action/0, and Hall was off right before.",
+              "rests_on": ["recorder_state", "trace"]
+            }
+          ],
+          "verdict": "acted"
+        }
+      ],
+      "summary": "Hall did change in the window, once, the last time to on <at>. Hall ran and called light.turn_on at action/0, and Hall was on right before.",
+      "notes": ["The recorder keeps 10 days, so the window starts at <at>."]
+    },
+    "why not long ago": {
+      "error": "The recorder keeps 10 days, from <at>. The whole window is before that, and what it does not keep cannot be looked at."
+    },
+    "why without traces": {
+      "entity_id": "light.hall",
+      "summary": "Hall went from off to on <at>, because of automation Hall, after Motion went from off to on <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "light.hall",
+          "name": "Hall",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["live_state", "recorder_state"]
+        },
+        {
+          "step": "automation",
+          "when": "<at>",
+          "entity_id": "automation.hall",
+          "name": "Hall",
+          "trigger": "state of binary_sensor.motion",
+          "rests_on": ["recorder_event"]
+        },
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "binary_sensor.motion",
+          "name": "Motion",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["recorder_state"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "binary_sensor.motion",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["recorder_state"]
+      }
+    },
+    "why not without traces": {
+      "entity_id": "light.shed",
+      "name": "Shed",
+      "window": {
+        "start": "<at>",
+        "end": "<at>"
+      },
+      "entity_changed": true,
+      "entity_changes": [
+        {
+          "when": "<at>",
+          "to": "on"
+        }
+      ],
+      "deduction": "This is a deduction from the records. Each finding says what it rests on.",
+      "automations": [
+        {
+          "entity_id": "automation.broken",
+          "name": "Broken",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "ran_without_trace",
+              "detail": "It started its actions 2 times in the window, and no trace of those runs is kept, so what they did to Shed is not known.",
+              "rests_on": ["recorder_event", "trace"]
+            }
+          ],
+          "verdict": "cannot_tell"
+        },
+        {
+          "entity_id": "automation.elsewhere",
+          "name": "Elsewhere",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "ran_without_trace",
+              "detail": "It started its actions 2 times in the window, and no trace of those runs is kept, so what they did to Shed is not known.",
+              "rests_on": ["recorder_event", "trace"]
+            }
+          ],
+          "verdict": "cannot_tell"
+        },
+        {
+          "entity_id": "automation.one",
+          "name": "One",
+          "runs_in_window": 2,
+          "findings": [
+            {
+              "finding": "ran_without_trace",
+              "detail": "It started its actions 2 times in the window, and no trace of those runs is kept, so what they did to Shed is not known.",
+              "rests_on": ["recorder_event", "trace"]
+            }
+          ],
+          "verdict": "cannot_tell"
+        }
+      ],
+      "summary": "Shed did change in the window, once, the last time to on <at>. Broken started its actions 2 times in the window, and no trace of those runs is kept, so what they did to Shed is not known. Elsewhere started its actions 2 times in the window, and no trace of those runs is kept, so what they did to Shed is not known. One started its actions 2 times in the window, and no trace of those runs is kept, so what they did to Shed is not known."
+    }
+  },
+  "without the recorder": {
+    "why hall": {
+      "entity_id": "light.hall",
+      "summary": "Hall became on <at>, because of automation Hall, after Motion went from off to on <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "light.hall",
+          "name": "Hall",
+          "to": "on",
+          "rests_on": ["live_state"]
+        },
+        {
+          "step": "automation",
+          "when": "<at>",
+          "entity_id": "automation.hall",
+          "name": "Hall",
+          "trigger": "state of binary_sensor.motion",
+          "called": "light.turn_on",
+          "at_step": "action/0",
+          "trace_id": "automation:<run>",
+          "rests_on": ["trace"]
+        },
+        {
+          "step": "state_change",
+          "when": "<at>",
+          "entity_id": "binary_sensor.motion",
+          "name": "Motion",
+          "from": "off",
+          "to": "on",
+          "rests_on": ["live_state", "trace"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "binary_sensor.motion",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["live_state", "trace"]
+      },
+      "notes": [
+        "The recorder is not loaded, or busy: only the state now and the stored traces were read."
+      ]
+    },
+    "why lux": {
+      "entity_id": "sensor.lux",
+      "summary": "Lux had its attributes changed <at>. The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+      "chain": [
+        {
+          "step": "attribute_change",
+          "when": "<at>",
+          "entity_id": "sensor.lux",
+          "name": "Lux",
+          "to": "34",
+          "rests_on": ["live_state"]
+        }
+      ],
+      "end": {
+        "kind": "device",
+        "entity_id": "sensor.lux",
+        "explanation": "The change came in with a context of its own and no user: the device itself, or somebody at the device. Home Assistant cannot tell these apart.",
+        "rests_on": ["live_state"]
+      },
+      "notes": [
+        "The recorder is not loaded, or busy: only the state now and the stored traces were read.",
+        "An attribute changed after the state did, and without the recorder the state change itself cannot be read. What is explained here is that later attribute change."
+      ]
+    },
+    "why long ago": {
+      "error": "Without the recorder, only the last change of light.hall can be explained, and that is after the moment asked about."
+    },
+    "why nothing": {
+      "error": "light.nothing has no state now, and without the recorder there is no earlier one to read."
+    },
+    "why not hall": {
+      "entity_id": "light.hall",
+      "name": "Hall",
+      "window": {
+        "start": "<at>",
+        "end": "<at>"
+      },
+      "entity_changed": null,
+      "deduction": "This is a deduction from the records. Each finding says what it rests on.",
+      "automations": [
+        {
+          "entity_id": "automation.hall",
+          "name": "Hall",
+          "runs_in_window": null,
+          "findings": [
+            {
+              "finding": "acted",
+              "when": "<at>",
+              "action": "light.turn_on",
+              "at_step": "action/0",
+              "trace_id": "automation:<run>",
+              "detail": "It ran and called light.turn_on at action/0.",
+              "rests_on": ["trace"]
+            }
+          ],
+          "verdict": "acted"
+        },
+        {
+          "entity_id": "automation.off",
+          "name": "Off",
+          "runs_in_window": null,
+          "findings": [
+            {
+              "finding": "is_off_now",
+              "detail": "It is off now, and without its history whether it was in the window is not known.",
+              "rests_on": ["live_state"]
+            },
+            {
+              "finding": "no_runs_seen",
+              "waits_for": ["Motion to turn on"],
+              "triggers": [
+                {
+                  "trigger": "state",
+                  "entity_id": "binary_sensor.motion",
+                  "to": "on"
+                }
+              ],
+              "detail": "It has no stored trace in the window, and without the recorder whether it ran is not known.",
+              "rests_on": ["live_state", "trace", "configuration"]
+            }
+          ],
+          "verdict": "cannot_tell"
+        }
+      ],
+      "summary": "Whether Hall changed in the window is not on record. Off has no stored trace in the window, and without the recorder whether it ran is not known. Hall ran and called light.turn_on at action/0.",
+      "notes": [
+        "The recorder is not loaded, or busy: only the state now and the stored traces were read."
+      ]
+    }
+  }
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "name": "minimum",
+    "homeassistant": "2026.12.1",
+    "protocol_min": 1,
+    "protocol_max": 1,
+    "admin": true,
+    "reason": null,
+    "protocol": 1
+  },
+  {
+    "name": "overlap",
+    "homeassistant": "2027.1.0.dev0",
+    "protocol_min": 1,
+    "protocol_max": 2,
+    "admin": true,
+    "reason": null,
+    "protocol": 1
+  },
+  {
+    "name": "old integration",
+    "homeassistant": "2027.1.0",
+    "protocol_min": 2,
+    "protocol_max": 2,
+    "admin": true,
+    "reason": "server_too_old",
+    "protocol": null
+  },
+  {
+    "name": "old home",
+    "homeassistant": "2026.12.0",
+    "protocol_min": 1,
+    "protocol_max": 1,
+    "admin": true,
+    "reason": "home_assistant_too_old",
+    "protocol": null
+  },
+  {
+    "name": "prerelease",
+    "homeassistant": "2026.12.1b1",
+    "protocol_min": 1,
+    "protocol_max": 1,
+    "admin": true,
+    "reason": "home_assistant_too_old",
+    "protocol": null
+  },
+  {
+    "name": "permission",
+    "homeassistant": "2026.12.1",
+    "protocol_min": 1,
+    "protocol_max": 1,
+    "admin": false,
+    "reason": "unauthorized",
+    "protocol": null
+  }
+]

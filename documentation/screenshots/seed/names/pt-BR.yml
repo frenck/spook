@@ -46,9 +46,12 @@ input_boolean:
   bedroom_lamp: Luminária do quarto
   dehumidifier_power: Energia do desumidificador
   guest_mode: Modo visitas
+  hallway_motion: Movimento no corredor
+  sleep_mode: Modo dormir
 
 input_number:
   bedroom_temperature: Temperatura do quarto
+  hallway_lux: Luminosidade do corredor
   kitchen_fan_speed: Memória do exaustor
 
 input_select:
@@ -88,6 +91,9 @@ device_tracker:
   new_phone: Celular novo
 
 automation:
+  hallway_motion:
+    name: Luz do corredor com movimento
+    description: Acende a luz do corredor quando alguém passa no escuro.
   hallway_light_at_sunset:
     name: Luz do corredor ao pôr do sol
     description: Acende a luz do corredor quando o sol se põe.

@@ -14,7 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....llm_tools.base import AbstractSpookTool, ToolGroup, error
-from ....runs.why import time_argument
+from ....runs.arguments import time_argument
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

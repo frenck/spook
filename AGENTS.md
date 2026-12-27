@@ -17,6 +17,9 @@ The integration uses [uv](https://docs.astral.sh/uv/). From the repository root:
 - `uv run zizmor .github/workflows/`: check the workflows.
 - `uv run python script/reader_differential.py <base> .`: compare what the template readers say on another checkout (like one of main) and this one. CI runs it on every pull request that touches the template readers or what they lean on.
 - `uv run python script/formatter_differential.py --docs <home-assistant.io checkout>`: format every template of the tests (and the documentation) and render each before and after. After changing the template formatter, it must say zero failures.
+- `uv run python script/dry_run_agreement.py --docs <home-assistant.io checkout>`: walk every automation and script of the tests (and the documentation), and run each for real in a home of its own. Then the same for a thousand made up ones (`--programs`). After changing the dry run, it must say zero failures. It also counts where the walk cannot tell.
+- `uv run python script/blueprint_agreement.py --docs <home-assistant.io checkout>`: make a blueprint of every automation and script of the tests (and the documentation) with the VS Code extension, let Home Assistant fill it in again, and compare. After changing how it makes a blueprint, it must say zero failures. Needs `npm ci` in `vscode/`.
+- `uv run python script/dashboard_change_agreement.py`: make up changes to dashboards, let the live dashboard of the VS Code extension write them, and hold the YAML against the loader of Home Assistant. After changing how it writes YAML, it must say zero failures. Needs `npm ci` in `vscode/`.
 - `uv run python script/move_modules.py rewrite`: after rebasing a branch from before the move into packages, point its imports at where the modules are now. `check` lists what still names an old place; a test fails on it.
 - `uv run python script/generate_skill.py`: rebuild the agent skill references after adding or changing an action, trigger, condition, repair or dashboard element. When to use a dashboard element, and what its options take, is in `script/skill/cards.yaml`. A test fails when they are stale.
 - `python3 design/icons/icons.py`: rebuild the `spook:` icons after changing them. A test fails when they are stale, or a drawing breaks a rule. `icons.py have <name>...` says whether a name is taken, `icons.py sheet <batch>` writes the contact sheet of what a branch drew. See `design/icons/README.md`.
@@ -34,6 +37,11 @@ The frontends, from `frontend/`:
 - `npm run lint`, `npm run typecheck`, `npm run test`: what CI runs, with `npm run build` and `npm run size`.
 - `npm run build`: build both into `custom_components/spook/static/`, which git ignores.
 - `npm run home-assistant`: a Home Assistant in Docker with Spook from this checkout, on `http://127.0.0.1:18125`.
+
+The VS Code extension, from `vscode/`:
+
+- `npm ci`: install.
+- `npm run lint`, `npm run unused`, `npm test`: what CI runs. `npm run format` fixes what it can.
 
 ## Rules
 

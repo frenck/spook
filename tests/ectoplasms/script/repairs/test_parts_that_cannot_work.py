@@ -11,6 +11,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.ectoplasms.script.repairs.parts_that_cannot_work import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -80,7 +81,10 @@ async def test_parts_that_can_never_work_are_reported(
     assert issue.translation_key == "script_parts_that_cannot_work"
     assert issue.translation_placeholders["script"] == "Haunted"
     assert issue.translation_placeholders["edit"] == "/config/script/edit/haunted"
-    assert issue.learn_more_url == "https://spook.boo/script#parts-that-can-never-work"
+    assert (
+        issue.learn_more_url
+        == f"https://spook.boo/script{REFERRAL}#parts-that-can-never-work"
+    )
 
 
 async def test_what_works_is_left_alone(

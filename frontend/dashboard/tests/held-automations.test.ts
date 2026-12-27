@@ -30,6 +30,7 @@ const fakeConnection = () => {
   let refuseWith: unknown;
 
   const connection: HomeAssistant["connection"] = {
+    sendMessagePromise: vi.fn(),
     subscribeEvents: vi.fn(),
     subscribeMessage: vi.fn(async (callback, message, options) => {
       if (refuseWith !== undefined) {

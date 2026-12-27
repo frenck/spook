@@ -33,8 +33,8 @@ if TYPE_CHECKING:
 TEMPLATE_ENVIRONMENT: HassKey[TemplateEnvironment] = HassKey("template.environment")
 
 
-def template_globals(hass: HomeAssistant) -> frozenset[str]:
-    """Return every name a template can call, as Home Assistant has them now.
+def template_environment(hass: HomeAssistant) -> TemplateEnvironment:
+    """Get the full environment used by Home Assistant templates.
 
     The environment is made the first time a template is compiled. Before
     that, compiling one makes it, the same way: it is the one every
@@ -43,7 +43,12 @@ def template_globals(hass: HomeAssistant) -> frozenset[str]:
     if (environment := hass.data.get(TEMPLATE_ENVIRONMENT)) is None:
         Template("{{ none }}", hass).ensure_valid()
         environment = hass.data.get(TEMPLATE_ENVIRONMENT) or TemplateEnvironment(hass)
-    return frozenset(environment.globals)
+    return environment
+
+
+def template_globals(hass: HomeAssistant) -> frozenset[str]:
+    """Return every name a template can call, as Home Assistant has them now."""
+    return frozenset(template_environment(hass).globals)
 
 
 def unknown_template_functions(hass: HomeAssistant, config: Any) -> set[str]:

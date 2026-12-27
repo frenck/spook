@@ -2,7 +2,7 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * Thirteen things. `states.light.kitchen.state` flagged, with a button that
+ * Fourteen things. `states.light.kitchen.state` flagged, with a button that
  * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
  * Spook's template repairs would say about the text, asked of Home
  * Assistant: see `template-checks.ts`, with a Replace button on the ones
@@ -29,7 +29,9 @@
  * a trigger that fires, and a check or a cross in the gutter on the
  * first line of a condition: see `live-triggers.ts`. The flash in a
  * read-only editor too; the marks only where the lint column gives them
- * room, which a read-only editor does not have.
+ * room, which a read-only editor does not have. And on a saved document
+ * and in the template tool, a button to open it in VS Code: see
+ * `vscode-button.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -53,6 +55,7 @@ import {
   type SpookUserData,
   subscribeSpookUserData,
 } from "@spook/shared/user-data";
+import { getHass } from "../page";
 import { installActionHelp } from "./action-help";
 import { keepFormatButton } from "./format-button";
 import { type HintKind, installInlayHints } from "./inlay-hints";
@@ -73,6 +76,7 @@ import {
 } from "./template-checks";
 import { applyEditorStyles, editorThemeStyles } from "./theme";
 import { installVariables } from "./variables";
+import { keepVSCodeButton } from "./vscode-button";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
    Assistant's copy, and its types are not ours to import. */
@@ -169,10 +173,6 @@ const kindsOn = <Kind extends string>(
 const themedEditors = new Set<WeakRef<CodeEditorElement>>();
 const themed = new WeakSet<CodeEditorElement>();
 
-function getHass(): HomeAssistant | undefined {
-  return (document.querySelector("home-assistant") as any)?.hass;
-}
-
 /** Called after every update of every code editor: cheap when done before. */
 export function enrich(editor: CodeEditorElement): void {
   try {
@@ -220,8 +220,8 @@ function keepButtons(editor: CodeEditorElement): void {
   const localize = () => loadStrings(hass);
   const countProblems = () => problemCounters.get(editor.codemirror)?.() ?? 0;
 
-  // One after the other, so the two land on the toolbar in the same order
-  // on every editor: Format, then Problems. The switch is read again once
+  // One after the other, so the buttons land on the toolbar in the same order
+  // on every editor: Format, Problems, then VS Code. The switch is read again once
   // Format is done: it can have flipped while Format loaded, and Problems
   // would put back what a newer round took off.
   keepFormatButton(editor, show, hass, localize)
@@ -233,6 +233,10 @@ function keepButtons(editor: CodeEditorElement): void {
     )
     .catch(() => {
       // No icon, or no strings: no Problems button then.
+    })
+    .then(() => keepVSCodeButton(editor, switchedOn === true, hass, localize))
+    .catch(() => {
+      // No strings: no VS Code button then.
     });
 }
 

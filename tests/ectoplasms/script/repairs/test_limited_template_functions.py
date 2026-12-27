@@ -16,6 +16,7 @@ from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.script.repairs.limited_template_functions import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -95,7 +96,7 @@ async def test_what_a_limited_template_may_not_use_is_reported(
     }
     assert (
         issue.learn_more_url
-        == "https://spook.boo/script#functions-limited-templates-cannot-use"
+        == f"https://spook.boo/script{REFERRAL}#functions-limited-templates-cannot-use"
     )
 
 

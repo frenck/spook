@@ -1,0 +1,96 @@
+import {
+  CodeAction,
+  CodeActionKind,
+  CodeActionTriggerKind,
+  languages,
+  SnippetString,
+  SnippetTextEdit,
+  type TextDocument,
+  WorkspaceEdit,
+} from "vscode";
+
+import { t } from "../../../i18n.ts";
+import {
+  type ResolveSource,
+  selectedSpan,
+  yamlSelector,
+} from "../../completion/source.ts";
+import { sectionEditable } from "../../configuration/sections.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
+import { selectedSteps } from "../wrap/steps.ts";
+import { reshapes, type Shape, type ShapeEdit } from "./plan.ts";
+
+function title(shape: Shape, { waitsFor }: ShapeEdit) {
+  switch (shape) {
+    case "combine":
+      return t("Combine into one step");
+    case "split":
+      return t("Split into a step for each entity");
+    case "choose":
+      return t("Convert to choose");
+    case "if":
+      return t("Convert to if / then");
+    case "otherwise":
+      return t("Add what happens otherwise");
+    case "option":
+      return t("Add an option");
+    case "later":
+      return waitsFor
+        ? t("Switch back once {0} is off", waitsFor)
+        : t("Switch back after a while");
+  }
+}
+
+function edit(doc: TextDocument, offset: number, reshaped: ShapeEdit) {
+  const { start, end, head, placeholder, tail } = reshaped;
+  const range = rangeOf(doc, { start, end }, offset);
+  const result = new WorkspaceEdit();
+  if (tail === undefined) {
+    result.replace(doc.uri, range, head);
+    return result;
+  }
+  const snippet = new SnippetString().appendText(head);
+  if (placeholder) snippet.appendPlaceholder(placeholder);
+  else snippet.appendTabstop(0);
+  const change = SnippetTextEdit.replace(range, snippet.appendText(tail));
+  change.keepWhitespace = true;
+  result.set(doc.uri, [change]);
+  return result;
+}
+
+// The same steps in another form, or the part that usually comes next.
+export function registerStepReshaping(resolve: ResolveSource) {
+  const kind = CodeActionKind.RefactorRewrite;
+  return languages.registerCodeActionsProvider(
+    yamlSelector,
+    {
+      async provideCodeActions(doc, selection, context, token) {
+        if (
+          context.triggerKind === CodeActionTriggerKind.Automatic ||
+          (context.only && !context.only.intersects(kind))
+        )
+          return;
+        const source = await resolve(doc, doc.offsetAt(selection.start));
+        if (token.isCancellationRequested || !source?.current()) return;
+        const { from, to } = selectedSpan(doc, selection, source);
+        const steps = selectedSteps(source.text, source.kind, from, to);
+        if (!steps) return;
+        const found = reshapes(source.text, source.kind, steps);
+        if (!found.length) return;
+        if (!sectionEditable(doc, source)) return;
+
+        return found.map(([shape, reshaped]) => {
+          const action = new CodeAction(title(shape, reshaped), kind);
+          action.edit = edit(doc, source.start, reshaped);
+          if (reshaped.suggest)
+            action.command = {
+              command: "editor.action.triggerSuggest",
+              title: t("Suggest values"),
+            };
+          return action;
+        });
+      },
+    },
+    { providedCodeActionKinds: [kind] },
+  );
+}

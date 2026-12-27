@@ -56,7 +56,7 @@ _SPOOK_ICONS: Final = SPOOK_ROOT / "icon_sets" / "spook"
 
 # Logos the frontend draws under the MDI prefix from its own code, not from
 # the list. Kept in sync with `CUSTOM_ICONS` in its `ha-icon.ts`.
-_FRONTEND_OWN_ICONS: Final = frozenset(
+FRONTEND_OWN_ICONS: Final = frozenset(
     {"esphome", "home-assistant", "matter", "mqtt", "music-assistant"}
 )
 
@@ -123,7 +123,7 @@ class MdiIcons:
         if prefix != MDI_PREFIX:
             return None
 
-        if name in self.names or name in _FRONTEND_OWN_ICONS:
+        if name in self.names or name in FRONTEND_OWN_ICONS:
             return None
 
         return name

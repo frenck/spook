@@ -8,13 +8,14 @@ run says is in its answer, and the two can be held against each other.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from pytest_homeassistant.common import async_mock_service
 
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.dry_run import async_dry_run
+from custom_components.spook.dry_run.editor import Question, async_editor_dry_run
 import pytest
 
 if TYPE_CHECKING:
@@ -79,3 +80,19 @@ def automation(*actions: dict[str, Any], **extra: Any) -> dict[str, Any]:
         "actions": list(actions),
         **extra,
     }
+
+
+async def editor_run(hass: HomeAssistant, *steps: Any, **more: Any) -> dict[str, Any]:
+    """Return the walk the editor gets of these steps, asked with more or not."""
+    answer = await async_editor_dry_run(
+        hass, Question(kind="automation", config=automation(*steps), **more)
+    )
+    return answer["run"]
+
+
+def say(message: Any) -> dict[str, Any]:
+    """Return a step that says something."""
+    return {"action": "notify.phone", "data": {"message": message}}
+
+
+AFTER: Final = say("After")

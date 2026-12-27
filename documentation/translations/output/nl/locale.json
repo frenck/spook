@@ -8,6 +8,7 @@
     "docs": "Documentatie",
     "themes": "Thema's",
     "icons": "Iconen",
+    "vscode": "VS Code",
     "blog": "Blog",
     "about": "Over",
     "overview": "Overzicht",
@@ -27,6 +28,7 @@
       "dashboards": "Dashboards",
       "themes": "Thema's",
       "icons": "Iconen",
+      "vscode": "VS Code",
       "ai-agents": "AI-agents",
       "reference": "Naslag",
       "enhanced-integrations": "Integraties",
@@ -167,6 +169,7 @@
     "codeEditorText": "Spook leest mee als je YAML of een template schrijft: namen achter ID's, controles voordat je opslaat, en wat er nu in je huis gebeurt.",
     "assistants": "AI-agents",
     "assistantsCount": "Voor beheerders",
+    "vscodeText": "Bewerk je automatiseringen, scripts, scènes en dashboards in Visual Studio Code, met livewaarden uit je huis en de uitvoeringen die laten zien wat er gebeurde.",
     "assistantsText": "Koppel de AI-app die je al gebruikt, zoals ChatGPT, Claude of Copilot, en vraag wat er mis is in je huis, waar iets gebruikt wordt, en of een concept-automatisering klopt.",
     "themes": "Thema's",
     "themesText": "Meer dan dertig thema's voor Home Assistant, licht en donker: voor je ogen, voor je scherm, klassiekers uit je code-editor, en een paar gewoon voor de lol.",
@@ -487,6 +490,14 @@
       "question": "Wat is er mis met mijn huis?",
       "answer": "Spook 👻 vond twee dingen. De integratie Garden hub startte niet op, en blijft het opnieuw proberen. En drie batterijen zijn bijna leeg: de sensoren van de veranda, de buitentemperatuur en de schuur.",
       "sketch": "Een schets van een gesprek, geen screenshot."
+    },
+    "vscode": {
+      "headline": "Visual Studio Code 🧑‍💻",
+      "title": "Schrijf je het liever zelf?",
+      "description": "Spook voor Home Assistant is er ook als extensie voor Visual Studio Code. Open een automatisering op naam, bewerk hem als YAML, en sla hem direct weer op. Geen bestanden, geen SSH, geen Samba. Terwijl je typt, laat ik zien wat je huis nu zegt, en ik breng een uitvoering terug naar de regel waar hij stopte.",
+      "more": "Spook in VS Code",
+      "install": "Installeer de extensie",
+      "alt": "VS Code in de kleuren van Spook, met de Home Assistant-zijbalk van een huis en Welkom bij Spook: op afstand verbinden met Home Assistant, je huizen, en waar de zijbalk en de Explorer voor zijn."
     },
     "steps": {
       "headline": "Zo werkt het spoken 🕯️",

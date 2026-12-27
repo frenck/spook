@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from custom_components.spook.ectoplasms.template.repairs.never_true_templates import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.ectoplasms.template.repairs.helpers import (
     add_button_helper,
     add_sensor_helper,
@@ -54,7 +55,7 @@ async def test_template_helper_is_reported(
     assert issue.issue_domain == "template"
     assert (
         issue.learn_more_url
-        == "https://spook.boo/template#templates-that-can-never-pass"
+        == f"https://spook.boo/template{REFERRAL}#templates-that-can-never-pass"
     )
     assert issue.translation_placeholders == {
         "templates": FOUND,

@@ -18,7 +18,7 @@ from contextvars import copy_context
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
-from homeassistant.const import CONF_CONDITION, CONF_ENABLED
+from homeassistant.const import CONF_CONDITION, CONF_ENABLED, CONF_FOR
 from homeassistant.exceptions import HomeAssistantError, TemplateError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.condition import (
@@ -34,11 +34,19 @@ from homeassistant.helpers.trace import (
     trace_path_stack_cv,
 )
 
-from ..runs.trace_errors import safe_error_message
-from .assume import pretending
+from .assume import (
+    another_time,
+    at_step,
+    at_the_real_moment,
+    for_the_editor,
+    later_than_now,
+    pretending,
+    taking_notes,
+)
 from .plain import plain
 from .reading import NotKnown, check_reads, entity_ids_in, render, uses_random
 from .unknown import UnknownRead, noticing_unknown_reads
+from .why import of_home_assistant, why
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -48,6 +56,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.trace import TraceElement
 
     from .taint import Taint
+    from .why import Why
 
 # The kinds of condition Spook knows what they read of the house: through
 # the entities and devices Home Assistant extracts from them, the templates
@@ -74,6 +83,10 @@ _KNOWN_READS: Final = frozenset(
 # a step that waits.
 _READS_THE_CLOCK: Final = frozenset({"sun", "time"})
 
+# The kinds of condition that draw at random. A template that does is read off
+# the template.
+_DRAWS: Final = frozenset({"spook.chance"})
+
 # The kinds of condition that hold others. What they saw is what their parts
 # saw, so their row shows each part rather than one part's values: a `not`
 # with the values of the state it does not want reads like it wants it.
@@ -87,7 +100,7 @@ class Checked:
     result: bool | None = True
     rows: list[dict[str, Any]] = field(default_factory=list)
     #: Why it cannot be told, when it cannot.
-    why: str | None = None
+    why: Why | None = None
 
 
 def _reads_per_entity(config: Any) -> bool:
@@ -120,25 +133,17 @@ def _check_house_reads(
 
     An entity, or the clock after a step that waits.
     """
-    if _kinds(config) & _READS_THE_CLOCK and (why := taint.read_time()):
-        raise NotKnown(why)
+    if _kinds(config) & _READS_THE_CLOCK and (moved_on := taint.read_time()):
+        raise NotKnown(moved_on)
 
     if not taint.entities and taint.everything is None:
         return
 
     if unknown_kinds := _kinds(config) - _KNOWN_READS:
-        why = (
-            f"Spook cannot tell what a {min(unknown_kinds)} condition reads, "
-            "and an earlier step changes the house"
-        )
-        raise NotKnown(why)
+        raise NotKnown(why("condition_reads_unknown", kind=min(unknown_kinds)))
 
     if _reads_per_entity(config):
-        why = (
-            "Spook cannot tell what the value template of a numeric_state "
-            "condition reads, and an earlier step changes the house"
-        )
-        raise NotKnown(why)
+        raise NotKnown(why("value_template_reads_unknown"))
 
     # And any other entity it names, like the input_number a numeric_state
     # holds a value above: Home Assistant does not count those as read.
@@ -149,23 +154,28 @@ def _check_house_reads(
             entry.entity_id
             for entry in er.async_entries_for_device(entity_registry, device_id)
         )
-    if (why := taint.read(entity_ids)) is not None:
-        raise NotKnown(why)
+    if (changed := taint.read(entity_ids)) is not None:
+        raise NotKnown(changed)
 
 
 def _decided_before_reading(
     taint: Taint, config: Any, row: dict[str, Any]
-) -> tuple[bool | None, str | None] | None:
+) -> tuple[bool | None, Why | None] | None:
     """Return what a condition says before what it reads counts, or None.
 
     A condition drawn at random is unknown: one draw is no prediction of
     the next, a real run can draw the other. A disabled one holds.
     """
     if uses_random(config):
-        why = "a template draws something at random"
         row["result"] = None
-        row["unknown"] = why
-        return None, why
+        row["unknown"] = why("template_draws")
+        return None, row["unknown"]
+
+    # An agent is still told what one draw said.
+    if for_the_editor() and (draws := _kinds(config) & _DRAWS):
+        row["result"] = None
+        row["unknown"] = why("condition_draws", kind=min(draws))
+        return None, row["unknown"]
 
     try:
         enabled = _enabled(taint, config)
@@ -175,7 +185,7 @@ def _decided_before_reading(
         return None, err.why
     except TemplateError as err:
         row["result"] = False
-        row["error"] = safe_error_message(str(err))
+        row["error"] = of_home_assistant(err)
         return False, None
 
     if not enabled:
@@ -265,8 +275,8 @@ def _check(
     """Return what one condition says right now, and what it saw.
 
     In a context of its own: the trace is a context variable, and the
-    conversation that asked may have a trace of its own. It reads the
-    states the dry run assumes, if any.
+    conversation that asked may have a trace of its own. It reads the house
+    and the clock as the dry run sees them.
     """
 
     def _in_own_context() -> tuple[bool, dict[str, Any]]:
@@ -276,6 +286,7 @@ def _check(
             suppress_template_error_logging(),
             noticing_unknown_reads() as touched,
             pretending(),
+            taking_notes(),
         ):
             try:
                 result = checker.async_check(variables=variables)
@@ -285,7 +296,7 @@ def _check(
                 if touched:
                     raise NotKnown(touched[0].reason) from None
                 # A condition that fails does not hold, wherever it is.
-                return False, {"error": safe_error_message(str(err))}
+                return False, {"error": of_home_assistant(err)}
         if touched:
             raise NotKnown(touched[0].reason)
 
@@ -299,7 +310,7 @@ def _check(
         )
 
         if template_errors := [
-            safe_error_message(template_error)
+            of_home_assistant(template_error)
             for element in elements
             for template_error in element.template_errors
         ]:
@@ -307,6 +318,55 @@ def _check(
         return result is not False, plain(seen)
 
     return copy_context().run(_in_own_context)
+
+
+def _check_the_clock_can_be_pretended(checker: ConditionChecker, config: Any) -> None:
+    """Raise `NotKnown` when a condition may read a clock Spook does not know of.
+
+    At another time than now. The kinds Spook knows read it where Spook can
+    hand them another one. Of any other, Home Assistant asks whether it can
+    change while no state does: then it reads something else, like the clock,
+    or what the recorder has kept.
+    """
+    if not another_time() or not checker.needs_polling:
+        return
+    if other_kinds := _kinds(config) - _KNOWN_READS:
+        raise NotKnown(why("condition_at_another_time", kind=min(other_kinds)))
+
+
+async def _async_long_enough_already(
+    hass: HomeAssistant, variables: Mapping[str, Any], config: Any
+) -> Any:
+    """Return a condition without the `for` that holds already.
+
+    At a moment still to come, how long a state has been so is not known.
+    But one that has been so for long enough now, has been for longer then:
+    the house stays as it is.
+    """
+    if not isinstance(config, dict):
+        return config
+    if inner := config.get("conditions"):
+        return {
+            **config,
+            "conditions": [
+                await _async_long_enough_already(hass, variables, condition)
+                for condition in inner
+            ],
+        }
+    if _kind(config) != "state" or CONF_FOR not in config:
+        return config
+
+    with at_the_real_moment():
+        checker = await async_from_config(hass, config)
+        try:
+            held, _seen_now = _check(checker, config, variables)
+        except NotKnown:
+            held = False
+        finally:
+            checker.async_unload()
+    if not held:
+        return config
+    return {key: value for key, value in config.items() if key != CONF_FOR}
 
 
 async def async_check_conditions(
@@ -319,15 +379,10 @@ async def async_check_conditions(
     """Check a list of conditions, each at `path`/its index, as a run would."""
     checked = Checked()
     for index, config in enumerate(configs):
-        row: dict[str, Any] = {
-            "path": f"{path}/{index}",
-            "condition": str(config.get(CONF_CONDITION, "template"))
-            if isinstance(config, dict)
-            else "template",
-        }
+        row, held, not_known = await async_check_condition(
+            hass, taint, variables, config, f"{path}/{index}"
+        )
         checked.rows.append(row)
-
-        held, why = await _async_check_one(hass, taint, variables, config, row)
         if held is False:
             # One that does not hold decides it, unknown ones before it too.
             checked.result = False
@@ -335,9 +390,23 @@ async def async_check_conditions(
             return checked
         if held is None and checked.why is None:
             checked.result = None
-            checked.why = why
+            checked.why = not_known
 
     return checked
+
+
+async def async_check_condition(
+    hass: HomeAssistant,
+    taint: Taint,
+    variables: Mapping[str, Any],
+    config: Any,
+    path: str,
+) -> tuple[dict[str, Any], bool | None, Why | None]:
+    """Check one condition, and return its row, what it says, and why not."""
+    row: dict[str, Any] = {"path": path, "condition": _kind(config)}
+    with at_step(path):
+        held, not_known = await _async_check_one(hass, taint, variables, config, row)
+    return row, held, not_known
 
 
 async def _async_check_one(
@@ -346,7 +415,7 @@ async def _async_check_one(
     variables: Mapping[str, Any],
     config: dict[str, Any],
     row: dict[str, Any],
-) -> tuple[bool | None, str | None]:
+) -> tuple[bool | None, Why | None]:
     """Check one condition, fill in its row, and return what it says, and why."""
     if (decided := _decided_before_reading(taint, config, row)) is not None:
         return decided
@@ -360,16 +429,19 @@ async def _async_check_one(
         return None, err.why
 
     try:
+        if later_than_now():
+            config = await _async_long_enough_already(hass, variables, config)
         checker = await async_from_config(hass, config)
     except HomeAssistantError as err:
         row["result"] = False
-        row["error"] = safe_error_message(str(err))
+        row["error"] = of_home_assistant(err)
         return False, None
 
     try:
         if isinstance(checker, DisabledConditionChecker):
             row["skipped"] = "disabled"
             return True, None
+        _check_the_clock_can_be_pretended(checker, config)
         held, seen = _check(checker, config, variables)
     except NotKnown as err:
         row["result"] = None

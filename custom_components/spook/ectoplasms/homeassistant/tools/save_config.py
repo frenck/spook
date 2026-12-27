@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
@@ -18,21 +17,22 @@ from ....ui_helpers.writing import caller
 from ....writing.config_writing import (
     KINDS,
     SAVE_ANYWAY_DESCRIPTION,
+    ConfigConflictError,
+    ConfigStorageError,
     Kind,
+    Save,
     as_it_was,
+    async_commit,
     async_new_findings,
     async_read,
     async_reload,
     async_stored_key,
     async_validate,
-    async_write,
     domain_of,
     entity_id_of,
     kind_of,
     loaded,
-    mutation_lock,
     new_key,
-    put,
     stored,
     without_id,
     writing,
@@ -87,24 +87,6 @@ def _new(
     return key
 
 
-@dataclass(frozen=True, slots=True)
-class _Save:
-    """One save, worked out and ready to check and write."""
-
-    kind: Kind
-    #: The ID it is stored under.
-    key: str
-    #: What is stored under that ID now, None for a new one.
-    before: Any
-    #: What it is saved as.
-    config: dict[str, Any]
-
-    @property
-    def unchanged(self) -> bool:
-        """Return whether the file holds this already."""
-        return isinstance(self.before, dict) and without_id(self.before) == self.config
-
-
 def _asked_for(
     hass: HomeAssistant, args: dict[str, Any]
 ) -> tuple[Kind, dict[str, Any], Dressing] | ToolResult:
@@ -133,7 +115,7 @@ def _asked_for(
 
 async def _async_plan(
     hass: HomeAssistant, kind: Kind, config: dict[str, Any], args: dict[str, Any]
-) -> _Save | ToolResult:
+) -> Save | ToolResult:
     """Return the save asked for: of the one given, or of a new one.
 
     Or why it cannot be saved.
@@ -148,13 +130,13 @@ async def _async_plan(
     if isinstance(key, ToolResult):
         return key
 
-    return _Save(kind, key, stored(hass, kind, current, key), config)
+    return Save(kind, key, stored(hass, kind, current, key), config)
 
 
 type _Linted = list[tuple[Rule, Hit]]
 
 
-def _lint(hass: HomeAssistant, save: _Save) -> _Linted | None:
+def _lint(hass: HomeAssistant, save: Save) -> _Linted | None:
     """Return what the linter finds in how it is written, None if it tripped.
 
     The same rules spook__check_draft holds a draft to. Before anything
@@ -248,7 +230,7 @@ def _with_note_hint(answer: dict[str, Any]) -> None:
     answer["next"] = f"{answer['next']} {hint}" if "next" in answer else hint
 
 
-def _undo(save: _Save) -> dict[str, Any]:
+def _undo(save: Save) -> dict[str, Any]:
     """Return what was there before, and how a following turn undoes the save."""
     if save.before is None:
         return {
@@ -266,7 +248,7 @@ def _undo(save: _Save) -> dict[str, Any]:
 
 
 async def _async_checked(
-    hass: HomeAssistant, save: _Save, linted: _Linted | None, *, save_anyway: bool
+    hass: HomeAssistant, save: Save, linted: _Linted | None, *, save_anyway: bool
 ) -> dict[str, list[Any]] | ToolResult:
     """Return what Spook's check found, to save anyway, or why not to save.
 
@@ -294,30 +276,19 @@ async def _async_checked(
     return findings
 
 
-async def _async_save(hass: HomeAssistant, save: _Save) -> ToolResult | None:
-    """Write it to the file, unless it changed since it was read.
-
-    Read once more right before the write: the checks waited, and the
-    editor can have saved this one meanwhile. Under the editor's own lock,
-    so a save in the editor cannot land between this read and the write.
-    """
-    kind = save.kind
-    async with mutation_lock(hass, kind):
-        if isinstance(current := await async_read(hass, kind), ToolResult):
-            return current
-        if stored(hass, kind, current, save.key) != save.before:
-            return error(_CHANGED_MEANWHILE)
-
-        put(hass, kind, current, save.key, save.config)
-        try:
-            await async_write(hass, kind, current)
-        except (HomeAssistantError, OSError) as err:
-            return error(f"Could not write {kind.file}: {err}. Nothing was saved.")
+async def _async_save(hass: HomeAssistant, save: Save) -> ToolResult | None:
+    """Translate a guarded write failure into a tool response."""
+    try:
+        await async_commit(hass, save)
+    except ConfigConflictError:
+        return error(_CHANGED_MEANWHILE)
+    except ConfigStorageError as err:
+        return error(str(err))
     return None
 
 
 async def _async_reloaded(
-    hass: HomeAssistant, save: _Save, llm_context: LLMContext, dressing: Dressing
+    hass: HomeAssistant, save: Save, llm_context: LLMContext, dressing: Dressing
 ) -> dict[str, Any]:
     """Reload it, and return whether it loaded, or why not.
 
@@ -341,7 +312,7 @@ async def _async_reloaded(
 
 
 async def _async_unchanged(
-    hass: HomeAssistant, save: _Save, llm_context: LLMContext, dressing: Dressing
+    hass: HomeAssistant, save: Save, llm_context: LLMContext, dressing: Dressing
 ) -> ToolResult:
     """Return the answer for a save of what the file holds already.
 

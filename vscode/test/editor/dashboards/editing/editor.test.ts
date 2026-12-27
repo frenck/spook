@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { fakeDocument } from "../../../document.ts";
+import { fakeVscode } from "../../../fake-vscode.ts";
+
+const registered: any = {};
+const vscode = fakeVscode({
+  window: { showInformationMessage() {} },
+  env: {
+    clipboard: {
+      writeText(value) {
+        registered.clipboard = value;
+      },
+    },
+  },
+  commands: {
+    registerCommand(id, fn) {
+      registered[id] = fn;
+    },
+  },
+  languages: {
+    registerCodeActionsProvider(_, provider) {
+      registered.actions = provider.provideCodeActions;
+    },
+  },
+});
+
+const { registerDashboardEditing } =
+  await import("../../../../src/editor/dashboards/editing/editor.ts");
+
+test("offers only valid managed dashboard actions, checks stale targets and edits locally", async () => {
+  const text = "views:\n- cards:\n  - type: tile\n  - type: button\n";
+  const offset = text.indexOf("tile");
+  const document = fakeDocument(text, { uri: { scheme: "spook" } });
+  const edits: string[] = [];
+  vscode.window.activeTextEditor = {
+    document,
+    selection: { active: offset },
+    edit(fn: (builder: object) => void) {
+      fn({
+        replace(range: { start: number; end: number }, value: string) {
+          edits.push(
+            text.slice(0, range.start) + value + text.slice(range.end),
+          );
+        },
+      });
+      return true;
+    },
+  };
+  let current = true;
+  let kind: "dashboard" | "script" = "dashboard";
+  registerDashboardEditing(
+    async () => ({
+      kind,
+      text,
+      start: 0,
+      current: () => current,
+    }),
+    async () => assert.fail("Unexpected review"),
+  );
+  const commands = registered;
+  const actions = () => commands.actions(document, { start: offset }, {}, {});
+  const offered = await actions();
+  assert.deepEqual(
+    offered.map(
+      (item: { command: { command: string } }) => item.command.command,
+    ),
+    [
+      "spook.duplicateDashboardCard",
+      "spook.moveDashboardCardDown",
+      "spook.copyDashboardCardYaml",
+    ],
+  );
+  await commands["spook.copyDashboardCardYaml"]();
+  assert.equal(commands.clipboard, "type: tile\n");
+  const move = () =>
+    commands["spook.moveDashboardCardDown"](...offered[1].command.arguments);
+  document.version++;
+  await move();
+  current = false;
+  await commands["spook.duplicateDashboardCard"]();
+  assert.equal(await actions(), undefined);
+  current = true;
+  kind = "script";
+  assert.equal(await actions(), undefined);
+  kind = "dashboard";
+  document.uri.scheme = "file";
+  assert.equal((await actions()).length, 3);
+  document.uri.scheme = "spook";
+  assert.deepEqual(edits, []);
+  await commands["spook.moveDashboardCardDown"]();
+  assert.deepEqual(edits, [
+    "views:\n- cards:\n  - type: button\n  - type: tile\n",
+  ]);
+});
+
+test("reviewing a transfer changes only the original dashboard after approval", async () => {
+  const text = [
+    "views:",
+    "  - title: Front",
+    "    cards:",
+    "      - type: tile",
+    "        entity: light.hall",
+    "  - title: Back",
+    "    cards: []",
+    "",
+  ].join("\n");
+  const offset = text.indexOf("tile");
+  const document = fakeDocument(text, { uri: { scheme: "vscode-remote" } });
+  const edits: string[] = [];
+  const editor = (vscode.window.activeTextEditor = {
+    document,
+    selection: { active: offset },
+    revealRange() {},
+    edit(fn: (builder: object) => void) {
+      fn({
+        replace(range: { start: number; end: number }, value: string) {
+          edits.push(
+            text.slice(0, range.start) + value + text.slice(range.end),
+          );
+        },
+      });
+      return true;
+    },
+  });
+  let current = true;
+  let approve = false;
+  let during = () => {};
+  const previews: string[] = [];
+  registerDashboardEditing(
+    async () => ({ kind: "dashboard", text, start: 0, current: () => current }),
+    async (_, title, next) => {
+      assert.match(title, /^(Copy|Move) Dashboard Card/);
+      previews.push(next);
+      during();
+      return approve;
+    },
+  );
+  const commands = registered;
+  const actions = await commands.actions(document, { start: offset }, {}, {});
+  const move = () => commands["spook.moveDashboardCardTo"]();
+  const copy = () => commands["spook.copyDashboardCardTo"]();
+  assert(actions.some((a: { title: string }) => a.title === "Move Card To…"));
+  vscode.window.showQuickPick = () => undefined;
+  await move();
+  assert.equal(previews.length, 0);
+  vscode.window.showQuickPick = (items: { label: string }[]) =>
+    items.find((i) => i.label === "Back");
+  await move();
+  assert.equal(previews.length, 1);
+  assert.equal(edits.length, 0);
+  approve = true;
+  during = () => {
+    current = false;
+  };
+  await copy();
+  current = true;
+  during = () => {
+    vscode.window.activeTextEditor = undefined;
+  };
+  await move();
+  assert.equal(edits.length, 0);
+  during = () => {};
+  vscode.window.activeTextEditor = editor;
+  await move();
+  assert.equal(edits.length, 1);
+  assert.equal(edits[0], previews.at(-1));
+  assert.match(edits[0], /Front\s+cards: \[\]/);
+  assert.match(edits[0], /Back\s+cards:\s+- type: tile/);
+  editor.selection = { active: offset };
+  await copy();
+  assert.equal(edits.length, 2);
+  assert.equal(edits[1].split("light.hall").length, 3);
+});
+
+test("every card command without a palette entry is offered as a refactoring", async () => {
+  const text =
+    "views:\n- title: One\n  cards:\n  - type: tile\n  - type: button\n  - type: tile\n- title: Two\n  cards:\n  - type: tile\n";
+  registerDashboardEditing(
+    async () => ({ kind: "dashboard", text, start: 0, current: () => true }),
+    async () => assert.fail("Unexpected review"),
+  );
+  const offered = await registered.actions(
+    { version: 1, uri: { scheme: "file" }, offsetAt: Number },
+    { start: text.indexOf("button") },
+    {},
+    {},
+  );
+  assert.deepEqual(
+    offered
+      .map((item: { command: { command: string } }) => item.command.command)
+      .sort(),
+    [
+      "spook.copyDashboardCardTo",
+      "spook.copyDashboardCardYaml",
+      "spook.duplicateDashboardCard",
+      "spook.moveDashboardCardDown",
+      "spook.moveDashboardCardTo",
+      "spook.moveDashboardCardUp",
+    ],
+  );
+});

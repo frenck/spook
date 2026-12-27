@@ -25,6 +25,7 @@ import {
 } from "./files.ts";
 import { homes, shotsOf } from "./homes.ts";
 import { pages, sections, usedShots, withoutShot } from "./used.ts";
+import { shots as vscodeShots } from "../../vscode/test/activation/studio/screenshot-names.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -63,7 +64,11 @@ function linkedByAddress(): string {
 }
 
 const used = usedShots();
-const made = new Set(homes.flatMap((home) => [...shotsOf(home, "en")]));
+// The VS Code shots come from a tool of their own, in vscode/showcase.
+const made = new Set([
+  ...homes.flatMap((home) => [...shotsOf(home, "en")]),
+  ...vscodeShots.map((name) => `vscode-${name}`),
+]);
 const usedNames = [...used.keys()].sort();
 
 console.log(`The website uses ${used.size} screenshots.\n`);

@@ -27,6 +27,7 @@ from custom_components.spook.ectoplasms.template.repairs import (
 from custom_components.spook.ectoplasms.template.repairs.unknown_state_references import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.ectoplasms.template.repairs.helpers import (
     add_sensor_helper,
     add_switch_helper,
@@ -106,7 +107,8 @@ async def test_case_only_is_reported_without_a_recorder(
     assert issue.translation_key == PREFIX
     assert issue.issue_domain == "template"
     assert (
-        issue.learn_more_url == "https://spook.boo/template#unknown-referenced-states"
+        issue.learn_more_url
+        == f"https://spook.boo/template{REFERRAL}#unknown-referenced-states"
     )
     assert issue.translation_placeholders == {
         "states": FOUND,

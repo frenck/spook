@@ -17,6 +17,7 @@ from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.automation.repairs.parts_that_cannot_work import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -136,7 +137,8 @@ async def test_parts_that_can_never_work_are_reported(
     assert issue.translation_placeholders["automation"] == "Haunted"
     assert issue.translation_placeholders["edit"] == "/config/automation/edit/haunted"
     assert (
-        issue.learn_more_url == "https://spook.boo/automation#parts-that-can-never-work"
+        issue.learn_more_url
+        == f"https://spook.boo/automation{REFERRAL}#parts-that-can-never-work"
     )
 
 
@@ -368,7 +370,7 @@ async def test_what_is_the_blueprints_is_said_to_be(
     )
     assert in_blueprint.translation_placeholders["blueprint"] == "frenck/warm.yaml"
     assert in_blueprint.learn_more_url == (
-        "https://spook.boo/automation#parts-that-can-never-work"
+        f"https://spook.boo/automation{REFERRAL}#parts-that-can-never-work"
     )
 
 

@@ -43,9 +43,12 @@ input_boolean:
   bedroom_lamp: Lampada della camera
   dehumidifier_power: Alimentazione deumidificatore
   guest_mode: Modalità ospiti
+  hallway_motion: Movimento nel corridoio
+  sleep_mode: Modalità notte
 
 input_number:
   bedroom_temperature: Temperatura della camera
+  hallway_lux: Luminosità del corridoio
   kitchen_fan_speed: Memoria della cappa
 
 input_select:
@@ -85,6 +88,9 @@ device_tracker:
   new_phone: Telefono nuovo
 
 automation:
+  hallway_motion:
+    name: Luce del corridoio al passaggio
+    description: Accende la luce del corridoio quando qualcuno passa al buio.
   hallway_light_at_sunset:
     name: Luce del corridoio al tramonto
     description: Accende la luce del corridoio quando tramonta il sole.

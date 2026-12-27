@@ -10,6 +10,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.ectoplasms.scene.repairs.parts_that_cannot_work import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -89,7 +90,10 @@ async def test_a_light_set_by_mireds_only_is_reported(
         ),
         "scene": "Movie",
     }
-    assert issue.learn_more_url == "https://spook.boo/scene#lights-a-scene-cannot-set"
+    assert (
+        issue.learn_more_url
+        == f"https://spook.boo/scene{REFERRAL}#lights-a-scene-cannot-set"
+    )
 
 
 async def test_a_scene_made_by_an_action_is_left_alone(

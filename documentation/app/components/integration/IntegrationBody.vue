@@ -159,7 +159,7 @@ function onToggle(id: string, event: Event) {
       </div>
       <div class="flex shrink-0 flex-wrap gap-2">
         <UButton
-          to="https://github.com/frenck/spook/discussions"
+          :to="outboundLink('https://github.com/frenck/spook/discussions')"
           target="_blank"
           icon="i-mdi-lightbulb-on-outline"
           :label="t('integration.shareIdea')"

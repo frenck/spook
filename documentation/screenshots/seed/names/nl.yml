@@ -42,9 +42,12 @@ input_boolean:
   bedroom_lamp: Slaapkamerlamp
   dehumidifier_power: Stroom ontvochtiger
   guest_mode: Logeerstand
+  hallway_motion: Beweging gang
+  sleep_mode: Slaapstand
 
 input_number:
   bedroom_temperature: Slaapkamertemperatuur
+  hallway_lux: Lichtsterkte gang
   kitchen_fan_speed: Geheugen afzuigkap
 
 input_select:
@@ -84,6 +87,9 @@ device_tracker:
   new_phone: Nieuwe telefoon
 
 automation:
+  hallway_motion:
+    name: Ganglamp bij beweging
+    description: Zet de ganglamp aan als er iemand in het donker langsloopt.
   hallway_light_at_sunset:
     name: Ganglamp bij zonsondergang
     description: Zet de ganglamp aan als de zon ondergaat.

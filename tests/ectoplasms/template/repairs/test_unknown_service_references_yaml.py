@@ -25,6 +25,7 @@ from custom_components.spook.ectoplasms.template.repairs import (
 from custom_components.spook.ectoplasms.template.repairs.unknown_service_references import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -81,7 +82,8 @@ async def test_unknown_action_in_template_switch_is_reported(
     assert issue.translation_key == f"{PREFIX}_yaml"
     assert issue.issue_domain == "template"
     assert (
-        issue.learn_more_url == "https://spook.boo/template#unknown-referenced-actions"
+        issue.learn_more_url
+        == f"https://spook.boo/template{REFERRAL}#unknown-referenced-actions"
     )
     assert issue.translation_placeholders == {
         "services": "- `script.ghost`",

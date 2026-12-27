@@ -114,7 +114,7 @@ defineOgImage("Spook", {
           </template>
           <template v-if="item.link" #footer>
             <ULink
-              :to="localTo(item.link.to)"
+              :to="outboundLink(localTo(item.link.to))"
               :target="item.link.to.startsWith('http') ? '_blank' : undefined"
               class="inline-flex items-center gap-1 text-sm font-medium text-primary"
             >

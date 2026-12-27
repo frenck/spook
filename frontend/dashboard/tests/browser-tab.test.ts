@@ -478,6 +478,33 @@ describe("following Spook's settings", () => {
     stop();
   });
 
+  it("asks less and less often while Spook is away, and at once when it is back", async () => {
+    vi.useFakeTimers();
+    const fake = fakeConnection();
+    const answers = fake.subscribeMessage.getMockImplementation()!;
+    fake.subscribeMessage.mockRejectedValue({ code: "unknown_command" });
+    const stop = followBrowserTab(fake.connection, calls);
+
+    // After 0, 5, 15, 35, 75, 155 and 315 seconds, then every five minutes.
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    expect(fake.subscribeMessage).toHaveBeenCalledTimes(7);
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+    expect(fake.subscribeMessage).toHaveBeenCalledTimes(7 + 24 * 12);
+
+    // A new connection starts over, and so does a Spook that answered.
+    fake.reconnect();
+    await vi.advanceTimersByTimeAsync(0);
+    fake.subscribeMessage.mockClear();
+    fake.subscribeMessage.mockImplementation(answers);
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    expect(fake.subscribeMessage).toHaveBeenCalledOnce();
+    fake.send(settings("Beach house"));
+    fake.send({ not_loaded: true });
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    expect(fake.subscribeMessage).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
   it("stops following, and gives the tab back", async () => {
     const fake = fakeConnection();
     const stop = followBrowserTab(fake.connection, calls);

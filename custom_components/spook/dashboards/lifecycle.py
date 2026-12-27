@@ -38,9 +38,11 @@ from .tools import (
     url_path_of,
     yaml_file_of,
 )
-from .writing import writing
+from .writing import note_dashboard_write, writing
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.collection import DictStorageCollection
 
@@ -251,6 +253,7 @@ async def async_save_config(
             await dashboard.async_delete()
         else:
             await dashboard.async_save(deepcopy(config))
+            note_dashboard_write(hass, dashboard, replaced, config)
 
     return {"url_path": url_path_of(dashboard), "config": replaced}
 
@@ -354,7 +357,11 @@ def _stored_item(
 
 
 async def async_create_dashboard(
-    hass: HomeAssistant, settings: dict[str, Any], config: dict[str, Any] | None
+    hass: HomeAssistant,
+    settings: dict[str, Any],
+    config: dict[str, Any] | None,
+    *,
+    check_access: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     """Make a dashboard, like the dashboards page does, with what it holds.
 
@@ -371,6 +378,8 @@ async def async_create_dashboard(
     collection = _collection(hass)
 
     async with writing(hass):
+        if check_access is not None:
+            check_access()
         url_path = str(settings["url_path"]).strip().strip("/")
         if (stored := _stored_item(collection, url_path)) is not None:
             return {
@@ -403,7 +412,7 @@ async def async_create_dashboard(
                 await find_dashboard(hass, item["url_path"], exact=True).async_save(
                     deepcopy(config)
                 )
-            except HomeAssistantError as err:
+            except (HomeAssistantError, OSError) as err:
                 # Half made is worse than not made: a retry would find it
                 # there, and leave it without its configuration.
                 await collection.async_delete_item(made["id"])
@@ -442,6 +451,20 @@ def deletable_dashboard(
             translation_placeholders={"url_path": name},
         )
     return dashboard, collection, item_id
+
+
+async def async_delete_dashboard_item(
+    hass: HomeAssistant,
+    collection: DictStorageCollection,
+    item_id: str,
+    config: dict[str, Any],
+) -> None:
+    """Remove a checked item under the caller's lock, restoring it on failure."""
+    stored = dict(collection.data[item_id])
+    try:
+        await collection.async_delete_item(item_id)
+    except (HomeAssistantError, OSError) as err:
+        await _async_put_back_all(hass, [(collection, stored, config)], err)
 
 
 async def async_delete_dashboards(

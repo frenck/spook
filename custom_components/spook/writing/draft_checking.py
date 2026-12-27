@@ -10,6 +10,7 @@ the moment it was saved.
 
 from __future__ import annotations
 
+import asyncio
 from copy import deepcopy
 import json
 from typing import TYPE_CHECKING, Any, Literal
@@ -335,6 +336,8 @@ async def _async_check_with_repairs(
     unknown: dict[str, list[str]] = {}
 
     for module in repairs:
+        # Each goes over the whole draft, and looks at the home as it is then.
+        await asyncio.sleep(0)
         repair: AbstractSpookEntityComponentUnknownReferencesRepair = (
             module.SpookRepair(hass)
         )

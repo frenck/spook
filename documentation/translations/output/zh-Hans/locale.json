@@ -8,6 +8,7 @@
     "docs": "文档",
     "themes": "主题",
     "icons": "图标",
+    "vscode": "VS Code",
     "blog": "博客",
     "about": "关于",
     "overview": "概览",
@@ -27,6 +28,7 @@
       "dashboards": "仪表盘",
       "themes": "主题",
       "icons": "图标",
+      "vscode": "VS Code",
       "ai-agents": "AI 智能体",
       "reference": "参考",
       "enhanced-integrations": "集成",
@@ -167,6 +169,7 @@
     "codeEditorText": "你写 YAML 或模板时，Spook 会跟着读：标识符背后的名称、保存前的检查，以及你家里此刻正在发生的事。",
     "assistants": "AI 智能体",
     "assistantsCount": "面向管理员",
+    "vscodeText": "在 Visual Studio Code 里编辑你的自动化、脚本、场景和仪表盘，带着你家的实时值，还有告诉你发生了什么的运行记录。",
     "assistantsText": "连接你已经在用的 AI 应用，比如 ChatGPT、Claude 或 Copilot，问问你家里哪里出了问题，某样东西在哪里被用到，或者一个自动化草稿是否站得住脚。",
     "themes": "主题",
     "themesText": "三十多个 Home Assistant 主题，浅色和深色都有：为你的眼睛，为你的屏幕，来自代码编辑器的经典配色，还有几个纯粹图个好玩。",
@@ -487,6 +490,14 @@
       "question": "我家出什么问题了？",
       "answer": "Spook 👻 找到了两件事。Garden hub 集成没有设置成功，一直在重试。还有三个电池电量低：门廊、室外温度和棚屋的传感器。",
       "sketch": "这是一段对话的示意，不是截图。"
+    },
+    "vscode": {
+      "headline": "Visual Studio Code 🧑‍💻",
+      "title": "更想自己写？",
+      "description": "Spook for Home Assistant 也是一个 Visual Studio Code 扩展。按名称打开一个自动化，以 YAML 编辑，然后直接保存回去。不用文件，不用 SSH，不用 Samba。你打字的时候，我会显示你家此刻的情况，还会把一次运行带回到它停下的那一行。",
+      "more": "VS Code 里的 Spook",
+      "install": "安装扩展",
+      "alt": "Spook 配色的 VS Code，带有一个家的 Home Assistant 侧边栏和欢迎使用 Spook 页面：连接远程 Home Assistant、你的家，以及侧边栏和 Explorer 是做什么的。"
     },
     "steps": {
       "headline": "闹鬼是怎么回事 🕯️",

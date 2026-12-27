@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { inspect } from "node:util";
+
+import type { WorkspaceFolder } from "vscode";
+
+import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
+import { fakeDocument } from "../../document.ts";
+import { fakeVscode } from "../../fake-vscode.ts";
+
+fakeVscode();
+const { secretCatalog } =
+  await import("../../../src/editor/configuration/secrets.ts");
+const { secretDiagnostics, secretHover, secretSuggestions } =
+  await import("../../../src/editor/configuration/secret-editor.ts");
+
+const sentinel = "sentinel-secret-value";
+const configuration = "packages/hall/lights.yaml";
+const folder = {
+  name: "home",
+  uri: { scheme: "file", path: "/home", toString: () => "file:/home" },
+} as unknown as WorkspaceFolder;
+
+function document(text: string) {
+  return fakeDocument(text);
+}
+
+function reference(text: string, name: string, at = text.indexOf(name)) {
+  return { name, start: at, end: at + name.length };
+}
+
+// The real catalog reads the fixture, so results take the same path as in the
+// extension. The secret value sits in the nearer file and in a parent file.
+function source(
+  text: string,
+  read: (path: string) => Promise<string | undefined>,
+  names = ["token", "missing"],
+) {
+  return {
+    folder,
+    path: configuration,
+    data: {} as ConfigurationSource["data"],
+    links: [],
+    current: () => true,
+    secretRefs: names.map((name) => reference(text, name)),
+    secrets: () => secretCatalog(configuration, read),
+  };
+}
+
+const fixture = new Map([
+  ["packages/hall/secrets.yaml", `token: ${sentinel}\n`],
+  ["secrets.yaml", `host: ${sentinel}\n`],
+]);
+const readFixture = async (path: string) => fixture.get(path);
+
+function exposed(value: unknown) {
+  return inspect(value, { depth: null, showHidden: true });
+}
+
+test("hover and diagnostics name the secret file but never its value", async () => {
+  const text = "password: !secret token\nalias: !secret missing\n";
+  const current = source(text, readFixture);
+
+  const hover = await secretHover(
+    document(text),
+    current,
+    reference(text, "token"),
+  );
+  const diagnostics = await secretDiagnostics(document(text), current);
+
+  assert.ok(hover);
+  assert.match(exposed(hover), /packages\/hall\/secrets\.yaml/);
+  assert.equal(diagnostics.length, 1);
+  assert.equal(diagnostics[0].code, "unknown-secret-key");
+  assert.doesNotMatch(exposed(hover), new RegExp(sentinel));
+  assert.doesNotMatch(exposed(diagnostics), new RegExp(sentinel));
+});
+
+test("completions offer key names and paths without values", async () => {
+  const text = "password: !secret \n";
+  const at = text.indexOf("!secret ") + "!secret ".length;
+
+  const items = await secretSuggestions(
+    document(text),
+    source(text, readFixture),
+    { name: "", start: at, end: at },
+  );
+
+  assert.deepEqual(
+    items.map((item) => [item.label, item.detail]),
+    [
+      ["token", "packages/hall/secrets.yaml"],
+      ["host", "secrets.yaml"],
+    ],
+  );
+  assert.doesNotMatch(exposed(items), new RegExp(sentinel));
+});
+
+test("an invalid or unreadable nearer file hides the parent value", async () => {
+  const text = "password: !secret token\n";
+  const readers = [
+    async (path: string) =>
+      path === "packages/hall/secrets.yaml"
+        ? `token: [${sentinel}`
+        : `host: ${sentinel}\n`,
+    async (path: string) => {
+      if (path === "packages/hall/secrets.yaml") throw new Error(sentinel);
+      return `host: ${sentinel}\n`;
+    },
+  ];
+
+  for (const read of readers) {
+    const hover = await secretHover(
+      document(text),
+      source(text, read),
+      reference(text, "token"),
+    );
+
+    assert.ok(hover);
+    assert.doesNotMatch(exposed(hover), new RegExp(sentinel));
+  }
+});

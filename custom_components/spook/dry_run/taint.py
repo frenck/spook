@@ -11,19 +11,22 @@ an idempotent automation pays off: the rest of its walk stays known.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import split_entity_id
 from homeassistant.helpers import entity_registry as er
 
-from .assume import glance_at
+from .assume import house
+from .why import why
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import HomeAssistant, State
+
+    from .why import Why
 
 # How far a change reaches, Frenck's call (2026-12-04): the entities a call
 # changes, the other entities of their devices, and the groups they are in
@@ -39,42 +42,71 @@ class Taint:
     """What the walk no longer knows the state of, and why."""
 
     #: Each entity, with why, like "which action/0 changes".
-    entities: dict[str, str] = field(default_factory=dict)
+    entities: dict[str, Why] = field(default_factory=dict)
     #: Why nothing is known anymore, like "action/3 runs shell_command.x",
     #: once a step acted beyond what Spook can bound.
-    everything: str | None = None
+    everything: Why | None = None
+    #: The first of those reasons that is about a step that acts, like
+    #: calling shell_command.x. Not about one that only waits: whoever does
+    #: not wait along still knows the house.
+    acted: Why | None = None
     #: Why the clock is not now anymore, like "action/2 waits", once a
     #: step waited: a later read of the time reads a later time.
-    time: str | None = None
+    time: Why | None = None
+    #: The groups each entity is in. The walk sees one moment of the house,
+    #: so going over all of it once is enough.
+    groups: dict[str, set[str]] | None = None
 
-    def add(self, hass: HomeAssistant, entity_ids: Iterable[str], why: str) -> None:
+    def add(self, hass: HomeAssistant, entity_ids: Iterable[str], because: Why) -> None:
         """Taint what these entities reach, for this reason."""
         entity_ids = set(entity_ids)
         if not entity_ids:
             return
 
         if TAINT_THE_WHOLE_HOUSE:
-            self.add_everything(why)
+            self.add_everything(because)
             return
 
-        for entity_id in sorted(reach(hass, entity_ids)):
-            self.entities.setdefault(entity_id, why)
+        if self.groups is None:
+            self.groups = _groups(hass)
+        for entity_id in sorted(_reach(hass, entity_ids, self.groups)):
+            self.entities.setdefault(entity_id, because)
 
-    def add_everything(self, why: str) -> None:
-        """Taint every state, after a step whose effect Spook cannot bound."""
+    def add_everything(self, because: Why, *, acts: bool = True) -> None:
+        """Taint every state, after a step whose effect Spook cannot bound.
+
+        One that `acts` changes the house. After any other, it is only that
+        time went by, or that something else may have acted meanwhile.
+        """
         if self.everything is None:
-            self.everything = why
+            self.everything = because
+        if acts and self.acted is None:
+            self.acted = because
 
-    def add_time(self, why: str) -> None:
+    def beside(self) -> Taint:
+        """Return what a script that starts now does not know, to go on with."""
+        return replace(self, entities=dict(self.entities), acted=None)
+
+    def add_from(self, beside: Taint) -> None:
+        """Take over what a script did that runs beside this.
+
+        How long it waits says nothing here: nobody waits for it.
+        """
+        for entity_id, because in beside.entities.items():
+            self.entities.setdefault(entity_id, because)
+        if beside.acted is not None:
+            self.add_everything(beside.acted)
+
+    def add_time(self, because: Why) -> None:
         """Note that the clock moved on, after a step that waits."""
         if self.time is None:
-            self.time = why
+            self.time = because
 
-    def read_time(self) -> str | None:
+    def read_time(self) -> Why | None:
         """Return why reading the clock is not known anymore, or None if it is."""
         if self.time is None:
             return None
-        return f"it reads the time, after {self.time}"
+        return why("reads_clock", because=self.time)
 
     def read(
         self,
@@ -82,7 +114,7 @@ class Taint:
         domains: Iterable[str] = (),
         *,
         all_states: bool = False,
-    ) -> str | None:
+    ) -> Why | None:
         """Return why reading these is not known anymore, or None if it is."""
         entity_ids = set(entity_ids)
         domains = set(domains)
@@ -90,40 +122,42 @@ class Taint:
             return None
 
         if self.everything is not None:
-            return f"it reads the house, after {self.everything}"
+            return why("reads_house", because=self.everything)
 
         for entity_id in sorted(entity_ids):
             if entity_id in self.entities:
                 return self._reads(entity_id)
 
-        tainted_domains = {
-            split_entity_id(entity_id)[0]: entity_id for entity_id in self.entities
-        }
-        for domain in sorted(domains):
-            if (entity_id := tainted_domains.get(domain)) is not None:
-                return self._reads(entity_id)
+        # This goes over everything that changed, and a call to many entities
+        # asks about each of them. So only when a domain is what it is about.
+        if domains:
+            tainted_domains = {
+                split_entity_id(entity_id)[0]: entity_id for entity_id in self.entities
+            }
+            for domain in sorted(domains):
+                if (entity_id := tainted_domains.get(domain)) is not None:
+                    return self._reads(entity_id)
 
         if all_states and self.entities:
             return self._reads(min(self.entities))
         return None
 
-    def _reads(self, entity_id: str) -> str:
-        """Return why reading this entity is not known, in words."""
-        return f"it reads {entity_id}, {self.entities[entity_id]}"
+    def _reads(self, entity_id: str) -> Why:
+        """Return why reading this entity is not known."""
+        return why(
+            "reads_changed", entity_id=entity_id, because=self.entities[entity_id]
+        )
 
 
-def _members(hass: HomeAssistant, entity_id: str) -> list[str]:
-    """Return the entities a group, or anything listing them, holds.
-
-    As the dry run assumes them, like the call that reached them did.
-    """
-    if (state := glance_at(hass, entity_id)) is None:
+def members(state: State | None) -> list[str]:
+    """Return the entities a group, or anything listing them, holds."""
+    if state is None:
         return []
-    members = state.attributes.get(ATTR_ENTITY_ID)
-    if isinstance(members, str):
-        return [members]
-    if isinstance(members, (list, tuple)):
-        return [member for member in members if isinstance(member, str)]
+    held = state.attributes.get(ATTR_ENTITY_ID)
+    if isinstance(held, str):
+        return [held]
+    if isinstance(held, (list, tuple)):
+        return [member for member in held if isinstance(member, str)]
     return []
 
 
@@ -140,7 +174,18 @@ def _device_siblings(entity_registry: er.EntityRegistry, entity_id: str) -> list
     ]
 
 
-def reach(hass: HomeAssistant, entity_ids: set[str]) -> set[str]:
+def _groups(hass: HomeAssistant) -> dict[str, set[str]]:
+    """Return the groups that hold each entity, as the dry run sees them."""
+    groups: dict[str, set[str]] = {}
+    for state in house(hass).async_all():
+        for member in members(state):
+            groups.setdefault(member, set()).add(state.entity_id)
+    return groups
+
+
+def _reach(
+    hass: HomeAssistant, entity_ids: set[str], groups: dict[str, set[str]]
+) -> set[str]:
     """Return what a change of these entities reaches, by the rule above.
 
     A group is anything that lists entities in its `entity_id` attribute,
@@ -148,6 +193,7 @@ def reach(hass: HomeAssistant, entity_ids: set[str]) -> set[str]:
     too, which only taints a little more than needed.
     """
     entity_registry = er.async_get(hass)
+    states = house(hass)
     reached = set(entity_ids)
 
     # Their devices' other entities, and what the groups among them hold,
@@ -156,18 +202,14 @@ def reach(hass: HomeAssistant, entity_ids: set[str]) -> set[str]:
     _close(
         reached,
         lambda entity_id: [
-            *_members(hass, entity_id),
+            *members(states.get(entity_id)),
             *_device_siblings(entity_registry, entity_id),
         ],
     )
 
     # And the groups they are in change along, all the way up. Not the other
     # members of those groups: they stay as they are.
-    holding: dict[str, set[str]] = {}
-    for state in hass.states.async_all():
-        for member in _members(hass, state.entity_id):
-            holding.setdefault(member, set()).add(state.entity_id)
-    _close(reached, lambda entity_id: holding.get(entity_id, ()))
+    _close(reached, lambda entity_id: groups.get(entity_id, ()))
 
     return reached
 

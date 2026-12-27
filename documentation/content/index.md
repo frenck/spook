@@ -62,6 +62,10 @@ Do you use ChatGPT, Claude, Copilot or another AI app? Connect it to your home, 
 
 Scary powerful. Still your homie.
 
+Rather write it yourself?
+
+Spook for Home Assistant is also available as an extension for Visual Studio Code. Open an automation by its name, edit it as YAML, and save it straight back. No files, no SSH, no Samba. While you type, I show what your home says right now, and I take a run back to the line where it stopped. [Spook in VS Code](/vscode).
+
 Spook is made by [Frenck](/background-and-history#about-the-author), who also works on Home Assistant itself. Spook is his own project next to that, built in the open on [GitHub](https://github.com/frenck/spook).
 
 - [Install Spook](/installation)

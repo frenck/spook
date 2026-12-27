@@ -1,0 +1,72 @@
+import {
+  DocumentLink,
+  type ExtensionContext,
+  languages,
+  type Uri,
+  workspace,
+  type WorkspaceFolder,
+} from "vscode";
+
+import type { Remote } from "../../../connection/session.ts";
+import { t } from "../../../i18n.ts";
+import {
+  type ConfigurationProjects,
+  projectUri,
+  sameFolders,
+} from "../../configuration/workspace.ts";
+import type { DraftFiles } from "../../workspace/draft-files.ts";
+import { rangeOf } from "../../yaml/ranges.ts";
+import { blueprintSource } from "./source.ts";
+
+export function registerBlueprintLinks(
+  context: ExtensionContext,
+  projects: ConfigurationProjects,
+  linked: (folder: WorkspaceFolder) => boolean,
+  lookup: DraftFiles["lookup"],
+  current: () => Remote | undefined,
+) {
+  const targets = new WeakMap<DocumentLink, () => Uri | undefined>();
+  context.subscriptions.push(
+    languages.registerDocumentLinkProvider(
+      { scheme: "spook" },
+      {
+        async provideDocumentLinks(doc, token) {
+          const draft = lookup(doc.uri);
+          const remote = current();
+          if (!draft || !remote || draft.home !== remote.home) return;
+          const version = doc.version;
+          const linkedNow = () =>
+            (workspace.workspaceFolders ?? []).filter(linked);
+          const folders = linkedNow();
+          const source = await blueprintSource(
+            draft.kind,
+            doc.getText(),
+            folders,
+            projects.forFolder,
+          );
+          if (!source || token.isCancellationRequested) return;
+          const valid = () =>
+            current() === remote &&
+            !doc.isClosed &&
+            doc.version === version &&
+            lookup(doc.uri) === draft &&
+            source.current() &&
+            sameFolders(folders, linkedNow());
+          if (!valid()) return;
+          const link = new DocumentLink(rangeOf(doc, source));
+          link.tooltip = t("Open blueprint in linked configuration folder");
+          targets.set(link, () =>
+            valid() ? projectUri(source.folder, source.path) : undefined,
+          );
+          return [link];
+        },
+        resolveDocumentLink(link) {
+          const target = targets.get(link)?.();
+          if (!target) return;
+          link.target = target;
+          return link;
+        },
+      },
+    ),
+  );
+}

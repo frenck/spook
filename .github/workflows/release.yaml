@@ -11,16 +11,49 @@ jobs:
   # every build tool and its dependencies. The job that signs and uploads the
   # release never does, so none of that code gets near the signing identity
   # or a token that can write to the repository.
+  #
+  # A stable or beta tag ships the integration zip and the VS Code extension, built
+  # here once from this commit. The release job only inspects them. Any other
+  # tag ships the integration alone, as it always did.
   frontends:
-    name: Build the frontends
+    name: Build the frontends and packages
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      paired: ${{ steps.tag.outputs.paired }}
+      stable: ${{ steps.tag.outputs.stable }}
+      record: ${{ steps.packages.outputs.record }}
     steps:
       - name: ⤵️ Check out code from GitHub
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+
+      - name: 🏷 Does this tag ship both packages?
+        id: tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [[ "$PRERELEASE" == true && "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Use a .betaN tag for a pre-release to avoid publishing a stable extension." >&2
+            exit 1
+          fi
+          python3 script/editor_package.py --classify "${RELEASE_TAG}" >> "${GITHUB_OUTPUT}"
+
+      # HEAD alone does not detect changes made by build tools. Generated
+      # bundles and packages live in ignored directories.
+      - &check-release-source
+        name: Check the release source against the event commit
+        if: steps.tag.outputs.paired == 'true'
+        run: |
+          head=$(git rev-parse HEAD)
+          changes=$(git status --porcelain --untracked-files=normal)
+          if [[ "$head" != "$GITHUB_SHA" || -n "$changes" ]]; then
+            echo "::error::Stable release source differs from the event commit."
+            exit 1
+          fi
 
       - name: 🏗 Set up Node.js
         uses: actions/setup-node@v7.2.0
@@ -37,17 +70,116 @@ jobs:
           npm run build:release
 
       - name: ⬆️ Hand the built frontends to the release
+        if: steps.tag.outputs.paired != 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: frontends
           path: custom_components/spook/static/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
-  release:
-    name: Release the Spook! 👻
+      # Builds the VSIX and the zip, with versions derived from the tag, and
+      # inspects both. Then it records the tag, the commit and the digest of
+      # each. This is the only place the integration is zipped for a paired
+      # release.
+      - name: 📦 Build and verify the integration and the extension
+        id: packages
+        if: steps.tag.outputs.paired == 'true'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          npm ci --ignore-scripts --prefix vscode
+          # The icon webview tests use the frontend's DOM dependency.
+          node --test vscode/test/editor/icons/gallery-ui.test.mjs
+          python3 script/editor_package.py "${RELEASE_TAG}"
+          echo "record=$(sha256sum vscode/dist/release.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - *check-release-source
+
+      - name: ⬆️ Hand the verified packages to the release
+        if: steps.tag.outputs.paired == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: packages
+          path: |
+            vscode/dist/spook.zip
+            vscode/dist/spook.vsix
+            vscode/dist/release.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # Install and exercise the uploaded pair in isolation. The signing job
+  # downloads its own copy of this artifact, never the test workspace.
+  editor:
+    name: Test the release pair (${{ matrix.host }})
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [stable, minimum]
+    needs: frontends
+    if: needs.frontends.outputs.paired == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the release pair
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: packages
+          path: vscode/dist/
+
+      - name: Verify the packages before installing them
+        id: pair
+        env:
+          EXPECTED_RECORD: ${{ needs.frontends.outputs.record }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 script/editor_package.py --verify "${RELEASE_TAG}"
+          test "$(sha256sum vscode/dist/release.json | cut -d ' ' -f1)" = "$EXPECTED_RECORD"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: "frontend/.nvmrc"
+          package-manager-cache: false
+
+      - name: Set up Python for the Home Assistant smoke test
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+          enable-cache: false
+
+      - name: Install editor test dependencies
+        run: npm ci --ignore-scripts --prefix vscode
+
+      - name: Test the editor
+        if: matrix.host == 'stable'
+        run: npm test --prefix vscode
+
+      - name: Exercise the packaged pair
+        env:
+          EDITOR_HOST: ${{ matrix.host }}
+        run: bash vscode/test/activation/ci.sh "$EDITOR_HOST"
+
+      - name: Test the Studio preview with the release pair before signing
+        if: matrix.host == 'stable'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          export SPOOK_CODE_SERVER_ROOT="$RUNNER_TEMP/code-server"
+          bash vscode/test/activation/studio/preview.sh "$RELEASE_TAG" "$RUNNER_TEMP/spook-preview"
+
+  prerelease:
+    name: Release the integration preview
     runs-on: ubuntu-latest
     needs: frontends
+    if: needs.frontends.outputs.paired == 'false'
     permissions:
       contents: write
       id-token: write
@@ -57,6 +189,7 @@ jobs:
         with:
           persist-credentials: false
 
+      # A prerelease zips the integration here, as it always did.
       - name: 🔢 Adjust version number
         shell: bash
         env:
@@ -118,6 +251,16 @@ jobs:
           # search falls back to English without a word when it does not.
           grep --line-regexp "icon_sets/keywords/nl.json" "${RUNNER_TEMP}/files.txt"
 
+      # Signing also uploads, and would publish a draft again.
+      - name: 🔍 Check the release still stands
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 -m script.editor_publish "$RELEASE_TAG" \
+            --release-id "$RELEASE_ID" --check-release
+
       - name: 🔏 Sign release package
         uses: sigstore/gh-action-sigstore-python@v3.5.0
         with:
@@ -135,6 +278,349 @@ jobs:
         # Upload this one in the future, currently problematic for HACS
         # https://github.com/frenck/spook/issues/286
         # ${{ github.workspace }}/custom_components/spook/spook.zip.sigstore
+
+  # Keep the signed bytes in a separate successful job. Retrying just the
+  # failed publication must never create a second set of signatures.
+  sign:
+    name: Sign the tested release
+    needs: [frontends, editor]
+    if: needs.frontends.outputs.paired == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      signed: ${{ steps.record.outputs.signed }}
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the tested packages
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: packages
+          path: vscode/dist/
+
+      - name: Verify the tested pair and fetch both source archives
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          TESTED_RECORD: ${{ needs.frontends.outputs.record }}
+        run: |
+          test "$(sha256sum vscode/dist/release.json | cut -d ' ' -f1)" = "$TESTED_RECORD"
+          python3 script/editor_package.py --verify "${RELEASE_TAG}"
+          for ext in zip tar.gz; do
+            curl --fail --silent --show-error --location --retry 3 \
+              "https://github.com/${GITHUB_REPOSITORY}/archive/${GITHUB_REF}.${ext}" \
+              --output "vscode/dist/${RELEASE_TAG}.${ext}"
+          done
+          python3 script/editor_package.py --verify-archives "$RELEASE_TAG"
+
+      - name: Sign and retain packages, source archives and release record
+        uses: sigstore/gh-action-sigstore-python@v3.5.0
+        with:
+          release-signing-artifacts: false
+          upload-signing-artifacts: true
+          inputs: >-
+            ${{ github.workspace }}/vscode/dist/spook.zip
+            ${{ github.workspace }}/vscode/dist/spook.vsix
+            ${{ github.workspace }}/vscode/dist/release.json
+            ${{ github.workspace }}/vscode/dist/${{ github.event.release.tag_name }}.zip
+            ${{ github.workspace }}/vscode/dist/${{ github.event.release.tag_name }}.tar.gz
+
+      - name: Record the signed files
+        id: record
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          signed=$(python3 -m script.editor_publish "${RELEASE_TAG}")
+          echo "signed=$signed" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Publish the signed release
+    needs: [frontends, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - &check-out-release
+        name: Check out the release
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - &fetch-signed-release
+        name: Fetch the original signed assets
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: signing-artifacts-sign
+          path: vscode/dist/
+
+      # The signing job runs the action of Sigstore after its own checks. So
+      # every job that publishes compares the record with the one that both
+      # test jobs checked, and the packages with that record.
+      - &verify-signed-assets
+        name: Verify the signed assets are the tested ones
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          SIGNED: ${{ needs.sign.outputs.signed }}
+          TESTED_RECORD: ${{ needs.frontends.outputs.record }}
+        run: |
+          test "$(sha256sum vscode/dist/release.json | cut -d ' ' -f1)" = "$TESTED_RECORD"
+          actual=$(python3 -m script.editor_publish "$RELEASE_TAG")
+          test -n "$SIGNED" && test "$actual" = "$SIGNED" || exit 1
+
+      - name: Publish missing assets and verify the complete release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 -m script.editor_publish "$RELEASE_TAG" \
+            --release-id "$RELEASE_ID" --publish
+
+      - name: Summarize the verified GitHub release
+        continue-on-error: true
+        working-directory: vscode/dist
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+        run: |
+          {
+            printf '### [GitHub release `%s`](%s) verified\n\n' "$RELEASE_TAG" "$RELEASE_URL"
+            echo 'Signed packages (SHA-256)'
+            echo '```'
+            sha256sum spook.zip spook.vsix
+            echo '```'
+            echo 'See the distribution report for the VS Code Marketplace and Open VSX results.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Both uploads wait for this one look, so a conflict that it finds stops both.
+  # A registry that does not answer only stops its own upload.
+  check-registries:
+    name: Check neither registry has another VSIX
+    needs: [frontends, sign, release]
+    if: needs.frontends.outputs.stable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - *check-out-release
+      - *fetch-signed-release
+      - *verify-signed-assets
+
+      - name: Check both registries
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: python3 -m script.editor_publish "$RELEASE_TAG" --check-registries
+
+  # Each registry gets its own job, so its own runner, its own access and its
+  # own retry, without rebuilding the pair or signing it again.
+  #
+  # The jobs that sign can ask GitHub for an identity too. The policy at the
+  # Marketplace names this environment, so it refuses theirs. See
+  # vscode/CONTRIBUTING.md.
+  marketplace:
+    name: Publish VSIX to the VS Code Marketplace
+    needs: [frontends, sign, check-registries]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write # Marketplace Trusted Publishing via GitHub Actions
+    env:
+      REGISTRY: marketplace
+      REGISTRY_NAME: VS Code Marketplace
+    steps:
+      - *check-out-release
+
+      - &set-up-node
+        name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: "frontend/.nvmrc"
+          package-manager-cache: false
+
+      - &install-publication-tools
+        name: Install locked publication tools
+        run: npm ci --ignore-scripts --prefix vscode
+
+      - *fetch-signed-release
+      - *verify-signed-assets
+
+      # Again right before the upload, for a retry days later.
+      - &check-before-upload
+        name: Check both registries and the release again
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          present=$(python3 -m script.editor_publish "$RELEASE_TAG" \
+            --release-id "$RELEASE_ID" --check-registry "$REGISTRY")
+          case "$present" in
+            true|false) ;;
+            *) echo "Unexpected registry check result" >&2; exit 1 ;;
+          esac
+          printf 'present=%s\n' "$present" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to the VS Code Marketplace
+        if: steps.existing.outputs.present == 'false'
+        run: vscode/node_modules/.bin/vsce publish --oidc --packagePath vscode/dist/spook.vsix
+
+      - &summarize-upload
+        name: Summarize this registry upload
+        if: always()
+        continue-on-error: true
+        env:
+          RESULT: ${{ job.status }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            printf 'Uploaded or matched `spook.vsix` for `%s` to %s. Public listing verification follows both uploads.\n' "$RELEASE_TAG" "$REGISTRY_NAME"
+          else
+            printf 'Publication to %s for `%s` was not confirmed (%s). Check the registry before retrying.\n' "$REGISTRY_NAME" "$RELEASE_TAG" "$RESULT"
+          fi >> "$GITHUB_STEP_SUMMARY"
+
+  # Uses a token instead of an identity, so it cannot ask for one. Open VSX
+  # requires an active version before we can register a trusted publisher.
+  open-vsx:
+    name: Publish VSIX to Open VSX
+    needs: [frontends, sign, check-registries]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      REGISTRY: open-vsx
+      REGISTRY_NAME: Open VSX
+    steps:
+      - *check-out-release
+      - *set-up-node
+      - *install-publication-tools
+      - *fetch-signed-release
+      - *verify-signed-assets
+      - *check-before-upload
+
+      - name: Publish to Open VSX
+        if: steps.existing.outputs.present == 'false'
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          test -n "$OVSX_PAT" || { echo "Missing OVSX_PAT"; exit 1; }
+          vscode/node_modules/.bin/ovsx publish --packagePath vscode/dist/spook.vsix
+
+      - *summarize-upload
+
+  # A slow index can exhaust the polling window after upload succeeds.
+  # Re-running only failed jobs must never repeat an acknowledged upload.
+  verify-registries:
+    name: Verify public listing on ${{ matrix.registry }}
+    needs: [frontends, sign, marketplace, open-vsx]
+    # A failed upload may have reached one or both registries. Read both
+    # destinations, while keeping disabled and cancelled releases quiet. The
+    # uploads wait for the same jobs, so they are skipped together.
+    if: >-
+      !cancelled() && needs.sign.result == 'success' &&
+      needs.marketplace.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        registry: [marketplace, open-vsx]
+    steps:
+      - *check-out-release
+      - *set-up-node
+      - *install-publication-tools
+      - *fetch-signed-release
+      - *verify-signed-assets
+
+      - name: Confirm the version and channel in the public listing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REGISTRY: ${{ matrix.registry }}
+        run: |
+          python3 -m script.editor_publish "$RELEASE_TAG" \
+            --release-id "$RELEASE_ID" --verify-registry "$REGISTRY"
+
+      - name: Summarize the public listing check
+        if: always()
+        continue-on-error: true
+        env:
+          RESULT: ${{ job.status }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REGISTRY: ${{ matrix.registry == 'marketplace' && 'VS Code Marketplace' || 'Open VSX' }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            printf 'Verified the public listing and VSIX bytes for `frenck.spook` at `%s` on %s.\n' "$RELEASE_TAG" "$REGISTRY"
+          else
+            printf 'The %s listing for `%s` was not confirmed (%s). Re-run this verification job to check again without uploading.\n' "$REGISTRY" "$RELEASE_TAG" "$RESULT"
+          fi >> "$GITHUB_STEP_SUMMARY"
+
+  # Summarize even if an earlier gate failed. This job only reads results.
+  report:
+    name: Report editor distribution
+    needs:
+      [
+        frontends,
+        editor,
+        sign,
+        release,
+        marketplace,
+        open-vsx,
+        verify-registries,
+      ]
+    if: always() && needs.frontends.outputs.paired == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Check the release and both registry results
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          STABLE: ${{ needs.frontends.outputs.stable }}
+          BUILD: ${{ needs.frontends.result }}
+          EDITOR: ${{ needs.editor.result }}
+          SIGN: ${{ needs.sign.result }}
+          RELEASE: ${{ needs.release.result }}
+          MARKETPLACE: ${{ needs.marketplace.result }}
+          OPEN_VSX: ${{ needs.open-vsx.result }}
+          LISTINGS: ${{ needs.verify-registries.result }}
+        run: |
+          {
+            printf '### [Spook `%s`](%s) · `%s`\n\n' "$RELEASE_TAG" "$RELEASE_URL" "$GITHUB_SHA"
+            echo '| Check | Result |'
+            echo '| --- | --- |'
+            printf '| Integration and VSIX build | %s |\n' "$BUILD"
+            printf '| Paired editor tests | %s |\n' "$EDITOR"
+            printf '| Signing | %s |\n' "$SIGN"
+            printf '| GitHub assets | %s |\n' "$RELEASE"
+            printf '| Marketplace upload | %s |\n' "$MARKETPLACE"
+            printf '| Open VSX upload | %s |\n' "$OPEN_VSX"
+            printf '| Both public listings | %s |\n\n' "$LISTINGS"
+            if [ "$BUILD/$EDITOR/$SIGN/$RELEASE" = success/success/success/success ]; then
+              case "$STABLE/$MARKETPLACE/$OPEN_VSX/$LISTINGS" in
+                true/success/success/success)
+                  echo '**Distribution verified** on GitHub, VS Code Marketplace and Open VSX.'
+                  exit 0 ;;
+                false/skipped/skipped/skipped)
+                  echo '**Beta verified** on GitHub. Beta releases skip both registries.'
+                  exit 0 ;;
+              esac
+            fi
+            echo '**Distribution incomplete**. Check the failed or skipped jobs before retrying.'
+            exit 1
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # /whats-new is built from the releases on GitHub, so the site has to be
   # rebuilt the moment one ships, not with the next push. The site only

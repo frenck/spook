@@ -1,0 +1,93 @@
+import {
+  CodeAction,
+  CodeActionKind,
+  CodeActionTriggerKind,
+  languages,
+  Range,
+  SnippetString,
+  SnippetTextEdit,
+  WorkspaceEdit,
+} from "vscode";
+
+import { t } from "../../../i18n.ts";
+import { suggestValues } from "../../completion/required-command.ts";
+import {
+  type ResolveSource,
+  selectedSpan,
+  yamlSelector,
+} from "../../completion/source.ts";
+import {
+  selectedCards,
+  type Stack,
+  stacks,
+  unwrapCards,
+  visibilityLines,
+  wrapCards,
+} from "./wrap.ts";
+
+function title(type: Stack) {
+  switch (type) {
+    case "horizontal-stack":
+      return t("Put side by side in a stack");
+    case "vertical-stack":
+      return t("Put below each other in a stack");
+    case "grid":
+      return t("Put in a grid");
+  }
+}
+
+// Refactorings for the selected cards, or for the card at the cursor.
+export function registerCardWrapping(resolve: ResolveSource) {
+  const kind = CodeActionKind.RefactorRewrite;
+  return languages.registerCodeActionsProvider(
+    yamlSelector,
+    {
+      async provideCodeActions(doc, range, context, token) {
+        if (
+          context.triggerKind === CodeActionTriggerKind.Automatic ||
+          (context.only && !context.only.intersects(kind))
+        )
+          return;
+        const source = await resolve(doc, doc.offsetAt(range.start));
+        if (token.isCancellationRequested || !source?.current()) return;
+        if (source.kind !== "dashboard") return;
+
+        const { from, to } = selectedSpan(doc, range, source);
+        const cards = selectedCards(source.text, from, to);
+        if (!cards) return;
+
+        const at = (offset: number) => doc.positionAt(source.start + offset);
+        const span = new Range(at(cards.start), at(cards.end));
+        const rewrite = (name: string, text: string) => {
+          const action = new CodeAction(name, kind);
+          action.edit = new WorkspaceEdit();
+          action.edit.replace(doc.uri, span, text);
+          return action;
+        };
+        const result = stacks.map((type) =>
+          rewrite(title(type), wrapCards(cards, type)),
+        );
+        const loose = unwrapCards(source.text, cards);
+        if (loose)
+          result.push(rewrite(t("Take the cards out of this stack"), loose));
+
+        const visibility = visibilityLines(cards);
+        if (visibility) {
+          const action = new CodeAction(t("Show only when…"), kind);
+          const snippet = new SnippetString()
+            .appendText(visibility)
+            .appendTabstop(0);
+          const end = at(cards.end);
+          const edit = SnippetTextEdit.replace(new Range(end, end), snippet);
+          edit.keepWhitespace = true;
+          action.edit = new WorkspaceEdit();
+          action.edit.set(doc.uri, [edit]);
+          action.command = suggestValues();
+          result.push(action);
+        }
+        return result;
+      },
+    },
+    { providedCodeActionKinds: [kind] },
+  );
+}

@@ -15,6 +15,7 @@ from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.script.repairs.unknown_user_references import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about, async_removed_user_id
 
 if TYPE_CHECKING:
@@ -70,7 +71,7 @@ async def test_a_removed_user_is_reported(
         "entity_id": "script.haunted",
         "users": f"- `{removed}`",
     }
-    assert issue.learn_more_url == "https://spook.boo/script#removed-users"
+    assert issue.learn_more_url == f"https://spook.boo/script{REFERRAL}#removed-users"
 
 
 async def test_users_that_exist_are_not_reported(

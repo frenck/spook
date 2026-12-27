@@ -10,6 +10,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.ectoplasms.script.repairs.settings_that_do_nothing import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -54,7 +55,10 @@ async def test_settings_that_do_nothing_are_reported(
     assert issue
     assert issue.translation_key == "script_settings_that_do_nothing"
     assert issue.translation_placeholders["script"] == "Haunted"
-    assert issue.learn_more_url == "https://spook.boo/script#settings-that-do-nothing"
+    assert (
+        issue.learn_more_url
+        == f"https://spook.boo/script{REFERRAL}#settings-that-do-nothing"
+    )
 
 
 async def test_settings_that_count_are_left_alone(

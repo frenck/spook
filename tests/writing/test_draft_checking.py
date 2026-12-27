@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 
+from custom_components.spook.writing import draft_checking
 from custom_components.spook.writing.draft_checking import (
     DRAFT_REPAIRS,
     REFERENCE_REPAIRS,
@@ -40,6 +42,27 @@ async def test_unknown_references_of_a_draft_halfway_through(
     assert await async_unknown_references(hass, "automation", _HALFWAY) == {
         "entities": ["light.gone"]
     }
+
+
+async def test_home_assistant_goes_on_between_the_repairs(
+    hass: HomeAssistant,
+) -> None:
+    """Test each repair starts in a turn of its own, after what was waiting."""
+    order: list[str] = []
+    reading_for = draft_checking.reading_for
+
+    def _reading_for(draft: Any) -> Any:
+        order.append("repair")
+        hass.loop.call_soon(order.append, "Home Assistant")
+        return reading_for(draft)
+
+    with patch.object(draft_checking, "reading_for", _reading_for):
+        assert await async_unknown_references(hass, "automation", _HALFWAY)
+        await hass.async_block_till_done()
+
+    repairs = order.count("repair")
+    assert repairs > 1
+    assert order == ["repair", "Home Assistant"] * repairs
 
 
 async def test_the_draft_check_still_wants_steps_that_validate(

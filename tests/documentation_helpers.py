@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
+REFERRAL = "?utm_source=spook&utm_medium=referral&utm_campaign=spook_integration"
+
 CONTENT = Path(__file__).parents[1] / "documentation" / "content"
 
 # `:term[entities]{to="entity"}` shows "entities". The heading's anchor is

@@ -171,8 +171,8 @@
     },
     {
       "id": "settings",
-      "hash": "c00de5280bd7b81a",
-      "source": "56b77065b4c8e321",
+      "hash": "7713e621d176c8c5",
+      "source": "95c5814dfd06d03a",
       "glossary": {
         "Settings": "Paramètres",
         "Code editor": "Éditeur de code",
@@ -183,15 +183,18 @@
         "area": "pièce",
         "automation": "automatisation",
         "condition": "condition",
+        "dashboard": "tableau de bord",
         "device": "appareil",
         "floor": "étage",
         "icon": "icône",
         "label": "étiquette",
+        "scene": "scène",
+        "script": "script",
         "template": "modèle",
         "trigger": "déclencheur"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-24"
     },
     {
       "id": "what-it-never-does",

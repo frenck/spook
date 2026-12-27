@@ -127,7 +127,7 @@ def test_counts_utf16_in_one_go() -> None:
     text = "a👻b🎃c"
 
     # pylint: disable-next=protected-access
-    assert template_check._in_utf16(text, {0, 1, 2, 4, 5}) == {  # noqa: SLF001
+    assert template_check.places_in_utf16(text, {0, 1, 2, 4, 5}) == {
         0: 0,
         1: 1,
         2: 3,

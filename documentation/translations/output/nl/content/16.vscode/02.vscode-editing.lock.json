@@ -1,0 +1,135 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/02.vscode-editing.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/02.vscode-editing.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "6220ac89bc4e06b4",
+      "source": "abe13939ec6cfa7a",
+      "glossary": {
+        "automation": "automatisering",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "40e0d0d88311cc67",
+      "source": "b72433af4990ccf4",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "opening-one",
+      "hash": "ccd4c098472204fe",
+      "source": "6b98b066f204addd",
+      "glossary": {
+        "Automations": "Automatiseringen",
+        "Scripts": "Scripts",
+        "Scenes": "Scènes",
+        "Dashboards": "Dashboards",
+        "Labels": "Labels",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "label": "label",
+        "scene": "scène",
+        "script": "script",
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "drafts-and-saving",
+      "hash": "38357c762901a42e",
+      "source": "cab1d647fea4f63d",
+      "glossary": {
+        "File": "File",
+        "Save": "Save",
+        "action": "actie",
+        "AI agent": "AI-agent",
+        "area": "ruimte",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "scene": "scène",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "check-before-you-save",
+      "hash": "6242d25baaabffbd",
+      "source": "6cc1c3ed8acb7592",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "helper": "helper",
+        "script": "script",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "new-duplicate-rename-delete",
+      "hash": "5dc975bebf443112",
+      "source": "7330c4da625fd29b",
+      "glossary": {
+        "Automations": "Automatiseringen",
+        "Scripts": "Scripts",
+        "Scenes": "Scènes",
+        "Dashboards": "Dashboards",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "icon": "icoon",
+        "label": "label",
+        "scene": "scène",
+        "script": "script",
+        "sidebar": "zijbalk",
+        "state": "status",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "drafts-that-survive",
+      "hash": "e4912069ef692690",
+      "source": "c5c0fdfb0dc906da",
+      "glossary": {
+        "AI agent": "AI-agent",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "restart": "herstarten",
+        "scene": "scène",
+        "script": "script",
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    }
+  ]
+}

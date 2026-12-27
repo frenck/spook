@@ -13,6 +13,7 @@ from custom_components.spook.writing import draft_checking
 from custom_components.spook.ectoplasms.automation.repairs.unknown_trigger_id_references import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import async_issue_about, async_setup_haunted_automation
 
 if TYPE_CHECKING:
@@ -88,7 +89,7 @@ async def test_unknown_id_in_a_trigger_condition_is_reported(
         "trigger_ids": "- `arived`",
     }
     assert issue.learn_more_url == (
-        "https://spook.boo/automation#unknown-referenced-trigger-ids"
+        f"https://spook.boo/automation{REFERRAL}#unknown-referenced-trigger-ids"
     )
 
 

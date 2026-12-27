@@ -14,10 +14,11 @@ from custom_components.spook import repairs
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.issues.documentation import (
     REPAIR_DOCUMENTATION,
+    help_link,
     repair_documentation_url,
 )
 
-from tests.documentation_helpers import headings, page as documentation_page
+from tests.documentation_helpers import REFERRAL, headings, page as documentation_page
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -90,9 +91,24 @@ async def test_issue_carries_the_documentation(hass: HomeAssistant) -> None:
 
     issue = ir.async_get(hass).async_get_issue(DOMAIN, "empty_areas_attic")
     assert issue is not None
-    assert issue.learn_more_url == "https://spook.boo/homeassistant#empty-areas"
+    assert (
+        issue.learn_more_url == f"https://spook.boo/homeassistant{REFERRAL}#empty-areas"
+    )
 
 
 def test_unknown_repair_has_no_documentation() -> None:
     """Test a repair without an entry gets no link, rather than a wrong one."""
     assert repair_documentation_url("not_a_repair") is None
+
+
+def test_help_link_preserves_query_and_existing_campaign() -> None:
+    """Keep the original encoding and leave links with their own tags alone."""
+    original = "https://spook.boo/repairs?search=x%20y&search=a+b#issues"
+    tagged = help_link(original)
+    assert (
+        tagged
+        == f"https://spook.boo/repairs?search=x%20y&search=a+b&{REFERRAL[1:]}#issues"
+    )
+    assert help_link(tagged) == tagged
+    campaign = "https://spook.boo/repairs?utm_campaign=previous#issues"
+    assert help_link(campaign) == campaign

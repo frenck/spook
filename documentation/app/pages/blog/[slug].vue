@@ -138,7 +138,9 @@ const links = computed(() => [
     : {
         icon: "i-mdi-pencil-outline",
         label: t("page.edit"),
-        to: `${github.edit}/${post.value?.stem}.${post.value?.extension}`,
+        to: outboundLink(
+          `${github.edit}/${post.value?.stem}.${post.value?.extension}`,
+        ),
         target: "_blank",
       },
   {

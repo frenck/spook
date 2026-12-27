@@ -43,9 +43,12 @@ input_boolean:
   bedroom_lamp: Schlafzimmerlampe
   dehumidifier_power: Strom Luftentfeuchter
   guest_mode: Gästemodus
+  hallway_motion: Bewegung Flur
+  sleep_mode: Schlafmodus
 
 input_number:
   bedroom_temperature: Schlafzimmertemperatur
+  hallway_lux: Helligkeit Flur
   kitchen_fan_speed: Speicher Dunstabzug
 
 input_select:
@@ -85,6 +88,9 @@ device_tracker:
   new_phone: Neues Handy
 
 automation:
+  hallway_motion:
+    name: Flurlicht bei Bewegung
+    description: Schaltet das Flurlicht ein, wenn im Dunkeln jemand vorbeigeht.
   hallway_light_at_sunset:
     name: Flurlicht bei Sonnenuntergang
     description: Schaltet das Flurlicht ein, wenn die Sonne untergeht.

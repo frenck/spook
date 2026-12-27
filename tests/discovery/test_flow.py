@@ -56,6 +56,8 @@ from custom_components.spook.discovery import (
     async_setup_discovery,
 )
 
+from tests.documentation_helpers import REFERRAL
+
 from .conftest import HearingListener, fake_install
 from .helpers import fixtures, zeroconf_info
 
@@ -155,12 +157,12 @@ async def test_the_card_explains(hass: HomeAssistant, discovery: Discovery) -> N
         "device": "Meshtastic radio",
         "name": "Meshtastic",
         "author": "meshtastic",
-        "repository_url": "https://github.com/meshtastic/home-assistant",
+        "repository_url": f"https://github.com/meshtastic/home-assistant{REFERRAL}",
         "marketplace_url": (
             "/marketplace/_my_redirect/marketplace_repository"
             "?owner=meshtastic&repository=home-assistant&category=integration"
         ),
-        "documentation_url": "https://spook.boo/discovery",
+        "documentation_url": f"https://spook.boo/discovery{REFERRAL}",
     }
 
 

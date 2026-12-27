@@ -11,7 +11,9 @@ from homeassistant.components.trace.const import DEFAULT_STORED_TRACES
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
-from ....runs.why import WINDOW_ARGUMENTS, WhyError, async_why_not, entity_id_argument
+from ....runs.arguments import WINDOW_ARGUMENTS, entity_id_argument
+from ....runs.investigation import WhyError
+from ....runs.why_not import async_why_not
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

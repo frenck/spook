@@ -1,0 +1,100 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/08.vscode-copilot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/08.vscode-copilot.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d5a9044aee2ec3d4",
+      "source": "d7aa7fef264398c0",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "fd368b6153e27971",
+      "source": "c4d2d88fda29ea0c",
+      "glossary": {
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "it-just-knows",
+      "hash": "3313db2820463f79",
+      "source": "1783093fb37e6f7b",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "asking-about-what-is-in-front-of-you",
+      "hash": "f8786b1a14b577b6",
+      "source": "0773c095c8699e11",
+      "glossary": {
+        "custom integration": "benutzerdefinierte Integration",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "integration": "Integration",
+        "logs": "Protokolle",
+        "repair": "Reparatur"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "guided-workflows",
+      "hash": "15ef606a699899fa",
+      "source": "c6e82f8d76553c83",
+      "glossary": {
+        "alert": "Alert",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "checks-copilot-can-run",
+      "hash": "d656b931b0d7dd2b",
+      "source": "61a1345b61ef6f17",
+      "glossary": {
+        "automation": "Automation",
+        "entity": "Entität",
+        "restart": "neu starten",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reviewing-a-suggestion",
+      "hash": "98a924cd772c48c6",
+      "source": "faf33851ad9075d8",
+      "glossary": {
+        "area": "Bereich",
+        "device": "Gerät"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "your-home-through-mcp",
+      "hash": "188f87597aa39e46",
+      "source": "3c99056083e963c8",
+      "glossary": {
+        "AI agent": "KI-Agent",
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    }
+  ]
+}

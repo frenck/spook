@@ -25,7 +25,7 @@ from ....recorder_database.history import (
     HistoryNotKnownError,
     async_answers_from_recorder,
 )
-from ....runs.why import entity_id_argument
+from ....runs.arguments import entity_id_argument
 from ....search.place_names import (
     async_find_area_id,
     async_find_floor_id,

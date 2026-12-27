@@ -18,6 +18,7 @@ from custom_components.spook.ectoplasms.automation.repairs import (
 from custom_components.spook.ectoplasms.automation.repairs.split_device_event_triggers import (
     SpookRepair,
 )
+from tests.documentation_helpers import REFERRAL
 from tests.device_registry_helpers import OLD_DEVICE_ID, split_device
 from tests.repair_helpers import async_issue_about
 
@@ -107,7 +108,7 @@ async def test_an_event_trigger_on_an_old_id_is_reported(
     }
     assert (
         issue.learn_more_url
-        == "https://spook.boo/automation#event-triggers-on-split-devices"
+        == f"https://spook.boo/automation{REFERRAL}#event-triggers-on-split-devices"
     )
 
 

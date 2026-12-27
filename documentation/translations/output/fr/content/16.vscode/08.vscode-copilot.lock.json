@@ -1,0 +1,105 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/08.vscode-copilot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/08.vscode-copilot.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d5a9044aee2ec3d4",
+      "source": "d7aa7fef264398c0",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "3b6021ef9f7e6149",
+      "source": "c4d2d88fda29ea0c",
+      "glossary": {
+        "automation": "automatisation"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "it-just-knows",
+      "hash": "e0b300ab9ba38ad7",
+      "source": "1783093fb37e6f7b",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "script": "script",
+        "template": "modèle",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "asking-about-what-is-in-front-of-you",
+      "hash": "034bdad228f7c3ef",
+      "source": "0773c095c8699e11",
+      "glossary": {
+        "custom integration": "intégration personnalisée",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "integration": "intégration",
+        "logs": "journaux",
+        "repair": "correction"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "guided-workflows",
+      "hash": "16eb0ec45b0c4cdc",
+      "source": "c6e82f8d76553c83",
+      "glossary": {
+        "alert": "alerte",
+        "automation": "automatisation"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "checks-copilot-can-run",
+      "hash": "be82f8c5c535352b",
+      "source": "61a1345b61ef6f17",
+      "glossary": {
+        "automation": "automatisation",
+        "entity": "entité",
+        "restart": "redémarrer",
+        "script": "script",
+        "trigger": "déclencheur",
+        "tools": "outils"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "reviewing-a-suggestion",
+      "hash": "1747c81d7f873c2e",
+      "source": "faf33851ad9075d8",
+      "glossary": {
+        "area": "pièce",
+        "device": "appareil"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "your-home-through-mcp",
+      "hash": "47a2874a6f5f4d30",
+      "source": "3c99056083e963c8",
+      "glossary": {
+        "AI agent": "agent IA",
+        "sidebar": "barre latérale",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    }
+  ]
+}

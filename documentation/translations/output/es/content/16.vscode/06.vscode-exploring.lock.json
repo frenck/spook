@@ -1,0 +1,167 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/06.vscode-exploring.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/06.vscode-exploring.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "73f1d890a0eebfa9",
+      "source": "2771a47c8bbf4a7d",
+      "glossary": {
+        "device": "dispositivo",
+        "entity": "entidad",
+        "logs": "registros",
+        "repair": "reparación",
+        "sidebar": "panel lateral"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "intro",
+      "hash": "89680394303dbd23",
+      "source": "e67f305931f23e81",
+      "glossary": {
+        "action": "acción",
+        "condition": "condición",
+        "device": "dispositivo",
+        "icon": "icono",
+        "logs": "registros",
+        "repair": "reparación",
+        "trigger": "disparador"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "the-house",
+      "hash": "e4eb4e63097a86e0",
+      "source": "c7b7fa6d3331a17b",
+      "glossary": {
+        "area": "área",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "floor": "planta",
+        "scene": "escena",
+        "script": "script",
+        "state": "estado"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "the-ghost",
+      "hash": "98c8128a2b56d0fa",
+      "source": "54805833941bbbe9",
+      "glossary": {
+        "Icons": "Iconos",
+        "action": "acción",
+        "automation": "automatización",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "icon": "icono",
+        "logs": "registros",
+        "repair": "reparación",
+        "scene": "escena",
+        "script": "script",
+        "sidebar": "panel lateral",
+        "template": "plantilla",
+        "trigger": "disparador"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "devices-and-entities",
+      "hash": "2579ed733a815629",
+      "source": "eee1462cd4a0d396",
+      "glossary": {
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "floor": "planta",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "esphome-devices",
+      "hash": "b497830f98fdb7f8",
+      "source": "f660411052bcf38f",
+      "glossary": {
+        "device": "dispositivo"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "finding-things",
+      "hash": "74f10ec0cb472849",
+      "source": "13922df3fd733bb0",
+      "glossary": {
+        "area": "área",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "floor": "planta",
+        "label": "etiqueta",
+        "scene": "escena",
+        "script": "script",
+        "state": "estado",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "repairs-and-logs",
+      "hash": "ed9fa7c7c9f7354a",
+      "source": "74c8403e9439b29e",
+      "glossary": {
+        "automation": "automatización",
+        "custom integration": "integración personalizada",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "integration": "integración",
+        "logs": "registros",
+        "repair": "reparación",
+        "script": "script",
+        "trigger": "disparador",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "a-terminal-on-your-home",
+      "hash": "676368fc1bbe8094",
+      "source": "c065ae168d80ae0f",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "home-assistant-itself",
+      "hash": "3ca8309ac5138ea0",
+      "source": "6e0741f658880e79",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-26"
+    }
+  ]
+}

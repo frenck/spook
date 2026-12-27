@@ -89,8 +89,8 @@
     },
     {
       "id": "findings",
-      "hash": "66f19d8ab5da4367",
-      "source": "58ef3fcb21b4d850",
+      "hash": "c8979277f202ef28",
+      "source": "80d21915c97c7b19",
       "glossary": {
         "By thing": "Nach Ding",
         "Findings": "Funde",
@@ -113,8 +113,8 @@
         "repair": "Reparatur",
         "script": "Skript"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "things",
@@ -258,11 +258,13 @@
     },
     {
       "id": "my-settings",
-      "hash": "2040b3da09c6d922",
-      "source": "f1803667a6c40f8d",
+      "hash": "6f6ad07f2825a887",
+      "source": "eba8fa1789276890",
       "glossary": {
         "Batteries": "Batterien",
         "Settings": "Einstellungen",
+        "Diagnostic": "Diagnose",
+        "Excluded from Spook": "Von Spook ausgeschlossen",
         "24 hours": "24 Stunden",
         "Happiness": "Zufriedenheit",
         "Things I noticed": "Was mir aufgefallen ist",
@@ -288,15 +290,16 @@
         "label": "Label",
         "repair": "Reparatur",
         "restart": "neu starten",
-        "sidebar": "Seitenleiste"
+        "sidebar": "Seitenleiste",
+        "state": "Zustand"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-i-skip",
-      "hash": "35127c4503e02aa2",
-      "source": "629ccb6dfa618b47",
+      "hash": "ae3afb17a972750b",
+      "source": "d3a6d6e1aa2c680d",
       "glossary": {
         "Skip something": "Etwas auslassen",
         "Take off": "Herunternehmen",
@@ -311,11 +314,12 @@
         "entity": "Entität",
         "floor": "Etage",
         "integration": "Integration",
+        "integration entry": "Integrationseintrag",
         "label": "Label",
         "repair": "Reparatur"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "outside",

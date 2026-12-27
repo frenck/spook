@@ -1,0 +1,231 @@
+import {
+  isAlias,
+  isMap,
+  isScalar,
+  isSeq,
+  type YAMLMap,
+  type YAMLSeq,
+} from "yaml";
+
+import { parseYaml } from "../yaml/parse.ts";
+import { isDashboardId, unusedEntities } from "./dashboard-path.ts";
+import { linkPlaces } from "./dashboard-position.ts";
+import { opaque } from "./layout.ts";
+
+type Link = { path: string; encoded?: string; start: number; end: number };
+export type Route = Link & { title: string; fallback?: boolean };
+
+const segment = /^[\p{L}\p{M}\p{N}_-]+$/u;
+
+function draft(text: string, parsed = parseYaml(text)) {
+  const { contents, errors, warnings } = parsed;
+  if (
+    !errors.length &&
+    !warnings.length &&
+    isMap(contents) &&
+    !contents.has("strategy")
+  )
+    return contents;
+}
+
+type ViewRoute = {
+  route: Route;
+  view: YAMLMap;
+  start: number;
+  end: number;
+  named: boolean;
+};
+
+function viewRoutes(
+  root: YAMLMap | undefined,
+  dashboardId?: string,
+): ViewRoute[] {
+  if (dashboardId !== undefined && !isDashboardId(dashboardId)) return [];
+  const views = root?.get("views", true);
+  if (!isSeq(views)) return [];
+  const routes = new Map<string, ViewRoute | undefined>();
+  const tokens = (views as YAMLSeq.Parsed).srcToken;
+  for (const [index, view] of views.items.entries()) {
+    if (!isMap(view)) continue;
+    const named = view.get("path", true);
+    const label = view.get("title", true);
+    if (named && (!isScalar(named) || named.tag)) continue;
+    const name = isScalar(named) ? named.value : undefined;
+    if (name != null && typeof name !== "string") continue;
+    const slug = name || String(index);
+    if (!segment.test(slug) || slug === unusedEntities) continue;
+
+    // Home Assistant matches a segment against both a path and a view
+    // index. Avoid jumping to either view on a collision.
+    const path =
+      dashboardId === undefined ? `/${slug}` : `/${dashboardId}/${slug}`;
+    const number = Number(slug);
+    if (
+      opaque(view) ||
+      routes.has(path) ||
+      (Number.isInteger(number) &&
+        number >= 0 &&
+        number < views.items.length &&
+        number !== index)
+    ) {
+      routes.set(path, undefined);
+      continue;
+    }
+
+    const title =
+      isScalar(label) && !label.tag && typeof label.value === "string"
+        ? label.value.trim()
+        : "";
+    const key = view.items[0]?.key;
+    const heading = title ? label : isScalar(key) ? key : view;
+    const selection = name ? named : heading;
+    if (!isScalar(selection) && !isMap(selection)) continue;
+    if (!selection.range || !view.range) continue;
+    const [start, end] = selection.range;
+    // A block mapping's range starts after its sequence marker.
+    const dash = tokens?.items[index]?.start.find(
+      (token) => token.type === "seq-item-ind",
+    );
+    routes.set(path, {
+      route: {
+        path,
+        title: title || name || `View ${index + 1}`,
+        start,
+        end,
+        ...(!name && !title && { fallback: true }),
+      },
+      view,
+      start: dash ? dash.offset - dash.indent : view.range[0],
+      end: view.range[1],
+      named: Boolean(name),
+    });
+  }
+  return [...routes.values()].filter((route) => route !== undefined);
+}
+
+export function dashboardRoutes(text: string, dashboardId: string): Route[] {
+  return viewRoutes(draft(text), dashboardId).map(({ route }) => route);
+}
+
+function viewAt(text: string, offset: number, dashboardId: string) {
+  const root = draft(text, parseYaml(text, { keepSourceTokens: true }));
+  const views = root?.get("views", true);
+  // An alias or merge may introduce a second copy of the selected path.
+  if (
+    !root ||
+    root.has("<<") ||
+    !isSeq(views) ||
+    views.items.some(
+      (view) =>
+        !isMap(view) || view.has("<<") || isAlias(view.get("path", true)),
+    )
+  )
+    return;
+  return viewRoutes(root, dashboardId).find(
+    ({ start, end }) =>
+      start <= offset &&
+      (offset < end || (offset === end && text[end - 1] !== "\n")),
+  );
+}
+
+// File dashboards have no verified saved version to compare indexes against.
+export function configuredViewPath(
+  text: string,
+  offset: number,
+  dashboardId: string,
+): string | undefined {
+  const current = viewAt(text, offset, dashboardId);
+  if (!current?.named || !Number.isNaN(Number(current.view.get("path"))))
+    return;
+  return current.route.path;
+}
+
+export function savedViewPath(
+  text: string,
+  offset: number,
+  savedText: string,
+  dashboardId: string,
+): string | undefined {
+  const current = viewAt(text, offset, dashboardId);
+  if (!current) return;
+  const path = current.route.path;
+  if (text === savedText) return path;
+  const saved = viewRoutes(draft(savedText), dashboardId).find(
+    (entry) => entry.route.path === path,
+  );
+  if (!saved || saved.named !== current.named) return;
+  // An index alone cannot distinguish a moved view from its replacement.
+  if (
+    !current.named &&
+    JSON.stringify(current.view) !== JSON.stringify(saved.view)
+  )
+    return;
+  return path;
+}
+
+// A file can keep its views while configuration.yaml changes its URL.
+export function dashboardIndex(
+  text: string,
+  dashboardId?: string,
+  parsed = parseYaml(text),
+) {
+  const root = draft(text, parsed);
+  const views = root?.get("views", true);
+  if (!root || !isSeq(views) || !views.items.every((view) => isMap(view)))
+    return;
+  return {
+    routes: viewRoutes(root, dashboardId).map(({ route }) => route),
+    links: navigationLinks(root),
+  };
+}
+
+// The destination may be a dashboard that has never been opened in this editor.
+export function dashboardLinkAt(
+  text: string,
+  offset: number,
+): string | undefined {
+  return dashboardIndex(text)?.links.find(
+    ({ start, end }) => start <= offset && offset < end,
+  )?.path;
+}
+
+// Keep the original URL spelling for edits. Decode only a single view
+// segment, once. Reserved separators and malformed escapes stay unsupported.
+export function navigationPath(value: string) {
+  const raw = value.split(/[?#]/, 1)[0].replace(/\/$/, "");
+  const [base, id, view, rest] = raw.split("/");
+  if (base || !isDashboardId(id ?? "") || rest !== undefined) return;
+  if (view === undefined) return { path: raw };
+  let name: string;
+  try {
+    name = decodeURI(view);
+  } catch {
+    return;
+  }
+  if (!segment.test(name)) return;
+  return {
+    path: "/" + id + "/" + name,
+    ...(view !== name && { encoded: raw }),
+  };
+}
+
+function navigationLinks(root: YAMLMap) {
+  const links: Link[] = [];
+  for (const [owner, field] of linkPlaces(root)) {
+    const value = owner.get(field, true);
+    if (
+      !isScalar(value) ||
+      value.tag ||
+      typeof value.value !== "string" ||
+      !value.range
+    )
+      continue;
+    if (!["PLAIN", "QUOTE_SINGLE", "QUOTE_DOUBLE"].includes(value.type ?? ""))
+      continue;
+    const link = navigationPath(value.value);
+    if (!link) continue;
+    const [start, end] = value.range;
+    links.push({ ...link, start, end });
+  }
+  return links.sort((a, b) => a.start - b.start);
+}

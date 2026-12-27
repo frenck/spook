@@ -50,10 +50,15 @@ from homeassistant.const import (
 from homeassistant.core import split_entity_id
 from homeassistant.util import slugify
 
+from .assume import note_compared, notifications
+from .why import why
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from homeassistant.core import HomeAssistant, State
+
+    from .why import Why
 
 ALREADY: Final = "already"
 EVERY_RUN: Final = "every_run"
@@ -286,7 +291,7 @@ def repeat_safe(
     )
 
 
-def alerts_again(domain: str, service: str, data: dict[str, Any] | None) -> str | None:
+def alerts_again(domain: str, service: str, data: dict[str, Any] | None) -> Why | None:
     """Return what a tagged phone notification that is not safe to repeat does."""
     if (
         domain != "notify"
@@ -295,10 +300,7 @@ def alerts_again(domain: str, service: str, data: dict[str, Any] | None) -> str 
         or (tag := _tag(data)) is None
     ):
         return None
-    return (
-        f"it replaces the notification with tag {tag} on the phone, and still "
-        "alerts again: only an Android phone told alert_once does not"
-    )
+    return why("alerts_again", tag=tag)
 
 
 def notification_text(value: Any) -> str | None:
@@ -321,7 +323,11 @@ def _judge_persistent_notification(
     if notification_id in earlier:
         shown = earlier[notification_id]
     else:
-        shown = (hass.data.get(_PERSISTENT_NOTIFICATION) or {}).get(notification_id)
+        shown = notifications(hass).get(notification_id)
+    # A script that runs beside this one shows it, or takes it away.
+    if shown is not None and "unsure" in shown:
+        return unknown(shown["unsure"])
+
     before = None if shown is None else shown.get("message")
     if service == "dismiss":
         if shown is None:
@@ -330,10 +336,7 @@ def _judge_persistent_notification(
 
     # An earlier step of the run shows it, with text that is not known.
     if shown is not None and "unknown" in shown:
-        return unknown(
-            "an earlier step shows it with text that is not known, so whether "
-            f"this text is new is not known either: {shown['unknown']}"
-        )
+        return unknown(why("notification_text_unknown", because=shown["unknown"]))
     if shown is not None and (shown.get("message"), shown.get("title")) == (
         message,
         title,
@@ -364,16 +367,8 @@ def judge_notification(
 
     tag = _tag(data)
     if data.get("message") == _CLEAR_NOTIFICATION:
-        return unknown(
-            f"it clears the notification with tag {tag}; whether the phone "
-            "shows one now, Home Assistant does not know. A second run "
-            "changes nothing"
-        )
-    return unknown(
-        f"it replaces the notification with tag {tag} and alerts once; whether "
-        "the phone shows it now, Home Assistant does not know. A second run "
-        "changes nothing"
-    )
+        return unknown(why("clears_a_phone", tag=tag))
+    return unknown(why("replaces_on_a_phone", tag=tag))
 
 
 def can_refuse(domain: str, service: str, data: dict[str, Any] | None) -> bool:
@@ -394,9 +389,9 @@ def _steps(service: str) -> bool:
     return service in _STEPS or service.startswith(_STEP_PREFIXES)
 
 
-def unknown(why: str) -> dict[str, str]:
+def unknown(because: Why) -> dict[str, Why]:
     """Return the verdict that cannot be given, with why."""
-    return {"unknown": why}
+    return {"unknown": because}
 
 
 def _same(before: Any, after: Any, *, numeric: bool) -> bool:
@@ -420,8 +415,10 @@ def _changes(
     differs: dict[str, list[Any]] = {}
     for key, after in wanted.items():
         if key == "state":
+            note_compared(state)
             before, numeric = state.state, numeric_state
         else:
+            note_compared(state, key)
             before, numeric = state.attributes.get(key), key in _NUMERIC_ATTRIBUTES
         if before is None or not _same(before, after, numeric=numeric):
             differs[key] = [before, after]
@@ -453,7 +450,7 @@ def judge(  # noqa: PLR0911
     if service in _PICK_FROM_OPTIONS and domain in ("input_select", "select"):
         options = state.attributes.get(SelectEntityCapabilityAttribute.OPTIONS)
         if not options:
-            return unknown(f"{state.entity_id} lists no options")
+            return unknown(why("no_options", entity_id=state.entity_id))
         return _changes(state, {"state": options[_PICK_FROM_OPTIONS[service]]})
 
     if domain in _ON_OFF_DOMAINS and service in ("turn_on", "turn_off"):
@@ -461,20 +458,17 @@ def judge(  # noqa: PLR0911
             return _judge_light(hass, state, service, data)
         return _judge_on_off(state, domain, service, data)
 
-    return unknown(f"Spook has no rule for {domain}.{service} yet")
+    return unknown(why("no_rule", action=f"{domain}.{service}"))
 
 
 def _acting_domain(
     state: State, domain: str, service: str, data: dict[str, Any]
-) -> str | dict[str, str]:
+) -> str | dict[str, Why]:
     """Return the domain whose action acts on this entity, or why it is not known."""
     # A group hands the call on to its members, and what it reports is all
     # of them together: a light group is on while one lamp is.
     if isinstance(state.attributes.get(ATTR_ENTITY_ID), list):
-        return unknown(
-            f"{state.entity_id} is a group: Home Assistant hands the call on "
-            "to its members, each as it is"
-        )
+        return unknown(why("is_a_group", entity_id=state.entity_id))
 
     entity_domain = split_entity_id(state.entity_id)[0]
 
@@ -484,15 +478,22 @@ def _acting_domain(
     if domain == "homeassistant" and service in ("turn_on", "turn_off"):
         if data:
             return unknown(
-                f"homeassistant.{service} hands its data on to "
-                f"{entity_domain}.{service}, which Spook does not judge"
+                why(
+                    "data_handed_on",
+                    action=f"homeassistant.{service}",
+                    handed_to=f"{entity_domain}.{service}",
+                )
             )
         return entity_domain
 
     if domain != entity_domain:
         return unknown(
-            f"{state.entity_id} is no {domain} entity; what {domain}.{service} "
-            "does with it is up to the action"
+            why(
+                "other_domain",
+                entity_id=state.entity_id,
+                domain=domain,
+                action=f"{domain}.{service}",
+            )
         )
     return domain
 
@@ -500,15 +501,15 @@ def _acting_domain(
 class MayRefuse(Exception):  # noqa: N818 - it says what happened
     """Whether the action refuses the entity is not known."""
 
-    def __init__(self, why: str) -> None:
-        """Keep why, in words."""
-        super().__init__(why)
-        self.why = why
+    def __init__(self, because: Why) -> None:
+        """Keep why."""
+        super().__init__(because)
+        self.why = because
 
 
 def refusal(
     domain: str, service: str, data: dict[str, Any], state: State
-) -> tuple[str, bool] | None:
+) -> tuple[Why, bool] | None:
     """Return why the action refuses this entity, and whether that always stops.
 
     A number outside the range of an input_number is invalid data, which
@@ -525,11 +526,7 @@ def refusal(
         # A text entity refuses a value too long, too short or off its
         # pattern, with an error that stops the run. An input_text quietly
         # leaves it alone.
-        why = (
-            f"{state.entity_id} may refuse this text: it says nothing of what "
-            "it takes, or the text is too long, too short or off its pattern"
-        )
-        raise MayRefuse(why)
+        raise MayRefuse(why("text_may_be_refused", entity_id=state.entity_id))
     if (
         domain == "input_number"
         and service in ("increment", "decrement")
@@ -537,11 +534,7 @@ def refusal(
     ):
         # Spook's own increment refuses an amount that is not a multiple of
         # the step, an error that stops the run.
-        why = (
-            f"{domain}.{service} refuses an amount that is not a multiple of "
-            "the step, which Spook does not judge yet"
-        )
-        raise MayRefuse(why)
+        raise MayRefuse(why("amount_may_be_refused", action=f"{domain}.{service}"))
     if (domain, service) not in _SETTERS:
         return None
 
@@ -555,21 +548,26 @@ def refusal(
         except KeyError, TypeError, ValueError:
             return None
         if outside:
-            message = (
-                f"{value} is outside the range of {state.entity_id}, "
-                f"{attributes['min']} to {attributes['max']}."
+            message = why(
+                "outside_the_range",
+                value=value,
+                entity_id=state.entity_id,
+                min=attributes["min"],
+                max=attributes["max"],
             )
             return message, domain == "input_number"
 
     if domain in _OPTION_SETTERS:
         options = attributes.get(SelectEntityCapabilityAttribute.OPTIONS)
         if isinstance(options, list) and data.get("option") not in options:
-            message = f"{data.get('option')} is not an option of {state.entity_id}."
+            message = why(
+                "not_an_option", value=data.get("option"), entity_id=state.entity_id
+            )
             return message, False
     return None
 
 
-def _fan_refusal(data: dict[str, Any], state: State) -> tuple[str, bool] | None:
+def _fan_refusal(data: dict[str, Any], state: State) -> tuple[Why, bool] | None:
     """Return why a fan refuses to turn on with this preset mode, if it does.
 
     The fan checks the preset mode before it turns on, and raises an error
@@ -579,16 +577,18 @@ def _fan_refusal(data: dict[str, Any], state: State) -> tuple[str, bool] | None:
     if (preset_mode := data.get(_PRESET_MODE)) is None:
         return None
     if _PRESET_MODES not in state.attributes:
-        why = (
-            f"{state.entity_id} does not report its preset modes, so whether "
-            f"it takes {preset_mode} is not known"
+        raise MayRefuse(
+            why(
+                "preset_modes_not_reported",
+                entity_id=state.entity_id,
+                value=preset_mode,
+            )
         )
-        raise MayRefuse(why)
 
     preset_modes = state.attributes[_PRESET_MODES]
     if isinstance(preset_modes, list) and preset_mode in preset_modes:
         return None
-    message = f"{preset_mode} is not a preset mode of {state.entity_id}."
+    message = why("not_a_preset_mode", value=preset_mode, entity_id=state.entity_id)
     return message, False
 
 
@@ -599,20 +599,17 @@ def _judge_setter(state: State, domain: str, data: dict[str, Any], field: str) -
     that already, except a text, which Home Assistant quietly leaves alone.
     """
     if field not in data:
-        return unknown(f"the call gives no {field}")
+        return unknown(why("field_missing", field=field))
 
     attributes = state.attributes
     if domain in _NUMBER_SETTERS and not {"min", "max"} <= set(attributes):
-        return unknown(f"{state.entity_id} does not say its range")
+        return unknown(why("range_not_reported", entity_id=state.entity_id))
     if domain in _OPTION_SETTERS and not isinstance(
         attributes.get(SelectEntityCapabilityAttribute.OPTIONS), list
     ):
-        return unknown(f"{state.entity_id} does not list its options")
+        return unknown(why("options_not_reported", entity_id=state.entity_id))
     if domain in ("input_text", "text") and not _text_is_taken(state, data[field]):
-        return unknown(
-            f"{state.entity_id} may not take this text: it says nothing of "
-            "what it takes, or the text is too long, too short or off its pattern"
-        )
+        return unknown(why("text_may_be_left_alone", entity_id=state.entity_id))
     return _changes(
         state, {"state": data[field]}, numeric_state=domain in _NUMBER_SETTERS
     )
@@ -631,9 +628,7 @@ def _judge_step(
         # Spook's own increment and decrement take an amount and can cycle
         # round: how far that goes is not judged yet.
         if data.get("cycle") or data.get("amount") is not None:
-            return unknown(
-                f"{domain}.{service} with an amount or cycle is not judged yet"
-            )
+            return unknown(why("step_with_amount", action=f"{domain}.{service}"))
         attributes = state.attributes
         try:
             value = float(state.state)
@@ -644,7 +639,7 @@ def _judge_step(
                 else max(value - step, float(attributes["min"]))
             )
         except KeyError, TypeError, ValueError:
-            return unknown(f"{state.entity_id} does not say its value, step and range")
+            return unknown(why("step_not_reported", entity_id=state.entity_id))
         return _changes(state, {"state": stepped}, numeric_state=True)
 
     if (
@@ -662,8 +657,11 @@ def _judge_step(
             return EVERY_RUN
 
     return unknown(
-        f"{domain}.{service} steps from where {state.entity_id} is, and stops "
-        "at the end of its range, which Spook does not judge yet"
+        why(
+            "steps_from_where_it_is",
+            action=f"{domain}.{service}",
+            entity_id=state.entity_id,
+        )
     )
 
 
@@ -695,7 +693,7 @@ def _judge_on_off(
     """Return what turning an on and off kind of entity on or off does."""
     attributes = _JUDGED_ATTRIBUTES.get(domain, {}) if service == "turn_on" else {}
     if (key := _not_judged(domain, data, set(attributes))) is not None:
-        return unknown(f"it asks for {key}, which Spook does not judge yet")
+        return unknown(why("asks_for_more", field=key))
 
     wanted: dict[str, Any] = {"state": STATE_ON if service == "turn_on" else STATE_OFF}
     for key, attribute in attributes.items():
@@ -726,21 +724,18 @@ def _judge_light(  # noqa: PLR0911
     elif LightServiceArgument.FLASH in data:
         return EVERY_RUN
     if _LIGHT_STEPS.intersection(data):
-        return unknown(
-            "it steps the brightness, which stops at full and at off; "
-            "Spook does not judge that yet"
-        )
+        return unknown(why("steps_brightness"))
 
     judged = set(_LIGHT_ATTRIBUTES) if service == "turn_on" else set()
     if (key := _not_judged("light", data, judged)) is not None:
-        return unknown(f"it asks for {key}, which Spook does not judge yet")
+        return unknown(why("asks_for_more", field=key))
 
     brightness: int | None = None
     if service == "turn_on":
         try:
             brightness = _brightness_asked(data)
         except TypeError, ValueError:
-            return unknown("the brightness it asks for is no number")
+            return unknown(why("brightness_no_number"))
 
         # Home Assistant turns a light off when it is asked for no brightness.
         if brightness == 0:
@@ -750,7 +745,7 @@ def _judge_light(  # noqa: PLR0911
         return _changes(state, {"state": STATE_OFF})
 
     if _default_profile_applies(hass, state, data):
-        return unknown("a default light profile applies to it")
+        return unknown(why("default_profile"))
 
     return _judge_light_on(state, data, brightness)
 
@@ -786,12 +781,9 @@ def _judge_light_on(
             # Home Assistant turns it into a color for a light that has
             # colors, and leaves it out for one that has none.
             if ColorMode.RGBWW in modes or color_supported(modes):
-                return unknown(
-                    "it asks for a color temperature, which Home Assistant "
-                    "turns into a color for this light"
-                )
+                return unknown(why("color_temperature_as_color"))
         elif not _within_kelvin_range(state, kelvin):
-            return unknown("the color temperature is outside what the light reports")
+            return unknown(why("color_temperature_out_of_range"))
         else:
             wanted[LightEntityStateAttribute.COLOR_TEMP_KELVIN] = kelvin
 

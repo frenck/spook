@@ -37,7 +37,7 @@ const site = computed(() => new URL(props.to).hostname.replace(/^www\./, ""));
 
 <template>
   <UPageCard
-    :to="to"
+    :to="outboundLink(to)"
     target="_blank"
     :title="title"
     variant="outline"

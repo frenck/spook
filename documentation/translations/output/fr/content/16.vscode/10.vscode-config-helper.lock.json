@@ -1,0 +1,83 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/10.vscode-config-helper.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/10.vscode-config-helper.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "68dbe1fa610e9461",
+      "source": "59907d14ed936ba0",
+      "glossary": {
+        "helper": "entrée"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "intro",
+      "hash": "c6be275abe1854fe",
+      "source": "19560c87a8415a3c",
+      "glossary": {
+        "helper": "entrée"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "what-changes",
+      "hash": "b4d6aa496cbee893",
+      "source": "6f606c2811883437",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "helper": "entrée",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "the-same-under-another-name",
+      "hash": "e77e551557ff1e2b",
+      "source": "93e5a94908acaf43",
+      "glossary": {
+        "Restart Home Assistant": "Restart Home Assistant",
+        "automation": "automatisation",
+        "helper": "entrée",
+        "logs": "journaux",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "template": "modèle",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    },
+    {
+      "id": "both-installed",
+      "hash": "cbff63e7168a56d6",
+      "source": "e8f7473f6482cc49",
+      "glossary": {
+        "Problems": "Problèmes",
+        "Disable": "Disable",
+        "Home Assistant": "Home Assistant",
+        "helper": "entrée"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    },
+    {
+      "id": "going-back",
+      "hash": "50d66de4f9a06faf",
+      "source": "a9fa2ecadacf3885",
+      "glossary": {
+        "Security": "Sécurité",
+        "helper": "entrée"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    }
+  ]
+}

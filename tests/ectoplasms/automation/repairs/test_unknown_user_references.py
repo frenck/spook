@@ -15,6 +15,7 @@ from custom_components.spook.ectoplasms.automation.repairs.unknown_user_referenc
     SpookRepair,
 )
 import pytest
+from tests.documentation_helpers import REFERRAL
 from tests.repair_helpers import (
     async_issue_about,
     async_removed_user_id,
@@ -83,7 +84,9 @@ async def test_an_event_trigger_waiting_for_a_removed_user_is_reported(
         "entity_id": "automation.haunted",
         "users": f"- `{removed}`",
     }
-    assert issue.learn_more_url == "https://spook.boo/automation#removed-users"
+    assert (
+        issue.learn_more_url == f"https://spook.boo/automation{REFERRAL}#removed-users"
+    )
 
 
 async def test_users_that_exist_are_not_reported(

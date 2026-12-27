@@ -49,8 +49,8 @@
     },
     {
       "id": "the-whole-home",
-      "hash": "ae5e36bc64fc6df3",
-      "source": "ef8f84071b4ea8aa",
+      "hash": "513aea3e67b19741",
+      "source": "05fa2dd9c06e696d",
       "glossary": {
         "Settings": "Instellingen",
         "Areas, labels & zones": "Ruimtes, labels en zones",
@@ -64,24 +64,23 @@
         "floor": "verdieping",
         "label": "label"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "what-the-squares-mean",
-      "hash": "d3ad68f9a82d8673",
-      "source": "c67bcb5a5edc3842",
+      "hash": "3376c79266915a8a",
+      "source": "11c0a40361638540",
       "glossary": {
         "A device": "Een apparaat",
         "A hub": "Een hub",
         "Not reachable": "Niet bereikbaar",
         "Battery low": "Batterij bijna leeg",
         "Switched off": "Uitgeschakeld",
-        "dashboard": "dashboard",
         "device": "apparaat"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "one-thing-drawn-once",
@@ -113,8 +112,8 @@
     },
     {
       "id": "picture-or-list",
-      "hash": "360bdedd0fe62859",
-      "source": "bbd6f222b925a45a",
+      "hash": "503d40cacf3ba197",
+      "source": "c280265e8934c654",
       "glossary": {
         "Picture": "Afbeelding",
         "List": "Lijst",
@@ -122,8 +121,8 @@
         "device": "apparaat",
         "floor": "verdieping"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "lenses",
@@ -220,8 +219,8 @@
     },
     {
       "id": "one-automation-or-script",
-      "hash": "2ec0c8d244d85244",
-      "source": "b0be61665fb6999a",
+      "hash": "d4d7bc3e59490f56",
+      "source": "a15e788ebe25ef1c",
       "glossary": {
         "What uses it": "Gebruikt door",
         "More below": "Meer hieronder",
@@ -237,13 +236,13 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "problems",
-      "hash": "69cf0d4198338c62",
-      "source": "830fcfb3404116c6",
+      "hash": "428a9eab43959dc0",
+      "source": "77ccf8257fe1323a",
       "glossary": {
         "More": "Meer",
         "All fine": "Alles in orde",
@@ -272,8 +271,8 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-13"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "connections",
@@ -386,20 +385,22 @@
     },
     {
       "id": "no-room-yet",
-      "hash": "f14afb96aebbc5a4",
-      "source": "0d3a03dc8a82cfe5",
+      "hash": "9c1929c64ec5d342",
+      "source": "1e206322eba5cb15",
       "glossary": {
         "No room yet": "Nog geen ruimte",
         "Give them a room": "Geef ze een ruimte",
         "Everything else": "Al het andere",
         "Give it a room": "Geef het een ruimte",
+        "Excluded from Spook": "Uitgesloten van Spook",
         "area": "ruimte",
         "automation": "automatisering",
         "device": "apparaat",
-        "integration": "integratie"
+        "integration": "integratie",
+        "label": "label"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-26"
     },
     {
       "id": "when-most-of-your-home-has-no-room",

@@ -27,11 +27,11 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..house.integration_diagnostics import without_secrets
 from ..services import AbstractSpookEntityComponentService
+from .arguments import as_time
 from .trace_errors import safe_error_message
-from .why import as_time
 
 if TYPE_CHECKING:
-    from homeassistant.components.trace.models import BaseTrace
+    from homeassistant.components.trace.models import BaseTrace, TraceData
     from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
     from homeassistant.util.json import JsonObjectType
 
@@ -59,7 +59,7 @@ _ENDED: Final = {
 _NO_MOMENT: Final = datetime.min.replace(tzinfo=dt_util.UTC)
 
 
-def _moment(value: Any) -> datetime | None:
+def moment_of(value: Any) -> datetime | None:
     """Return a moment from a trace, which holds it as a datetime or a string."""
     if isinstance(value, datetime):
         return value
@@ -75,7 +75,7 @@ def steps(trace: BaseTrace) -> list[dict[str, Any]]:
         for elements in (trace.as_extended_dict().get("trace") or {}).values()
         for step in elements
     ]
-    ran.sort(key=lambda step: _moment(step.get("timestamp")) or _NO_MOMENT)
+    ran.sort(key=lambda step: moment_of(step.get("timestamp")) or _NO_MOMENT)
     return ran
 
 
@@ -85,12 +85,12 @@ def started(trace: BaseTrace) -> datetime:
     A live trace holds a datetime, a restored one the string JSON made of
     it. Compared as text, those two sort wrong on the same day.
     """
-    return _moment(trace.as_short_dict()["timestamp"]["start"]) or _NO_MOMENT
+    return moment_of(trace.as_short_dict()["timestamp"]["start"]) or _NO_MOMENT
 
 
 def finished(trace: BaseTrace) -> datetime | None:
     """Return when a run finished, None while it is still running."""
-    return _moment(trace.as_short_dict()["timestamp"]["finish"])
+    return moment_of(trace.as_short_dict()["timestamp"]["finish"])
 
 
 def _stop_step(ran: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -132,8 +132,8 @@ def _failed_at(
 def run_summary(trace: BaseTrace) -> JsonObjectType:
     """Return how one run went, short: never the variables or the config."""
     short = trace.as_short_dict()
-    start = _moment(short["timestamp"]["start"])
-    finish = _moment(short["timestamp"]["finish"])
+    start = moment_of(short["timestamp"]["start"])
+    finish = moment_of(short["timestamp"]["finish"])
     ran = steps(trace)
 
     row: JsonObjectType = {
@@ -195,14 +195,10 @@ def stored_traces(entity: Entity) -> int:
     return int(trace_config.get("stored_traces", DEFAULT_STORED_TRACES))
 
 
-async def async_kept_runs(
-    hass: HomeAssistant, domain: str, item_id: str
-) -> list[BaseTrace] | None:
-    """Return the runs Home Assistant kept a trace of, the newest first.
+async def async_restored_traces(hass: HomeAssistant) -> TraceData | None:
+    """Return every trace Home Assistant keeps, the ones from disk included.
 
-    None when Home Assistant's traces are not loaded at all. A trace of a
-    trigger that looked at a change and did not fire is not a run, so it
-    is left out.
+    None when Home Assistant's traces are not loaded at all.
     """
     if DATA_TRACE not in hass.data:
         return None
@@ -214,7 +210,21 @@ async def async_kept_runs(
     # automations reads for all of them at once. The lock makes those wait.
     async with hass.data.setdefault(_RESTORE_LOCK, asyncio.Lock()):
         await async_restore_traces(hass)
-    buckets = hass.data[DATA_TRACE].get(f"{domain}.{item_id}")
+    return hass.data[DATA_TRACE]
+
+
+async def async_kept_runs(
+    hass: HomeAssistant, domain: str, item_id: str
+) -> list[BaseTrace] | None:
+    """Return the runs Home Assistant kept a trace of, the newest first.
+
+    None when Home Assistant's traces are not loaded at all. A trace of a
+    trigger that looked at a change and did not fire is not a run, so it
+    is left out.
+    """
+    if (kept := await async_restored_traces(hass)) is None:
+        return None
+    buckets = kept.get(f"{domain}.{item_id}")
 
     # Home Assistant 2027.1 keeps the runs in a bucket per way they ended
     # (home-assistant/core#179608), where 2026.12 has one `runs` bucket.

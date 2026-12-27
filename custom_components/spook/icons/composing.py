@@ -362,7 +362,7 @@ def read_recipe(text: str | None) -> dict[str, Any] | None:
 # Where the icons come from
 
 
-def _read_mdi_paths(names: Iterable[str]) -> dict[str, str]:
+def read_mdi_paths(names: Iterable[str]) -> dict[str, str]:
     """Return the paths of Material Design Icons, from the installed frontend.
 
     From the chunk the frontend looks each up in: the last one that starts
@@ -435,7 +435,7 @@ async def async_drawings(
         icon.partition(":")[2] for icon in icons if icon.startswith(f"{MDI_PREFIX}:")
     ]
     if mdi:
-        paths = await hass.async_add_executor_job(_read_mdi_paths, mdi)
+        paths = await hass.async_add_executor_job(read_mdi_paths, mdi)
         drawings |= {
             f"{MDI_PREFIX}:{name}": Drawing(path) for name, path in paths.items()
         }

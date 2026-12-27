@@ -1,0 +1,113 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/05.vscode-dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/05.vscode-dashboards.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c6a8c1c42846cb1f",
+      "source": "639d421a3f1488c7",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "intro",
+      "hash": "973a0ca9ba5a4c2a",
+      "source": "b9d57fb72fcda720",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "opening-one",
+      "hash": "dbfd044c561e8d18",
+      "source": "a91ec47d552377e6",
+      "glossary": {
+        "Dashboards": "仪表盘",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "sidebar": "侧边栏",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "writing-cards",
+      "hash": "459195e2def5ab8f",
+      "source": "64bf68f901e15692",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "icon": "图标",
+        "script": "脚本",
+        "state": "状态",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "seeing-it",
+      "hash": "56d171ea8a531e81",
+      "source": "69cf0b170b0455d9",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "editing-in-the-preview",
+      "hash": "9f38899a8555fb2c",
+      "source": "07cf8b811508f97b",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "the-saved-one",
+      "hash": "561785354fb81af9",
+      "source": "b9e69fffba3f0a7c",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "moving-things-around",
+      "hash": "427eefa3a6783c61",
+      "source": "0461c46444b20c04",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "entity": "实体"
+      },
+      "model": "manual",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "pointing-at-the-real-thing",
+      "hash": "07c6e12f4c2b30f3",
+      "source": "e56556ff758c94d2",
+      "glossary": {
+        "automation": "自动化",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-25"
+    }
+  ]
+}

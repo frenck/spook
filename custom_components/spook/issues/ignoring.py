@@ -153,6 +153,28 @@ def async_issue_to_ignore(
     return issue
 
 
+@callback
+def async_change_ignored(
+    hass: HomeAssistant, issue: ir.IssueEntry, *, ignore: bool
+) -> bool:
+    """Ignore an issue for good, or take that back.
+
+    Returns whether that changed anything. Either way somebody decided, and
+    a snooze still running for the issue lets go of it.
+    """
+    snoozes = async_get_repair_snoozes(hass)
+    changed = snoozes is not None and snoozes.async_let_go(issue.domain, issue.issue_id)
+
+    # Only when it changes: ignoring again would move the version it was
+    # ignored in to this one, and that version is what Home Assistant keeps
+    # of the person's first decision.
+    if (issue.dismissed_version is not None) != ignore:
+        ir.async_ignore_issue(hass, issue.domain, issue.issue_id, ignore=ignore)
+        changed = True
+
+    return changed
+
+
 def snooze_end(
     *, duration: timedelta | None = None, until: datetime | None = None
 ) -> datetime:
@@ -398,6 +420,22 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
             return None
 
         return snooze.until
+
+    @callback
+    def async_ignored_until(self, domain: str, issue_id: str) -> datetime | None:
+        """Return when an ignored issue comes back, None if it does not by itself.
+
+        Also for an issue that took the place of a snoozed one of Spook's,
+        with a finding fewer: it is ignored by that snooze, and comes back
+        with it. Under more than one, the last to end brings it back.
+        """
+        return max(
+            (
+                self._snoozes[key].until
+                for key in self._async_snoozes_of(domain, issue_id)
+            ),
+            default=None,
+        )
 
     @callback
     def async_snooze(self, domain: str, issue_id: str, until: datetime) -> None:

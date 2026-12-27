@@ -17,6 +17,7 @@ from custom_components.spook.ectoplasms.lovelace.repairs.unknown_user_references
 )
 from custom_components.spook.repairs import LookOutcome
 import pytest
+from tests.documentation_helpers import REFERRAL
 from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
     NOTHING_TO_LOOK_AT,
     ONLY_UNREADABLE,
@@ -97,7 +98,7 @@ async def test_a_removed_user_in_a_visibility_is_reported(
         "dashboard": "Overview",
         "edit": "/lovelace/kitchen?edit=1",
     }
-    assert issue.learn_more_url == "https://spook.boo/lovelace#removed-users"
+    assert issue.learn_more_url == f"https://spook.boo/lovelace{REFERRAL}#removed-users"
 
 
 async def test_users_that_exist_are_not_reported(
