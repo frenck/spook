@@ -11,7 +11,8 @@
   },
   "commitMessagePrefix": "⬆️",
   "constraints": {
-    "ghActionsLock": "v0.5.1"
+    "ghActionsLock": "v0.5.1",
+    "npm": "^11"
   },
   "customManagers": [
     {
