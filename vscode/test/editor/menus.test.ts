@@ -591,6 +591,30 @@ test("the direct terminal shortcut only applies to dedicated desktop configurati
   );
 });
 
+test("the usual key opens a terminal on the home as the first one of its window", () => {
+  const usual = manifest.contributes.keybindings.find(
+    (item) => item.key === "ctrl+`",
+  );
+  assert.equal(usual?.command, "spook.openHomeTerminal");
+  assert.deepEqual(usual.args, { usualKey: true });
+
+  const home = {
+    isWorkspaceTrusted: true,
+    virtualWorkspace: "spook-config",
+    workspaceFolderCount: 1,
+  };
+  assert.ok(applies(usual.when, home));
+  // After that, the key of VS Code shows and hides the panel like it always did.
+  for (const other of [
+    { terminalCount: 1 },
+    { virtualWorkspace: "" },
+    { workspaceFolderCount: 2 },
+    { isWorkspaceTrusted: false },
+    { isWeb: true },
+  ])
+    assert.ok(!applies(usual.when, { ...home, ...other }));
+});
+
 type Menu = keyof typeof menus;
 
 function draft(path: string, more: Context = {}): Context {

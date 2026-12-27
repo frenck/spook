@@ -23,7 +23,7 @@ import {
   resumable,
 } from "./reconnect.ts";
 import { offerRename } from "./rename-prompt.ts";
-import { isStarting, type Remote, Session } from "./session.ts";
+import { hasSupervisor, isStarting, type Remote, Session } from "./session.ts";
 import { startupHome } from "./startup.ts";
 import type { Unready } from "./status-bar.ts";
 
@@ -62,11 +62,13 @@ async function followStart(
     await new Promise((resolve) => setTimeout(resolve, startCheck));
     if (!connected()) return;
     const config = await remote.client
-      .request<{ state?: unknown }>("get_config")
+      .request<{ components?: unknown; state?: unknown }>("get_config")
       .catch(() => undefined);
     if (!config || isStarting(config)) continue;
     if (!connected()) return;
     remote.starting = false;
+    // Early in the start, Home Assistant does not have this one loaded yet.
+    remote.supervisor = hasSupervisor(config);
     started(remote);
     return;
   }

@@ -6,9 +6,13 @@ import { t } from "../../i18n.ts";
 import { mapping } from "../../protocol/values.ts";
 import { passOptions } from "../pass.ts";
 
+// The name of an app starts with a hash of the repository it comes from. So the
+// same app has another name from the beta and the edge repository.
 const apps = [
   { slug: "core_ssh", label: "Terminal & SSH" },
   { slug: "a0d7b954_ssh", label: "Advanced SSH & Web Terminal" },
+  { slug: "df843657_ssh", label: "Advanced SSH & Web Terminal (beta)" },
+  { slug: "40817795_ssh", label: "Advanced SSH & Web Terminal (edge)" },
 ];
 
 async function terminalInfo(

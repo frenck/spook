@@ -3367,6 +3367,14 @@
         "when": "!isWeb && isWorkspaceTrusted && virtualWorkspace == spook-config && workspaceFolderCount == 1"
       },
       {
+        "command": "spook.openHomeTerminal",
+        "key": "ctrl+`",
+        "args": {
+          "usualKey": true
+        },
+        "when": "!isWeb && isWorkspaceTrusted && virtualWorkspace == spook-config && workspaceFolderCount == 1 && !terminalCount"
+      },
+      {
         "command": "spook.renameExplorerDocument",
         "key": "f2",
         "when": "focusedView == spook.home && listFocus && !inputFocus && !listMultiSelection && isWorkspaceTrusted && spook.connected"

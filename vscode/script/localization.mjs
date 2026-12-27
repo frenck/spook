@@ -23,6 +23,8 @@ const identifiers = new Set([
   "Claude Code · Codex · Copilot CLI",
   "Terminal & SSH",
   "Advanced SSH & Web Terminal",
+  "Advanced SSH & Web Terminal (beta)",
+  "Advanced SSH & Web Terminal (edge)",
   "group.",
   "sensor · ",
   "binary_sensor · ",

@@ -103,7 +103,13 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     opening.open,
   );
   const welcome = welcomePage(context, host, connect);
-  const terminal = registerHomeTerminal(context, host, current, startup);
+  const terminal = registerHomeTerminal(
+    context,
+    host,
+    current,
+    startup,
+    folder,
+  );
   const mcp = registerMcp(context, current, host.mcpProxy);
   const setupMcp = firstMcpSetup(context, current, mcp.status);
   const updateDetails = registerConnectionDetails(
