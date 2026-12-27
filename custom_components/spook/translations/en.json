@@ -8415,7 +8415,8 @@
         "visibility": {
           "name": "Visibility",
           "description": "Show the badge only when all of these conditions hold. Without any, it always shows.",
-          "unavailable": "This version of Home Assistant cannot edit the conditions here. Use the code editor."
+          "unavailable": "This version of Home Assistant cannot edit the conditions here. Use the code editor.",
+          "not_read": "This version of Home Assistant cannot read these conditions for a card yet, so the badge always shows. They work from Home Assistant 2027.1 on."
         }
       }
     },
