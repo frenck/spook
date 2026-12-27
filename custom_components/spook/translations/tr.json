@@ -321,6 +321,150 @@
                     "description": "Yalnızca bu kişilerden biri oturum açtığında tetiklen. Herkes için boş bırakın. Bir kişinin kendisine bağlı bir kullanıcı hesabı olmalıdır, aksi halde eşleştirilecek bir şey yoktur."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Yağmur bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde yağmur görünmeye başladığında tetiklenir. Miktar ya da olasılık verilmezse tahmindeki her yağmur sayılır. Yağmur, kar ve dolu dahil her türlü yağıştır.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Her hava durumu varlığı için mi, bunu bekleyen ilk varlık için mi, yoksa hepsi beklediğinde bir kez mi tetiklensin."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "amount": {
+                    "name": "Miktar şundan fazla",
+                    "description": "Yalnızca bu miktardan fazla yağmur sayılır."
+                },
+                "chance": {
+                    "name": "Olasılık şundan yüksek",
+                    "description": "Yalnızca olasılığı bundan yüksek olan yağmur sayılır. İkisi de verilirse tek bir tahmin dilimi ikisini de karşılamalıdır."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Kar bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde kar görünmeye başladığında tetiklenir; tahminin her dilim için verdiği hava durumuna göre.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Her hava durumu varlığı için mi, bunu bekleyen ilk varlık için mi, yoksa hepsi beklediğinde bir kez mi tetiklensin."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Gök gürültüsü bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde gök gürültüsü görünmeye başladığında tetiklenir; tahminin her dilim için verdiği hava durumuna göre.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Her hava durumu varlığı için mi, bunu bekleyen ilk varlık için mi, yoksa hepsi beklediğinde bir kez mi tetiklensin."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Beklenen sıcaklık",
+            "description": "Tahminde, zaman aralığı içinde eşiği karşılayan bir sıcaklık görünmeye başladığında tetiklenir. Bugün sıcak, bu gece don.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Her hava durumu varlığı için mi, bunu bekleyen ilk varlık için mi, yoksa hepsi beklediğinde bir kez mi tetiklensin."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "threshold": {
+                    "name": "Eşik",
+                    "description": "Üstünde: aralıktaki bir an bunun üstüne çıkar. Altında: bir an bunun altına iner. Aralıkta: zaman aralığının tamamı bunun içinde kalır. Aralık dışında: bir an bunun dışına çıkar."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Rüzgar bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde eşiği karşılayan rüzgar görünmeye başladığında tetiklenir. Tahminde varsa rüzgarın hamlesi, yoksa rüzgar hızı kullanılır.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Her hava durumu varlığı için mi, bunu bekleyen ilk varlık için mi, yoksa hepsi beklediğinde bir kez mi tetiklensin."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "threshold": {
+                    "name": "Eşik",
+                    "description": "Üstünde: aralıktaki bir an bunun üstüne çıkar. Altında: bir an bunun altına iner. Aralıkta: zaman aralığının tamamı bunun içinde kalır. Aralık dışında: bir an bunun dışına çıkar."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde eşiği karşılayan bir UV indeksi görünmeye başladığında tetiklenir. 6'nın üstü güneş kremi havasıdır.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Her hava durumu varlığı için mi, bunu bekleyen ilk varlık için mi, yoksa hepsi beklediğinde bir kez mi tetiklensin."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "threshold": {
+                    "name": "Eşik",
+                    "description": "Üstünde: aralıktaki bir an bunun üstüne çıkar. Altında: bir an bunun altına iner. Aralıkta: zaman aralığının tamamı bunun içinde kalır. Aralık dışında: bir an bunun dışına çıkar."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Kuru hava bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde en az istediğiniz kadar uzun, kesintisiz bir kuru süre görünmeye başladığında tetiklenir. Çamaşır, çim biçme ya da boya için.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Her hava durumu varlığı için mi, bunu bekleyen ilk varlık için mi, yoksa hepsi beklediğinde bir kez mi tetiklensin."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "dry_for": {
+                    "name": "En az şu süre kuru",
+                    "description": "Havanın kesintisiz ne kadar kuru kalması gerektiği."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Beklenen hava durumu",
+            "description": "Tahminde, zaman aralığı içinde eşiği karşılayan bir değer görünmeye başladığında tetiklenir. Bulut örtüsü ya da nem gibi, diğerlerinin kapsamadığı şeyler için.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Her hava durumu varlığı için mi, bunu bekleyen ilk varlık için mi, yoksa hepsi beklediğinde bir kez mi tetiklensin."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "value": {
+                    "name": "Değer",
+                    "description": "Tahminin hangi değerine bakılacağı."
+                },
+                "threshold": {
+                    "name": "Eşik",
+                    "description": "Üstünde: aralıktaki bir an bunun üstüne çıkar. Altında: bir an bunun altına iner. Aralıkta: zaman aralığının tamamı bunun içinde kalır. Aralık dışında: bir an bunun dışına çıkar. Hava durumu varlığının kendi biriminde."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "Yapılandırma",
                 "diagnostic": "Tanılama"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Bugün",
+                "yesterday": "Dün",
+                "this_week": "Bu hafta",
+                "last_week": "Geçen hafta",
+                "this_month": "Bu ay",
+                "last_month": "Geçen ay",
+                "this_year": "Bu yıl"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "En az",
+                "less_than": "Şundan az",
+                "at_most": "En fazla",
+                "more_than": "Şundan fazla"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Son",
+                "period": "Dönem"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "En yüksek",
+                "lowest": "En düşük",
+                "average": "Ortalama",
+                "usage": "Kullanım"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Bir gün önce",
+                "week_before": "Bir hafta önce",
+                "year_before": "Bir yıl önce",
+                "period_before": "Hemen öncesi"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Önümüzdeki",
+                "period": "Dönem"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Bugün",
+                "tonight": "Bu gece",
+                "tomorrow": "Yarın"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Nem",
+                "cloud_coverage": "Bulut örtüsü",
+                "dew_point": "Çiy noktası",
+                "pressure": "Basınç",
+                "apparent_temperature": "Hissedilen sıcaklık",
+                "precipitation_probability": "Yağmur olasılığı"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "Yalnızca bu kadar yakın zamanda yeni bir erişim belirteci almış oturumu say. Bir tarayıcı ya da uygulama bağlandığında, ya da sonuncusu verildikten yarım saat sonra süresi dolduğunda yenisini alır. Bu yüzden bir saat ya da daha fazlasını kullanın. Yalnızca açık duran bir gösterge paneli çok daha uzun süre yenisiz kalabilir. Kayıtlı hiçbir kullanımı olmayan oturum sayılmaz."
                 }
             }
+        },
+        "was": {
+            "name": "Şu durumdaydı",
+            "description": "Geçmiş, bir varlığın zaman aralığının herhangi bir anında bu durumda olduğunu gösterdiğinde geçer. Tümü seçiliyse her birinin olması gerekir.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Varlıklardan herhangi birinin geçmesi yeterli mi, yoksa hepsinin mi geçmesi gerekiyor."
+                },
+                "state": {
+                    "name": "Durum",
+                    "description": "Aranacak durum."
+                },
+                "window": {
+                    "name": "Zaman aralığı",
+                    "description": "Ne kadar geriye bakılacağı. Geçmiş varsayılan olarak 10 gün saklanır."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Geçirilen süre",
+            "description": "Geçmiş, bir varlığın zaman aralığı içinde bu durumda en az verilen süre kadar ya da ondan daha az kaldığını gösterdiğinde geçer. Her varlığa ayrı bakılır, süreler asla birbirine eklenmez.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Varlıklardan herhangi birinin geçmesi yeterli mi, yoksa hepsinin mi geçmesi gerekiyor."
+                },
+                "state": {
+                    "name": "Durum",
+                    "description": "Aranacak durum."
+                },
+                "window": {
+                    "name": "Zaman aralığı",
+                    "description": "Ne kadar geriye bakılacağı. Geçmiş varsayılan olarak 10 gün saklanır."
+                },
+                "comparison": {
+                    "name": "En az ya da şundan az",
+                    "description": "Geçirilen sürenin en az bu süre kadar mı, yoksa bundan az mı olması gerektiği."
+                },
+                "duration": {
+                    "name": "Süre",
+                    "description": "Karşılaştırılacak süre, zaman aralığı boyunca toplanmış olarak."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Kaç kez",
+            "description": "Geçmiş, bir varlığın zaman aralığı içinde bu duruma en az ya da en fazla verilen sayıda geçtiğini gösterdiğinde geçer. Her varlığa ayrı bakılır, sayılar asla birbirine eklenmez.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Varlıklardan herhangi birinin geçmesi yeterli mi, yoksa hepsinin mi geçmesi gerekiyor."
+                },
+                "state": {
+                    "name": "Durum",
+                    "description": "Aranacak durum."
+                },
+                "window": {
+                    "name": "Zaman aralığı",
+                    "description": "Ne kadar geriye bakılacağı. Geçmiş varsayılan olarak 10 gün saklanır."
+                },
+                "comparison": {
+                    "name": "En az ya da en fazla",
+                    "description": "En az mı, yoksa en fazla mı bu kadar kez olması gerektiği."
+                },
+                "times": {
+                    "name": "Kez",
+                    "description": "Karşılaştırılacak sayı."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Son kez",
+            "description": "Geçmiş, bir varlığın bu durumda son kez bulunmasının üzerinden verilen süreden fazla ya da az zaman geçtiğini gösterdiğinde geçer. Tümü seçiliyse her biri için böyle olması gerekir.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Varlıklardan herhangi birinin geçmesi yeterli mi, yoksa hepsinin mi geçmesi gerekiyor."
+                },
+                "state": {
+                    "name": "Durum",
+                    "description": "Aranacak durum."
+                },
+                "comparison": {
+                    "name": "Şundan fazla ya da az",
+                    "description": "Son kezin üzerinden verilen süreden fazla mı, yoksa az mı geçmiş olması gerektiği."
+                },
+                "how_long_ago": {
+                    "name": "Ne kadar önce",
+                    "description": "Karşılaştırılacak, üzerinden geçen süre. Geçmiş varsayılan olarak 10 gün saklanır."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Değer geçmişi",
+            "description": "Bir sensörün geçmişinden alınan bir sayı bir eşiğin üstünde ya da altında olduğunda geçer. Bugünün en yüksek sıcaklığı, bu haftanın yağmuru, dünden daha sıcak. Açık ya da kapalı olan şeyler için Geçmiş koşullarını kullanın.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Varlıklardan herhangi birinin geçmesi yeterli mi, yoksa hepsinin mi geçmesi gerekiyor."
+                },
+                "statistic": {
+                    "name": "Ne",
+                    "description": "Zaman aralığından hangi sayının alınacağı. Kullanım, enerji ya da yağmur gibi sürekli artan sayaçlar içindir."
+                },
+                "window": {
+                    "name": "Zaman aralığı",
+                    "description": "Ne kadar geriye bakılacağı. Yakın zamanın istatistikleri 5 dakikalık adımlarla, daha eskileri saatlik gelir."
+                },
+                "compared_to": {
+                    "name": "Şununla karşılaştır",
+                    "description": "Daha önceki bir zaman aralığıyla karşılaştırır: bir gün, bir hafta ya da bir yıl önceki aynı aralık ya da bunun hemen öncesindeki. Bugün gibi hâlâ süren bir dönem, öncekinin aynı kısmıyla karşılaştırılır."
+                },
+                "threshold": {
+                    "name": "Eşik",
+                    "description": "\"Şununla karşılaştır\" olmadan değerin kendisi kontrol edilir. \"Şununla karşılaştır\" ile fark kontrol edilir: şimdiki eksi o zamanki. \"Bir gün önce\" ile 2'nin üstü, bir gün öncekinden 2'den daha fazla yüksek demektir."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Yağmur bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde yağmur olduğunda geçer. Miktar ya da olasılık verilmezse tahmindeki her yağmur sayılır. Yağmur, kar ve dolu dahil her türlü yağıştır.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Hava durumu varlıklarından herhangi birinin bunu beklemesi yeterli mi, yoksa hepsinin mi beklemesi gerekiyor."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "amount": {
+                    "name": "Miktar şundan fazla",
+                    "description": "Yalnızca bu miktardan fazla yağmur sayılır."
+                },
+                "chance": {
+                    "name": "Olasılık şundan yüksek",
+                    "description": "Yalnızca olasılığı bundan yüksek olan yağmur sayılır. İkisi de verilirse tek bir tahmin dilimi ikisini de karşılamalıdır."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Kar bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde kar olduğunda geçer; tahminin her dilim için verdiği hava durumuna göre.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Hava durumu varlıklarından herhangi birinin bunu beklemesi yeterli mi, yoksa hepsinin mi beklemesi gerekiyor."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Gök gürültüsü bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde gök gürültüsü olduğunda geçer; tahminin her dilim için verdiği hava durumuna göre.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Hava durumu varlıklarından herhangi birinin bunu beklemesi yeterli mi, yoksa hepsinin mi beklemesi gerekiyor."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Beklenen sıcaklık",
+            "description": "Tahminde, zaman aralığı içinde eşiği karşılayan bir sıcaklık olduğunda geçer. Bugün sıcak, bu gece don.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Hava durumu varlıklarından herhangi birinin bunu beklemesi yeterli mi, yoksa hepsinin mi beklemesi gerekiyor."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "threshold": {
+                    "name": "Eşik",
+                    "description": "Üstünde: aralıktaki bir an bunun üstüne çıkar. Altında: bir an bunun altına iner. Aralıkta: zaman aralığının tamamı bunun içinde kalır. Aralık dışında: bir an bunun dışına çıkar."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Rüzgar bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde eşiği karşılayan rüzgar olduğunda geçer. Tahminde varsa rüzgarın hamlesi, yoksa rüzgar hızı kullanılır.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Hava durumu varlıklarından herhangi birinin bunu beklemesi yeterli mi, yoksa hepsinin mi beklemesi gerekiyor."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "threshold": {
+                    "name": "Eşik",
+                    "description": "Üstünde: aralıktaki bir an bunun üstüne çıkar. Altında: bir an bunun altına iner. Aralıkta: zaman aralığının tamamı bunun içinde kalır. Aralık dışında: bir an bunun dışına çıkar."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde eşiği karşılayan bir UV indeksi olduğunda geçer. 6'nın üstü güneş kremi havasıdır.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Hava durumu varlıklarından herhangi birinin bunu beklemesi yeterli mi, yoksa hepsinin mi beklemesi gerekiyor."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "threshold": {
+                    "name": "Eşik",
+                    "description": "Üstünde: aralıktaki bir an bunun üstüne çıkar. Altında: bir an bunun altına iner. Aralıkta: zaman aralığının tamamı bunun içinde kalır. Aralık dışında: bir an bunun dışına çıkar."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Kuru hava bekleniyor",
+            "description": "Tahminde, zaman aralığı içinde en az istediğiniz kadar uzun, kesintisiz bir kuru süre olduğunda geçer. Çamaşır, çim biçme ya da boya için.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Hava durumu varlıklarından herhangi birinin bunu beklemesi yeterli mi, yoksa hepsinin mi beklemesi gerekiyor."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "dry_for": {
+                    "name": "En az şu süre kuru",
+                    "description": "Havanın kesintisiz ne kadar kuru kalması gerektiği."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Beklenen hava durumu",
+            "description": "Tahminde, zaman aralığı içinde eşiği karşılayan bir değer olduğunda geçer. Bulut örtüsü ya da nem gibi, diğerlerinin kapsamadığı şeyler için.",
+            "fields": {
+                "behavior": {
+                    "name": "Davranış",
+                    "description": "Hava durumu varlıklarından herhangi birinin bunu beklemesi yeterli mi, yoksa hepsinin mi beklemesi gerekiyor."
+                },
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "value": {
+                    "name": "Değer",
+                    "description": "Tahminin hangi değerine bakılacağı."
+                },
+                "threshold": {
+                    "name": "Eşik",
+                    "description": "Üstünde: aralıktaki bir an bunun üstüne çıkar. Altında: bir an bunun altına iner. Aralıkta: zaman aralığının tamamı bunun içinde kalır. Aralık dışında: bir an bunun dışına çıkar. Hava durumu varlığının kendi biriminde."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "İçerideyim 👻\n\nEtrafa bakmam için bana birkaç dakika verin. Muhtemelen birkaç şey bulacağım. Onlar zaten oradaydı. Bugün hiçbir şey bozulmadı. Onları [Onarımlar](/config/repairs) altında bulursunuz.\n\nEvinizin nasıl olduğunu bir sayıyla görmek ister misiniz? [Panelimi açın](/spook). Daha sonra onu kenar çubuğunda **Spook** olarak bulursunuz. Orada değil mi? **Ayarlar** > **Cihazlar ve hizmetler** > **Spook** bölümüne gidin ve **Spook ayarları**'nı seçin.\n\nBenimle yeni mi tanışıyorsunuz? [İlk on dakikanız]({documentation_url}/usage) size etrafı gösterir."
+            "welcome": "İçerideyim 👻\n\nEtrafa bakmam için bana birkaç dakika verin. Muhtemelen birkaç şey bulacağım. Onlar zaten oradaydı. Bugün hiçbir şey bozulmadı. Onları [Onarımlar](/config/repairs) altında bulursunuz.\n\nEvinizin nasıl olduğunu bir sayıyla görmek ister misiniz? [Panelimi açın](/spook). Daha sonra onu kenar çubuğunda **Spook** olarak bulursunuz. Orada değil mi? **Ayarlar** > **Cihazlar ve hizmetler** > **Spook** bölümüne gidin ve **Spook ayarları**'nı seçin.\n\nBenimle yeni mi tanışıyorsunuz? [İlk on dakikanız]({documentation_url}/usage{referral}) size etrafı gösterir."
         },
         "error": {
             "not_installed": "{name} henüz yüklü değil. Önce Marketplace'ten yükleyin, sonra Devam'ı seçin."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "Hangi varlıkların kayıt defteri girişlerinin alınacağını söyleyin."
+        },
+        "history_window_missing": {
+            "message": "Zaman aralığını ayarlayın: ne kadar geriye bakılacağını \"Son\" ya da \"Dönem\" olarak verin."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "\"Son\" için ne kadar süre olduğunu doldurun ya da zaman aralığını \"Dönem\" olarak değiştirin."
+        },
+        "history_window_period_empty": {
+            "message": "Bir \"Dönem\" seçin ya da zaman aralığını \"Son\" olarak değiştirin."
+        },
+        "history_no_recorder": {
+            "message": "Geçmiş bilinmiyor: kaydedici çalışmıyor, bu yüzden hiçbir şey saklanmıyor."
+        },
+        "history_entity_excluded": {
+            "message": "Geçmiş bilinmiyor: kaydedici {entity_id} geçmişini saklamıyor. Kaydedicinin ayarlarında hariç tutulmuş."
+        },
+        "history_before_keep_days": {
+            "message": "O kadar gerisinin geçmişi bilinmiyor: kaydedici {days} günlük geçmiş saklıyor. Daha kısa bir zaman aralığı seçin ya da kaydedicinin daha çok gün saklamasını sağlayın."
+        },
+        "history_before_recorded": {
+            "message": "O kadar gerisinin geçmişi bilinmiyor: kaydedicinin geçmişi {known_from} itibarıyla başlıyor."
+        },
+        "history_recorder_busy": {
+            "message": "Geçmiş şu anda bilinmiyor: kaydedici zamanında yanıt vermedi. Birazdan yeniden deneyin."
+        },
+        "history_loading": {
+            "message": "Geçmiş henüz bilinmiyor: hâlâ kaydediciden yükleniyor."
+        },
+        "history_could_not_load": {
+            "message": "Geçmiş bilinmiyor: kaydediciden yüklenemedi. Bir dakika sonra yeniden denenecek."
+        },
+        "history_everything": {
+            "message": "Her şeyin geçmişine aynı anda bakılamaz: bakılacak varlıkları, alanları, cihazları, katları ya da etiketleri belirtin."
+        },
+        "history_recording_off": {
+            "message": "Kayıt kapalı, bu yüzden geçmiş bilinmiyor."
+        },
+        "history_state_before_kept": {
+            "message": "Geçmiş bilinmiyor: varlık, kaydedicinin sakladığı en eski geçmişten öncesinden beri kullanım dışı ya da bilinmiyordu, bu yüzden o sırada hangi durumda olduğu bilinmiyor."
+        },
+        "value_history_not_yet": {
+            "message": "Değer geçmişi henüz bilinmiyor: hâlâ istatistiklerden hesaplanıyor."
+        },
+        "value_history_no_statistics": {
+            "message": "Değer geçmişi bilinmiyor: {entity_id} için uzun vadeli istatistik yok. Bir sensör bunları measurement ya da total gibi bir durum sınıfıyla alır."
+        },
+        "value_history_no_usage": {
+            "message": "Değer geçmişi bilinmiyor: {entity_id} ölçüm yapıyor, sürekli artan bir sayaç değil, bu yüzden kullanımı yok. Onun için \"En yüksek\", \"En düşük\" ya da \"Ortalama\" kullanın."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Değer geçmişi bilinmiyor: {entity_id} sürekli artan bir sayaç, bu yüzden en yükseği, en düşüğü ya da ortalaması yok. Onun için \"Kullanım\" seçeneğini kullanın."
+        },
+        "value_history_before_statistics": {
+            "message": "O kadar gerisinin değer geçmişi bilinmiyor: {entity_id} istatistikleri {known_from} itibarıyla başlıyor."
+        },
+        "value_history_no_data": {
+            "message": "Değer geçmişi bilinmiyor: {entity_id} için {start} ile {end} arasında istatistik yok."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Değer geçmişi yalnızca istatistik tutan sensörlere bakar. {entity_id} bir sensör değil."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Değer geçmişi bilinmiyor: {entity_id} eşiğinin durumu bir sayı değil."
+        },
+        "forecast_window_missing": {
+            "message": "Ne zamana bakılacağını ayarlayın: \"Önümüzdeki\" ya da \"Dönem\" olarak."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "\"Önümüzdeki\" için ne kadar süre olduğunu doldurun ya da \"Ne zaman\" alanını \"Dönem\" olarak değiştirin."
+        },
+        "forecast_window_period_empty": {
+            "message": "Bir \"Dönem\" seçin ya da \"Ne zaman\" alanını \"Önümüzdeki\" olarak değiştirin."
+        },
+        "forecast_no_entity": {
+            "message": "Tahmin bilinmiyor: hava durumu varlığı yok."
+        },
+        "forecast_not_supported": {
+            "message": "Tahmin bilinmiyor: bu hava durumu varlığının tahmini yok."
+        },
+        "forecast_none": {
+            "message": "Tahmin bilinmiyor: hava durumu varlığı bir tahmin vermedi."
+        },
+        "forecast_field_missing": {
+            "message": "Tahmin bilinmiyor: bu zaman aralığı için {field} içermiyor."
+        },
+        "forecast_no_low": {
+            "message": "Tahmin bilinmiyor: yalnızca günlük geliyor ve en düşük sıcaklığı içermiyor."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Tahmin bilinmiyor: saatlik geliyor, zaman aralığını en az bir saat yapın."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Tahmin bilinmiyor: yarım günlük geliyor, zaman aralığını en az 12 saat yapın ya da bir dönem seçin."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Tahmin bilinmiyor: yalnızca günlük geliyor, zaman aralığını en az bir gün yapın ya da bir dönem seçin."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Tahmin bilinmiyor: zaman aralığı, tahminin kapsadığından daha ileriye uzanıyor."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Tahmin bilinmiyor: {entity_id} eşiğinin durumu bir sayı değil."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "\"Beklenen hava durumu\" yalnızca tahmini olan hava durumu varlıklarına bakar: {entity_id} bunlardan biri değil."
+        },
+        "forecast_no_weather_window": {
+            "message": "Zaman aralığında, verilen sıcaklık ve rüzgar sınırları içinde yeterince uzun kuru kalan bir süre yok."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} birden fazla kez gösterge paneli kaynağı olarak ekli",
-                        "description": "Bu gösterge paneli kaynağı birden fazla kez listelenmiş. Listelenme sayısı: {count}\n\n{resources}\n\nTarayıcı her kopyayı yükler. Kart kendini ilkinde kaydeder ve sonraki başarısız olur, bu da bozuk bir kart gibi görünür. Genelde yeni bir sürümün kaynağı eskisinin yanına eklenmiştir.\n\nFazla kopyaları temizleyip en son ekleneni tutabilirim.\n\nSpook 👻 Kankan.",
+                        "description": "Bu gösterge paneli kaynağı birden fazla kez listelenmiş. Listelenme sayısı: {count}\n\n{resources}\n\nTarayıcı her kopyayı yükler. Kart kendini ilkinde kaydeder ve sonraki başarısız olur, bu da bozuk bir kart gibi görünür. Genelde yeni bir sürümün kaynağı eskisinin yanına eklenmiştir.\n\nFazla kopyaları temizleyebilirim. Marketplace'in güncel tuttuğunu, yoksa en son ekleneni tutarım.\n\nSpook 👻 Kankan.",
                         "menu_options": {
-                            "remove": "Fazla kopyaları temizle, en yenisini tut",
+                            "remove": "Fazla kopyaları temizle, birini tut",
                             "ignore": "Bırak kalsınlar, bana söylemeyi bırak",
                             "manage": "Kendim düzelteyim"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Spook taşındı: buradan başlayın"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`), ne kadar sık çalışırsa çalışsın asla çalışamayacak bölümler içeriyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `response_variable` ile gösterilen bir eylem yanıt vermez, bu yüzden ondan yanıt istemek adımı her seferinde başarısız kılar. `response_variable` satırını çıkarın.\n- Onsuz gösterilen bir eylem yalnızca yanıt verir, bu yüzden yanıtı almadan çağırmak adımı her seferinde başarısız kılar. `response_variable: result` ekleyin ve içindekini kullanın.\n- `above`, `below` ile eşit ya da ondan büyük: hiçbir değer ikisini birden karşılamaz, bu yüzden tetikleyici asla tetiklenmez ve koşul asla geçmez. Bir aralık için `above` değerini `below` değerinden düşük tutun. Bir değerin altı ya da başka bir değerin üstü için iki tetikleyici ya da bir `or` koşulu kullanın.\n- `color_temp` ya da `kelvin`: ışıklar artık ikisini de kabul etmiyor, bu yüzden ışık eylemi başarısız olur. Kelvin cinsinden `color_temp_kelvin` kullanın.\n\n[Otomasyonu düzenleyin]({edit}) ve listelenenleri değiştirin.\n\nSpook 👻 Kankan.",
+            "title": "{automation} asla çalışamayacak bölümler içeriyor"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`), `{blueprint}` taslağından yapıldı. Taslak, ne doldurursanız doldurun asla çalışamayacak bölümler içeriyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `response_variable` ile gösterilen bir eylem yanıt vermez, bu yüzden ondan yanıt istemek adımı her seferinde başarısız kılar. `response_variable` satırını çıkarın.\n- Onsuz gösterilen bir eylem yalnızca yanıt verir, bu yüzden yanıtı almadan çağırmak adımı her seferinde başarısız kılar. `response_variable: result` ekleyin ve içindekini kullanın.\n- `above`, `below` ile eşit ya da ondan büyük: hiçbir değer ikisini birden karşılamaz, bu yüzden tetikleyici asla tetiklenmez ve koşul asla geçmez. Bir aralık için `above` değerini `below` değerinden düşük tutun. Bir değerin altı ya da başka bir değerin üstü için iki tetikleyici ya da bir `or` koşulu kullanın.\n- `color_temp` ya da `kelvin`: ışıklar artık ikisini de kabul etmiyor, bu yüzden ışık eylemi başarısız olur. Kelvin cinsinden `color_temp_kelvin` kullanın.\n\nBu, otomasyonun kendisinde değiştirilecek bir şey değil. Taslağın daha yeni bir sürümünü arayın ya da yazarına haber verin. YAML'dan anlıyorsanız [taslağı kendiniz de değiştirebilirsiniz](/config/blueprint/dashboard).\n\nSpook 👻 Kankan.",
+            "title": "{automation} için kullanılan taslak asla çalışamayacak bölümler içeriyor"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`), hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `max_exceeded`, `mode: restart` ile hiç devreye girmez: bu modda yeni bir çalışma asla geri çevrilmez.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\n[Otomasyonu düzenleyin]({edit}) ve kastettiğiniz modu seçin, beklemeye bir zaman aşımı verin ya da ayarı çıkarın.\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
+            "title": "{automation} hiçbir işe yaramayan ayarlar içeriyor"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`), `{blueprint}` taslağından yapıldı. Taslak, ne doldurursanız doldurun hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `max_exceeded`, `mode: restart` ile hiç devreye girmez: bu modda yeni bir çalışma asla geri çevrilmez.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\nBu, otomasyonun kendisinde değiştirilecek bir şey değil. Taslağın daha yeni bir sürümünü arayın ya da yazarına haber verin. YAML'dan anlıyorsanız [taslağı kendiniz de değiştirebilirsiniz](/config/blueprint/dashboard).\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
+            "title": "{automation} için kullanılan taslak hiçbir işe yaramayan ayarlar içeriyor"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`), yeniden adlandırılmış varlıkların eski adlarını hâlâ kullanıyor.\n\n{entities}\n\nAdımları doğru, ama Home Assistant adlara yalnızca otomasyonu yüklerken bakar. O zamana kadar bu adımlar hedeflerine ulaşamaz.\n\n[Otomasyonu düzenleyin]({edit}), açıklaması gibi küçük bir şeyi değiştirin ve kaydedin. Home Assistant'ı yeniden başlatmak da işe yarar. Yeniden yüklemek yaramaz: değişmemiş bir otomasyonu atlar.\n\nSpook 👻 Kankan.",
+            "title": "{automation} hâlâ yeniden adlandırmadan önceki adları kullanıyor"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}), ışıkları yalnızca `color_temp` ile ayarlıyor ve ışıklar bunu artık kabul etmiyor.\n\n{found}\n\nSahneyi etkinleştirmek bu ışıkların geri kalan ayarlarını yapar, ama renk sıcaklıklarını olduğu gibi bırakır.\n\n[Sahneyi düzenleyin]({edit}): her ışığın renk sıcaklığını yeniden ayarlayın ve kaydedin. Ya da YAML'da bunu kelvin cinsinden `color_temp_kelvin` olarak yazın.\n\nSpook 👻 Kankan.",
+            "title": "{scene} ayarlayamadığı ışıklar içeriyor"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`), ne kadar sık çalışırsa çalışsın asla çalışamayacak bölümler içeriyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `response_variable` ile gösterilen bir eylem yanıt vermez, bu yüzden ondan yanıt istemek adımı her seferinde başarısız kılar. `response_variable` satırını çıkarın.\n- Onsuz gösterilen bir eylem yalnızca yanıt verir, bu yüzden yanıtı almadan çağırmak adımı her seferinde başarısız kılar. `response_variable: result` ekleyin ve içindekini kullanın.\n- `above`, `below` ile eşit ya da ondan büyük: hiçbir değer ikisini birden karşılamaz, bu yüzden tetikleyici asla tetiklenmez ve koşul asla geçmez. Bir aralık için `above` değerini `below` değerinden düşük tutun. Bir değerin altı ya da başka bir değerin üstü için iki tetikleyici ya da bir `or` koşulu kullanın.\n- `color_temp` ya da `kelvin`: ışıklar artık ikisini de kabul etmiyor, bu yüzden ışık eylemi başarısız olur. Kelvin cinsinden `color_temp_kelvin` kullanın.\n\n[Senaryoyu düzenleyin]({edit}) ve listelenenleri değiştirin.\n\nSpook 👻 Kankan.",
+            "title": "{script} asla çalışamayacak bölümler içeriyor"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`), `{blueprint}` taslağından yapıldı. Taslak, ne doldurursanız doldurun asla çalışamayacak bölümler içeriyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `response_variable` ile gösterilen bir eylem yanıt vermez, bu yüzden ondan yanıt istemek adımı her seferinde başarısız kılar. `response_variable` satırını çıkarın.\n- Onsuz gösterilen bir eylem yalnızca yanıt verir, bu yüzden yanıtı almadan çağırmak adımı her seferinde başarısız kılar. `response_variable: result` ekleyin ve içindekini kullanın.\n- `above`, `below` ile eşit ya da ondan büyük: hiçbir değer ikisini birden karşılamaz, bu yüzden tetikleyici asla tetiklenmez ve koşul asla geçmez. Bir aralık için `above` değerini `below` değerinden düşük tutun. Bir değerin altı ya da başka bir değerin üstü için iki tetikleyici ya da bir `or` koşulu kullanın.\n- `color_temp` ya da `kelvin`: ışıklar artık ikisini de kabul etmiyor, bu yüzden ışık eylemi başarısız olur. Kelvin cinsinden `color_temp_kelvin` kullanın.\n\nBu, senaryonun kendisinde değiştirilecek bir şey değil. Taslağın daha yeni bir sürümünü arayın ya da yazarına haber verin. YAML'dan anlıyorsanız [taslağı kendiniz de değiştirebilirsiniz](/config/blueprint/dashboard).\n\nSpook 👻 Kankan.",
+            "title": "{script} için kullanılan taslak asla çalışamayacak bölümler içeriyor"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`), hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `max_exceeded`, `mode: restart` ile hiç devreye girmez: bu modda yeni bir çalışma asla geri çevrilmez.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\n[Senaryoyu düzenleyin]({edit}) ve kastettiğiniz modu seçin, beklemeye bir zaman aşımı verin ya da ayarı çıkarın.\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
+            "title": "{script} hiçbir işe yaramayan ayarlar içeriyor"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`), `{blueprint}` taslağından yapıldı. Taslak, ne doldurursanız doldurun hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `max_exceeded`, `mode: restart` ile hiç devreye girmez: bu modda yeni bir çalışma asla geri çevrilmez.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\nBu, senaryonun kendisinde değiştirilecek bir şey değil. Taslağın daha yeni bir sürümünü arayın ya da yazarına haber verin. YAML'dan anlıyorsanız [taslağı kendiniz de değiştirebilirsiniz](/config/blueprint/dashboard).\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
+            "title": "{script} için kullanılan taslak hiçbir işe yaramayan ayarlar içeriyor"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`), yeniden adlandırılmış varlıkların eski adlarını hâlâ kullanıyor.\n\n{entities}\n\nAdımları doğru, ama Home Assistant adlara yalnızca senaryoyu yüklerken bakar. O zamana kadar bu adımlar hedeflerine ulaşamaz.\n\n[Senaryoyu düzenleyin]({edit}), açıklaması gibi küçük bir şeyi değiştirin ve kaydedin. Home Assistant'ı yeniden başlatmak da işe yarar. Yeniden yüklemek yaramaz: değişmemiş bir senaryoyu atlar.\n\nSpook 👻 Kankan.",
+            "title": "{script} hâlâ yeniden adlandırmadan önceki adları kullanıyor"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "Kalıcı",
                     "description": "Sorunun kalıcı olup olmayacağı, yani Home Assistant yeniden başlatmalarından sağ çıkıp çıkmayacağı. Varsayılan olarak sorunlar kalıcı değildir."
+                },
+                "fixable": {
+                    "name": "Düzeltilebilir",
+                    "description": "Açıkken Gönder'i seçmek sorunu kaldırır. Bunun yerine Yoksay'ı göstermek için kapatın. Her iki ayarda da sorunu ertelemek için repairs.snooze, kaldırmak için repairs.remove kullanın. Home Assistant yeniden başlatıldığında da kalması için Kalıcı seçeneğini etkinleştirin."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Etiketin ne için olduğu ya da nerede olduğu. Boşaltmak için YAML'de null kullanın."
                 }
             }
+        },
+        "history": {
+            "name": "Geçmiş",
+            "description": "Varlıkların geçmişine bakar ve her biri için dört soruyu birden yanıtlar: bir durumda olup olmadığı, ne kadar süre, kaç kez ve en son ne zaman olduğu.",
+            "fields": {
+                "state": {
+                    "name": "Durum",
+                    "description": "Aranacak durum."
+                },
+                "window": {
+                    "name": "Zaman aralığı",
+                    "description": "Ne kadar geriye bakılacağı. Geçmiş varsayılan olarak 10 gün saklanır."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Değer geçmişi",
+            "description": "Sensörlerin değerlerine geriye dönük bakar ve her biri için zaman aralığındaki en yüksek, en düşük ve ortalama değeri ve kullanımı yanıtlar. \"Şununla karşılaştır\" ile önceki zaman aralığı için de aynılarını ve aradaki farkları verir.",
+            "fields": {
+                "window": {
+                    "name": "Zaman aralığı",
+                    "description": "Ne kadar geriye bakılacağı. Yakın zamanın istatistikleri 5 dakikalık adımlarla, daha eskileri saatlik gelir."
+                },
+                "compared_to": {
+                    "name": "Şununla karşılaştır",
+                    "description": "Daha önceki bir zaman aralığıyla karşılaştırır: bir gün, bir hafta ya da bir yıl önceki aynı aralık ya da bunun hemen öncesindeki. Bugün gibi hâlâ süren bir dönem, öncekinin aynı kısmıyla karşılaştırılır."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Uygun hava aralığı bul",
+            "description": "Zaman aralığında, verdiğiniz sıcaklık ve rüzgar sınırları içinde yeterince uzun kuru kalan ilk kesintisiz süreyi bulur. Her hava durumu varlığı için başlangıcını ve bitişini döndürür.",
+            "fields": {
+                "window": {
+                    "name": "Ne zaman",
+                    "description": "Tahminde nereye bakılacağı. Bugün, günün geri kalanıdır. Bu gece, şu andan ya da 18:00'den 09:00'a kadardır. Yarın, bütün gündür."
+                },
+                "dry_for": {
+                    "name": "En az şu süre kuru",
+                    "description": "Havanın kesintisiz ne kadar kuru kalması gerektiği."
+                },
+                "temperature": {
+                    "name": "Sıcaklık",
+                    "description": "Sürenin tamamının karşılaması gereken sıcaklık."
+                },
+                "wind": {
+                    "name": "Rüzgar",
+                    "description": "Sürenin tamamının içinde kalması gereken rüzgar. Tahminde varsa rüzgarın hamlesi, yoksa rüzgar hızı kullanılır."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Kullanılmayan etiketler",
                 "description": "Hiçbir şeyin üzerinde olmayan ve hiçbir şeyin kullanmadığı etiketleri bulur."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Otomasyonlarda asla çalışamayacak bölümler",
+                "description": "Otomasyonlarda her çalıştığında başarısız olan adımları, örneğin vermediği bir yanıtın istendiği bir eylemi, ve hiçbir değerin karşılayamayacağı sayısal durum tetikleyicilerini ve koşullarını bulur."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Otomasyonlarda hiçbir işe yaramayan ayarlar",
+                "description": "Otomasyonlarda Home Assistant'ın bulundukları yerde asla okumadığı ayarları bulur, örneğin tekli modda `max` ya da zaman aşımı olmayan bir beklemede `continue_on_timeout`."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Sahnelerin ayarlayamadığı ışıklar",
+                "description": "Bir ışığı yalnızca `color_temp` ile ayarlayan sahneleri bulur; ışıklar bunu artık kabul etmiyor."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Senaryolarda asla çalışamayacak bölümler",
+                "description": "Senaryolarda her çalıştığında başarısız olan adımları, örneğin vermediği bir yanıtın istendiği bir eylemi, ve hiçbir değerin karşılayamayacağı sayısal durum tetikleyicilerini ve koşullarını bulur."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Senaryolarda hiçbir işe yaramayan ayarlar",
+                "description": "Senaryolarda Home Assistant'ın bulundukları yerde asla okumadığı ayarları bulur, örneğin tekli modda `max` ya da zaman aşımı olmayan bir beklemede `continue_on_timeout`."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Görünürlük",
                     "description": "Rozeti yalnızca bu koşulların hepsi sağlandığında göster. Hiç koşul yoksa her zaman görünür.",
-                    "unavailable": "Home Assistant'ın bu sürümü buradaki koşulları düzenleyemiyor. Kod düzenleyiciyi kullanın."
+                    "unavailable": "Home Assistant'ın bu sürümü buradaki koşulları düzenleyemiyor. Kod düzenleyiciyi kullanın.",
+                    "not_read": "Home Assistant'ın bu sürümü bu koşulları bir kart için henüz okuyamıyor, bu yüzden rozet her zaman görünür. Home Assistant 2027.1'den itibaren çalışırlar."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Sayı hareket etti"
                 },
                 "model_versions": {
-                    "1": "İlk sürüm."
+                    "1": "İlk sürüm.",
+                    "2": "Yeni kontroller: otomasyonların, senaryoların ve sahnelerin asla çalışamayacak bölümleri ve hiçbir işe yaramayan ayarlar."
                 },
                 "model_learn_more": "Tüm sürümler"
             },
             "things": {
                 "title": "Her şeyin bana neye mal olduğu",
                 "intro": "Kontrollerimin bir şey bulduğu her şey, alana göre, ve düzeltmenin sayıya ne kadar ekleyeceği. Bir bulgunun neden bozulduğunu biliyorsam söylerim.",
-                "empty": "Şu anda evinizdeki hiçbir şey bana bir şey kaybettirmiyor.",
+                "empty": "Açık olanlar bana bir şey kaybettirmiyor ya da tek bir şeyle ilgili değil. Diğer görünümler bunları gösterir.",
                 "learn_more": "Nasıl topluyorum",
                 "no_area": "Bir alanda değil",
                 "gain_title": "Bunu düzeltmenin sayıya yaklaşık ne kadar ekleyeceği",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Çevrimdışı Zigbee ve Z-Wave cihazları",
-                    "description": "Kendi ağlarının çevrimdışı ya da ölü dediği Zigbee (ZHA) veya Z-Wave cihazları. Hepsinin bir oranı."
+                    "name": "Çevrimdışı Zigbee, Z-Wave ve Matter cihazları",
+                    "description": "Kendi ağlarının çevrimdışı ya da ölü dediği Zigbee (ZHA), Z-Wave veya Matter cihazları. Hepsinin bir oranı."
                 },
                 "integration_retrying": {
                     "name": "Hâlâ yeniden deneyen entegrasyonlar",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Düşük piller",
-                    "description": "Pilinin düşük olduğunu söyleyen bir cihaz. Bunu kendisi söylemeyen bir cihaz yüzde 20 ya da altında düşük sayılır. Tüm pilli cihazların bir oranı. Telefonlar, süpürgeler, çim biçme makineleri, kendini şarj edenler ve enerji panelindeki ev bataryaları hariç tutulur."
+                    "description": "Pilinin düşük olduğunu söyleyen bir cihaz. Bunu kendisi söylemeyen bir cihaz yüzde 20 ya da altında düşük sayılır. Tüm pilli cihazların bir oranı. Telefonlar, süpürgeler, çim biçme makineleri, kendini şarj edenler, ev bataryaları ve atladıklarınız hariç tutulur."
                 },
                 "home_assistant_age": {
                     "name": "Home Assistant'ın yaşı",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Otomatik yedekler açık",
-                    "description": "Bir zamanlama ve yedeğin konacağı bir yer var.",
+                    "description": "Yedekleri bir zamanlama ya da otomasyon alıyor ve konacakları bir yer var.",
                     "failing": {
                         "name": "Henüz otomatik yedek yok",
-                        "description": "Hiçbir şey kendiliğinden yedek almıyor. Ona bir zamanlama ve yedeklerin konacağı bir yer verin."
+                        "description": "Hiçbir şey kendiliğinden yedek almıyor. Ona bir zamanlama ya da otomasyon ve yedeklerin konacağı bir yer verin."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Saat senkronize değil",
                     "description": "Sistemin saati senkronize değil."
                 }
+            },
+            "found": {
+                "at_least": "en az {duration} boyunca"
+            },
+            "switch": {
+                "off": "Kontrolü kapat",
+                "on": "Kontrolü aç",
+                "switched_off": "Artık saymıyorum: {check}",
+                "where": "Kontrol kapalı. Onu {lens} merceğinde, Dışarıda bırakılanlar altında bulursunuz.",
+                "refused": "Bu değişikliği doğrulayamadım. Sayfa şu anki durumu gösteriyor."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Thread ağının durumunu anlat",
                 "thread_set_preferred_network": "Ana Thread ağını seç",
                 "mqtt_listen": "MQTT mesajlarını dinle",
-                "mqtt_clear_retained": "Saklanan MQTT mesajlarını temizle"
+                "mqtt_clear_retained": "Saklanan MQTT mesajlarını temizle",
+                "history": "Tek bir durum için oldu mu, ne kadar sürdü, kaç kez ve en son ne zaman, yanıtla",
+                "value_history": "Sensörlerin en yüksek, en düşük ve ortalama değerini ve kullanımını, öncesiyle karşılaştırarak yanıtla",
+                "weather_forecast": "Hava tahmininin ne dediğini saat saat oku"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Piller",
                 "level": {
                     "name": "Düşük sınırı",
-                    "description": "Bu yüzdede veya altındaki bir pil düşüktür. Mutluluğum buna göre belirlenir, kendi değerini söyleyen olmadıkça pil kartım ve rozetim de öyle. Enerji kontrol panelindeki bir ev bataryası hiçbir zaman düşük sayılmaz: bilerek boşaltılır."
+                    "description": "Bu yüzdede veya altındaki bir pil düşüktür. Mutluluğum buna göre belirlenir, kendi değerini söyleyen olmadıkça pil kartım ve rozetim de öyle. Bir ev bataryası hiçbir zaman düşük sayılmaz: bilerek boşaltılır."
                 }
             },
             "happiness": {
                 "title": "Mutluluk",
                 "counts_after": {
                     "name": "Şundan sonra sayılır",
-                    "description": "Düşük bir pil, çevrimdışı bir Zigbee veya Z-Wave cihazı, bekleyen bir yeniden başlatma veya cihaz yeniden başlatması ya da sürekli yeniden deneyen bir entegrasyon, mutluluğuma mal olmadan önce bu kadar saat alır."
+                    "description": "Düşük bir pil, çevrimdışı bir Zigbee, Z-Wave veya Matter cihazı, bekleyen bir yeniden başlatma veya cihaz yeniden başlatması ya da sürekli yeniden deneyen bir entegrasyon, mutluluğuma mal olmadan önce bu kadar saat alır."
                 },
                 "backup_late": {
                     "name": "Yedekleme gecikmesi",
@@ -8739,7 +9454,7 @@
                 "title": "Kod düzenleyici",
                 "help": {
                     "name": "Kod düzenleyicide Spook",
-                    "description": "Bir şablon yazdığınız yerlerde, örneğin şablon aracında veya bir kartın YAML'ında, neyin daha iyi yazılabileceğini gösteririm ve bunu sizin için yapan bir düğme sunarım. Bir şablon, onu tek bir düzenli stile biçimlendiren bir düğme alır ve bir düğme düzenleyicideki her sorunu listeler. Söylediklerim hayaletimi taşır. Kapatıldığında kod düzenleyici yeniden tamamen Home Assistant'ın kendisine ait olur. Bu sizin için, oturum açtığınız her tarayıcıda geçerlidir."
+                    "description": "Bir şablon yazdığınız yerlerde, örneğin şablon aracında veya bir kartın YAML'ında, neyin daha iyi yazılabileceğini gösteririm ve bunu sizin için yapan bir düğme sunarım. Bir şablon, onu tek bir düzenli stile biçimlendiren bir düğme alır ve bir düğme düzenleyicideki her sorunu listeler. Söylediklerim hayaletimi taşır. Kapatıldığında kod düzenleyici yeniden tamamen Home Assistant'ın kendisine ait olur ve “VS Code'da aç” da gider; şablon aracından ve otomasyonlarınızın, senaryolarınızın, sahnelerinizin ve gösterge panellerinizin menülerinden de. Bu sizin için, oturum açtığınız her tarayıcıda geçerlidir."
                 },
                 "theme": {
                     "name": "Düzenleyici teması",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Bir durum metindir, asla sayı değildir, bu yüzden {comparison} okunduğu gibi hiçbir zaman sağlanmaz. Metinle karşılaştırın ya da önce sayıya çevirin.",
                 "never_true": "Bu asla geçemez: hiçbir zaman doğru olarak işlenmez.",
                 "never_fires": "Bu asla tetiklenmez: hiçbir zaman yanlıştan doğruya dönmez.",
-                "never_rendered": "Home Assistant burada hiçbir zaman bir şablon işlemez: bu metni durumla kendisi karşılaştırır ve hiçbir durum bu metin olmaz. Bunun yerine bir şablon tetikleyicisi ya da koşulu kullanın."
+                "never_rendered": "Home Assistant burada hiçbir zaman bir şablon işlemez: bu metni durumla kendisi karşılaştırır ve hiçbir durum bu metin olmaz. Bunun yerine bir şablon tetikleyicisi ya da koşulu kullanın.",
+                "unknown_state_always_a_number": "{entity_id} her zaman bir sayıdır, bu yüzden asla {state} olmaz."
+            },
+            "vscode": {
+                "label": "VS Code'da aç",
+                "insiders": "VS Code Insiders'ta aç",
+                "tooltip": "Kaydedilmiş sürümü VS Code'da açar. Kaydedilmemiş değişiklikler burada kalır.",
+                "saved": "Bu, Home Assistant'ta kayıtlı sürümü açar.",
+                "template": "Bu şablonu VS Code'un karalama alanında açın.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Studio Code Server'da Spook'un yüklü olması gerekir. Bu, uygulamayı yeni bir sekmede açar; Spook orada bağlanınca öğe de arkasından gelir.",
+                "studio_sent": "Studio Code Server'a gönderildi. Devam etmek için o sekmeye geçin.",
+                "studio_waiting": "Studio Code Server yeni bir sekmede açılıyor. Spook iki dakika içinde bağlanırsa öğe orada açılır. O zamana kadar bir şey olmadı mı? Spook'un Studio Code Server'da yüklü olduğunu kontrol edin ve yeniden deneyin.",
+                "web": "VS Code for the Web",
+                "web_hint": "vscode.dev'de Spook'u aynı hesapla bu eve bağlayın, sonra burada yeniden deneyin.",
+                "sent": "VS Code for the Web'e gönderildi. Devam etmek için o sekmeye geçin.",
+                "error": "Bu, VS Code'da açılamadı. Bağlantınızı kontrol edin ve yeniden deneyin.",
+                "close": "Kapat"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device}, {count} entegrasyonun gördüğü tek bir şey. Onu bir kez çiziyorum.",
                     "twins_many": "Birden fazla entegrasyonun gördüğü şeyler: {count}. Her birini bir kez çiziyorum.",
                     "loose": "Burada cihazları olmadan bulunan varlıklar: {count}. Cihazları başka bir odada ya da hiç cihazları yok, örneğin bir yardımcı.",
-                    "services": "Buradaki hizmetler: {count}. Hava durumu gibi, hiçbir yerde yaşamıyorlar, bu yüzden onları resmin dışında bırakıyorum."
+                    "services": "Buradaki hizmetler: {count}. Hava durumu gibi, hiçbir yerde yaşamıyorlar, bu yüzden onları resmin dışında bırakıyorum.",
+                    "from_whole_title": "Odası, parçası olduğu cihazdan geliyor",
+                    "from_whole": "{device} cihazının Home Assistant'ta bir odası yok. Parçası olduğu cihaz bu odada, bu yüzden onu da buraya koydum."
                 },
                 "empty": {
                     "title": "Burada henüz hiçbir şey yok",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "{area} içinde göster",
                     "alone": "Onun üzerinden hiçbir şey bağlanmıyor. Hiçbir şeyin parçası değil ve başka hiçbir şey onu iki kez görmüyor.",
                     "alone_network": "Home Assistant'ta onun üzerinden hiçbir şey bağlanmıyor. Kendi ağında, ona bağlı ya da arkasındaki cihazlar: {count}.",
-                    "alone_passes_on": "Home Assistant'ta onun üzerinden hiçbir şey bağlanmıyor. Kendi ağında ise başkalarını iletiyor."
+                    "alone_passes_on": "Home Assistant'ta onun üzerinden hiçbir şey bağlanmıyor. Kendi ağında ise başkalarını iletiyor.",
+                    "from_whole": "{device} cihazının Home Assistant'ta bir odası yok. Parçası olduğu cihazın var, bu yüzden onu da oraya koydum."
                 },
                 "missing": {
                     "device_title": "Böyle bir cihaz yok",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "{hub} üzerinden bağlanıyor, {area} içinde.",
                     "twin": "Tek bir şey, {integrations} tarafından görülüyor.",
                     "room_from_twin": "Home Assistant onu hiçbir odaya koymamış. Ben onu buraya, ikizinin olduğu yere koydum.",
-                    "twin_without_room": "Home Assistant'ta {integration} tarafının odası yok. Ben bunu esas alıyorum."
+                    "twin_without_room": "Home Assistant'ta {integration} tarafının odası yok. Ben bunu esas alıyorum.",
+                    "room_from_whole": "Home Assistant onu hiçbir odaya koymamış. Ben onu buraya, parçası olduğu cihazın bulunduğu yere koydum."
                 },
                 "badge": {
                     "unreachable": "Erişilemiyor",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "{floor} katında",
                     "only_show": "Burada sadece gösteriyorum.",
-                    "only_show_text": "Bir onarım, Home Assistant'ın onarımlar sayfasında düzeltilir ya da yok sayılır.",
+                    "only_show_text": "Bir onarım seçin, Home Assistant onun için kendi penceresini açar.",
                     "summary": "Bakılması gereken şeyler: {count}. Odalar: {rooms} / {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Resim neyi gösteriyor"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "VS Code'dan taslak",
+            "about": "Bu bir taslak. Onu VS Code'da kaydedersiniz.",
+            "held": "Yeni bir şey başka bir adresten yükleniyor ya da kod içeriyor. Onu gösterin; bundan sonra yazdıklarınız da hemen görünür.",
+            "show": "Göster",
+            "back": "Burada göster",
+            "away": "VS Code'a bağlantı yok. Bu, gönderdiği son sürüm ve buradaki değişiklikler YAML'a ulaşmıyor.",
+            "mistake": "YAML'da bir hata var. Bu, çalışan son sürüm.",
+            "undrawn": "En yeni sürüm çizilemedi, bu yüzden gördüğünüz daha eski olabilir. YAML değişince Spook yeniden dener.",
+            "large": "Taslak buraya gönderilemeyecek kadar büyük. Bu, sığan son sürüm.",
+            "waiting": "YAML, VS Code'da değişti. Açık olanı kapatınca bunu burada görürsünüz.",
+            "none_away": "VS Code burada bir taslak göstermiyor. Önizlemeyi VS Code'dan açın ve burada oradakiyle aynı hesapla oturum açın.",
+            "none_mistake": "YAML'da bir hata var. Düzeltilince gösterge paneli burada olur.",
+            "none_undrawn": "Gösterge paneli çizilemedi. YAML değişince Spook yeniden dener.",
+            "none_large": "Taslak buraya gönderilemeyecek kadar büyük.",
+            "elsewhere": "Bu taslak başka bir sekmede açık.",
+            "end_closed": "Bu taslak VS Code'da kapatıldı. Bu sekmeyi kapatabilirsiniz.",
+            "end_home": "VS Code artık bu eve bağlı değil. Bu sekmeyi kapatabilirsiniz.",
+            "end_rights": "Bir taslağı yalnızca yöneticiler görebilir ve siz artık yönetici değilsiniz. Bu sekmeyi kapatabilirsiniz.",
+            "end_unsupported": "Spook, Home Assistant'ın bu sürümünde bir taslağın nasıl gösterileceğini bilmiyor. VS Code onun bir krokisini gösterir.",
+            "only_looking": "Bir taslağın önizlemesi evinizde hiçbir şeyi değiştirmez.",
+            "stays": "Önizleme bu gösterge panelinde kalır.",
+            "part_include": "Başka bir dosyada yazılı",
+            "part_held": "Henüz gösterilmiyor",
+            "refused_elsewhere": "Değiştirilmedi. Bu başka bir dosyada yazılı ya da birden fazla yerde kullanılıyor. Orada değiştirin.",
+            "refused_unsafe": "Değiştirilmedi. YAML bir şey kaybederdi, örneğin bir yorumu. VS Code'da değiştirin.",
+            "refused_alike": "Değiştirilmedi. Buradaki başka bir şey aynı görünüyor, ama YAML'ı farklı. VS Code'da değiştirin.",
+            "refused_too_much": "Değiştirilmedi. YAML'da neyin nereye gideceğini bulmak için bu, tek seferde çok fazla. VS Code'da değiştirin.",
+            "refused_moved_on": "Değiştirilmedi. Aynı bölüm az önce VS Code'da değişti. Bunu görmek için burada açık olanı kapatın ve yeniden deneyin.",
+            "refused_mistake": "Değiştirilmedi. Şu anda YAML'da bir hata var. Önce onu VS Code'da düzeltin.",
+            "refused_locked": "Değiştirilmedi. VS Code değişikliği kabul etmedi.",
+            "refused_away": "Değiştirilmedi. VS Code'a bağlantı yok."
         }
     }
 }
