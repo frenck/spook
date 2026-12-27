@@ -26,6 +26,7 @@ import { registerAuthoring } from "./authoring/providers.ts";
 import type { BlueprintHome } from "./blueprints/editor.ts";
 import { fileMistakes } from "./file-mistakes.ts";
 import { registerConfigurationHighlighting } from "./highlighting/provider.ts";
+import { registerIdFixes } from "./ids/fixes.ts";
 import { registerQuoteFixes } from "./quotes/fixes.ts";
 import type {
   ConfigurationProjects,
@@ -130,6 +131,7 @@ export function fileProviders(
         registerAuthoring(local, live),
         registerIntegrationFixes(local),
         registerQuoteFixes(local),
+        registerIdFixes(local),
         registerMistakeFixes(local.selector, async (target) => {
           const latest = await local.source(target);
           return latest && fileMistakes(target, latest);

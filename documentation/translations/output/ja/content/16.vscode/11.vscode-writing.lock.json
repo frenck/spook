@@ -84,6 +84,24 @@
       "date": "2026-12-25"
     },
     {
+      "id": "never-make-up-an-id",
+      "hash": "950f8568fc3ba40e",
+      "source": "12d3d565068ecd4b",
+      "glossary": {
+        "Enter": "Enter",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "scene": "シーン",
+        "template": "テンプレート",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    },
+    {
       "id": "icons-and-colours",
       "hash": "9ee68d34206c51a8",
       "source": "7d611350d51803d3",

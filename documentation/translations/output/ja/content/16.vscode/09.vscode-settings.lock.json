@@ -71,8 +71,8 @@
     },
     {
       "id": "while-you-type",
-      "hash": "eda6e98f90fcad0c",
-      "source": "ea701093e39dca04",
+      "hash": "a54cddd5deebacae",
+      "source": "ac2bdfc0d9d26ea5",
       "glossary": {
         "Enter": "Enter",
         "attribute": "属性",
@@ -84,7 +84,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     },
     {
       "id": "how-it-looks",

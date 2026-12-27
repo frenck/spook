@@ -24,6 +24,7 @@ import {
   syntaxChecks,
 } from "./file-checks.ts";
 import type { fileProviders } from "./file-providers.ts";
+import { idProblems } from "./ids/problems.ts";
 import { secretDiagnostics } from "./secret-editor.ts";
 import { type ConfigurationProjects, folderOf } from "./workspace.ts";
 
@@ -152,7 +153,10 @@ export class OpenFileChecks {
         hovers.push(new Hover(migrationNotes(match), item.range));
       }
 
-      diagnostics.push(...contentChecks(doc, source));
+      diagnostics.push(
+        ...contentChecks(doc, source),
+        ...(await idProblems(doc, source)),
+      );
     }
 
     diagnostics.push(...(await secretDiagnostics(doc, source)));

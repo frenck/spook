@@ -73,8 +73,8 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "a009b1d1889735cc",
-      "source": "c925337d50c06923",
+      "hash": "40da980421aa4526",
+      "source": "d5f8e468b88beae9",
       "glossary": {
         "Problems": "问题",
         "automation": "自动化",
@@ -85,7 +85,6 @@
         "entity ID": "实体标识符",
         "helper": "辅助元素",
         "integration": "集成",
-        "scene": "场景",
         "script": "脚本",
         "template": "模板",
         "trigger": "触发条件",
@@ -93,7 +92,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-27"
     },
     {
       "id": "check-reload-restart",

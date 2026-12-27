@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { parseDocument } from "yaml";
+import { parse, parseDocument } from "yaml";
 
 import { templateSnippets } from "../../../../src/editor/configuration/authoring/template-snippets.ts";
 import { instancePosition } from "../../../../src/editor/configuration/blueprints/usage.ts";
@@ -12,7 +12,11 @@ function snippets(source: string, area = "root") {
   return templateSnippets(text, offset, area).map(
     ({ label, start, insert }) => ({
       label,
-      output: text.slice(0, start) + insert + text.slice(offset),
+      // Every ID is another one.
+      output:
+        text.slice(0, start) +
+        insert.replace(/\w+\$RANDOM_HEX/, "NEW") +
+        text.slice(offset),
     }),
   );
 }
@@ -25,6 +29,7 @@ test("replace only the partial key and align entity fields under the name", () =
       "template:",
       "  - sensor:",
       '      - name: "${1:Sensor name}"',
+      "        unique_id: NEW",
       "        state: \"{{ states('${2:sensor.example}') }}\"$0",
     ].join("\n"),
   );
@@ -34,6 +39,7 @@ test("replace only the partial key and align entity fields under the name", () =
       "template:",
       "  - binary_sensor:",
       '      - name: "${1:Binary sensor name}"',
+      "        unique_id: NEW",
       "        state: \"{{ is_state('${2:binary_sensor.example}', 'on') }}\"$0",
     ].join("\n"),
   );
@@ -70,18 +76,20 @@ test("preserve CRLF and place both blueprint tab stops where input completions w
   )[2];
   assert.equal(
     output,
-    "hall:\r\n  template:\r\n    - use_blueprint:\r\n        path: $1\r\n        input:\r\n          $0",
+    "hall:\r\n  template:\r\n    - use_blueprint:\r\n        path: $1\r\n        input:\r\n          $0\r\n      unique_id: NEW",
   );
   const empty = output.replace("$1", "").replace("$0", "");
   assert.equal(
     instancePosition(empty, output.indexOf("$1"), "packages")?.kind,
     "path",
   );
+  assert.equal(parse(empty).hall.template[0].unique_id, "NEW");
   const path = empty.replace(
     "path: ",
     "path: homeassistant/inverted_binary_sensor.yaml",
   );
-  assert.equal(instancePosition(path, path.length, "packages")?.kind, "input");
+  const input = path.indexOf("\r\n      unique_id");
+  assert.equal(instancePosition(path, input, "packages")?.kind, "input");
 });
 
 test("skip unrelated lists, existing blocks, comments, values and malformed YAML", () => {

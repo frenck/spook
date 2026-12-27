@@ -26,6 +26,7 @@ fakeModule(
     registerConfigurationSyntax: idle,
     registerConfigurationTriggers: idle,
     registerConfigurationVariables: idle,
+    registerIdFixes: idle,
     registerIntegrationFixes: idle,
     registerMigrationFixes: idle,
     registerMistakeFixes: idle,

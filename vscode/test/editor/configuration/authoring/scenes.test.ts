@@ -100,3 +100,25 @@ test("a date without quotes is a name too", () => {
   assert.deepEqual(issues, []);
   assert.equal(symbols.length, 1);
 });
+
+test("suggest the keys of the scene that a line is in", () => {
+  const keysAt = (source: string) => {
+    const offset = source.indexOf("⌖");
+    return analyze(source.replace("⌖", ""))
+      .suggestions(offset)
+      .map(({ key }) => key);
+  };
+  // Not the ones the scene above it has no value for.
+  assert.deepEqual(keysAt("scene:\n  - name: Day\n  - ⌖\n    id: evening\n"), [
+    "name",
+    "entities",
+    "icon",
+    "metadata",
+  ]);
+  assert.ok(keysAt("scene:\n  - id: day\n  - ⌖").includes("id"));
+  // The dashes of a list can be right below its key.
+  assert.deepEqual(
+    keysAt("scene:\n  - name: Day\n    metadata:\n    ⌖\n    - a\n"),
+    [],
+  );
+});

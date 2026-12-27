@@ -40,8 +40,8 @@
     },
     {
       "id": "the-same-under-another-name",
-      "hash": "237924b29126a96f",
-      "source": "5841de6e0c4011a5",
+      "hash": "723c1b90b39171cb",
+      "source": "93e5a94908acaf43",
       "glossary": {
         "Restart Home Assistant": "Restart Home Assistant",
         "automation": "automação",
@@ -52,7 +52,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-27"
     },
     {
       "id": "both-installed",

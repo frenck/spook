@@ -71,6 +71,7 @@ export function registerWriting(
       recognized,
       resolveSource,
       resolveTemplate,
+      projects,
       lookup,
       openNew: files.openNew,
     }),

@@ -4,6 +4,7 @@ import { t } from "../../../i18n.ts";
 import type { HoverCard } from "../../hover/hover-card.ts";
 import { lineStart } from "../../yaml/lines.ts";
 import { parseYaml } from "../../yaml/parse.ts";
+import { idKey } from "../ids/owners.ts";
 import { sectionDomain } from "../package-scope.ts";
 import {
   catalogDomain,
@@ -13,6 +14,7 @@ import {
   integrationSections,
 } from "./integration-scopes.ts";
 import { templateKeys } from "./template-keys.ts";
+import type { KeySuggestion } from "./types.ts";
 
 export type Fields = Record<
   string,
@@ -633,7 +635,7 @@ export function configurationSuggestions(
   text: string,
   offset: number,
   area = "root",
-): { key: string; description: string }[] {
+): KeySuggestion[] {
   const line = lineStart(text, offset);
   const prefix = /^ *(?:- +)?([\w-]*)$/.exec(text.slice(line, offset));
   const tail = text.slice(offset).split(/\r?\n/, 1)[0];
@@ -652,5 +654,10 @@ export function configurationSuggestions(
     return [];
   return Object.entries(found.fields)
     .filter(([key]) => !found.map.has(key))
-    .map(([key, [, description]]) => ({ key, description }));
+    .map(([key, [, description]]) => ({
+      key,
+      description,
+      // Everything that uses an anchor would get the same ID.
+      isId: key === idKey(found.domain) && !found.map.anchor,
+    }));
 }

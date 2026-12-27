@@ -32,6 +32,8 @@ export type Blueprint = {
   domain: string;
   name?: string;
   description?: string;
+  // Whether what is made from it can get its ID from here. Only its file says.
+  hasId?: boolean;
   inputs: Map<string, BlueprintInput>;
   refs: (Span & { name: string })[];
   problems: BlueprintProblem[];
@@ -186,6 +188,7 @@ export function blueprint(text: string): Blueprint | undefined {
     domain,
     name: untaggedText(meta.get("name", true)),
     description: untaggedText(meta.get("description", true)),
+    hasId: doc.has("id") || doc.has("<<"),
     inputs,
     refs,
     problems,

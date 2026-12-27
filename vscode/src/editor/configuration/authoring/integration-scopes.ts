@@ -116,27 +116,41 @@ export function* integrationRoots(
   }
 }
 
-type Scope = { map: YAMLMap; domain: string; schema: IntegrationSchema };
+export type Scope = {
+  map: YAMLMap;
+  domain: string;
+  schema: IntegrationSchema;
+  // The platform it is, or is a part of.
+  platform?: string;
+  // The key it is behind, when that is not the one of the integration.
+  field?: string;
+  // A platform that is not in the catalog, so the schema says next to nothing.
+  isCustom?: boolean;
+};
 function* walk(
   node: unknown,
   domain: string,
   field: Field,
   skipMerged: boolean,
   named = false,
+  parent: Pick<Scope, "platform" | "field"> = {},
 ): Generator<Scope> {
   if (!field.fields) return;
   if (field.list && isSeq(node) && !node.tag && !node.anchor) {
     for (const item of node.items)
-      if (isMap(item)) yield* walk(item, domain, field, skipMerged);
+      if (isMap(item))
+        yield* walk(item, domain, field, skipMerged, false, parent);
     return;
   }
   if (!literalMap(node, skipMerged)) return;
   if (field.named && !named) {
     for (const { value } of node.items)
-      yield* walk(value, domain, field, skipMerged, true);
+      yield* walk(value, domain, field, skipMerged, true, parent);
     return;
   }
   let schema: IntegrationSchema = { ...field, fields: field.fields };
+  let isCustom = false;
+  let { platform } = parent;
   const platforms = field.platforms;
   if (platforms) {
     const marker = node.get("platform", true);
@@ -148,6 +162,8 @@ function* walk(
         ? marker.value
         : "";
     const known = Object.hasOwn(platforms, id) ? platforms[id] : undefined;
+    isCustom = !!id && !known;
+    platform = id;
     // Custom platforms are valid even if absent from the bundled suggestions.
     schema = {
       fields: {
@@ -156,7 +172,7 @@ function* walk(
       },
     };
   }
-  yield { map: node, domain, schema };
+  yield { map: node, domain, schema, isCustom, ...parent, platform };
   for (const { key, value } of node.items) {
     if (
       !isScalar(key) ||
@@ -166,7 +182,11 @@ function* walk(
     )
       continue;
     const child = schema.fields[key.value];
-    if (child.fields) yield* walk(value, domain, child, skipMerged);
+    if (child.fields)
+      yield* walk(value, domain, child, skipMerged, false, {
+        platform,
+        field: key.value,
+      });
   }
 }
 
@@ -187,6 +207,23 @@ export function* integrationScopes(
   const field = catalogDomain(domain);
   if (field && (!named || (named === "named" && field.named)))
     yield* walk(root, domain, field, skipMerged, !!named);
+}
+
+// The sections of which the catalog has no fields. Most are of a custom
+// integration.
+export function* unknownSections(root: unknown, area: string) {
+  for (const map of integrationRoots(root, area)) {
+    for (const { key, value } of map.items) {
+      if (!isScalar(key) || key.tag || typeof key.value !== "string") continue;
+      const domain = sectionDomain(key.value);
+      const known = catalogDomain(domain);
+      const isKnown =
+        dedicated.has(domain) ||
+        known?.platforms ||
+        Object.keys(known?.fields ?? {}).length;
+      if (!isKnown) yield value;
+    }
+  }
 }
 
 export function integrationFields(

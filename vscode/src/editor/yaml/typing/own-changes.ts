@@ -29,6 +29,7 @@ const messages = {
     t("Spook started the next item. Press Enter again to end the list."),
   listEnd: () => t("Spook ended the list. Its last item was empty."),
   dash: () => t("Spook lined up the dash with its list."),
+  id: () => t("Spook gave the new automation a unique ID."),
   closingTag: () => t("Spook added the tag that closes the block."),
   paste: () => t("Spook fitted the pasted YAML in here."),
 };

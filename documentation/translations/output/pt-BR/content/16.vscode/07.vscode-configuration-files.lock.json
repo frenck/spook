@@ -73,8 +73,8 @@
     },
     {
       "id": "what-spook-understands",
-      "hash": "e0525fe817110a3a",
-      "source": "c925337d50c06923",
+      "hash": "09edaddbf7f2a2d1",
+      "source": "d5f8e468b88beae9",
       "glossary": {
         "Problems": "Problemas",
         "automation": "automação",
@@ -85,14 +85,13 @@
         "entity ID": "ID da entidade",
         "helper": "helper",
         "integration": "integração",
-        "scene": "cena",
         "script": "script",
         "template": "template",
         "trigger": "gatilho",
         "trigger ID": "ID do gatilho"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-27"
     },
     {
       "id": "check-reload-restart",

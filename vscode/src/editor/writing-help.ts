@@ -5,6 +5,8 @@ import { registerStepReshaping } from "./automations/reshape/editor.ts";
 import { registerRowEditing } from "./automations/rows/editor.ts";
 import { registerStepWrapping } from "./automations/wrap/editor.ts";
 import type { ResolveSource } from "./completion/source.ts";
+import { givesIds } from "./configuration/ids/typing.ts";
+import type { ConfigurationProjects } from "./configuration/workspace.ts";
 import { registerCardFirst } from "./dashboards/card-first/provider.ts";
 import { registerCardWrapping } from "./dashboards/editing/wrap-editor.ts";
 import type { Draft } from "./drafts/draft.ts";
@@ -34,6 +36,7 @@ type Options = {
   resolveSource: ResolveSource;
   // Also knows templates without YAML around them.
   resolveTemplate: ResolveSource;
+  projects: ConfigurationProjects;
   lookup: (uri: Uri) => Draft | undefined;
   openNew: DraftFiles["openNew"];
 };
@@ -46,6 +49,7 @@ export function registerWritingHelp({
   recognized,
   resolveSource,
   resolveTemplate,
+  projects,
   lookup,
   openNew,
 }: Options): Disposable[] {
@@ -54,6 +58,7 @@ export function registerWritingHelp({
     lines,
     registerAfterEnter(own, [
       startsLines(recognized, own),
+      givesIds(projects, own),
       lines.help,
       closesBlocks(resolveTemplate, own),
     ]),

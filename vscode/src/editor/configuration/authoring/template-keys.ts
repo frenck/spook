@@ -249,7 +249,7 @@ export function* templateKeys(node: unknown) {
     if (map.has("button"))
       for (const key of ["triggers", "trigger_variables", "actions"])
         delete fields[key];
-    yield { map, domain, fields };
+    yield { map, domain, fields, isBlock: true };
     for (const { key, value } of map.items) {
       if (
         !isScalar(key) ||

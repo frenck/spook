@@ -85,6 +85,24 @@
       "date": "2026-12-25"
     },
     {
+      "id": "never-make-up-an-id",
+      "hash": "64ead57e6f91cd0a",
+      "source": "12d3d565068ecd4b",
+      "glossary": {
+        "Enter": "Invio",
+        "area": "area",
+        "automation": "automazione",
+        "condition": "condizione",
+        "entity": "entità",
+        "icon": "icona",
+        "scene": "scena",
+        "template": "modello",
+        "trigger": "attivazione"
+      },
+      "model": "manual",
+      "date": "2026-12-27"
+    },
+    {
       "id": "icons-and-colours",
       "hash": "5745cfc01f033c3d",
       "source": "7d611350d51803d3",

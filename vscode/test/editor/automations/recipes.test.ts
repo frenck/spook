@@ -5,9 +5,9 @@ import { parse, parseDocument } from "yaml";
 
 import {
   emptyRecipePosition,
-  idPosition,
   recipePosition,
 } from "../../../src/editor/automations/recipes.ts";
+import type { YamlDocument } from "../../../src/editor/yaml/parse.ts";
 
 function snippet(source: string, kind: "script" | "automation" = "automation") {
   const cursor = source.indexOf("|");
@@ -82,72 +82,21 @@ test("every recipe inserts one valid YAML row with editable tab stops", () => {
   }
 });
 
-function generate(
-  text: string,
-  managed = false,
-  kind: "automation" | "script" = "automation",
-) {
-  const target = idPosition(text, text.indexOf("id:"), kind, managed);
-  return (
-    target &&
-    text.slice(0, target.offset) +
-      target.prefix +
-      "generated" +
-      text.slice(target.offset)
-  );
-}
-
-test("generate an ID only in an empty field and keep comments and quotes", () => {
-  assert.equal(
-    generate("- id:\n  alias: Hall"),
-    "- id: generated\n  alias: Hall",
-  );
-  assert.equal(generate("id: # note\r\n"), "id: generated # note\r\n");
-  assert.equal(
-    generate("triggers:\n  - id: '' # note\n    trigger: state", true),
-    "triggers:\n  - id: 'generated' # note\n    trigger: state",
-  );
-  assert.equal(
-    generate(
-      'sequence:\n  - wait_for_trigger:\n      - id: ""',
-      true,
-      "script",
-    ),
-    'sequence:\n  - wait_for_trigger:\n      - id: "generated"',
-  );
-});
-
-test("never overwrite existing, managed, unrelated or ambiguous IDs", () => {
-  assert.equal(generate("id: ", true), undefined);
-  assert.equal(generate("id: ", false, "script"), undefined);
-  for (const text of [
-    "id: abc",
-    "id: 'abc'",
-    "id: null",
-    "id: 0",
-    "id: \n  existing",
-    "id: \nid: other",
-    "actions:\n  - action: test.test\n    data:\n      id: ",
-    "conditions:\n  - condition: trigger\n    id: ",
-    "description: >\n  id: ",
-    "# id: ",
-  ])
-    assert.equal(generate(text), undefined, text);
-});
-
 test("use the owning domain inside a mixed package", () => {
   const text =
     "automation kitchen:\n  - id: \n    actions: []\nscript:\n  hall:\n    sequence:\n      - ";
-  assert.ok(idPosition(text, text.indexOf("id:"), "package", false));
   assert.equal(
     recipePosition(text, text.length, "package")?.recipes[0].label,
     "Perform action",
   );
-  const unrelated = "sensor:\n  - id: ";
-  assert.equal(
-    idPosition(unrelated, unrelated.length, "package", false),
-    undefined,
-  );
+});
+
+test("only an automation in a file gets an ID of its own", () => {
+  const text = "- ";
+  const [file] = recipePosition(text, text.length, "automation")!.recipes;
+  assert.match(file.snippet, /^- id: \w+\$RANDOM_HEX\n {2}alias: /);
+  const [draft] = recipePosition("", 0, "automation", true)!.recipes;
+  assert.doesNotMatch(draft.snippet, /\bid:/);
 });
 
 test("start managed documents, file lists and keyed scripts with editable defaults", () => {
@@ -159,6 +108,7 @@ test("start managed documents, file lists and keyed scripts with editable defaul
     const target = recipePosition(text, text.length, kind, managed)!;
     const indent = text.slice(text.lastIndexOf("\n") + 1, target.start);
     const body = target.recipes[0].snippet
+      .replace(/id: \w+\$RANDOM_HEX/, "id: new")
       .replace(/\$\{\d+:([^}]+)\}/g, "$1")
       .replaceAll("\n", "\n" + indent);
     return parse(text.slice(0, target.start) + body);
@@ -166,9 +116,10 @@ test("start managed documents, file lists and keyed scripts with editable defaul
   const automation = insert("new", "automation", true);
   assert.equal("initial_state" in automation, false);
   assert.equal(automation.triggers[0].trigger, "state");
-  assert.deepEqual(insert("- ne", "automation"), [automation]);
+  const inFile = { id: "new", ...automation };
+  assert.deepEqual(insert("- ne", "automation"), [inFile]);
   assert.deepEqual(insert("automation kitchen:\n  - ", "package"), {
-    "automation kitchen": [automation],
+    "automation kitchen": [inFile],
   });
   assert.deepEqual(
     recipePosition("", 0, "script", false)?.recipes.map((item) => item.label),
@@ -251,12 +202,13 @@ kitchen:
           const before = [...lines.slice(0, line), " ".repeat(indent) + typed];
           const cursor = before.join("\n").length;
           const text = [...before, ...lines.slice(line)].join("\n");
-          const expected = recipePosition(text, cursor, kind);
-          assert.deepEqual(
-            recipePosition(text, cursor, kind, false, read(text)),
-            expected,
-            text.slice(0, cursor),
-          );
+          // An automation gets a new ID every time.
+          const snippets = (tree?: YamlDocument) =>
+            JSON.stringify(
+              recipePosition(text, cursor, kind, false, tree),
+            )?.replace(/id: \w+(?=\$RANDOM_HEX)/, "id: new");
+          const expected = snippets();
+          assert.equal(snippets(read(text)), expected, text.slice(0, cursor));
           if (expected) found++;
         }
   }

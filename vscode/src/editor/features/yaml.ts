@@ -1,4 +1,5 @@
 import { registerRecipes } from "../automations/recipe-editor.ts";
+import { registerIdCommand } from "../configuration/ids/command.ts";
 import type { HomeFollower } from "../live-home.ts";
 import { forgetTokens } from "../yaml/tokens.ts";
 import { registerYamlEditor } from "../yaml/yaml-editor.ts";
@@ -22,7 +23,7 @@ export function registerYaml({
   filesChanged,
   sources: { resolveSource, scriptsChanged },
 }: Shared) {
-  registerRecipes(context, async (doc, forId) => {
+  registerRecipes(context, async (doc) => {
     const draft = lookup(doc.uri);
     const source = draft ? undefined : await projects.get(doc);
     if (source && !source.current()) return;
@@ -32,17 +33,10 @@ export function registerYaml({
         type: kind,
         single: !!draft || source?.data.area(source.path) === "script:named",
       };
-    if (source && (!kind || (forId && kind === "template"))) {
-      const area = source.data.area(source.path);
-      if (kind === "template" && area !== "template") return;
-      if (!forId && area === "scene") return;
-      return {
-        type: "package",
-        single: false,
-        file: area ? { area, path: source.path } : undefined,
-      };
-    }
+    if (source && !kind && source.data.area(source.path) !== "scene")
+      return { type: "package", single: false };
   });
+  context.subscriptions.push(registerIdCommand(projects));
   const yaml = registerYamlEditor(
     context,
     lookup,

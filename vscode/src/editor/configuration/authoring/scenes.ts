@@ -30,7 +30,12 @@ export function scenes({ node, text }: Section): Analysis {
         if (atKey(text, offset, target))
           return Object.entries(keys)
             .filter(([key]) => !isMap(target) || !target.has(key))
-            .map(([key, description]) => ({ key, description }));
+            .map(([key, description]) => ({
+              key,
+              description,
+              // Everything that uses an anchor would get the same ID.
+              isId: key === "id" && !(isNode(target) && target.anchor),
+            }));
       }
       return [];
     },

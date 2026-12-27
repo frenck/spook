@@ -1,5 +1,6 @@
 import { t } from "../../../i18n.ts";
 import { lineBreakOf, lineStart } from "../../yaml/lines.ts";
+import { snippetId } from "../ids/new-id.ts";
 import { configurationSuggestions } from "./configuration-key.ts";
 
 type Snippet = { label: string; start: number; insert: string };
@@ -32,7 +33,8 @@ export function templateSnippets(
 
   // Include the dash and its padding in the column of the first key.
   const eol = lineBreakOf(text);
-  const child = eol + " ".repeat(start - line + space.length + 2);
+  const sibling = eol + " ".repeat(start - line + space.length);
+  const child = sibling + "  ";
   return [
     {
       label: "sensor · " + t("Template sensor"),
@@ -42,6 +44,9 @@ export function templateSnippets(
         "sensor:" +
         child +
         '- name: "${1:Sensor name}"' +
+        child +
+        "  unique_id: " +
+        snippetId() +
         child +
         "  state: \"{{ states('${2:sensor.example}') }}\"$0",
     },
@@ -53,6 +58,9 @@ export function templateSnippets(
         "binary_sensor:" +
         child +
         '- name: "${1:Binary sensor name}"' +
+        child +
+        "  unique_id: " +
+        snippetId() +
         child +
         "  state: \"{{ is_state('${2:binary_sensor.example}', 'on') }}\"$0",
     },
@@ -67,7 +75,10 @@ export function templateSnippets(
         child +
         "input:" +
         child +
-        "  $0",
+        "  $0" +
+        sibling +
+        "unique_id: " +
+        snippetId(),
     },
   ];
 }

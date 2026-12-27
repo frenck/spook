@@ -8,18 +8,17 @@ export async function offline(page) {
   await openFile(page, "porch-template.yaml");
   const sensor = lines.filter({ hasText: "name: Porch temperature" }).first();
   await sensor.click();
-  await command("Spook", "Generate ID");
+  await command("Spook", "Generate Unique ID");
   const identifier = lines
-    .filter({ hasText: /unique_id:\s+[0-9a-f-]{36}/ })
+    .filter({ hasText: /unique_id:\s+[a-z][0-9a-z]{11}/ })
     .first();
   await identifier.waitFor();
-  await sensor.click();
-  await command("Spook", "Generate ID");
+  // The cursor is still on that line. Another click would land right on it.
+  await command("Spook", "Generate Unique ID");
   await page
-    .getByText(/Place the cursor on an empty ID/)
+    .getByText(/A new ID does not belong here/)
     .first()
     .waitFor();
-  await sensor.click();
   await page.keyboard.press("ControlOrMeta+z");
   await identifier.waitFor({ state: "hidden" });
   await page
@@ -56,23 +55,13 @@ export async function offline(page) {
   await page.keyboard.press("ControlOrMeta+s");
   await tab(":not(.dirty)").waitFor();
 
-  // Insert a trigger into the empty list, then undo both edits back to the saved file.
+  // Insert a trigger into the empty list, then undo it back to the saved file.
   await lines.filter({ hasText: "triggers: []" }).first().click();
   await command("Spook", "Insert Snippet…");
   await rows.filter({ hasText: "State trigger" }).first().click();
   await page.keyboard.press("Escape");
   await lines.filter({ hasText: "trigger: state" }).first().waitFor();
 
-  await lines.filter({ hasText: "trigger: state" }).first().click();
-  await command("Spook", "Generate ID");
-  await lines
-    .filter({
-      hasText: /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/,
-    })
-    .first()
-    .waitFor();
-
-  await page.keyboard.press("ControlOrMeta+z");
   await page.keyboard.press("ControlOrMeta+z");
   await lines.filter({ hasText: "triggers: []" }).first().waitFor();
   await tab(":not(.dirty)").waitFor();

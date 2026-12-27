@@ -14,6 +14,7 @@ import { hoverContents } from "../../hover/hover-markdown.ts";
 import { rangeOf } from "../../yaml/ranges.ts";
 import type { BlueprintHome } from "../blueprints/editor.ts";
 import type { ConfigurationFile } from "../file-providers.ts";
+import { automationIdKey, idItem, withNewId } from "../ids/completion.ts";
 import type { ConfigurationSource } from "../workspace.ts";
 import { authoring } from "./analysis.ts";
 import {
@@ -53,6 +54,8 @@ export function registerAuthoring(
           );
           if (!source.current() || token.isCancellationRequested) return;
           if (Array.isArray(targets)) return targets;
+          const id = idItem(doc, offset, area);
+          if (id) return [id];
           const line = doc.lineAt(position.line).text;
           const typed =
             /[\w-]*$/.exec(line.slice(0, position.character))?.[0] ?? "";
@@ -83,9 +86,10 @@ export function registerAuthoring(
           );
           const items = candidates.length
             ? candidates
-            : sections
+            : (sections
                 .map((result) => result.suggestions(offset))
-                .find((values) => values.length);
+                .find((values) => values.length) ??
+              automationIdKey(doc, offset, area));
           const snippets = templateSnippets(
             doc.getText(),
             offset,
@@ -104,10 +108,8 @@ export function registerAuthoring(
               };
             return item;
           });
-          if (!items) return snippets;
-
           return snippets.concat(
-            items.map(({ key, description }) => {
+            items.map(({ key, description, isId }) => {
               const item = new CompletionItem(key, CompletionItemKind.Property);
               item.range = new Range(
                 doc.positionAt(offset - typed.length),
@@ -115,6 +117,7 @@ export function registerAuthoring(
               );
               item.insertText = key + (/^\s*:/.test(suffix) ? "" : ": ");
               item.documentation = description;
+              if (isId && item.insertText === key + ": ") withNewId(item, key);
               if (
                 key === "unit_of_measurement" &&
                 item.insertText === key + ": "

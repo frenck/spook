@@ -1,5 +1,6 @@
 import { isMap, isScalar, type YAMLMap } from "yaml";
 
+import { snippetId } from "../configuration/ids/new-id.ts";
 import {
   integrationMaps,
   sectionDomain,
@@ -31,6 +32,12 @@ const keyedScript: Recipe = {
 
 function listItem({ label, snippet }: Recipe) {
   return { label, snippet: "- " + snippet.replaceAll("\n", "\n  ") };
+}
+
+// In a file, nothing else gives an automation its ID.
+function fileAutomation() {
+  const snippet = "id: " + snippetId() + "\n" + automation.snippet;
+  return listItem({ ...automation, snippet });
 }
 
 const recipes: Record<"trigger" | "condition" | "step", Recipe[]> = {
@@ -249,11 +256,7 @@ function slotIn(root: YAMLMap, domain: Kind, key: string, start: number) {
   if (root.has("use_blueprint")) return;
   for (const [section, row] of automationSlots(root, domain)) {
     const value = row.get(key, true);
-    if (
-      isScalar(value) &&
-      value.range?.[0] === start &&
-      (key !== "id" || value.value === "generated")
-    )
+    if (isScalar(value) && value.range?.[0] === start)
       return { section, row, domain };
   }
 }
@@ -357,7 +360,7 @@ export function recipePosition(
   }
   if (!found || found.row.items.length !== 1) return;
   if (!single && found.domain === "automation" && found.section === "root")
-    return at([listItem(automation)]);
+    return at([fileAutomation()]);
   const { section } = found;
   if (section !== "trigger" && section !== "condition" && section !== "step")
     return;
@@ -404,30 +407,4 @@ export function emptyRecipePosition(
         prefix + newline + indent + snippet.replaceAll("\n", newline + indent),
     })),
   };
-}
-
-export function idPosition(
-  text: string,
-  offset: number,
-  kind: Kind | "package",
-  managed: boolean,
-) {
-  const { start, line } = lineAt(text, offset);
-  const match = /^( *(?:- +)?id:)( *)(["']?)\3( *| +#.*)$/.exec(line);
-  if (!match || (line.includes("#") && offset >= start + line.indexOf("#")))
-    return;
-  const quote = match[3];
-  if (quote && !match[2]) return;
-  const value = start + match[1].length + match[2].length;
-  const prefix = match[2] ? "" : " ";
-  const insert = value + quote.length;
-  const probe =
-    text.slice(0, value) + prefix + quote + "generated" + text.slice(insert);
-  const found = slot(probe, "id", value + prefix.length, kind);
-  if (!found) return;
-  const allowed =
-    found.section === "trigger" ||
-    (!managed && found.domain === "automation" && found.section === "root");
-  if (allowed && !found.row.has("<<") && !found.row.anchor && !found.row.tag)
-    return { offset: insert, prefix, section: found.section };
 }

@@ -201,6 +201,7 @@ test("a file with automations shows what is wrong in each of them", async () => 
     "6:11 warning yaml.quotes",
     "9:11 warning unknown-trigger-id",
   ];
+  const withoutId = ["1:3 warning id.missing", "3:3 warning id.missing"];
   for (const [given, expected] of [
     [
       text,
@@ -208,11 +209,12 @@ test("a file with automations shows what is wrong in each of them", async () => 
         "2:16 error alias.reference",
         "1:10 hint anchor.unused",
         ...inAutomations,
+        ...withoutId,
       ],
     ],
     [
       text.replace("*nobody", "Hall").replace("&name ", ""),
-      [...inAutomations, "4:7 warning trigger_platform"],
+      [...inAutomations, "4:7 warning trigger_platform", ...withoutId],
     ],
   ] as const) {
     const { recheck, settled, dispose } = editor(

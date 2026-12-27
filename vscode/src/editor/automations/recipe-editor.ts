@@ -13,24 +13,16 @@ import {
 import { t } from "../../i18n.ts";
 import { configurationYaml } from "../configuration/sections.ts";
 import { rangeOf } from "../yaml/ranges.ts";
-import type { EntityFile } from "./entity-id.ts";
-import { generateId } from "./generate-id.ts";
 import { emptyRecipePosition, recipePosition } from "./recipes.ts";
 
 type DocumentKind = (
   doc: TextDocument,
-  forId?: boolean,
 ) => Promise<
-  | {
-      type: "automation" | "script" | "package";
-      single: boolean;
-      file?: EntityFile;
-    }
-  | undefined
+  { type: "automation" | "script" | "package"; single: boolean } | undefined
 >;
 
 export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
-  async function insert(action: "id" | "snippet") {
+  async function insert() {
     const editor = window.activeTextEditor;
     if (!editor) return;
     const { document: doc, selection } = editor;
@@ -47,42 +39,16 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
       doc.version === version &&
       editor.selection.isEqual(selection) &&
       editor.selections.length === 1;
-    const scope = await kind(doc, action === "id");
+    const scope = await kind(doc);
     if (!current()) return;
     if (!scope) {
       void window.showInformationMessage(
-        action === "id"
-          ? t("Open an automation, script, scene or template entity first.")
-          : t("Open an automation or script first."),
+        t("Open an automation or script first."),
       );
       return;
     }
     const offset = doc.offsetAt(selection.active);
     const text = doc.getText();
-    if (action === "id") {
-      const target = generateId(text, offset, {
-        kind: scope.type,
-        managed: doc.uri.scheme === "spook",
-        file: scope.file,
-      });
-      if (!target) {
-        void window.showInformationMessage(
-          t(
-            "Place the cursor on an empty ID, a trigger, an automation alias, or the name of a YAML scene or template entity.",
-          ),
-        );
-        return;
-      }
-      if (
-        !(await editor.edit((edit) =>
-          edit.insert(doc.positionAt(target.offset), target.text),
-        ))
-      )
-        void window.showWarningMessage(
-          t("The editor could not insert the ID."),
-        );
-      return;
-    }
     const empty = emptyRecipePosition(text, offset, scope.type);
     const position =
       empty ?? recipePosition(text, offset, scope.type, scope.single);
@@ -112,8 +78,7 @@ export function registerRecipes(context: ExtensionContext, kind: DocumentKind) {
   }
 
   context.subscriptions.push(
-    commands.registerCommand("spook.generateId", () => insert("id")),
-    commands.registerCommand("spook.insertRecipe", () => insert("snippet")),
+    commands.registerCommand("spook.insertRecipe", insert),
     languages.registerCompletionItemProvider(
       [{ scheme: "spook" }, { pattern: "**/*.{yaml,yml}" }],
       {

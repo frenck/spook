@@ -393,6 +393,16 @@ export class Diagnostic {
   }
 }
 
+export class DiagnosticRelatedInformation {
+  location;
+  message;
+
+  constructor(location: Location, message: string) {
+    this.location = location;
+    this.message = message;
+  }
+}
+
 export class ThemeColor {
   id;
 
