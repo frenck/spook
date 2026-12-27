@@ -90,7 +90,7 @@ type Watcher = {
 };
 
 // Only a home that is down or still starting can come back by itself.
-function mayPass(error: Error) {
+export function mayPass(error: Error) {
   if (error instanceof SetupRequired) return error.starting;
   return passes(errorCode(error)) || networkMayPass(error);
 }

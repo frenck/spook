@@ -51,6 +51,17 @@ nav{justify-content:center;gap:5px 18px;margin-top:13px}
 .support{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px;padding:14px 20px 0;color:var(--muted)}
 `;
 
+// An app cannot install Spook, so in Studio that is up to the person.
+function needs(place: Place) {
+  return place === "studio"
+    ? local(
+        "You need Spook in Home Assistant. You install it there, in the Marketplace, and this window notices when it is ready.",
+      )
+    : local(
+        "You need an administrator account and Spook in Home Assistant. Spook can be installed on the way.",
+      );
+}
+
 // Home names arrive separately and are rendered with textContent.
 export function welcomeHtml(nonce: string, place: Place, webview?: Webview) {
   const ghost = drawGhost(webview, ["happy"], "happy");
@@ -64,7 +75,7 @@ export function welcomeHtml(nonce: string, place: Place, webview?: Webview) {
 <h1 aria-live="polite">${local("Welcome to Spook")}</h1>
 <div id="start">
 <p>${purpose(place)}</p>
-<p id="need">${local("You need an administrator account and Spook in Home Assistant. Spook can be installed on the way.")}</p>
+<p id="need">${needs(place)}</p>
 <section id="homes" data-nearby="${local("Nearby")}" data-saved="${local("Saved")}" hidden><h2>${local("Your homes")}</h2><div id="saved"></div><div id="nearby"></div><p id="looking" role="status"></p></section>
 <button id="connect" class="primary">${local("Connect by Address…")}</button>
 <p><button id="hallway" class="link">${local("Try the Hallway")}</button></p>

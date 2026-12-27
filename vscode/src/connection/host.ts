@@ -20,6 +20,8 @@ export type PendingLogin = {
 export type Access =
   string | { token: string; address?: Address; watch?: SessionWatch };
 
+export type Offer = <T>(answer: Promise<T>) => Promise<T>;
+
 export type SavedSignOut = (active: () => boolean) => Promise<void>;
 
 export type GetPast = (way: Way, address: Address) => Promise<boolean>;
@@ -47,6 +49,9 @@ export type ConnectionHost = {
     // Nothing of a new sign-in is saved before its connection works.
     stage: (session: PendingLogin) => void,
     notice?: ConnectingNotice,
+    // For a question that can go unseen. Until it is answered, asking for the
+    // home again starts over.
+    offer?: Offer,
   ): PromiseLike<Access | undefined>;
   // Whether this home can connect without asking anything. Over plain HTTP,
   // that needs an address that was allowed for good.

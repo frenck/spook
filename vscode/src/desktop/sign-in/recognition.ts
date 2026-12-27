@@ -15,7 +15,7 @@ import {
   type Homes,
   type SavedHome,
 } from "../homes.ts";
-import { refreshSaved } from "../oauth.ts";
+import { refreshSaved, revokeNew } from "../oauth.ts";
 import { prove } from "../proof.ts";
 import {
   askAnother,
@@ -266,9 +266,16 @@ export class HomeRecognition {
       told,
       ...(http.get(address) === "always" && { allowsHTTP: [address] }),
     };
-    if (!(await this.homes.makeRoom(saved, fresh)))
-      throw sessionChanged(saved.home);
+    // Whoever writes a sign-in owns it. Stopping halfway would otherwise revoke
+    // what is saved a moment later.
     attempt.login = undefined;
+    let made = false;
+    try {
+      made = await this.homes.makeRoom(saved, fresh);
+    } finally {
+      if (!made) void revokeNew(address, login).catch(() => undefined);
+    }
+    if (!made) throw sessionChanged(saved.home);
     // The person signed in over plain HTTP just now, so that is not asked again
     // before the next time. What was allowed for good was for the old home.
     if (!http.has(address)) http.set(address, "once");
@@ -325,6 +332,7 @@ export class HomeRecognition {
     if (!another) return this.offerTwin(remote, answer, undefined, signal);
     const fresh = { ...remote, home: madeUpKey() };
     await this.offerTwin(fresh, answer, home, signal);
+    signal.throwIfAborted();
     return this.makePlace(fresh, saved, answer, attempt);
   }
 }

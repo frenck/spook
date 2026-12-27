@@ -137,6 +137,9 @@ function noteRequest(
   milliseconds: number,
 ) {
   const request = { request: type, group: requestGroup(type), milliseconds };
+  // No Spook is an answer as well, and it comes every few seconds while a person
+  // is installing it.
+  if (type === "manifest/get" && reason === "not_found") return;
   if (outcome === "success") {
     if (milliseconds >= slow) note("requestSlow", request);
   } else if (outcome !== "disconnected")

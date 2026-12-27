@@ -90,15 +90,16 @@
     },
     {
       "id": "your-home-through-mcp",
-      "hash": "cadad80618676d6f",
-      "source": "83b1d579a3223ad1",
+      "hash": "66a782bbf93f9de8",
+      "source": "ee12e8f4a6ef4739",
       "glossary": {
         "AI agent": "AIエージェント",
+        "sidebar": "サイドバー",
         "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     }
   ]
 }

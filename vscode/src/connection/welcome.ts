@@ -278,14 +278,15 @@ export function welcomePage(
       const selected = entries.get(message);
       const known = message === "connect" || message === "another";
       if (busy || (!known && (!selected || !allowed()))) return;
-      busy = true;
-      try {
-        if (message !== "connect") return await connect(selected?.item);
-        const home = await host.askAddress?.();
-        if (home) await connect({ home, only: home });
-      } finally {
-        busy = false;
+      if (message !== "connect") {
+        await connect(selected?.item);
+        return;
       }
+      busy = true;
+      const home = await Promise.resolve(host.askAddress?.()).finally(() => {
+        busy = false;
+      });
+      if (home) await connect({ home, only: home });
     });
     webview.html = welcomeHtml(
       crypto.randomUUID(),

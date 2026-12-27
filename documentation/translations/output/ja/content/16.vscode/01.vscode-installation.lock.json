@@ -41,8 +41,8 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "881069dcfe7a76a0",
-      "source": "bcc1c9ac5bd6dfa1",
+      "hash": "7d80de3cbd2b46bb",
+      "source": "52761e80e5ffb1b7",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "automation": "オートメーション",
@@ -56,7 +56,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     },
     {
       "id": "next-time",
@@ -81,16 +81,19 @@
     },
     {
       "id": "in-studio-code-server",
-      "hash": "92c9786963a1319c",
-      "source": "c56dbf7c2c97b0c4",
+      "hash": "5ac6c76be67d1082",
+      "source": "4742828b5589e473",
       "glossary": {
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
+        "restart": "再起動",
         "scene": "シーン",
-        "script": "スクリプト"
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-27"
     },
     {
       "id": "in-your-browser",

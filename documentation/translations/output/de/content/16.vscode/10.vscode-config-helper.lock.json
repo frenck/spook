@@ -56,8 +56,8 @@
     },
     {
       "id": "both-installed",
-      "hash": "3466584c8220612d",
-      "source": "6abbdb8f93f40ecf",
+      "hash": "4ed61c52fbc89e04",
+      "source": "e8f7473f6482cc49",
       "glossary": {
         "Problems": "Probleme",
         "Disable": "Disable",
@@ -65,18 +65,18 @@
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     },
     {
       "id": "going-back",
-      "hash": "3383962f890573a8",
-      "source": "63f1d085a8f27468",
+      "hash": "35b6f47bec2d4454",
+      "source": "a9fa2ecadacf3885",
       "glossary": {
         "Security": "Sicherheit",
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     }
   ]
 }

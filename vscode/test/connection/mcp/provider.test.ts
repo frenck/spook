@@ -12,7 +12,7 @@ import { sessionWatch } from "../../../src/desktop/session-watch.ts";
 import { proofFrom } from "../../desktop/street.ts";
 import { fakeDocument } from "../../document.ts";
 import { fakeRemote } from "../../home.ts";
-import { lm, mcpProviderId, registerMcp, workspace } from "./mcp-host.ts";
+import { env, lm, mcpProviderId, registerMcp, workspace } from "./mcp-host.ts";
 
 type Definition = {
   label: string;
@@ -40,6 +40,8 @@ function host({
   proxy = undefined as typeof desktopMcp.start | undefined,
   desktop = false,
   browserUrl = "",
+  // What the browser says about something on this computer.
+  page = "",
   supported = true,
   trusted = true,
   enabled = true,
@@ -61,6 +63,7 @@ function host({
         return { dispose: () => registered.push("disposed") };
       }
     : undefined;
+  env.asExternalUri = async () => page;
   workspace.isTrusted = trusted;
   workspace.workspaceFolders = [{ uri: { path: "/project" } }];
   workspace.getConfiguration = (section: string) => ({
@@ -420,6 +423,44 @@ test("Studio can offer the configured public address without passing proxy crede
     "https://studio.example.org/home/api/mcp",
   );
   assert.equal(provider.headers, undefined);
+});
+
+const session = "api/hassio_ingress/" + "s".repeat(43) + "/proxy/8123/";
+
+test("Studio offers the address of the page it is in, without a setting", async () => {
+  const mcp = host({ page: "https://studio.example.org/home/" + session });
+  mcp.connect(remote("https://studio-code-server.invalid/"));
+  assert.equal(await mcp.status(), "offered");
+  const [provider] = await mcp.definitions();
+  assert.equal(
+    provider.uri.toString(),
+    "https://studio.example.org/home/api/mcp",
+  );
+});
+
+test("the browser address of the settings goes before the one of the page", async () => {
+  const mcp = host({
+    browserUrl: "https://studio.example.org/",
+    page: "https://other.example.org/" + session,
+  });
+  mcp.connect(remote("https://studio-code-server.invalid/"));
+  const [provider] = await mcp.definitions();
+  assert.equal(provider.uri.toString(), "https://studio.example.org/api/mcp");
+});
+
+test("a page Copilot cannot use safely or reach is not offered", async () => {
+  for (const [page, status] of [
+    ["http://homeassistant.local:8123/" + session, "insecure"],
+    ["http://127.0.0.1:8123/" + session, "internal"],
+    ["https://localhost/" + session, "internal"],
+    // The app on a port of its own.
+    ["https://studio.example.org/proxy/8123/", "studio"],
+  ]) {
+    const mcp = host({ page });
+    mcp.connect(remote("https://studio-code-server.invalid/"));
+    assert.equal(await mcp.status(), status, page);
+    assert.deepEqual(await mcp.definitions(), [], page);
+  }
 });
 
 test("discover setup, disable and removal without reconnecting or leaking changes across homes", async () => {

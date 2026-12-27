@@ -1,4 +1,4 @@
-import { type Home, homeURL } from "../connection/home.ts";
+import { type Address, type Home, homeURL } from "../connection/home.ts";
 import { cleanName, knowSavedHomes } from "../connection/home-name.ts";
 import type { SessionWatch } from "../connection/session.ts";
 import { AuthenticationError } from "../protocol/handshake.ts";
@@ -12,6 +12,24 @@ type Names = Pick<Home, "name" | "chosenName"> & {
   toldSharedName?: boolean;
 };
 type Session = { clientId: string; refreshToken: string };
+
+// A home that does not answer can be back in a minute, so that ends nothing.
+export async function freshToken(
+  home: Address,
+  session: Session,
+  signal: AbortSignal,
+) {
+  try {
+    return await refreshAccessToken(home, session, { signal });
+  } catch (error) {
+    if (
+      error instanceof SignInProblem &&
+      (error.code === "unreachable" || error.code === "unavailable")
+    )
+      throw new CodedError("disconnected", "Home Assistant unavailable");
+    throw error;
+  }
+}
 
 // Browser sessions belong to this extension host. Never write these addresses
 // or tokens to workspace storage or use them to resume a different tab.
@@ -125,20 +143,17 @@ export class WebSessions {
     const session = this.sessions.get(home);
     if (!session || signal?.aborted) return;
     try {
-      const token = await refreshAccessToken(homeURL(home), session, {
-        signal: signal
+      const token = await freshToken(
+        homeURL(home),
+        session,
+        signal
           ? AbortSignal.any([signal, session.lifetime.signal])
           : session.lifetime.signal,
-      });
+      );
       if (this.sessions.get(home) !== session || signal?.aborted) return;
       if (token) return token;
     } catch (error) {
       if (signal?.aborted || this.sessions.get(home) !== session) return;
-      if (
-        error instanceof SignInProblem &&
-        (error.code === "unreachable" || error.code === "unavailable")
-      )
-        throw new CodedError("disconnected", "Home Assistant unavailable");
       throw error;
     }
     // Interactive sign-in continues directly to authorization on invalid_grant.

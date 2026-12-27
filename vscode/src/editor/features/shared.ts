@@ -7,6 +7,7 @@ import {
 
 import type { ConnectionHost } from "../../connection/host.ts";
 import type { Remote } from "../../connection/session.ts";
+import type { Unready } from "../../connection/status-bar.ts";
 import { registerReview } from "../../reviews/prompt.ts";
 import { registerConfigHelperHint } from "../configuration/config-helper.ts";
 import { registerLinkedEditor } from "../configuration/linked-editor.ts";
@@ -31,6 +32,8 @@ export type Options = {
   select: () => Promise<Remote | undefined>;
   startup: (() => Promise<unknown>) | undefined;
   connectLinked: (home: string) => Promise<Remote | undefined>;
+  // A home that answers, but has no Spook running.
+  unready: () => Unready | undefined;
   recent: ReturnType<typeof recentDocuments>;
   keeper: VersionKeeper;
   handoff?: ConnectionHost["registerHandoff"];
@@ -58,7 +61,7 @@ export function registerShared(
     { dispose: forgetTokens },
   );
 
-  const { startup, select, connectLinked, recent } = options;
+  const { startup, select, connectLinked, unready, recent } = options;
   const api: EditorAPI = { ...options.home, noticed };
   const files = registerFiles(context, api, startup);
   const { lookup } = files;
@@ -96,17 +99,17 @@ export function registerShared(
   const refreshNavigation = registerNavigationChecks(context, projects, lookup);
   filesChanged.event(refreshNavigation);
 
-  const linked = registerLinkedEditor(
-    context,
-    projects,
+  const linked = registerLinkedEditor(context, projects, {
     current,
     select,
-    () => {
+    connectLinked,
+    unready,
+    inStudio: !!options.inStudio,
+    changed() {
       relinked.fire();
       filesChanged.fire();
     },
-    connectLinked,
-  );
+  });
 
   return {
     ...options,

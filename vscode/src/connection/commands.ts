@@ -14,39 +14,34 @@ import type { registerMcp } from "./mcp/provider.ts";
 import { showMcpStatus } from "./mcp/status.ts";
 import { homeMenu } from "./menu.ts";
 import type { Remote } from "./session.ts";
+import type { Unready } from "./status-bar.ts";
 
 type Current = () => Remote | undefined;
 
 // A person selected Connect. That opens the home: its folder in a window
 // without one, and on a desktop its dashboards next to the editor.
 export function homeSelection(
-  { select, offer }: Pick<ConnectionController, "select" | "offer">,
+  {
+    select,
+    offer,
+    isOnIt,
+  }: Pick<ConnectionController, "select" | "offer" | "isOnIt">,
   desktop: boolean,
   current: Current,
   // Says whether the window starts over, and then the new one goes on.
   openFolder: (remote: Remote) => Promise<boolean>,
 ) {
-  let selecting = false;
-
-  async function connect(requested?: Home) {
+  return async function connect(requested?: Home) {
     // The controller shares a pending picker. Only one caller should open
     // the workspace, and an unanswered new-window offer must not block a switch.
-    if (selecting) return;
-    selecting = true;
-    const remote = await select(requested, {
-      again: connect,
-      quiet: true,
-    }).finally(() => {
-      selecting = false;
-    });
+    if (isOnIt(requested)) return;
+    const remote = await select(requested, { again: connect, quiet: true });
     if (!remote || (await openFolder(remote))) return remote;
 
     offer(remote);
     if (desktop) await openHomeTab(remote, current, true);
     return remote;
-  }
-
-  return { connect, selecting: () => selecting };
+  };
 }
 
 // What the status bar, the menus and the Command Palette do with the connection.
@@ -59,6 +54,7 @@ export function connectionCommands(
     connection: { select, disconnect, tryAgain },
     current,
     away,
+    unready,
     connect,
     mcpStatus,
     assistanceContext,
@@ -68,6 +64,7 @@ export function connectionCommands(
     connection: ConnectionController;
     current: Current;
     away: () => Away | undefined;
+    unready: () => Unready | undefined;
     connect: (requested?: Home) => Promise<Remote | undefined>;
     mcpStatus: ReturnType<typeof registerMcp>["status"];
     assistanceContext: Parameters<typeof showAssistance>[3];
@@ -78,7 +75,7 @@ export function connectionCommands(
     if (away()) return tryAgain();
     const remote = current();
     if (!remote) {
-      await connect();
+      await connect(unready()?.place);
       return;
     }
     // A pasted token is not remembered, and neither is a name for its home.

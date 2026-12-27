@@ -8,6 +8,6 @@ Maak verbinding zonder SSH, Samba of een lokale kopie. Je hebt een beheerdersacc
 
 ## Lokale configuratie
 
-Open de map met `configuration.yaml`. Kies **Map koppelen…** voor suggesties uit je huis of **Offline blijven** om lokaal te werken.
+Open de map met `configuration.yaml`. Kies **Map koppelen…** voor suggesties uit je huis of **Offline blijven** om lokaal te werken. In Studio Code Server is je configuratie al gekoppeld aan je huis.
 
 [Blij met Spook? Geef een ster op GitHub](https://github.com/frenck/spook)

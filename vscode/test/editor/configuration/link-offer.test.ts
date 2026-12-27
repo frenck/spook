@@ -15,6 +15,7 @@ function host(...roots: WorkspaceFolder[]) {
   const linked = new Set<string>();
   const state = new Map<string, boolean>();
   const context = {
+    globalState: { get: () => undefined },
     workspaceState: {
       get: (key: string) => state.get(key),
       update: (key: string, value: boolean) => state.set(key, value),

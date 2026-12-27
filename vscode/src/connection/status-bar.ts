@@ -5,10 +5,44 @@ import {
   sameLabel,
 } from "../editor/workspace/home-workspace.ts";
 import { t } from "../i18n.ts";
+import type { SetupIssue } from "../protocol/setup.ts";
 import { type Away, awayNotice, awayState } from "./away.ts";
-import { studioHome } from "./home.ts";
-import { homeName } from "./home-name.ts";
+import { type Home, studioHome } from "./home.ts";
+import { homeName, nameForSpook } from "./home-name.ts";
 import type { Remote } from "./session.ts";
+
+// A home that answers, and what keeps its Spook from running.
+// It is kept the way it was chosen, as one address of it can be all there is.
+export type Unready = { place: Home; issue: SetupIssue };
+
+// Selecting the status bar starts the way out of each of these.
+export function unreadyText({ place, issue }: Unready) {
+  const name = nameForSpook(place.home);
+  switch (issue) {
+    case "missing":
+      return {
+        state: t("Not Installed"),
+        tooltip: t("{0} does not have Spook yet. Select to install it.", name),
+        step: t("Install Spook…"),
+      };
+    case "unconfigured":
+      return {
+        state: t("Not Set Up"),
+        tooltip: t("Spook is installed on {0}. Select to set it up.", name),
+        step: t("Set Up Spook…"),
+      };
+    case "disabled":
+      return {
+        state: t("Disabled"),
+        tooltip: t("Spook is disabled on {0}. Select to enable it.", name),
+        step: t("Enable Spook…"),
+      };
+    // Something to look into in Home Assistant, and not a step on the way.
+    case "inactive":
+    case "outdated":
+      return;
+  }
+}
 
 // The status bar is the one place that is always there, so it always says how
 // the connection is. Only a person who asked sees something turn.
@@ -31,7 +65,8 @@ export function connectionStatus(
     ].join("\n");
   }
 
-  function show(remote?: Remote, away?: Away) {
+  function show(remote?: Remote, away?: Away, unready?: Unready) {
+    const reason = unready && unreadyText(unready);
     if (remote) {
       // The icon of VS Code for a remote is right next to this one.
       item.text = remote.starting
@@ -48,6 +83,9 @@ export function connectionStatus(
         away.since === undefined ? state : awayNotice(away),
         t("Select to try again now."),
       ].join("\n");
+    } else if (reason) {
+      item.text = "$(info) Spook: " + reason.state;
+      item.tooltip = reason.tooltip;
     } else {
       item.text = "$(debug-disconnect) Spook: " + t("Disconnected");
       item.tooltip = t("Connect to Home Assistant");

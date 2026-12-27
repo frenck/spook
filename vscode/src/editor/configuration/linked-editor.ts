@@ -11,6 +11,7 @@ import { templateSource } from "../variables/template-scope.ts";
 import { registerBindings } from "./binding.ts";
 import { inBlueprintInput } from "./blueprints/input-hover.ts";
 import { fileMistakes } from "./file-mistakes.ts";
+import type { LinkHost } from "./folder-links.ts";
 import { linkedData } from "./linked-data.ts";
 import { flowContext } from "./package-scope.ts";
 import { localScriptFields } from "./script-field.ts";
@@ -22,18 +23,11 @@ import type { ConfigurationProjects } from "./workspace.ts";
 export function registerLinkedEditor(
   context: ExtensionContext,
   projects: ConfigurationProjects,
-  current: () => Remote | undefined,
-  select: () => Promise<Remote | undefined>,
-  changed: () => void,
-  connectLinked: (home: string) => Promise<Remote | undefined>,
+  host: LinkHost,
 ) {
   let data: HomeData | undefined;
-  const binding = registerBindings(context, projects, {
-    current,
-    select,
-    changed,
-    connectLinked,
-  });
+  const { current } = host;
+  const binding = registerBindings(context, projects, host);
 
   async function localSource(doc: TextDocument) {
     if (doc.uri.scheme === "spook") return;

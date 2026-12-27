@@ -1,4 +1,4 @@
-import { type CancellationToken, env, Uri, window } from "vscode";
+import { CancellationTokenSource, env, Uri, window } from "vscode";
 
 import { t } from "../i18n.ts";
 import type { Address } from "./home.ts";
@@ -15,7 +15,8 @@ export async function manualToken(
   options?: {
     confirmDestination: boolean;
     current: () => boolean;
-    cancellation?: CancellationToken;
+    // Closes the input once it does not count any more.
+    signal?: AbortSignal;
   },
 ): Promise<string | undefined> {
   const paste = { title: t("Paste Access Token") };
@@ -38,24 +39,30 @@ export async function manualToken(
     if (!current()) return;
   }
 
-  const token = await window.showInputBox(
-    {
-      title: options?.confirmDestination
-        ? t("Home Assistant access token for {0}", address)
-        : t("Home Assistant access token"),
-      prompt: t(
-        "Create a long-lived access token in your Home Assistant profile and paste it here. It is used for this session only and is never saved.",
-      ),
-      password: true,
-      ignoreFocusOut: true,
-      validateInput: (value) =>
-        shape.test(value.trim())
-          ? undefined
-          : t("That does not look like an access token."),
-    },
-    options?.cancellation,
-  );
-
-  if (!current()) return;
-  return token?.trim() || undefined;
+  const input = new CancellationTokenSource();
+  const cancel = () => input.cancel();
+  options?.signal?.addEventListener("abort", cancel, { once: true });
+  try {
+    const token = await window.showInputBox(
+      {
+        title: options?.confirmDestination
+          ? t("Home Assistant access token for {0}", address)
+          : t("Home Assistant access token"),
+        prompt: t(
+          "Create a long-lived access token in your Home Assistant profile and paste it here. It is used for this session only and is never saved.",
+        ),
+        password: true,
+        ignoreFocusOut: true,
+        validateInput: (value) =>
+          shape.test(value.trim())
+            ? undefined
+            : t("That does not look like an access token."),
+      },
+      input.token,
+    );
+    return current() ? token?.trim() || undefined : undefined;
+  } finally {
+    options?.signal?.removeEventListener("abort", cancel);
+    input.dispose();
+  }
 }

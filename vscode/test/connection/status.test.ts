@@ -32,8 +32,13 @@ const standIns = {
   },
   connectionController: (_context, _host, _folder, display) => ({
     session,
-    async select(_, options) {
+    isOnIt: () => session.selecting && !session.waits,
+    async select(home, options) {
+      session.selected.push(home);
       session.again = options?.again;
+      session.selecting = true;
+      await setImmediate();
+      session.selecting = false;
       return session.picked ?? session.current;
     },
     offer: (remote) => session.offers.push(remote.home),
@@ -148,6 +153,8 @@ function start(home = "https://home.example/", desktop = true, host = {}) {
   session.live = [];
   session.welcome = [];
   session.tries = 0;
+  session.selected = [];
+  session.waits = false;
   session.picked = undefined;
   const requests: string[] = [];
   session.current = fakeRemote({
@@ -474,6 +481,64 @@ test("the status bar says how the reconnecting goes, and trying again is one sel
   session.display(session.current);
   assert.equal(status.text, "$(home) Lake house");
   assert.equal(context("notAnswering"), false);
+});
+
+test("the status bar says why Spook does not run, and selecting it starts right away", async (t) => {
+  const { status, click } = start();
+  const other = "https://lake.example/";
+  knowSavedHomes([{ home: other, name: "Lake house" }]);
+  t.after(() => knowSavedHomes([]));
+  window.showQuickPick = () => assert.fail("a menu with one way to go");
+  session.current = undefined;
+  for (const [home, issue, text, tooltip] of [
+    [
+      studioHome,
+      "missing",
+      "Not Installed",
+      "Home Assistant does not have Spook yet. Select to install it.",
+    ],
+    [
+      studioHome,
+      "unconfigured",
+      "Not Set Up",
+      "Spook is installed on Home Assistant. Select to set it up.",
+    ],
+    [
+      other,
+      "disabled",
+      "Disabled",
+      "Spook is disabled on Lake house. Select to enable it.",
+    ],
+  ]) {
+    // One address of a home can be all there is, and a name alone finds none.
+    const place = { home, only: "http://192.168.1.2:8123/" };
+    session.display(undefined, undefined, { place, issue });
+    assert.equal(status.text, "$(info) Spook: " + text);
+    assert.equal(status.tooltip, tooltip);
+    await click();
+    assert.deepEqual(session.selected.pop(), place);
+  }
+
+  session.display(undefined, undefined, {
+    place: { home: other },
+    issue: "outdated",
+  });
+  assert.equal(status.text, "$(debug-disconnect) Spook: Disconnected");
+  session.display(undefined);
+  assert.equal(status.text, "$(debug-disconnect) Spook: Disconnected");
+});
+
+test("starting over while Spook is installed elsewhere is not a second selection", async () => {
+  start();
+  session.current = undefined;
+  window.showInformationMessage = () => undefined;
+  const connect = () => commands.executeCommand("spook.connect");
+  await Promise.all([connect(), connect()]);
+  assert.equal(session.selected.length, 1);
+
+  session.waits = true;
+  await Promise.all([connect(), connect()]);
+  assert.equal(session.selected.length, 3);
 });
 
 test("Welcome is told about every change, in the same words as the rest", () => {

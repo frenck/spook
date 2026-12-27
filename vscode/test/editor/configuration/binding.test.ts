@@ -7,6 +7,7 @@ import type { ExtensionContext, WorkspaceFolder } from "vscode";
 import manifest from "../../../package.json" with { type: "json" };
 import { studioHome } from "../../../src/connection/home.ts";
 import type { Remote } from "../../../src/connection/session.ts";
+import type { Unready } from "../../../src/connection/status-bar.ts";
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
 import { fakeDocument } from "../../document.ts";
 import {
@@ -38,14 +39,17 @@ function host(
   initial = house,
   mounted?: WorkspaceFolder,
   path = "file.yaml",
+  inStudio = false,
 ) {
   commands.executeCommand = async () => {};
-  const state = new Map<string, string>();
+  const state = new Map<string, unknown>();
+  const global = new Map<string, unknown>();
   const errors: string[] = [];
   const resumed: string[] = [];
-  const status = { detail: "", command: { command: "" } };
+  const status = { text: "", detail: "", command: { command: "" } };
   const capabilities = ["target.registry"];
   let remote = { ...initial, client: { result: { capabilities } } } as Remote;
+  let unready: Unready | undefined;
   let checksNames = true;
   let configurationChanged: (event: {
     affectsConfiguration: (key: string) => boolean;
@@ -63,14 +67,18 @@ function host(
       current: () => true,
     }) as unknown as ConfigurationSource;
   // Which home a configuration folder is from is known on this computer only.
-  const roots = mounted
-    ? [{ home: house.home, uri: mounted.uri.toString() }]
-    : [];
+  if (mounted)
+    global.set("spook.workspaceRoots", [
+      { home: house.home, uri: mounted.uri.toString() },
+    ]);
   const context = {
-    globalState: { get: () => roots },
+    globalState: {
+      get: (name: string, none: unknown) => global.get(name) ?? none,
+      update: (name: string, value: unknown) => global.set(name, value),
+    },
     workspaceState: {
       get: (name: string) => state.get(name),
-      update: (name: string, home: string) => state.set(name, home),
+      update: (name: string, value: unknown) => state.set(name, value),
     },
     subscriptions: [],
   } as unknown as ExtensionContext;
@@ -107,10 +115,18 @@ function host(
       resumed.push(home);
       return (remote = home === house.home ? house : cabin);
     },
+    unready: () => unready,
+    inStudio,
   });
   return {
     state,
+    global,
     capabilities,
+    // No home, and what keeps the Spook of one from running.
+    away(reason?: Unready) {
+      remote = undefined as unknown as Remote;
+      unready = reason;
+    },
     async setChecksNames(enabled: boolean) {
       checksNames = enabled;
       configurationChanged({
@@ -221,6 +237,216 @@ test("Studio folder links show the app name and retain the exact internal home",
   };
   await h.run("spook.unlinkConfiguration");
   assert.deepEqual(h.errors, []);
+});
+
+const studio = { ...house, home: studioHome } as Remote;
+const own = document(workspaceFolder("config"));
+const offline = "spook.configurationOffline:" + own.uri.toString();
+
+function inApp(folder = own, remote = studio, inStudio = true) {
+  const h = host(undefined, false, remote, undefined, undefined, inStudio);
+  workspace.workspaceFolders = [folder];
+  window.activeTextEditor = { document: folder };
+  return h;
+}
+
+test("the folder of the home Studio runs on is linked without a question", async () => {
+  const h = inApp();
+  window.showInformationMessage = async () => assert.fail("Nobody is asked");
+  await h.binding.refresh();
+  await setImmediate();
+  assert.ok(h.binding.linked(own));
+  assert.match(h.status.text, /Linked$/);
+  assert.match(h.status.detail, /Suggestions from/);
+  // Nobody chose anything, so there is nothing to remember.
+  assert.equal(h.state.size + h.global.size, 0);
+});
+
+test("only the own folder of the own home is linked by itself", async () => {
+  for (const folder of [
+    document(workspaceFolder("share")),
+    document(workspaceFolder("config/www")),
+    document(workspaceFolder("config", "memfs")),
+  ])
+    assert.equal(inApp(folder).binding.linked(folder), false);
+  assert.equal(inApp(own, cabin).binding.linked(own), false, "another home");
+  assert.equal(inApp(own, studio, false).binding.linked(own), false, "outside");
+
+  const h = inApp();
+  workspace.isTrusted = false;
+  assert.equal(h.binding.linked(own), false, "an untrusted workspace");
+});
+
+test("an own folder that a person unlinked stays that way until they link it", async () => {
+  const h = inApp();
+  const messages: string[] = [];
+  window.showInformationMessage = async (
+    message: string,
+    _options: unknown,
+    first: unknown,
+  ) => {
+    messages.push(message);
+    return first;
+  };
+  await h.run("spook.unlinkConfiguration");
+  assert.deepEqual(h.errors, []);
+  assert.equal(h.binding.linked(own), false);
+
+  // The same folder in another workspace only has what is kept for all of them,
+  // and asks nothing either.
+  const next = inApp();
+  for (const [key, value] of h.global) next.global.set(key, value);
+  window.showInformationMessage = async () => assert.fail("Nobody is asked");
+  await next.binding.refresh();
+  await setImmediate();
+  assert.match(next.status.text, /Local YAML$/);
+  assert.equal(next.status.command.command, "spook.linkConfiguration");
+
+  window.showInformationMessage = async (
+    _message: string,
+    _options: unknown,
+    link: unknown,
+  ) => link;
+  await next.run("spook.linkConfiguration");
+  assert.deepEqual(next.errors, []);
+  assert.ok(next.binding.linked(own));
+  // Linking it again counts everywhere as well.
+  const third = inApp();
+  for (const [key, value] of next.global) third.global.set(key, value);
+  assert.ok(third.binding.linked(own));
+
+  // And so does a no after that, where somebody linked it by hand.
+  next.global.set(offline, true);
+  assert.equal(next.binding.linked(own), false);
+});
+
+// VS Code hands out the folder the way it was opened.
+const slash = document(workspaceFolder("config/"));
+
+for (const [folder, other] of [
+  [own, slash],
+  [slash, own],
+])
+  test(`a no for ${folder.uri} is one for ${other.uri} as well`, async () => {
+    const h = inApp(folder);
+    window.showInformationMessage = async (
+      _message: string,
+      _options: unknown,
+      first: unknown,
+    ) => first;
+    await h.run("spook.unlinkConfiguration");
+    assert.deepEqual(h.errors, []);
+
+    const next = inApp(other);
+    for (const [key, value] of h.global) next.global.set(key, value);
+    assert.equal(next.binding.linked(other), false);
+    window.showInformationMessage = async () => assert.fail("Nobody is asked");
+    await next.binding.refresh();
+    await setImmediate();
+    assert.deepEqual(next.errors, []);
+  });
+
+for (const [folder, other] of [
+  [own, slash],
+  [slash, own],
+])
+  test(`another home for ${folder.uri} is the one of ${other.uri} as well`, async () => {
+    // The same workspace, opened in one way or the other.
+    function open(folder: typeof own, state: Map<string, unknown>) {
+      const h = inApp(folder, cabin);
+      for (const [key, value] of state) h.state.set(key, value);
+      window.showInformationMessage = async (
+        _message: string,
+        _options: unknown,
+        first: unknown,
+      ) => first;
+      return h;
+    }
+
+    // The link from before for the other way does not win from the new one.
+    const linking = open(folder, new Map([[key(other), house.home]]));
+    await linking.run("spook.linkConfiguration");
+    const h = open(other, linking.state);
+    assert.ok(h.binding.linked(other));
+
+    h.state.set(key(folder), cabin.home).set(key(other), cabin.home);
+    await h.run("spook.unlinkConfiguration");
+    assert.deepEqual([...linking.errors, ...h.errors], []);
+    for (const opened of [own, slash])
+      assert.equal(open(opened, h.state).binding.linked(opened), false);
+  });
+
+for (const kept of ["state", "global"] as const)
+  test(`an older no counts in both ways to write the folder: ${kept}`, async () => {
+    for (const key of [offline, offline + "/"])
+      for (const folder of [own, slash]) {
+        const h = inApp(folder);
+        h[kept].set(key, true);
+        assert.equal(h.binding.linked(folder), false);
+
+        window.showInformationMessage = async (
+          _message: string,
+          _options: unknown,
+          link: unknown,
+        ) => link;
+        await h.run("spook.linkConfiguration");
+        assert.deepEqual(h.errors, []);
+        assert.ok(h.binding.linked(folder));
+      }
+  });
+
+test("linking the own folder to another home is no yes to its own", async () => {
+  const h = inApp(own, cabin);
+  h.global.set(offline, true);
+  window.showInformationMessage = async (
+    _message: string,
+    _options: unknown,
+    link: unknown,
+  ) => link;
+  await h.run("spook.linkConfiguration");
+  assert.deepEqual(h.errors, []);
+  assert.ok(h.binding.linked(own));
+  assert.equal(h.global.get(offline), true);
+});
+
+test("Keep Offline from before counts for the own folder too", async () => {
+  const h = inApp();
+  h.state.set(offline, true);
+  assert.equal(h.binding.linked(own), false);
+
+  h.state.set(key(own), studioHome);
+  assert.ok(h.binding.linked(own));
+});
+
+test("a home that a person chose for the own folder stays", () => {
+  const h = inApp(own, cabin);
+  h.state.set(key(own), cabin.home);
+  assert.ok(h.binding.linked(own));
+});
+
+test("a linked folder says what keeps Spook from running, and starts the steps", async () => {
+  for (const [issue, state, step] of [
+    ["missing", "Not Installed", "Install Spook…"],
+    ["unconfigured", "Not Set Up", "Set Up Spook…"],
+    ["disabled", "Disabled", "Enable Spook…"],
+  ] as const) {
+    const h = inApp();
+    h.away({ place: { home: studioHome }, issue });
+    await h.binding.refresh();
+    assert.equal(h.status.text, "$(info) Spook · " + state);
+    assert.match(h.status.detail, /needs Spook to give you suggestions\.$/);
+    assert.doesNotMatch(h.status.detail, /studio-code-server/);
+    assert.deepEqual(h.status.command, {
+      command: "spook.connection",
+      title: step,
+    });
+  }
+
+  // Another home without Spook says nothing about this folder.
+  const h = inApp();
+  h.away({ place: { home: cabin.home }, issue: "missing" });
+  await h.binding.refresh();
+  assert.match(h.status.text, /Link paused$/);
 });
 
 test("resuming a paused Studio link displays the app name and uses its stored identity", async () => {

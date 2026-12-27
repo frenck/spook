@@ -6,14 +6,17 @@ import {
   type WorkspaceFolder,
 } from "vscode";
 
+import { studioHome } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
+import type { Unready } from "../../connection/status-bar.ts";
 import { t } from "../../i18n.ts";
+import { isStudioFolder, studioPath } from "../operations/home-folder.ts";
 import {
   configurationHome,
   configurationScheme,
 } from "../workspace/home-workspace.ts";
-import { isConfigurationFolder, linkOffer } from "./link-offer.ts";
+import { isConfigurationFolder, linkOffer, offlineKey } from "./link-offer.ts";
 import type { ConfigurationProjects } from "./workspace.ts";
 
 type Operation = "link" | "unlink" | "resume";
@@ -23,13 +26,19 @@ export type LinkHost = {
   // Lets the person choose and connect to a home.
   select: () => Promise<Remote | undefined>;
   connectLinked: (home: string) => Promise<Remote | undefined>;
+  // A home that answers, but has no Spook running.
+  unready: () => Unready | undefined;
+  inStudio: boolean;
   // A folder got another home, or none.
   changed: () => void;
 };
 
-function bindingKey(folder: WorkspaceFolder) {
-  return `spook.configurationHome:${folder.uri.toString()}`;
-}
+// VS Code hands out the folder of the app the way it was opened, so also with a
+// slash at the end. What is kept about it counts for both.
+const ownFolder = ["file://" + studioPath, "file://" + studioPath + "/"];
+// A no to its home is kept under the first of these, and the second one can be
+// from before that.
+const ownKeys = ownFolder.map(offlineKey);
 
 // Which home a configuration folder belongs to, and the commands to change it.
 export class FolderLinks {
@@ -48,7 +57,7 @@ export class FolderLinks {
     this.host = host;
     this.offer = linkOffer(
       context,
-      (folder) => !!this.homeOf(folder),
+      (folder) => !!this.homeOf(folder) || this.isOffline(folder),
       (folder) => this.configure("link", folder),
     );
   }
@@ -56,9 +65,47 @@ export class FolderLinks {
   // Keep the choice outside versioned workspace settings. A checkout must
   // never decide which home's data is available in its editors.
   homeOf(folder: WorkspaceFolder) {
-    return folder.uri.scheme === configurationScheme
-      ? configurationHome(this.context, folder.uri)?.home
-      : this.context.workspaceState.get<string>(bindingKey(folder));
+    if (folder.uri.scheme === configurationScheme)
+      return configurationHome(this.context, folder.uri)?.home;
+
+    const chosen = this.chosen(folder);
+    if (!this.isOwn(folder)) return chosen;
+    if (chosen && chosen !== studioHome) return chosen;
+
+    // In Studio Code Server, the folder of its own home is that home already.
+    // There is nothing to ask, only a person who does not want it.
+    return this.isOffline(folder) ? undefined : studioHome;
+  }
+
+  // A no to the home of the app holds in every workspace with its folder. One
+  // that was only kept with this workspace counts until the person linked the
+  // folder here again.
+  private isOffline(folder: WorkspaceFolder) {
+    if (!this.isOwn(folder)) return false;
+
+    const { globalState, workspaceState } = this.context;
+    const linkedHere = this.chosen(folder);
+    return ownKeys.some(
+      (key) => globalState.get(key) || (!linkedHere && workspaceState.get(key)),
+    );
+  }
+
+  // Where the link of a folder is kept, the way it is opened now first.
+  private linkKeys(folder: WorkspaceFolder) {
+    const uri = folder.uri.toString();
+    const uris = new Set([uri, ...(this.isOwn(folder) ? ownFolder : [])]);
+    return [...uris].map((uri) => "spook.configurationHome:" + uri);
+  }
+
+  // The home that a person linked this folder to.
+  private chosen(folder: WorkspaceFolder) {
+    return this.linkKeys(folder)
+      .map((key) => this.context.workspaceState.get<string>(key))
+      .find(Boolean);
+  }
+
+  private isOwn(folder: WorkspaceFolder) {
+    return isStudioFolder(folder, this.host.inStudio);
   }
 
   async configure(operation: Operation, requested?: WorkspaceFolder) {
@@ -178,6 +225,9 @@ export class FolderLinks {
     );
     if (answer !== unlink) return;
     await this.checkUnchanged(folder, home);
+    // Without this, it would be linked again right away.
+    if (this.isOwn(folder))
+      await this.context.globalState.update(ownKeys[0], true);
     await this.save(folder, undefined);
   }
 
@@ -218,11 +268,18 @@ export class FolderLinks {
     await this.checkUnchanged(folder, previous);
     if (current() !== remote)
       throw new Error(t("The connection changed. Try again."));
+    // The no was about this home, so linking another one leaves it alone.
+    if (this.isOwn(folder) && remote.home === studioHome)
+      for (const key of ownKeys)
+        await this.context.globalState.update(key, undefined);
     await this.save(folder, remote.home);
   }
 
   private async save(folder: WorkspaceFolder, home: string | undefined) {
-    await this.context.workspaceState.update(bindingKey(folder), home);
+    const { workspaceState } = this.context;
+    const [key, ...others] = this.linkKeys(folder);
+    await workspaceState.update(key, home);
+    for (const other of others) await workspaceState.update(other, undefined);
     this.host.changed();
   }
 }

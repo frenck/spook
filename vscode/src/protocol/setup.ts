@@ -73,6 +73,16 @@ export async function diagnoseSetup(request: EditorClient["request"]) {
   throw new SetupRequired("inactive", starting);
 }
 
+// What keeps Spook from running, for who has a connection to ask it over.
+export async function setupIssue(request: EditorClient["request"]) {
+  try {
+    await diagnoseSetup(request);
+  } catch (error) {
+    if (error instanceof SetupRequired) return error;
+    throw error;
+  }
+}
+
 export type SetupHandler = (
   issue: SetupRequired,
   request: EditorClient["request"],

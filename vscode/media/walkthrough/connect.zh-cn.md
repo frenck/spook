@@ -8,6 +8,6 @@
 
 ## 本地配置
 
-打开包含 `configuration.yaml` 的文件夹。选择 **关联文件夹…** 获取家庭提供的建议，或选择 **保持离线** 在本地工作。
+打开包含 `configuration.yaml` 的文件夹。选择 **关联文件夹…** 获取家庭提供的建议，或选择 **保持离线** 在本地工作。在 Studio Code Server 中，你的配置已经与你的家庭关联。
 
 [喜欢 Spook？欢迎在 GitHub 上为它点星](https://github.com/frenck/spook)

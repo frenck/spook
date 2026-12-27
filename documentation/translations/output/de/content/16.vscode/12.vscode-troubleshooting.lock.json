@@ -41,8 +41,8 @@
     },
     {
       "id": "in-studio-code-server",
-      "hash": "7baacd62bb371516",
-      "source": "7318501f8ab1922c",
+      "hash": "531d37b8c82ec1d8",
+      "source": "20dbc67cda4959f7",
       "glossary": {
         "Settings": "Einstellungen",
         "Apps": "Apps",
@@ -50,7 +50,7 @@
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-27"
     },
     {
       "id": "drafts",
@@ -64,13 +64,13 @@
     },
     {
       "id": "in-the-editor",
-      "hash": "86423b4397037d9c",
-      "source": "d4ea2e5cfb38d593",
+      "hash": "3ccbff5231687de3",
+      "source": "bb19cd52c35dff67",
       "glossary": {
         "YAML": "YAML"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     },
     {
       "id": "still-stuck",

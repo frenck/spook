@@ -5,11 +5,13 @@ import type { ExtensionContext } from "vscode";
 
 import type { Away } from "../../src/connection/away.ts";
 import type { ConnectionHost } from "../../src/connection/controller.ts";
+import { type Home, homeURL } from "../../src/connection/home.ts";
 import type { Remote } from "../../src/connection/session.ts";
+import type { Unready } from "../../src/connection/status-bar.ts";
 import { fakeVscode } from "../fake-vscode.ts";
-import { turns as flush } from "../wait-for.ts";
+import { deferred, turns as flush } from "../wait-for.ts";
 
-const { workspace, window, commands } = fakeVscode({
+const { workspace, window, commands, env } = fakeVscode({
   commands: {
     executeCommand() {},
   },
@@ -46,7 +48,7 @@ function host(
   const sockets: any[] = [];
   const tokens: string[] = [];
   // Everything the rest of the extension is told, in order.
-  const shown: { remote?: Remote; away?: Away }[] = [];
+  const shown: { remote?: Remote; away?: Away; unready?: Unready }[] = [];
   let focus!: (state: { focused: boolean }) => void;
   window.onDidChangeWindowState = (listener: typeof focus) => {
     focus = listener;
@@ -106,7 +108,8 @@ function host(
       ...overrides,
     },
     undefined,
-    (remote, away) => shown.push({ remote, away }),
+    (remote, away, unready) =>
+      shown.push({ remote, away, ...(unready && { unready }) }),
   );
   controller.start();
   return {
@@ -293,6 +296,444 @@ test("Retry Connection after the access token expired signs in with a fresh one"
     0,
     `tokens sent: ${h.tokens}; messages: ${h.messages}; new login revoked: ${discarded}`,
   );
+});
+
+// A home without Spook, and somebody who goes to its Marketplace for it.
+async function withoutSpook(
+  t: TestContext,
+  overrides: Partial<ConnectionHost> = {},
+) {
+  const state = { ready: false };
+  const failure = (code: string) => ({
+    type: "result",
+    success: false,
+    error: { code },
+  });
+  const h = host(t, { refresh: async () => "renewed", ...overrides }, (m) => {
+    if (state.ready) return;
+    if (m.type === "spook/editor/compatibility")
+      return failure("unknown_command");
+    if (m.type === "manifest/get") return failure("not_found");
+    if (m.type === "auth/current_user")
+      return { type: "result", success: true, result: { is_admin: true } };
+  });
+  const opened: string[] = [];
+  env.openExternal = async (url: string) => {
+    opened.push(url);
+    return true;
+  };
+  window.showInformationMessage = async (_: string, action: unknown) => action;
+  let cancel = () => {};
+  window.withProgress = (_: unknown, run: (...args: unknown[]) => unknown) =>
+    run(
+      {},
+      {
+        onCancellationRequested: (listener: () => void) => (cancel = listener),
+      },
+    );
+  const connecting = h.controller.select({ home });
+  await flush();
+  assert.equal(opened.length, 1);
+  assert.ok(opened[0].startsWith(home + "marketplace/"));
+  return { ...h, state, connecting, cancel: () => cancel() };
+}
+
+test("a computer notices Spook as well, with a fresh token after a restart", async (t) => {
+  const h = await withoutSpook(t);
+  h.sockets.at(-1).onclose();
+  await flush();
+  h.state.ready = true;
+  // The next look finds the connection gone, and then it tries another one.
+  for (const wait of [3000, 10_000]) {
+    t.mock.timers.tick(wait);
+    await flush();
+  }
+  assert.equal((await h.connecting)?.home, home);
+  assert.equal(h.tokens[0], "token");
+  assert.equal(h.tokens.at(-1), "renewed");
+  assert.deepEqual(h.messages, []);
+});
+
+test("another home can be picked while Spook gets installed on the first", async (t) => {
+  const h = await withoutSpook(t);
+  const other = "https://other.example/";
+  h.state.ready = true;
+  const picked = h.controller.select({ home: other });
+  assert.equal(await h.connecting, undefined);
+  assert.equal((await picked)?.home, other);
+  assert.equal(h.controller.session.current?.home, other);
+
+  t.mock.timers.tick(60_000);
+  await flush();
+  assert.equal(h.controller.session.current?.home, other);
+});
+
+const two = "https://two.example/";
+const three = "https://three.example/";
+
+for (const settled of [false, true])
+  test(
+    "of two choices during the wait the last one counts, " +
+      (settled ? "also when the first one is on its way" : "right away"),
+    async (t) => {
+      let signedIn: (token: string) => void = () => {};
+      const h = await withoutSpook(t, {
+        signIn: async (asked) =>
+          asked.home === two
+            ? new Promise((resolve) => (signedIn = resolve))
+            : "token",
+      });
+      h.state.ready = true;
+      const second = h.controller.select({ home: two });
+      if (settled) await flush();
+      const third = h.controller.select({ home: three });
+      signedIn("late");
+      assert.equal((await third)?.home, three);
+      assert.deepEqual(
+        [await h.connecting, await second],
+        [undefined, undefined],
+      );
+      assert.equal(h.controller.session.current?.home, three);
+    },
+  );
+
+for (const [how, leave] of [
+  ["disconnecting", (h) => h.controller.disconnect()],
+  ["signing out of it", (h) => h.controller.disconnect(two)],
+] as const satisfies [
+  string,
+  (h: Awaited<ReturnType<typeof withoutSpook>>) => unknown,
+][])
+  test(how + " right after another choice leaves no home behind", async (t) => {
+    const h = await withoutSpook(t);
+    h.state.ready = true;
+    const connections = h.sockets.length;
+    const second = h.controller.select({ home: two });
+    void leave(h);
+    assert.equal(await second, undefined);
+    await flush();
+    t.mock.timers.tick(60_000);
+    await flush();
+    assert.equal(h.sockets.length, connections);
+    assert.equal(h.controller.session.current, undefined);
+    assert.ok(h.controller.disconnected());
+  });
+
+test("connecting right after disconnecting is not lost with what was going on", async (t) => {
+  const { controller } = host(t);
+  const connecting = controller.select({ home });
+  void controller.disconnect();
+  const again = controller.select({ home });
+  assert.equal((await again)?.home, home);
+  assert.equal(await connecting, undefined);
+});
+
+// Spook runs by now, and the new sign-in is still being saved.
+async function savingSignIn(t: TestContext) {
+  const saved = deferred<void>();
+  const discarded: string[] = [];
+  let picked = 0;
+  const h = await withoutSpook(t, {
+    signIn: async ({ home }, _signal, stage) => {
+      stage({
+        accept: () => (home === two ? Promise.resolve() : saved.promise),
+        discard: () => discarded.push(home),
+        renew: async () => "renewed",
+      });
+      return "token";
+    },
+    pick: async () => void picked++,
+  });
+  h.sockets.at(-1).onclose();
+  h.state.ready = true;
+  for (const wait of [3000, 10_000]) {
+    t.mock.timers.tick(wait);
+    await flush();
+  }
+  assert.equal(h.controller.session.current?.home, home);
+  return { ...h, save: () => saved.resolve(), discarded, picked: () => picked };
+}
+
+test("connecting once more cannot take back a home that is there", async (t) => {
+  const h = await savingSignIn(t);
+  const again = h.controller.select();
+  await flush();
+  h.save();
+  assert.equal((await h.connecting)?.home, home);
+  assert.equal((await again)?.home, home);
+  assert.deepEqual(h.discarded, []);
+  assert.equal(h.picked(), 0);
+});
+
+test("another home waits until the sign-in of this one is saved", async (t) => {
+  const h = await savingSignIn(t);
+  const second = h.controller.select({ home: two });
+  await flush();
+  assert.equal(h.controller.session.current?.home, home);
+  h.save();
+  assert.equal((await second)?.home, two);
+  // Nothing goes on with the first one, like opening its folder.
+  assert.equal(await h.connecting, undefined);
+  assert.deepEqual(h.discarded, []);
+});
+
+test("disconnecting while another home waits its turn stops that one too", async (t) => {
+  const h = await savingSignIn(t);
+  const second = h.controller.select({ home: two });
+  void h.controller.disconnect();
+  h.save();
+  assert.equal(await second, undefined);
+  await flush();
+  assert.equal(h.controller.session.current, undefined);
+});
+
+test("signing out of a home that waits its turn stops that one, and not the first", async (t) => {
+  const h = await savingSignIn(t);
+  const connections = h.sockets.length;
+  const second = h.controller.select({ home: two });
+  await h.controller.disconnect(two);
+  h.save();
+  assert.equal(await second, undefined);
+  // So this one still goes on, like opening its folder.
+  assert.equal((await h.connecting)?.home, home);
+  await flush();
+  assert.equal(h.sockets.length, connections);
+  assert.equal(h.controller.session.current?.home, home);
+});
+
+test("no choice after it takes back a home that is there, however many there are", async (t) => {
+  const detached = deferred<void>();
+  const saved: string[] = [];
+  const discarded: string[] = [];
+  const { controller } = host(t, {
+    signIn: async (asked, _signal, stage) => {
+      stage({
+        accept: async () => void saved.push(asked.home),
+        discard: () => discarded.push(asked.home),
+      });
+      return "token";
+    },
+  });
+  const before = await controller.select({ home: two });
+  before!.detachDebuggers = new Set([() => detached.promise]);
+  void controller.select({ home });
+  await flush();
+  assert.equal(controller.session.current?.home, home);
+
+  const second = controller.select({ home: two });
+  const third = controller.select({ home: three });
+  await flush();
+  assert.equal(controller.session.current?.home, home);
+  detached.resolve();
+  assert.equal((await third)?.home, three);
+  assert.equal(await second, undefined);
+  assert.deepEqual([saved, discarded], [[two, home, three], []]);
+});
+
+// A saved home that moved is still known by its first address, and another home
+// can answer there now.
+const saved = { home };
+const typed = { home, only: homeURL(home) };
+const another = "https://another.invalid/";
+
+for (const [first, last, expected] of [
+  [typed, saved, home],
+  [saved, typed, another],
+] as const)
+  test(`an address that has another home now is another choice, and ${expected} is the last one`, async (t) => {
+    const answers: ((token: string) => void)[] = [];
+    const { controller } = host(t, {
+      place: async (asked) =>
+        asked.only ? { ...asked, home: another } : asked,
+      signIn: () => new Promise((resolve) => answers.push(resolve)),
+    });
+    const earlier = controller.select(first);
+    await flush();
+    // Asking for the very same changes nothing.
+    assert.equal(controller.select({ ...first }), earlier);
+
+    const later = controller.select(last);
+    await flush();
+    for (const answer of answers) answer("token");
+    assert.equal((await later)?.home, expected);
+    assert.equal(await earlier, undefined);
+  });
+
+for (const [how, leave] of [
+  ["another choice", (h) => h.controller.select({ home: two })],
+  ["disconnecting", (h) => h.controller.disconnect()],
+] as const satisfies [string, (h: ReturnType<typeof host>) => unknown][])
+  test(`${how} does not wait for a question that is still on the screen`, async (t) => {
+    const h = host(t, {
+      signIn: async (asked) =>
+        asked.home === home ? new Promise(() => {}) : "token",
+    });
+    const asking = h.controller.select({ home });
+    await flush();
+    void leave(h);
+    assert.equal(await asking, undefined);
+    await flush();
+    assert.equal(h.controller.disconnected(), how === "disconnecting");
+  });
+
+test("connecting again asks for a token again when nobody answered", async (t) => {
+  const answers: ((token: string) => void)[] = [];
+  const { controller } = host(t, {
+    signIn: (_home, _signal, _stage, _notice, offer) =>
+      offer!(new Promise<string>((resolve) => answers.push(resolve))),
+  });
+  const unseen = controller.select({ home });
+  await flush();
+  const again = controller.select({ home });
+  assert.equal(await unseen, undefined);
+  await flush();
+  assert.equal(answers.length, 2);
+  answers[1]("token");
+  assert.equal((await again)?.home, home);
+});
+
+test("a token for a home that does not answer can be tried again", async (t) => {
+  const { controller } = host(t, {
+    signIn: (_home, _signal, _stage, _notice, offer) =>
+      offer!(Promise.reject(Object.assign(new Error(), { code: "timeout" }))),
+  });
+  const buttons: string[] = [];
+  window.showErrorMessage = async (_: string, ...items: { title: string }[]) =>
+    void buttons.push(...items.map(({ title }) => title));
+  await controller.select({ home });
+  assert.deepEqual(buttons, ["Try Again"]);
+});
+
+for (const joins of [true, false])
+  test(`trying again does what ${joins ? "the one who joined" : "who asked first"} wanted after it`, async (t) => {
+    const signIn = deferred<string>();
+    const { controller } = host(t, { signIn: () => signIn.promise });
+    window.showErrorMessage = async (_: string, again: unknown) => {
+      await flush();
+      return again;
+    };
+    const tried: Home[] = [];
+    const connect = { again: (asked: Home) => tried.push(asked), quiet: true };
+    void controller.select({ home }, joins ? {} : connect);
+    await flush();
+    const joined = controller.select({ home }, joins ? connect : {});
+    signIn.reject(Object.assign(new Error(), { code: "disconnected" }));
+    assert.equal(await joined, undefined);
+    await flush();
+    await flush();
+    assert.deepEqual(tried, [{ home }]);
+  });
+
+test("the status bar stops saying that Spook is missing when it is too new", async (t) => {
+  let result: object | undefined;
+  const h = host(t, {}, (m) => {
+    if (m.type === "auth/current_user")
+      return { type: "result", success: true, result: { is_admin: true } };
+    if (m.type === "manifest/get")
+      return { type: "result", success: false, error: { code: "not_found" } };
+    if (m.type === "spook/editor/compatibility")
+      return result
+        ? { type: "result", success: true, result }
+        : {
+            type: "result",
+            success: false,
+            error: { code: "unknown_command" },
+          };
+  });
+  window.showInformationMessage = async () => undefined;
+  await h.controller.select({ home });
+  assert.equal(h.shown.at(-1)?.unready?.issue, "missing");
+
+  result = {
+    ...contract,
+    protocol: null,
+    version: "9.0.0",
+    reason: "client_too_old",
+    capabilities: [],
+  };
+  await h.controller.select({ home });
+  assert.equal(h.messages.length, 1);
+  assert.equal(h.shown.at(-1)?.unready, undefined);
+});
+
+test("disconnecting while the addresses are looked up asks nothing any more", async (t) => {
+  const looking = deferred<Home[]>();
+  const offers: string[] = [];
+  const h = host(
+    t,
+    {
+      signIn: async () => ({
+        token: "token",
+        watch: async () => ({ dispose() {} }),
+      }),
+      savedHomes: () => looking.promise,
+    },
+    (m) => {
+      if (m.type === "spook/editor/compatibility")
+        return {
+          type: "result",
+          success: false,
+          error: { code: "unknown_command" },
+        };
+      if (m.type === "manifest/get")
+        return { type: "result", success: false, error: { code: "not_found" } };
+      if (m.type === "auth/current_user")
+        return { type: "result", success: true, result: { is_admin: true } };
+    },
+  );
+  window.showInformationMessage = async (message: string) => {
+    offers.push(message);
+    return new Promise(() => {});
+  };
+  const connecting = h.controller.select({ home });
+  await flush();
+  void h.controller.disconnect();
+  const shown = h.shown.length;
+  looking.resolve([{ home, addresses: [homeURL(home)] }]);
+  assert.equal(await connecting, undefined);
+  assert.deepEqual(offers, []);
+  assert.equal(h.shown.length, shown);
+  assert.ok(h.controller.disconnected());
+});
+
+for (const gone of [home, two])
+  test(`signing out of ${gone} ${gone === home ? "ends" : "keeps"} what is said about the Spook of ${home}`, async (t) => {
+    const h = await withoutSpook(t);
+    // They come back from the Marketplace, and leave it at that.
+    t.mock.timers.tick(1000);
+    h.cancel();
+    assert.equal(await h.connecting, undefined);
+    assert.equal(h.shown.at(-1)?.unready?.issue, "missing");
+
+    await h.controller.disconnect(gone);
+    const { unready } = h.shown.at(-1)!;
+    assert.equal(unready?.issue, gone === home ? undefined : "missing");
+  });
+
+test("a home without Spook is kept the way it was chosen", async (t) => {
+  // Another saved home had this address, so the new one has a name of its own.
+  const only = homeURL("https://moved.example/");
+  const h = host(
+    t,
+    { place: async (asked) => ({ ...asked, home: "https://new.invalid/" }) },
+    (m) => {
+      if (m.type === "spook/editor/compatibility")
+        return {
+          type: "result",
+          success: false,
+          error: { code: "unknown_command" },
+        };
+      if (m.type === "manifest/get")
+        return { type: "result", success: false, error: { code: "not_found" } };
+      if (m.type === "auth/current_user")
+        return { type: "result", success: true, result: { is_admin: true } };
+    },
+  );
+  window.showInformationMessage = async () => undefined;
+  await h.controller.select({ home: only, only });
+  const { unready } = h.shown.at(-1)!;
+  assert.equal(unready?.issue, "missing");
+  assert.equal(unready.place.only, only);
 });
 
 test("a pasted token still works after Spook was set up", async (t) => {

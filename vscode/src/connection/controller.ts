@@ -4,6 +4,7 @@ import { setContext } from "../context-key.ts";
 import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
 import { t } from "../i18n.ts";
 import { note } from "../log.ts";
+import { SetupRequired } from "../protocol/setup.ts";
 import { errorCode } from "../protocol/values.ts";
 import { ConnectionAttempt, type Selection } from "./attempt.ts";
 import { AutomaticReturn } from "./automatic-return.ts";
@@ -24,6 +25,7 @@ import {
 import { offerRename } from "./rename-prompt.ts";
 import { isStarting, type Remote, Session } from "./session.ts";
 import { startupHome } from "./startup.ts";
+import type { Unready } from "./status-bar.ts";
 
 export type {
   Access,
@@ -36,8 +38,9 @@ export type {
 type Lost = { remote: Remote; reason: string };
 
 // Neither a remote nor an away means there is no home, or a goodbye. The same
-// remote again means that it finished starting.
-type Display = (remote?: Remote, away?: Away) => void;
+// remote again means that it finished starting. Without them, there can still be
+// a home that has no Spook running.
+type Display = (remote?: Remote, away?: Away, unready?: Unready) => void;
 
 type Options = {
   guard?: ConstructorParameters<typeof Session>[1];
@@ -88,6 +91,7 @@ export class ConnectionController {
   private target?: string;
   // The home that dropped without a goodbye, until it is back.
   private away?: Away;
+  private unready?: Unready;
 
   // From the moment a person asks for a home, until it is there or not.
   private attempt?: ConnectionAttempt;
@@ -167,44 +171,80 @@ export class ConnectionController {
     !this.pending &&
     !this.atStart.looking();
 
-  select = (requested?: Home, selection: Selection = {}) => {
+  select = (
+    requested?: Home,
+    selection: Selection = {},
+  ): Promise<Remote | undefined> => {
     if (this.disposed) return Promise.resolve(undefined);
-    if (this.pending) {
-      const same = !requested || requested.home === this.attempt?.home;
-      return same ? this.pending : Promise.resolve(undefined);
+    const { attempt: earlier, pending } = this;
+    if (pending && earlier?.covers(requested)) {
+      earlier.join(selection);
+      return pending;
     }
-
-    const attempt = new ConnectionAttempt(this.tools, this.folder, selection, {
-      notSaved: (remote, login) => {
-        this.unsaved = { remote, login };
-      },
-      saved: (remote) => this.recallNetworkChoice(remote),
-      signInEnded: this.signInEnded,
-      connected: this.offer,
-      idle: () => !this.pending && !this.disposed,
-      again: this.select,
-    });
-    if (this.comingBack.busy) attempt.dropped = this.target;
+    earlier?.giveWay();
     this.comingBack.cancel();
     this.atStart.cancel();
+
+    // From here on, this is the choice that counts, and the one to cancel.
+    const attempt = new ConnectionAttempt(
+      this.tools,
+      this.folder,
+      requested,
+      selection,
+      {
+        notSaved: (remote, login) => {
+          this.unsaved = { remote, login };
+        },
+        saved: (remote) => this.recallNetworkChoice(remote),
+        signInEnded: this.signInEnded,
+        chosen: (home) => {
+          if (this.unready && this.unready.place.home !== home)
+            this.showUnready();
+        },
+        // Waiting for Spook finds the same thing every few seconds.
+        unready: (state) => {
+          const { place, issue } = this.unready ?? {};
+          if (place !== state?.place || issue !== state?.issue)
+            this.showUnready(state);
+        },
+        idle: () => !this.pending && !this.disposed,
+        again: this.select,
+      },
+    );
     this.attempt = attempt;
-    this.pending = asking(attempt.run(requested)).finally(() => {
-      this.attempt = undefined;
-      this.pending = undefined;
-      // The old socket can drop while the picker or sign-in is open, or have
-      // been reconnecting already. Only retry if the selection left that home
-      // active but offline.
-      const { dropped } = attempt;
-      if (
-        dropped &&
-        !this.disposed &&
-        !this.session.current &&
-        this.target === dropped
-      )
-        void this.resume(dropped, false);
-    });
+    this.pending = this.follow(attempt, pending);
     return this.pending;
   };
+
+  // An earlier choice is over as soon as it gave way. When its home is there, it
+  // still has to save the sign-in, and everything after it waits for that.
+  private async follow(attempt: ConnectionAttempt, earlier?: Promise<unknown>) {
+    try {
+      if (earlier) await earlier;
+      if (attempt.cancelled) return;
+      const remote = await asking(attempt.run());
+      // A later choice decides what this window does next, unless it was taken
+      // back.
+      if (this.attempt !== attempt && !this.attempt?.cancelled) return;
+      if (remote && !attempt.quiet) this.offer(remote);
+      return remote;
+    } finally {
+      if (this.attempt === attempt) {
+        this.attempt = undefined;
+        this.pending = undefined;
+        // The home of this window can drop while the picker or a sign-in is
+        // open, or have been reconnecting already. That goes on when the choice
+        // led to no other home.
+        const { away } = this;
+        if (away && away.state !== "stopped" && !this.disposed)
+          void this.resume(away.home, false);
+      }
+    }
+  }
+
+  // Asking for this home changes nothing, and who asked for it before opens it.
+  isOnIt = (requested?: Home) =>
+    !!this.attempt?.quiet && this.attempt.covers(requested);
 
   // What a home still has to ask a person who just connected to it.
   offer = (remote: Remote) => {
@@ -217,6 +257,8 @@ export class ConnectionController {
     const { attempt, session } = this;
     // Connecting again reads this from the saved sign-in, if that still exists.
     if (home) allowPlainHTTP(home, false);
+    // Setting up its Spook would connect to a home that nobody wants any more.
+    if (home && this.unready?.place.home === home) this.showUnready();
     if (home && home !== this.target && session.current?.home !== home) {
       if (home === attempt?.home) attempt.cancel();
       return;
@@ -253,7 +295,7 @@ export class ConnectionController {
   };
 
   tryAgain = async () => {
-    if (this.pending || this.disposed) return;
+    if (this.disposed) return;
     // Without trust only signing in again works, never a saved sign-in.
     if (this.comingBack.busy && (!this.host.desktop || workspace.isTrusted)) {
       this.updateAway({
@@ -296,7 +338,10 @@ export class ConnectionController {
     }
     if (this.disposed) return;
 
-    if (remote) knowConnectedHome(remote);
+    if (remote) {
+      knowConnectedHome(remote);
+      attempt?.hideNotice();
+    }
     if (lost) note("lost", { reason: lost.reason });
     if (lost && endsSignIn(lost.reason))
       this.signInEnded(lost.remote.home, true);
@@ -304,13 +349,12 @@ export class ConnectionController {
     if (remote && attempt && !attempt.cancelled) this.rememberHome(remote.home);
 
     this.away = undefined;
+    this.unready = undefined;
     if (lost && !saysGoodbye(lost.reason)) {
       this.dropped(lost);
       return;
     }
 
-    // Letting go of the home before this one can still take a moment.
-    if (remote) attempt?.hideNotice();
     this.display(remote);
     if (remote?.starting)
       void followStart(
@@ -332,8 +376,7 @@ export class ConnectionController {
     };
     this.display(undefined, this.away);
     if (!retries) return;
-    if (this.attempt) this.attempt.dropped = home;
-    else void this.resume(home, false);
+    if (!this.attempt) void this.resume(home, false);
   }
 
   private canResume(home: string) {
@@ -363,8 +406,18 @@ export class ConnectionController {
     const forgotten = error
       ? saysGoodbye(errorCode(error))
       : !this.unremembered;
-    if (forgotten || this.away?.since === undefined) this.goodbye();
-    else this.updateAway({ state: "stopped" });
+    const { home, since } = this.away ?? {};
+    if (!forgotten && since !== undefined) {
+      this.updateAway({ state: "stopped" });
+      return;
+    }
+
+    this.away = undefined;
+    this.showUnready(
+      home !== undefined && error instanceof SetupRequired
+        ? { place: { home }, issue: error.issue }
+        : undefined,
+    );
   }
 
   private updateAway(change: Pick<Away, "state" | "trying">) {
@@ -379,6 +432,13 @@ export class ConnectionController {
   private goodbye() {
     this.away = undefined;
     this.display();
+  }
+
+  // Only when there is nothing else to say about the home of this window.
+  private showUnready(unready?: Unready) {
+    if (this.session.current || this.away || this.disposed) return;
+    this.unready = unready;
+    this.display(undefined, undefined, unready);
   }
 
   private rememberHome(home?: string) {

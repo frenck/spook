@@ -171,6 +171,8 @@ function setup(
     ...outdoors,
     ...screen,
     homes,
+    secrets,
+    disconnect: controller.disconnect,
     versions,
     hidden,
     titles,
@@ -755,6 +757,52 @@ test("a home that took over the address while this was away gets nothing of it",
   assert.equal((await h.homes.saved()).length, 2);
   assert.deepEqual(h.versions, []);
 });
+
+for (const fails of [false, true])
+  test(`cancelling while the home that took over an address is saved ${fails ? "and that fails, revokes" : "keeps"} its sign-in`, async (t) => {
+    // Every read and write of the keychain is a moment to cancel at.
+    let last = false;
+    for (let moment = 1; !last; moment++)
+      await t.test(`at moment ${moment}`, async (t) => {
+        const home = house({ id: second });
+        const h = setup(
+          t,
+          { [outside]: home },
+          {
+            home: outside,
+            addresses: undefined,
+            ...(await known(first, outside)),
+          },
+        );
+        const { get, store } = h.secrets;
+        let moments = 0;
+        const next = async () => {
+          if (++moments !== moment) return;
+          void h.disconnect();
+          await flush();
+        };
+        h.secrets.get = async (key) => {
+          await next();
+          return get(key);
+        };
+        h.secrets.store = async (key, value) => {
+          await next();
+          if (fails) throw new Error("The keychain is locked");
+          await store(key, value);
+          await next();
+        };
+
+        await h.signInAgain(outside);
+        await h.wait(3000);
+        last = moments < moment;
+        const here = (await h.homes.saved()).map((saved) => saved.refreshToken);
+        assert.deepEqual(
+          [...home.tokens],
+          here.filter((saved) => saved !== token),
+        );
+        if (last) assert.equal(here.length, fails ? 1 : 2);
+      });
+  });
 
 test("a home that took over the address can be one that is here already", async (t) => {
   const third = "https://third.example/";

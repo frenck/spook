@@ -103,13 +103,13 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "f95ceb771eb3226e",
-      "source": "87999bfa2ec6fca6",
+      "hash": "7e379f58cc9bfa93",
+      "source": "94720e436765ab0d",
       "glossary": {
         "template": "模板"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-27"
     },
     {
       "id": "drafts-and-dashboards",
@@ -142,13 +142,13 @@
     },
     {
       "id": "sidebar-and-browser",
-      "hash": "27cb948e8db63f6f",
-      "source": "e96096d524170188",
+      "hash": "ab9032ca7a17796a",
+      "source": "5efdf2233b2c2366",
       "glossary": {
         "sidebar": "侧边栏"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     },
     {
       "id": "the-rest",

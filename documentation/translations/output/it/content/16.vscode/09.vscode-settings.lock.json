@@ -104,13 +104,13 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "672ac72ca387d04f",
-      "source": "87999bfa2ec6fca6",
+      "hash": "f3147c19e2cfa916",
+      "source": "94720e436765ab0d",
       "glossary": {
         "template": "modello"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-27"
     },
     {
       "id": "drafts-and-dashboards",
@@ -143,13 +143,13 @@
     },
     {
       "id": "sidebar-and-browser",
-      "hash": "449096412f75c6f7",
-      "source": "e96096d524170188",
+      "hash": "045775cf95eff616",
+      "source": "5efdf2233b2c2366",
       "glossary": {
         "sidebar": "barra laterale"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     },
     {
       "id": "the-rest",

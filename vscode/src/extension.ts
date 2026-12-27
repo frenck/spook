@@ -75,7 +75,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     host,
     folder,
     // Nothing gets displayed before `start`, all the way below.
-    (remote, away) => screen.update(remote, away),
+    (...now) => screen.update(...now),
     {
       guard: accountGuard(context.workspaceState, {
         hasDrafts: (home) => documents.hasDrafts(home),
@@ -96,7 +96,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   const current = () => session.current;
 
   const opening = firstFolder(context, current, () => documents.hasDrafts());
-  const { connect, selecting } = homeSelection(
+  const connect = homeSelection(
     connection,
     host.desktop,
     current,
@@ -125,6 +125,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
     select,
     startup,
     connectLinked: connection.linked,
+    unready: () => screen.unready,
     recent,
     keeper,
     handoff: host.registerHandoff,
@@ -139,7 +140,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
   // Opening the configuration folder restarts the extension host. Whoever opened
   // it had the home next to the editor before that.
   async function showAgain(remote: Remote) {
-    if (selecting() || folder?.home !== remote.home) return;
+    if (connection.isOnIt() || folder?.home !== remote.home) return;
     if (await opening.goOn(remote)) connection.offer(remote);
     if (host.desktop) await openHomeTab(remote, current, true);
   }
@@ -163,6 +164,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       connection,
       current,
       away: () => screen.away,
+      unready: () => screen.unready,
       connect,
       mcpStatus: mcp.status,
       assistanceContext: documents.assistanceContext,

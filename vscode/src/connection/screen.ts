@@ -9,7 +9,7 @@ import { connectionFacts } from "./details/problem.ts";
 import { studioHome } from "./home.ts";
 import { onHomeNames } from "./home-name.ts";
 import type { Remote } from "./session.ts";
-import type { connectionStatus } from "./status-bar.ts";
+import type { connectionStatus, Unready } from "./status-bar.ts";
 
 // What a menu or a button can offer, and what the Spook of the home has to know
 // for that.
@@ -50,21 +50,29 @@ export class ConnectionScreen implements Disposable {
   private readonly names: Disposable;
   private remote?: Remote;
   private lost?: Away;
+  private noSpook?: Unready;
   private hadHome = false;
 
   constructor(parts: Parts) {
     this.parts = parts;
-    this.names = onHomeNames(() => parts.status.show(this.remote, this.lost));
+    this.names = onHomeNames(() =>
+      parts.status.show(this.remote, this.lost, this.noSpook),
+    );
   }
 
   get away() {
     return this.lost;
   }
 
-  update(remote?: Remote, away?: Away) {
+  get unready() {
+    return this.noSpook;
+  }
+
+  update(remote?: Remote, away?: Away, unready?: Unready) {
     const { status, updateDetails, updateWelcome, updateDocuments } =
       this.parts;
-    status.show(remote, away);
+    this.noSpook = unready;
+    status.show(remote, away, unready);
     void setContext("spook.reconnecting", !!away && away.state !== "stopped");
     void setContext(
       "spook.notAnswering",

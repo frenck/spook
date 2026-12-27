@@ -52,8 +52,8 @@ export async function tellNotBack(
 ) {
   if (error instanceof SetupRequired) {
     if (current())
-      void offerSetup(home, error.issue, current).then((retry) => {
-        if (retry && current()) void connect();
+      void offerSetup(home, error.issue, current).then((next) => {
+        if (next === "retry" && current()) void connect();
       });
     return;
   }

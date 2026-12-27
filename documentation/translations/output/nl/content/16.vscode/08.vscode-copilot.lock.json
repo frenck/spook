@@ -87,13 +87,14 @@
     },
     {
       "id": "your-home-through-mcp",
-      "hash": "b0996b11b7a5ad8f",
-      "source": "83b1d579a3223ad1",
+      "hash": "417587109a54cabf",
+      "source": "ee12e8f4a6ef4739",
       "glossary": {
-        "AI agent": "AI-agent"
+        "AI agent": "AI-agent",
+        "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     }
   ]
 }

@@ -41,8 +41,8 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "a0ecbe92c986ec85",
-      "source": "bcc1c9ac5bd6dfa1",
+      "hash": "694ab81ed53174d9",
+      "source": "52761e80e5ffb1b7",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "automation": "automazione",
@@ -56,7 +56,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     },
     {
       "id": "next-time",
@@ -81,16 +81,19 @@
     },
     {
       "id": "in-studio-code-server",
-      "hash": "25b880c493bbb1df",
-      "source": "c56dbf7c2c97b0c4",
+      "hash": "b516a6ade70cbb9b",
+      "source": "4742828b5589e473",
       "glossary": {
         "automation": "automazione",
         "dashboard": "plancia",
+        "restart": "riavviare",
         "scene": "scena",
-        "script": "script"
+        "script": "script",
+        "sidebar": "barra laterale",
+        "template": "modello"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-27"
     },
     {
       "id": "in-your-browser",

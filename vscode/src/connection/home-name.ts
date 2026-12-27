@@ -7,6 +7,7 @@ import {
   type Home,
   homeHost,
   homeURL,
+  studioHome,
 } from "./home.ts";
 
 // What a home is called. There is one rule, and every text uses it: the name,
@@ -110,6 +111,14 @@ const compared = (name: string) => name.normalize("NFKC").toLowerCase();
 // Only an address, until the person connected to it or gave it a name.
 export function hasName(home: string) {
   return nameBesideAddress(home) !== homeAddress(home);
+}
+
+// For a text about Spook in a home. The app has a Spook of its own, so until its
+// home said what it is called, that one is just Home Assistant.
+export function nameForSpook(home: string) {
+  return home === studioHome && !hasName(home)
+    ? "Home Assistant"
+    : homeName(home);
 }
 
 // The other homes here that show the same name.

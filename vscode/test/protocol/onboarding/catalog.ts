@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 import type { EditorClient } from "../../../src/protocol/client.ts";
 
 export const summary = {
@@ -15,10 +17,13 @@ export const summary = {
 export const version = "6.1.0";
 export const homeassistant = "2026.12.1";
 
-export function marketplace() {
+// Home Assistant keeps for each user whether they accepted what the Marketplace
+// says about custom integrations. The apps are all the same user, and nobody can
+// accept anything as that one.
+export function marketplace({ accepted = true } = {}) {
   const calls: unknown[] = [];
   const info = {
-    warning_accepted: true,
+    warning_accepted: accepted,
     stage: "running",
     disabled_reason: null,
   };
@@ -45,6 +50,7 @@ export function marketplace() {
     type: string,
     fields?: Record<string, unknown>,
   ) => {
+    assert.notEqual(type, "marketplace/warning/accept", "that is for a person");
     calls.push({ type, ...fields });
     return responses[type] as T;
   };

@@ -5,6 +5,7 @@ import type { TextDocument } from "vscode";
 
 import type { ConfigurationSource } from "../../../src/editor/configuration/workspace.ts";
 import { fakeModule, fakeVscode } from "../../fake-vscode.ts";
+import { turns } from "../../wait-for.ts";
 
 const { workspace, languages, commands, Disposable } = fakeVscode();
 
@@ -58,6 +59,7 @@ function host(
     selected.push(doc.uri.path);
     return doc;
   };
+  languages.getLanguages = async () => ["plaintext", "yaml", "esphome"];
   languages.match = ({ pattern }: { pattern: string }, doc: TextDocument) =>
     pattern === "**/*.yaml" ||
     pattern === "**/" + doc.uri.path ||
@@ -198,7 +200,7 @@ test("recognized files default to Home Assistant YAML once per document independ
   providers.dispose();
 });
 
-test("folder opt-outs and matching file associations preserve ordinary YAML", () => {
+test("folder opt-outs and matching file associations preserve ordinary YAML", async () => {
   const { providers, open, selected, optOut, associations } = host();
   optOut.add("package.yaml");
   associations.set("configuration.yaml", { "*.yaml": "yaml" });
@@ -206,7 +208,38 @@ test("folder opt-outs and matching file associations preserve ordinary YAML", ()
   associations.set("/home/scripts.yaml", { "/home/scripts.yaml": "yaml" });
   associations.set("automations.yaml", { "*.json": "json" });
   for (const file of [...optOut, ...associations.keys()]) open(file);
+  await turns();
   assert.deepEqual(selected, ["automations.yaml"]);
+  providers.dispose();
+});
+
+test("an association with a language that is gone counts for nothing", async () => {
+  const { providers, open, selected, associations } = host();
+  // Without the extension it came from, VS Code shows these as plain text.
+  associations.set("configuration.yaml", { "*.yaml": "home-assistant" });
+  // One that does exist still wins, whatever else matches.
+  associations.set("lamp.yaml", {
+    "*.yaml": "home-assistant",
+    "lamp.yaml": "esphome",
+  });
+  associations.set("notes.yaml", { "*.yaml": "plaintext" });
+  for (const file of associations.keys()) open(file, "plaintext");
+  await turns();
+  assert.deepEqual(selected, ["configuration.yaml"]);
+  providers.dispose();
+});
+
+test("a language that is chosen, or a file that is closed, while Spook looks stays so", async () => {
+  const { providers, open, selected, associations } = host();
+  associations.set("configuration.yaml", { "*.yaml": "home-assistant" });
+  associations.set("scripts.yaml", { "*.yaml": "home-assistant" });
+  associations.set("scenes.yaml", { "*.yaml": "home-assistant" });
+  Object.assign(open("configuration.yaml").doc, { languageId: "esphome" });
+  // Ordinary YAML is a choice as well, from plain text.
+  Object.assign(open("scenes.yaml", "plaintext").doc, { languageId: "yaml" });
+  Object.assign(open("scripts.yaml").doc, { isClosed: true });
+  await turns();
+  assert.deepEqual(selected, []);
   providers.dispose();
 });
 

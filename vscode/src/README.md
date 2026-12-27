@@ -25,6 +25,8 @@ On a computer, every request to a home goes through `desktop/pass.ts`: `homeFetc
 6. You type. VS Code asks the providers that registered for that kind of file. They ask `resolveSource` (`editor/sources.ts`) which text this is and what its home knows, and get a `CompletionSource`.
 7. The provider reads what it needs from `HomeData` (`editor/home/home-data.ts`), which asks the home once and remembers the answer for a while. If the text is still the same when the answer is there, you see the suggestion.
 
+No Spook in that home? The status bar says so. Once a person asked and went to Home Assistant to install it, `connection/waiting.ts` looks every few seconds whether it is there, and the connection goes on by itself.
+
 When a home drops out, the same path runs with an `Away` instead of a connection. What was on the screen stays, and says from when it is.
 
 ## Where to find what

@@ -8,6 +8,6 @@ Connettiti senza SSH, Samba o una copia locale. Servono un account amministrator
 
 ## Configurazione locale
 
-Apri la cartella che contiene `configuration.yaml`. Scegli **Collega cartella…** per ricevere suggerimenti dalla tua casa o **Resta offline** per lavorare in locale.
+Apri la cartella che contiene `configuration.yaml`. Scegli **Collega cartella…** per ricevere suggerimenti dalla tua casa o **Resta offline** per lavorare in locale. In Studio Code Server, la tua configurazione è già collegata alla tua casa.
 
 [Ti piace Spook? Lascia una stella su GitHub](https://github.com/frenck/spook)

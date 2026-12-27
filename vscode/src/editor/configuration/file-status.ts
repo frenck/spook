@@ -1,6 +1,7 @@
 import type { LanguageStatusItem } from "vscode";
 
-import { homeName } from "../../connection/home-name.ts";
+import { homeName, nameForSpook } from "../../connection/home-name.ts";
+import { type Unready, unreadyText } from "../../connection/status-bar.ts";
 import { listText, t } from "../../i18n.ts";
 import { blueprintDomain } from "./paths.ts";
 import type { ConfigurationSource } from "./workspace.ts";
@@ -60,38 +61,47 @@ type FolderState = {
   active: boolean;
   // Whether Spook checks the targets in this file with that home.
   targets: boolean;
+  // A home that answers, but has no Spook running.
+  unready?: Unready;
 };
 
-export function folderStatus({
-  mounted,
-  home,
-  active,
-  targets,
-}: FolderState): Pick<LanguageStatusItem, "text" | "command"> & {
+export function folderStatus(folder: FolderState): Pick<
+  LanguageStatusItem,
+  "text" | "command"
+> & {
   connection: string;
 } {
-  const state = linkStatus(home, active, targets);
-  if (!mounted) return state;
+  const state = linkStatus(folder);
+  if (!folder.mounted) return state;
   return {
     text: "$(remote) Spook · " + t("Remote YAML"),
-    connection: home
+    connection: folder.home
       ? state.connection
       : t("These files are on the home itself."),
     command: undefined,
   };
 }
 
-function linkStatus(
-  home: string | undefined,
-  active: boolean,
-  targets: boolean,
-) {
+function linkStatus({ home, active, targets, unready }: FolderState) {
   if (!home)
     return {
       text: "$(file-code) Spook · " + t("Local YAML"),
       connection: t("Link this folder to use suggestions from Home Assistant."),
       command: { command: "spook.linkConfiguration", title: t("Link Folder…") },
     };
+
+  // Nothing is wrong with the link, so this says what the status bar says.
+  const reason = unready?.place.home === home && unreadyText(unready);
+  if (reason)
+    return {
+      text: "$(info) Spook · " + reason.state,
+      connection: t(
+        "{0} needs Spook to give you suggestions.",
+        nameForSpook(home),
+      ),
+      command: { command: "spook.connection", title: reason.step },
+    };
+
   if (!active)
     return {
       text: "$(debug-pause) Spook · " + t("Link paused"),

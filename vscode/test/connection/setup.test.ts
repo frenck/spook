@@ -16,7 +16,7 @@ test("the name of a home never becomes a link in the question about its setup", 
   window.showInformationMessage = (message: string) =>
     void messages.push(message);
 
-  assert.equal(await offerSetup(home, "disabled", () => true), false);
+  assert.equal(await offerSetup(home, "disabled", () => true), undefined);
   assert.match(messages[0], /^Lamp .* · Spook is disabled/);
   assert.doesNotMatch(messages[0], messageLink);
 });

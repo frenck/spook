@@ -9,7 +9,8 @@ import {
   workspace,
 } from "vscode";
 
-import { type Address, studioHome } from "../home.ts";
+import { browserTab } from "../browser.ts";
+import { type Address, loopback, studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
 import type { Remote } from "../session.ts";
 import { watchMcp } from "./availability.ts";
@@ -146,10 +147,16 @@ export function registerMcp(
     if (loaded === false) return { status: inactive ? "inactive" : "missing" };
     if (proxy && remote.home !== studioHome && !proxy.ready(remote))
       return { status: "signin" };
-    const home =
-      remote.home === studioHome
-        ? workspace.getConfiguration("spook.studio").get<Address>("browserUrl")
-        : remote.address;
+    let home: Address | undefined = remote.address;
+    if (remote.home === studioHome) {
+      const settings = workspace.getConfiguration("spook.studio");
+      home = settings.get<Address>("browserUrl");
+      if (!home) {
+        home = await browserTab();
+        // The computer of the person. From inside the app, that is the app.
+        if (home && loopback(new URL(home))) return { status: "internal" };
+      }
+    }
     if (!home) return { status: "studio" };
     const address = mcpAddress(home, remote.client.homeassistant);
     if ("skipped" in address) return { status: address.skipped };

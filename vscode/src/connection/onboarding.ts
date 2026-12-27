@@ -7,11 +7,8 @@ import {
   type FlowRequest,
 } from "../protocol/onboarding/config-flow.ts";
 import { install, lookup } from "../protocol/onboarding/marketplace.ts";
-import {
-  diagnoseSetup,
-  type SetupHandler,
-  SetupRequired,
-} from "../protocol/setup.ts";
+import { type SetupHandler, setupIssue } from "../protocol/setup.ts";
+import { answerLost } from "../protocol/values.ts";
 import { type Address, displayName, studioHome } from "./home.ts";
 
 // The home of the app has no address to show, so its own name has to do.
@@ -70,8 +67,16 @@ export function setup(
         );
         if (stopped()) return "cancel";
         if (result === "created") return "retry";
-        return guided || result === "manual" ? "manual" : "cancel";
+        if (guided) return "manual";
+        if (result === "cancelled") return "cancel";
+        // Home Assistant also refuses when somebody did it there meanwhile.
+        const now = await setupIssue(request);
+        return now?.issue === "unconfigured" ? "manual" : "retry";
       }
+
+      // Every app is the same user to Home Assistant. Accepting what the
+      // Marketplace says about custom integrations is up to a person.
+      if (address === studioHome) return "manual";
 
       // Cancellation during a Marketplace read must also prevent the next write.
       const guarded: EditorClient["request"] = (type, fields) => {
@@ -101,18 +106,16 @@ export function setup(
       )
         return !stopped() && guided ? "manual" : "cancel";
 
-      try {
-        await diagnoseSetup(guarded);
-        return "manual";
-      } catch (error) {
-        if (!(error instanceof SetupRequired && error.issue === "missing"))
-          throw error;
-      }
+      if ((await setupIssue(guarded))?.issue !== "missing") return "manual";
       if (!(await noEntries())) return stopped() ? "cancel" : "manual";
       await install(guarded, offer);
       return stopped() ? "cancel" : "retry";
-    } catch {
-      return stopped() ? "cancel" : "manual";
+    } catch (error) {
+      if (stopped()) return "cancel";
+      // Home Assistant can restart right after a step, and nobody can go on
+      // there until it is back. Not every connection notices that it is gone.
+      if (answerLost(error)) throw error;
+      return "manual";
     }
   };
 }

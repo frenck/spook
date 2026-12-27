@@ -14,7 +14,8 @@ const { browserHome, openHome } =
 const { openHomeTab, openTab } =
   await import("../../src/connection/integrated-browser.ts");
 
-function studio(saved?: string, entered?: string) {
+// `page` is what the browser says about something on this computer.
+function studio(saved?: string, entered?: string, page?: string) {
   const writes: unknown[][] = [];
   const opened: string[] = [];
   let prompts = 0;
@@ -30,6 +31,7 @@ function studio(saved?: string, entered?: string) {
       },
     };
   };
+  env.asExternalUri = async (uri: string) => page ?? uri;
   window.showInputBox = async () => {
     prompts++;
     return entered;
@@ -51,6 +53,47 @@ test("Studio keeps a saved browser path prefix without prompting or rewriting it
   assert.deepEqual(h.opened, ["https://example.org/proxy/home/"]);
   assert.deepEqual(h.writes, []);
   assert.equal(h.prompts(), 0);
+});
+
+const session = "api/hassio_ingress/" + "s".repeat(43) + "/proxy/8123/";
+
+test("Studio takes the address from the page it is in, without asking or saving", async () => {
+  for (const base of [
+    "https://example.org/",
+    "https://example.org/proxy/home/",
+    "http://homeassistant.local:8123/",
+  ]) {
+    const h = studio(undefined, undefined, base + session);
+    assert.equal(await browserHome(studioHome), base);
+    await openHome(studioHome);
+    assert.deepEqual(h.opened, [base]);
+    assert.deepEqual(h.writes, []);
+    assert.equal(h.prompts(), 0);
+  }
+});
+
+test("a saved browser address goes before the one of the page", async () => {
+  const saved = "https://example.org/";
+  studio(saved, undefined, "https://other.example/" + session);
+  assert.equal(await browserHome(studioHome), saved);
+});
+
+test("Studio still asks when the page does not say where Home Assistant is", async () => {
+  // The app on its own port, an address nobody can use, and no answer at all.
+  for (const page of [
+    "http://homeassistant.local:1337/proxy/8123/",
+    "nonsense/" + session,
+  ]) {
+    const h = studio(undefined, undefined, page);
+    assert.equal(await browserHome(studioHome), undefined);
+    assert.equal(h.prompts(), 1);
+  }
+  const h = studio();
+  env.asExternalUri = async () => {
+    throw new Error("private");
+  };
+  assert.equal(await browserHome(studioHome), undefined);
+  assert.equal(h.prompts(), 1);
 });
 
 test("Studio saves a manually entered browser prefix in user settings", async () => {

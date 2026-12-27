@@ -18,8 +18,8 @@ export function activate(context: ExtensionContext) {
   const { disconnect, depart } = register(context, {
     desktop: false,
     registerHandoff: registerWebHandoff,
-    async signIn(home, signal, stage) {
-      return access(home.home, await signIn(home, signal, stage));
+    async signIn(home, signal, stage, _notice, offer) {
+      return access(home.home, await signIn(home, signal, stage, offer));
     },
     savedHomes: async () => sessions.homes(),
     renameHome: async (home) => renameWebHome(sessions, home),

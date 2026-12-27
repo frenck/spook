@@ -1,7 +1,5 @@
 import { ProgressLocation, window } from "vscode";
 
-import { t } from "../i18n.ts";
-
 // Most homes answer before the person wonders whether something happens.
 const patience = 400;
 
@@ -10,7 +8,7 @@ export type ConnectingNotice = { show(): void; hide(): void };
 // One notice for the whole way to a home. It goes away while the browser or a
 // question has the floor, so only one thing at a time asks for attention.
 export function connectingNotice(
-  name: string,
+  title: string,
   cancel: () => void,
 ): ConnectingNotice {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -24,7 +22,7 @@ export function connectingNotice(
         void window.withProgress(
           {
             location: ProgressLocation.Notification,
-            title: t("Connecting to {0}…", name),
+            title,
             cancellable: true,
           },
           (_, token) => {

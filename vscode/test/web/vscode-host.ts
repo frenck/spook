@@ -15,10 +15,13 @@ export type Host = {
   warnings: string[];
   errors: string[];
   titles: string[];
-  inputs: { validate?: (value: string) => string | undefined }[];
+  inputs: {
+    validate?: (value: string) => string | undefined;
+    closed: boolean;
+  }[];
   resolved: string;
   warningChoice?: string;
-  tokenInput?: string;
+  tokenInput?: string | Promise<string>;
   openExternal: (target: unknown) => boolean;
   cancel: () => void;
 };
@@ -40,8 +43,10 @@ fakeVscode({
       host.warnings.push(message);
       return host.warningChoice;
     },
-    async showInputBox({ validateInput }) {
-      host.inputs.push({ validate: validateInput });
+    async showInputBox({ validateInput }, cancellation) {
+      const input = { validate: validateInput, closed: false };
+      cancellation.onCancellationRequested(() => (input.closed = true));
+      host.inputs.push(input);
       return host.tokenInput;
     },
     async withProgress({ title }, task) {

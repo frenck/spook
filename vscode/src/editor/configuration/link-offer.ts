@@ -160,12 +160,19 @@ async function inspectRoot(folder: WorkspaceFolder) {
   }
 }
 
+// The person wants this folder without a home. That stays when the folder leaves
+// the workspace and comes back.
+export function offlineKey(uri: string) {
+  return "spook.configurationOffline:" + uri;
+}
+
 export function linkOffer(
   context: ExtensionContext,
-  linked: (folder: WorkspaceFolder) => boolean,
+  // It has a home, or somebody said that it has none.
+  settled: (folder: WorkspaceFolder) => boolean,
   configure: (folder: WorkspaceFolder) => Promise<void>,
 ) {
-  const state = context.workspaceState;
+  const { workspaceState: state } = context;
   // A re-added folder can have the same URI as a removed root. Keep scan
   // decisions on the folder instance, and only explicit offline choices by URI.
   const scanned = new Map<WorkspaceFolder, "retryable" | "seen">();
@@ -177,14 +184,13 @@ export function linkOffer(
     // Only local projects need an automatic offer. Remote providers may
     // have a configuration.yaml of their own, including the connected home.
     if (folder.uri.scheme !== "file") return;
-    const id = folder.uri.toString();
-    const key = "spook.configurationOffline:" + id;
+    const key = offlineKey(folder.uri.toString());
     const eligible = () =>
       !disposed &&
       pending === folder &&
       workspace.workspaceFolders?.includes(folder) &&
       current(folder) &&
-      !linked(folder) &&
+      !settled(folder) &&
       !state.get(key);
     if (!eligible()) return;
     // A create event may arrive while the first stat is still in flight.

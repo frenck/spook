@@ -5,6 +5,8 @@ import { setImmediate } from "node:timers/promises";
 
 import type { PendingLogin } from "../../src/connection/controller.ts";
 import type { Home } from "../../src/connection/home.ts";
+import type { Offer } from "../../src/connection/host.ts";
+import { mayPass } from "../../src/connection/reconnect.ts";
 import type { WebSessions } from "../../src/web/sessions.ts";
 import { deferred } from "../wait-for.ts";
 import {
@@ -85,8 +87,9 @@ function setup(t: TestContext) {
       home: Home,
       signal?: AbortSignal,
       stage?: (login: PendingLogin) => void,
+      offer?: Offer,
     ) {
-      if (stage) return signIn(home, signal, stage);
+      if (stage) return signIn(home, signal, stage, offer);
       let login: PendingLogin | undefined;
       const token = await signIn(home, signal, (session) => {
         login = session;
@@ -238,6 +241,29 @@ test("offer the manual token when the browser cannot read the answer", async (t)
 
   assert.equal(await signIn({ home }), jwt);
   assert.match(host.warnings[0], /could not read the answer/);
+});
+
+test("the manual token is an offer, and its input closes when that is over", async (t) => {
+  network(t, tokens);
+  const { host, signIn } = setup(t);
+  host.openExternal = () => false;
+  host.warningChoice = "Paste Access Token";
+  const input = deferred<string>();
+  host.tokenInput = input.promise;
+  const controller = new AbortController();
+  let offers = 0;
+  const offer: Offer = (answer) => {
+    offers++;
+    return answer;
+  };
+  const signingIn = signIn({ home }, controller.signal, () => {}, offer);
+  await setImmediate();
+  assert.deepEqual([offers, host.inputs[0].closed], [1, false]);
+
+  controller.abort();
+  assert.equal(host.inputs[0].closed, true);
+  input.resolve(jwt);
+  assert.equal(await signingIn, undefined);
 });
 
 test("offer the manual token when Home Assistant refuses", async (t) => {
@@ -394,6 +420,30 @@ test("a server outage preserves the session for a silent retry", async (t) => {
   assert.equal(await sessions.refresh(home), "fresh");
   assert.equal(host.opened.length, 1);
 });
+
+for (const [how, respond] of [
+  ["an error of a proxy", () => answer({}, 503)],
+  [
+    "no answer",
+    () => {
+      throw new TypeError("Failed to fetch");
+    },
+  ],
+] as [string, () => Response][]) {
+  test(`a new sign-in survives a restart that gives ${how}`, async (t) => {
+    network(t, (fields) =>
+      fields.get("grant_type") === "refresh_token" ? respond() : tokens(fields),
+    );
+    const { host, signIn } = setup(t);
+    browser(host, (state) => ["code=good&state=" + state]);
+    let login!: PendingLogin;
+    await signIn({ home }, undefined, (staged) => (login = staged));
+    await assert.rejects(
+      login.renew!(new AbortController().signal),
+      (error: Error) => mayPass(error),
+    );
+  });
+}
 
 // A signed-in tab, on a home that takes its time to answer a refresh.
 async function slowRefresh(t: TestContext) {

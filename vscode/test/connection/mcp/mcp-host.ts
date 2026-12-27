@@ -1,7 +1,7 @@
 import { fakeVscode } from "../../fake-vscode.ts";
 
 // Load the real provider against a small in-memory VS Code API.
-export const { commands, workspace, lm } = fakeVscode({
+export const { commands, env, workspace, lm } = fakeVscode({
   McpHttpServerDefinition: class {
     constructor(label: string, uri: any, headers: any, version: any) {
       Object.assign(this, { label, uri, headers, version });
@@ -13,6 +13,7 @@ export const { commands, workspace, lm } = fakeVscode({
       path: [uri.path, ...parts].join("/"),
     }),
   },
+  env: {},
   lm: {},
 });
 

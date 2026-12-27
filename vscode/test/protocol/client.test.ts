@@ -912,6 +912,12 @@ test("the log has failed and slow requests, without what was asked or answered",
   assert.match(lines[0], /: trace\/get took 6200 ms$/);
   assert.equal(lines[1], "Other: other failed: unknown_command, after 100 ms");
 
+  // Asked for every few seconds until somebody installed Spook.
+  const missing = assert.rejects(client.request("manifest/get"));
+  h.failure(5, "not_found");
+  await missing;
+  assert.equal(lines.length, 2);
+
   // What was still open when the connection went has no line of its own.
   const open = assert.rejects(client.request("get_states"));
   client.close();

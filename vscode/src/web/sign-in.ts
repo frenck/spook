@@ -13,6 +13,7 @@ import {
   homeURL,
   plainLAN,
 } from "../connection/home.ts";
+import type { Offer } from "../connection/host.ts";
 import { manualToken } from "../connection/manual-token.ts";
 import {
   authorizeUrl,
@@ -21,14 +22,9 @@ import {
 } from "../connection/oauth-callback.ts";
 import { t } from "../i18n.ts";
 import { callbackFor } from "./callback.ts";
-import {
-  challengeFor,
-  exchangeCode,
-  randomToken,
-  refreshAccessToken,
-} from "./oauth.ts";
+import { challengeFor, exchangeCode, randomToken } from "./oauth.ts";
 import { Cancelled, SignInProblem } from "./problem.ts";
-import { WebSessions } from "./sessions.ts";
+import { freshToken, WebSessions } from "./sessions.ts";
 
 type Pending = {
   state: string;
@@ -203,6 +199,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     requested: Home,
     signal: AbortSignal | undefined,
     stage: (session: PendingLogin) => void,
+    offer: Offer = (answer) => answer,
   ) {
     if (disposed || signal?.aborted) return;
     let home: Address;
@@ -244,13 +241,15 @@ export function registerWebSignIn(context: ExtensionContext) {
       } catch (error) {
         const reason: unknown = controller.signal.reason ?? error;
         if (reason instanceof Cancelled || !current()) return;
-        const token = await manualToken(
-          home,
-          t("Sign-in in the browser did not work. ") +
-            (reason instanceof SignInProblem
-              ? reason.message
-              : t("Something went wrong.")),
-          { confirmDestination: false, current },
+        const token = await offer(
+          manualToken(
+            home,
+            t("Sign-in in the browser did not work. ") +
+              (reason instanceof SignInProblem
+                ? reason.message
+                : t("Something went wrong.")),
+            { confirmDestination: false, current, signal },
+          ),
         );
         return current() ? token : undefined;
       }
@@ -280,8 +279,7 @@ export function registerWebSignIn(context: ExtensionContext) {
         discard() {
           if (finish()) sessions.discard(home, refreshToken);
         },
-        renew: (signal) =>
-          refreshAccessToken(home, { clientId, refreshToken }, { signal }),
+        renew: (signal) => freshToken(home, { clientId, refreshToken }, signal),
       };
       staged = candidate;
       signal?.addEventListener("abort", candidate.discard, { once: true });

@@ -8,6 +8,6 @@ Conecte-se sem SSH, Samba ou uma cópia local. Você precisa de uma conta de adm
 
 ## Configuração local
 
-Abra a pasta que contém `configuration.yaml`. Escolha **Vincular pasta…** para receber sugestões da sua casa ou **Manter offline** para trabalhar localmente.
+Abra a pasta que contém `configuration.yaml`. Escolha **Vincular pasta…** para receber sugestões da sua casa ou **Manter offline** para trabalhar localmente. No Studio Code Server, sua configuração já está vinculada à sua casa.
 
 [Gosta do Spook? Dê uma estrela no GitHub](https://github.com/frenck/spook)

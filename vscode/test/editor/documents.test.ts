@@ -252,7 +252,7 @@ test("this window saves something", async () => {
 });
 
 test("the configuration files change", async () => {
-  const [, , , , relinked] = given("registerLinkedEditor");
+  const [, , { changed: relinked }] = given("registerLinkedEditor");
   const [, , { onChange, onRefresh }] = given("registerConfiguration");
   const read = [
     "registerNavigationChecks(undefined)",

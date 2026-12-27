@@ -70,10 +70,16 @@ function fileFormatter(
   );
 }
 
+const isPlain = ({ languageId }: TextDocument) =>
+  languageId === "yaml" || languageId === "plaintext";
+
 // A file association can deliberately select ordinary YAML. Check the
 // configured glob even if VS Code would infer that language from the suffix.
-function selectLanguage(doc: TextDocument) {
-  if (doc.languageId !== "yaml" && doc.languageId !== "plaintext") return;
+// An association also stays behind when the extension with its language goes.
+// VS Code then opens the file as plain text, which nobody chose.
+async function selectLanguage(doc: TextDocument) {
+  const { languageId } = doc;
+  if (!isPlain(doc)) return;
   if (
     !workspace
       .getConfiguration("spook.yaml", doc.uri)
@@ -83,14 +89,18 @@ function selectLanguage(doc: TextDocument) {
   const associations = workspace
     .getConfiguration("files", doc.uri)
     .get<Record<string, string>>("associations", {});
-  for (const glob of Object.keys(associations)) {
+  const chosen = Object.keys(associations).filter((glob) => {
     const pattern = glob.includes("/") ? glob : "**/" + glob;
-    if (languages.match({ pattern }, doc)) return;
+    return languages.match({ pattern }, doc);
+  });
+  if (chosen.length) {
+    const known = await languages.getLanguages();
+    if (chosen.some((glob) => known.includes(associations[glob]))) return;
+    // What a person chose in the meantime wins, ordinary YAML too.
+    if (doc.isClosed || doc.languageId !== languageId) return;
   }
-  void languages.setTextDocumentLanguage(doc, "spook-yaml").then(
-    undefined,
-    () => undefined, // The editor may have closed during the switch.
-  );
+
+  await languages.setTextDocumentLanguage(doc, "spook-yaml");
 }
 
 // Register only for recognized files. A global YAML provider can displace
@@ -110,7 +120,8 @@ export function fileProviders(
     if (!source || doc.isClosed) return remove(doc);
     if (!initialized.has(doc)) {
       initialized.add(doc);
-      selectLanguage(doc);
+      // The editor may have closed during the switch.
+      void selectLanguage(doc).catch(() => undefined);
     }
     if (registrations.has(doc) || /[[\]{}*?]/.test(source.path)) return;
     const local: ConfigurationFile = {

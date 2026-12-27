@@ -43,7 +43,7 @@ export function registerBindings(
   projects: ConfigurationProjects,
   host: LinkHost,
 ) {
-  const { current } = host;
+  const { current, unready } = host;
   const links = new FolderLinks(context, projects, {
     ...host,
     changed() {
@@ -112,6 +112,7 @@ export function registerBindings(
       home,
       active,
       targets,
+      unready: unready(),
     });
 
     status.text = text;

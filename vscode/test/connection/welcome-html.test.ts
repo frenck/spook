@@ -170,3 +170,11 @@ test("each place only offers what works there", () => {
 test("the ghost is not there next to bad news", () => {
   assert.match(html("desktop"), /\.away \.mascot\{visibility:hidden\}/);
 });
+
+test("only a computer and a browser promise an install on the way", () => {
+  const onTheWay = /Spook can be installed on the way/;
+  assert.match(html("desktop"), onTheWay);
+  assert.match(html("web"), onTheWay);
+  assert.doesNotMatch(html("studio"), onTheWay);
+  assert.match(html("studio"), /You install it there, in the Marketplace/);
+});

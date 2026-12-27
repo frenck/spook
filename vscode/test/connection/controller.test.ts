@@ -270,7 +270,7 @@ test("inactive Studio integration offers a check without blocking startup or ope
     message: string,
     action: { title: string },
   ) => {
-    assert.match(message, /Studio Code Server.*isn’t running/);
+    assert.match(message, /Home Assistant · Spook isn’t running/);
     assert.equal(action.title, "Check Integration");
     notices++;
     return new Promise<string>((resolve) => {
@@ -319,7 +319,7 @@ test("disconnecting lets go of a setup offer that nobody answered", async () => 
   assert.deepEqual(controller.calls, [studioHome]);
 });
 
-test("Studio offers setup once somebody connects, and waits for explicit setup and retry", async () => {
+test("Studio offers setup once somebody connects, and goes on after it by itself", async () => {
   const links: string[] = [];
   workspace.getConfiguration = () => ({
     get: () => "https://home.example/ha/",
@@ -354,23 +354,18 @@ test("Studio offers setup once somebody connects, and waits for explicit setup a
   assert.equal(notices.length, 1);
   assert.match(
     notices[0].message,
-    /Studio Code Server.*installed.*Finish setup/,
+    /Home Assistant · .*installed.*Finish setup/,
   );
   assert.deepEqual(notices[0].actions, ["Set Up Spook", "Retry Connection"]);
   assert.deepEqual(links, []);
   choose("Set Up Spook");
-  await setImmediate();
+  await connecting;
   assert.deepEqual(links, [
     "https://home.example/ha/config/integrations/dashboard/add?domain=spook",
   ]);
-  assert.equal(attempts, 2);
-  assert.equal(notices.length, 2);
-  assert.deepEqual(notices[1].actions, ["Retry Connection"]);
-  choose("Retry Connection");
-  await connecting;
   assert.equal(attempts, 3);
   assert.equal(controller.session.current?.home, studioHome);
-  assert.equal(notices.length, 2);
+  assert.equal(notices.length, 1);
 });
 
 const linkedCases = [

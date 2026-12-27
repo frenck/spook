@@ -103,13 +103,13 @@
     },
     {
       "id": "files-and-formatting",
-      "hash": "dace4097df3b5d50",
-      "source": "87999bfa2ec6fca6",
+      "hash": "b58f74b4bf3525fa",
+      "source": "94720e436765ab0d",
       "glossary": {
         "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-24"
+      "date": "2026-12-27"
     },
     {
       "id": "drafts-and-dashboards",
@@ -142,13 +142,13 @@
     },
     {
       "id": "sidebar-and-browser",
-      "hash": "68163be9e7f88801",
-      "source": "e96096d524170188",
+      "hash": "991ac2f763e98f05",
+      "source": "5efdf2233b2c2366",
       "glossary": {
         "sidebar": "サイドバー"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-27"
     },
     {
       "id": "the-rest",
