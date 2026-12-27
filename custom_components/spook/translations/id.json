@@ -321,6 +321,150 @@
                     "description": "Hanya dipicu ketika salah satu orang ini masuk. Kosongkan untuk siapa saja. Orang tersebut harus punya akun pengguna yang ditautkan, jika tidak, tidak ada yang bisa dicocokkan."
                 }
             }
+        },
+        "rain_expected": {
+            "name": "Hujan diperkirakan",
+            "description": "Dipicu ketika prakiraan mulai menunjukkan hujan dalam rentang waktu. Tanpa jumlah atau peluang, hujan apa pun dalam prakiraan dihitung. Hujan berarti segala bentuk curah hujan, termasuk salju dan hujan es.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Dipicu untuk setiap entitas cuaca, untuk yang pertama memperkirakannya, atau sekali ketika semuanya memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "amount": {
+                    "name": "Jumlah di atas",
+                    "description": "Hanya hujan yang lebih dari jumlah ini yang dihitung."
+                },
+                "chance": {
+                    "name": "Peluang di atas",
+                    "description": "Hanya hujan dengan peluang lebih tinggi dari ini yang dihitung. Jika keduanya diisi, satu slot waktu prakiraan harus memenuhi keduanya."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Salju diperkirakan",
+            "description": "Dipicu ketika prakiraan mulai menunjukkan salju dalam rentang waktu, berdasarkan cuaca yang diberikan prakiraan untuk setiap slot waktu.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Dipicu untuk setiap entitas cuaca, untuk yang pertama memperkirakannya, atau sekali ketika semuanya memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Guntur diperkirakan",
+            "description": "Dipicu ketika prakiraan mulai menunjukkan guntur dalam rentang waktu, berdasarkan cuaca yang diberikan prakiraan untuk setiap slot waktu.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Dipicu untuk setiap entitas cuaca, untuk yang pertama memperkirakannya, atau sekali ketika semuanya memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Suhu diperkirakan",
+            "description": "Dipicu ketika prakiraan mulai menunjukkan suhu yang memenuhi ambang dalam rentang waktu. Panas hari ini, beku malam ini.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Dipicu untuk setiap entitas cuaca, untuk yang pertama memperkirakannya, atau sekali ketika semuanya memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "threshold": {
+                    "name": "Ambang",
+                    "description": "Di atas: ada saat dalam rentang waktu ketika nilainya melewati ambang. Di bawah: ada saat ketika nilainya turun di bawah ambang. Dalam rentang: nilainya tetap dalam rentang sepanjang waktu. Di luar rentang: ada saat ketika nilainya keluar dari rentang."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Angin diperkirakan",
+            "description": "Dipicu ketika prakiraan mulai menunjukkan angin yang memenuhi ambang dalam rentang waktu. Memakai embusan angin jika ada dalam prakiraan, jika tidak, kecepatan angin.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Dipicu untuk setiap entitas cuaca, untuk yang pertama memperkirakannya, atau sekali ketika semuanya memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "threshold": {
+                    "name": "Ambang",
+                    "description": "Di atas: ada saat dalam rentang waktu ketika nilainya melewati ambang. Di bawah: ada saat ketika nilainya turun di bawah ambang. Dalam rentang: nilainya tetap dalam rentang sepanjang waktu. Di luar rentang: ada saat ketika nilainya keluar dari rentang."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV diperkirakan",
+            "description": "Dipicu ketika prakiraan mulai menunjukkan indeks UV yang memenuhi ambang dalam rentang waktu. Di atas 6 berarti saatnya memakai tabir surya.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Dipicu untuk setiap entitas cuaca, untuk yang pertama memperkirakannya, atau sekali ketika semuanya memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "threshold": {
+                    "name": "Ambang",
+                    "description": "Di atas: ada saat dalam rentang waktu ketika nilainya melewati ambang. Di bawah: ada saat ketika nilainya turun di bawah ambang. Dalam rentang: nilainya tetap dalam rentang sepanjang waktu. Di luar rentang: ada saat ketika nilainya keluar dari rentang."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Masa kering diperkirakan",
+            "description": "Dipicu ketika prakiraan mulai menunjukkan masa kering dalam rentang waktu, setidaknya selama yang Anda minta. Untuk menjemur cucian, memotong rumput, atau mengecat.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Dipicu untuk setiap entitas cuaca, untuk yang pertama memperkirakannya, atau sekali ketika semuanya memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "dry_for": {
+                    "name": "Kering setidaknya selama",
+                    "description": "Berapa lama cuaca harus tetap kering."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Cuaca diperkirakan",
+            "description": "Dipicu ketika prakiraan mulai menunjukkan nilai yang memenuhi ambang dalam rentang waktu. Untuk hal yang tidak disebut yang lain, seperti tutupan awan atau kelembapan.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Dipicu untuk setiap entitas cuaca, untuk yang pertama memperkirakannya, atau sekali ketika semuanya memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "value": {
+                    "name": "Nilai",
+                    "description": "Nilai prakiraan mana yang dilihat."
+                },
+                "threshold": {
+                    "name": "Ambang",
+                    "description": "Di atas: ada saat dalam rentang waktu ketika nilainya melewati ambang. Di bawah: ada saat ketika nilainya turun di bawah ambang. Dalam rentang: nilainya tetap dalam rentang sepanjang waktu. Di luar rentang: ada saat ketika nilainya keluar dari rentang. Dalam satuan entitas cuaca itu sendiri."
+                }
+            }
         }
     },
     "selector": {
@@ -463,6 +607,70 @@
                 "config": "Konfigurasi",
                 "diagnostic": "Diagnostik"
             }
+        },
+        "history_period": {
+            "options": {
+                "today": "Hari ini",
+                "yesterday": "Kemarin",
+                "this_week": "Minggu ini",
+                "last_week": "Minggu lalu",
+                "this_month": "Bulan ini",
+                "last_month": "Bulan lalu",
+                "this_year": "Tahun ini"
+            }
+        },
+        "history_comparison": {
+            "options": {
+                "at_least": "Paling sedikit",
+                "less_than": "Kurang dari",
+                "at_most": "Paling banyak",
+                "more_than": "Lebih dari"
+            }
+        },
+        "history_window": {
+            "choices": {
+                "in_the_last": "Rentang terakhir",
+                "period": "Periode"
+            }
+        },
+        "value_history_statistic": {
+            "options": {
+                "highest": "Tertinggi",
+                "lowest": "Terendah",
+                "average": "Rata-rata",
+                "usage": "Pemakaian"
+            }
+        },
+        "value_history_compared_to": {
+            "options": {
+                "day_before": "Sehari sebelumnya",
+                "week_before": "Seminggu sebelumnya",
+                "year_before": "Setahun sebelumnya",
+                "period_before": "Tepat sebelumnya"
+            }
+        },
+        "forecast_window": {
+            "choices": {
+                "in_the_next": "Rentang ke depan",
+                "period": "Periode"
+            }
+        },
+        "forecast_period": {
+            "options": {
+                "today": "Hari ini",
+                "tonight": "Malam ini",
+                "tomorrow": "Besok"
+            }
+        },
+        "forecast_value": {
+            "options": {
+                "humidity": "Kelembapan",
+                "cloud_coverage": "Tutupan awan",
+                "dew_point": "Titik embun",
+                "pressure": "Tekanan",
+                "apparent_temperature": "Suhu terasa",
+                "precipitation_probability": "Peluang hujan"
+            }
         }
     },
     "conditions": {
@@ -575,6 +783,268 @@
                     "description": "Hanya hitung sesi yang mendapat token akses baru dalam rentang waktu ini. Browser atau aplikasi mendapatkannya saat terhubung, atau saat membutuhkannya setelah yang terakhir habis masa berlakunya, setengah jam setelah diberikan. Jadi gunakan satu jam atau lebih. Dasbor yang hanya dibiarkan terbuka bisa jauh lebih lama tanpa token baru. Sesi tanpa catatan penggunaan tidak dihitung."
                 }
             }
+        },
+        "was": {
+            "name": "Pernah berstatus",
+            "description": "Terpenuhi ketika riwayat menunjukkan sebuah entitas pernah berada dalam status itu kapan pun dalam rentang waktu. Dengan semua, setiap entitas harus pernah.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas yang memenuhi, atau semuanya harus memenuhi."
+                },
+                "state": {
+                    "name": "Status",
+                    "description": "Status yang dicari."
+                },
+                "window": {
+                    "name": "Rentang waktu",
+                    "description": "Seberapa jauh melihat ke belakang. Riwayat disimpan 10 hari secara bawaan."
+                }
+            }
+        },
+        "time_spent": {
+            "name": "Lama waktu",
+            "description": "Terpenuhi ketika riwayat menunjukkan sebuah entitas berada dalam status itu paling sedikit, atau kurang dari, waktu tertentu dalam rentang waktu. Setiap entitas dihitung sendiri, tidak pernah dijumlahkan.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas yang memenuhi, atau semuanya harus memenuhi."
+                },
+                "state": {
+                    "name": "Status",
+                    "description": "Status yang dicari."
+                },
+                "window": {
+                    "name": "Rentang waktu",
+                    "description": "Seberapa jauh melihat ke belakang. Riwayat disimpan 10 hari secara bawaan."
+                },
+                "comparison": {
+                    "name": "Paling sedikit atau kurang dari",
+                    "description": "Apakah lama waktunya harus paling sedikit sebesar durasi, atau kurang dari itu."
+                },
+                "duration": {
+                    "name": "Durasi",
+                    "description": "Waktu yang dibandingkan, dijumlahkan sepanjang rentang waktu."
+                }
+            }
+        },
+        "how_often": {
+            "name": "Seberapa sering",
+            "description": "Terpenuhi ketika riwayat menunjukkan sebuah entitas masuk ke status itu paling sedikit, atau paling banyak, sejumlah kali tertentu dalam rentang waktu. Setiap entitas dihitung sendiri, tidak pernah dijumlahkan.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas yang memenuhi, atau semuanya harus memenuhi."
+                },
+                "state": {
+                    "name": "Status",
+                    "description": "Status yang dicari."
+                },
+                "window": {
+                    "name": "Rentang waktu",
+                    "description": "Seberapa jauh melihat ke belakang. Riwayat disimpan 10 hari secara bawaan."
+                },
+                "comparison": {
+                    "name": "Paling sedikit atau paling banyak",
+                    "description": "Apakah harus paling sedikit sebanyak itu, atau paling banyak."
+                },
+                "times": {
+                    "name": "Berapa kali",
+                    "description": "Jumlah kali yang dibandingkan."
+                }
+            }
+        },
+        "last_time": {
+            "name": "Terakhir kali",
+            "description": "Terpenuhi ketika riwayat menunjukkan terakhir kali sebuah entitas berada dalam status itu sudah lebih, atau kurang, dari waktu tertentu yang lalu. Dengan semua, setiap entitas harus memenuhinya.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas yang memenuhi, atau semuanya harus memenuhi."
+                },
+                "state": {
+                    "name": "Status",
+                    "description": "Status yang dicari."
+                },
+                "comparison": {
+                    "name": "Lebih atau kurang dari",
+                    "description": "Apakah terakhir kalinya harus lebih dari waktu yang diberikan yang lalu, atau kurang."
+                },
+                "how_long_ago": {
+                    "name": "Berapa lama yang lalu",
+                    "description": "Lama waktu yang lalu untuk dibandingkan. Riwayat disimpan 10 hari secara bawaan."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Riwayat nilai",
+            "description": "Terpenuhi ketika sebuah angka dari riwayat sensor berada di atas atau di bawah ambang. Suhu tertinggi hari ini, hujan minggu ini, lebih hangat dari kemarin. Untuk hal yang menyala atau mati, gunakan kondisi Riwayat.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas yang memenuhi, atau semuanya harus memenuhi."
+                },
+                "statistic": {
+                    "name": "Apa",
+                    "description": "Angka mana yang diambil dari rentang waktu. Pemakaian adalah untuk meteran yang angkanya terus naik, seperti energi atau hujan."
+                },
+                "window": {
+                    "name": "Rentang waktu",
+                    "description": "Seberapa jauh melihat ke belakang. Statistik terbaru tersedia per 5 menit, yang lebih lama per jam."
+                },
+                "compared_to": {
+                    "name": "Dibandingkan dengan",
+                    "description": "Bandingkan dengan rentang waktu yang lebih awal: rentang yang sama sehari, seminggu, atau setahun sebelumnya, atau yang tepat sebelumnya. Periode yang masih berjalan, seperti hari ini, dibandingkan dengan bagian yang sama dari periode sebelumnya."
+                },
+                "threshold": {
+                    "name": "Ambang",
+                    "description": "Tanpa Dibandingkan dengan, nilainya sendiri yang diperiksa. Dengan Dibandingkan dengan, selisihnya yang diperiksa: sekarang dikurangi waktu itu. Di atas 2 dengan Sehari sebelumnya berarti lebih dari 2 di atas nilai sehari sebelumnya."
+                }
+            }
+        },
+        "rain_expected": {
+            "name": "Hujan diperkirakan",
+            "description": "Terpenuhi ketika prakiraan menunjukkan hujan dalam rentang waktu. Tanpa jumlah atau peluang, hujan apa pun dalam prakiraan dihitung. Hujan berarti segala bentuk curah hujan, termasuk salju dan hujan es.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas cuaca yang memperkirakannya, atau semuanya harus memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "amount": {
+                    "name": "Jumlah di atas",
+                    "description": "Hanya hujan yang lebih dari jumlah ini yang dihitung."
+                },
+                "chance": {
+                    "name": "Peluang di atas",
+                    "description": "Hanya hujan dengan peluang lebih tinggi dari ini yang dihitung. Jika keduanya diisi, satu slot waktu prakiraan harus memenuhi keduanya."
+                }
+            }
+        },
+        "snow_expected": {
+            "name": "Salju diperkirakan",
+            "description": "Terpenuhi ketika prakiraan menunjukkan salju dalam rentang waktu, berdasarkan cuaca yang diberikan prakiraan untuk setiap slot waktu.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas cuaca yang memperkirakannya, atau semuanya harus memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                }
+            }
+        },
+        "thunder_expected": {
+            "name": "Guntur diperkirakan",
+            "description": "Terpenuhi ketika prakiraan menunjukkan guntur dalam rentang waktu, berdasarkan cuaca yang diberikan prakiraan untuk setiap slot waktu.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas cuaca yang memperkirakannya, atau semuanya harus memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                }
+            }
+        },
+        "temperature_expected": {
+            "name": "Suhu diperkirakan",
+            "description": "Terpenuhi ketika prakiraan menunjukkan suhu yang memenuhi ambang dalam rentang waktu. Panas hari ini, beku malam ini.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas cuaca yang memperkirakannya, atau semuanya harus memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "threshold": {
+                    "name": "Ambang",
+                    "description": "Di atas: ada saat dalam rentang waktu ketika nilainya melewati ambang. Di bawah: ada saat ketika nilainya turun di bawah ambang. Dalam rentang: nilainya tetap dalam rentang sepanjang waktu. Di luar rentang: ada saat ketika nilainya keluar dari rentang."
+                }
+            }
+        },
+        "wind_expected": {
+            "name": "Angin diperkirakan",
+            "description": "Terpenuhi ketika prakiraan menunjukkan angin yang memenuhi ambang dalam rentang waktu. Memakai embusan angin jika ada dalam prakiraan, jika tidak, kecepatan angin.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas cuaca yang memperkirakannya, atau semuanya harus memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "threshold": {
+                    "name": "Ambang",
+                    "description": "Di atas: ada saat dalam rentang waktu ketika nilainya melewati ambang. Di bawah: ada saat ketika nilainya turun di bawah ambang. Dalam rentang: nilainya tetap dalam rentang sepanjang waktu. Di luar rentang: ada saat ketika nilainya keluar dari rentang."
+                }
+            }
+        },
+        "uv_expected": {
+            "name": "UV diperkirakan",
+            "description": "Terpenuhi ketika prakiraan menunjukkan indeks UV yang memenuhi ambang dalam rentang waktu. Di atas 6 berarti saatnya memakai tabir surya.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas cuaca yang memperkirakannya, atau semuanya harus memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "threshold": {
+                    "name": "Ambang",
+                    "description": "Di atas: ada saat dalam rentang waktu ketika nilainya melewati ambang. Di bawah: ada saat ketika nilainya turun di bawah ambang. Dalam rentang: nilainya tetap dalam rentang sepanjang waktu. Di luar rentang: ada saat ketika nilainya keluar dari rentang."
+                }
+            }
+        },
+        "dry_expected": {
+            "name": "Masa kering diperkirakan",
+            "description": "Terpenuhi ketika prakiraan menunjukkan masa kering dalam rentang waktu, setidaknya selama yang Anda minta. Untuk menjemur cucian, memotong rumput, atau mengecat.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas cuaca yang memperkirakannya, atau semuanya harus memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "dry_for": {
+                    "name": "Kering setidaknya selama",
+                    "description": "Berapa lama cuaca harus tetap kering."
+                }
+            }
+        },
+        "weather_expected": {
+            "name": "Cuaca diperkirakan",
+            "description": "Terpenuhi ketika prakiraan menunjukkan nilai yang memenuhi ambang dalam rentang waktu. Untuk hal yang tidak disebut yang lain, seperti tutupan awan atau kelembapan.",
+            "fields": {
+                "behavior": {
+                    "name": "Perilaku",
+                    "description": "Apakah cukup salah satu entitas cuaca yang memperkirakannya, atau semuanya harus memperkirakannya."
+                },
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "value": {
+                    "name": "Nilai",
+                    "description": "Nilai prakiraan mana yang dilihat."
+                },
+                "threshold": {
+                    "name": "Ambang",
+                    "description": "Di atas: ada saat dalam rentang waktu ketika nilainya melewati ambang. Di bawah: ada saat ketika nilainya turun di bawah ambang. Dalam rentang: nilainya tetap dalam rentang sepanjang waktu. Di luar rentang: ada saat ketika nilainya keluar dari rentang. Dalam satuan entitas cuaca itu sendiri."
+                }
+            }
         }
     },
     "config": {
@@ -636,7 +1106,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Saya sudah masuk 👻\n\nBeri saya beberapa menit untuk melihat-lihat. Mungkin saya akan menemukan beberapa hal. Semuanya memang sudah ada sebelumnya. Tidak ada yang rusak hari ini. Anda bisa menemukannya di [Perbaikan](/config/repairs).\n\nIngin tahu bagaimana kondisi rumah Anda, lengkap dengan angka? [Buka panel saya](/spook). Nanti, Anda bisa menemukannya sebagai **Spook** di bilah samping. Tidak ada di sana? Buka **Pengaturan** > **Perangkat & layanan** > **Spook**, lalu pilih **Pengaturan Spook**.\n\nBaru mengenal saya? [Sepuluh menit pertama Anda]({documentation_url}/usage) mengajak Anda berkeliling."
+            "welcome": "Saya sudah masuk 👻\n\nBeri saya beberapa menit untuk melihat-lihat. Mungkin saya akan menemukan beberapa hal. Semuanya memang sudah ada sebelumnya. Tidak ada yang rusak hari ini. Anda bisa menemukannya di [Perbaikan](/config/repairs).\n\nIngin tahu bagaimana kondisi rumah Anda, lengkap dengan angka? [Buka panel saya](/spook). Nanti, Anda bisa menemukannya sebagai **Spook** di bilah samping. Tidak ada di sana? Buka **Pengaturan** > **Perangkat & layanan** > **Spook**, lalu pilih **Pengaturan Spook**.\n\nBaru mengenal saya? [Sepuluh menit pertama Anda]({documentation_url}/usage{referral}) mengajak Anda berkeliling."
         },
         "error": {
             "not_installed": "{name} belum terinstal. Instal dulu di Marketplace, lalu pilih Lanjutkan."
@@ -1800,6 +2270,114 @@
         },
         "logbook_entities_required": {
             "message": "Sebutkan entitas yang ingin diambil entri buku lognya."
+        },
+        "history_window_missing": {
+            "message": "Atur rentang waktu: seberapa jauh melihat ke belakang, sebagai Rentang terakhir atau sebagai Periode."
+        },
+        "history_window_in_the_last_empty": {
+            "message": "Isi berapa lama Rentang terakhir, atau ganti rentang waktu ke Periode."
+        },
+        "history_window_period_empty": {
+            "message": "Pilih Periode, atau ganti rentang waktu ke Rentang terakhir."
+        },
+        "history_no_recorder": {
+            "message": "Riwayat tidak diketahui: perekam tidak berjalan, jadi tidak ada yang disimpan."
+        },
+        "history_entity_excluded": {
+            "message": "Riwayat tidak diketahui: perekam tidak menyimpan riwayat {entity_id}. Entitas ini dikecualikan di pengaturan perekam."
+        },
+        "history_before_keep_days": {
+            "message": "Riwayat tidak diketahui sejauh itu ke belakang: perekam menyimpan riwayat {days} hari. Pilih rentang waktu yang lebih pendek, atau atur perekam agar menyimpan lebih banyak hari."
+        },
+        "history_before_recorded": {
+            "message": "Riwayat tidak diketahui sejauh itu ke belakang: perekam memiliki riwayat mulai {known_from}."
+        },
+        "history_recorder_busy": {
+            "message": "Riwayat tidak diketahui saat ini: perekam tidak menjawab tepat waktu. Coba lagi sebentar lagi."
+        },
+        "history_loading": {
+            "message": "Riwayat belum diketahui: masih dimuat dari perekam."
+        },
+        "history_could_not_load": {
+            "message": "Riwayat tidak diketahui: tidak bisa dimuat dari perekam. Akan dicoba lagi dalam satu menit."
+        },
+        "history_everything": {
+            "message": "Tidak dapat melihat riwayat semuanya sekaligus: sebutkan entitas, area, perangkat, lantai, atau label yang ingin dilihat."
+        },
+        "history_recording_off": {
+            "message": "Perekaman dimatikan, jadi riwayat tidak diketahui."
+        },
+        "history_state_before_kept": {
+            "message": "Riwayat tidak diketahui: entitas sudah tidak tersedia atau tidak diketahui sejak sebelum riwayat tertua yang disimpan perekam, jadi statusnya saat itu tidak diketahui."
+        },
+        "value_history_not_yet": {
+            "message": "Riwayat nilai belum diketahui: masih dihitung dari statistik."
+        },
+        "value_history_no_statistics": {
+            "message": "Riwayat nilai tidak diketahui: {entity_id} tidak memiliki statistik jangka panjang. Sensor mendapatkannya dengan kelas status, seperti measurement atau total."
+        },
+        "value_history_no_usage": {
+            "message": "Riwayat nilai tidak diketahui: {entity_id} mengukur, angkanya tidak terus naik, jadi tidak ada pemakaiannya. Gunakan Tertinggi, Terendah, atau Rata-rata untuknya."
+        },
+        "value_history_no_highest_lowest_average": {
+            "message": "Riwayat nilai tidak diketahui: angka {entity_id} terus naik, jadi tidak ada nilai tertinggi, terendah, atau rata-ratanya. Gunakan Pemakaian untuknya."
+        },
+        "value_history_before_statistics": {
+            "message": "Riwayat nilai tidak diketahui sejauh itu ke belakang: statistik {entity_id} dimulai pada {known_from}."
+        },
+        "value_history_no_data": {
+            "message": "Riwayat nilai tidak diketahui: {entity_id} tidak memiliki statistik dari {start} sampai {end}."
+        },
+        "value_history_not_a_sensor": {
+            "message": "Riwayat nilai hanya melihat sensor, yang menyimpan statistik. {entity_id} bukan sensor."
+        },
+        "value_history_threshold_not_a_number": {
+            "message": "Riwayat nilai tidak diketahui: status ambang {entity_id} bukan angka."
+        },
+        "forecast_window_missing": {
+            "message": "Atur kapan harus melihat: sebagai Rentang ke depan atau sebagai Periode."
+        },
+        "forecast_window_in_the_next_empty": {
+            "message": "Isi berapa lama Rentang ke depan, atau ganti Kapan ke Periode."
+        },
+        "forecast_window_period_empty": {
+            "message": "Pilih Periode, atau ganti Kapan ke Rentang ke depan."
+        },
+        "forecast_no_entity": {
+            "message": "Prakiraan tidak diketahui: entitas cuacanya tidak ada."
+        },
+        "forecast_not_supported": {
+            "message": "Prakiraan tidak diketahui: entitas cuaca ini tidak memiliki prakiraan."
+        },
+        "forecast_none": {
+            "message": "Prakiraan tidak diketahui: entitas cuaca belum memberikannya."
+        },
+        "forecast_field_missing": {
+            "message": "Prakiraan tidak diketahui: tidak ada {field} untuk rentang waktu ini."
+        },
+        "forecast_no_low": {
+            "message": "Prakiraan tidak diketahui: hanya tersedia per hari, tanpa suhu terendah."
+        },
+        "forecast_too_coarse_hourly": {
+            "message": "Prakiraan tidak diketahui: tersedia per jam, buat rentang waktunya setidaknya satu jam."
+        },
+        "forecast_too_coarse_twice_daily": {
+            "message": "Prakiraan tidak diketahui: tersedia per setengah hari, buat rentang waktunya setidaknya 12 jam atau pilih periode."
+        },
+        "forecast_too_coarse_daily": {
+            "message": "Prakiraan tidak diketahui: hanya tersedia per hari, buat rentang waktunya setidaknya satu hari atau pilih periode."
+        },
+        "forecast_past_the_forecast": {
+            "message": "Prakiraan tidak diketahui: rentang waktunya melewati cakupan prakiraan."
+        },
+        "forecast_threshold_not_a_number": {
+            "message": "Prakiraan tidak diketahui: status ambang {entity_id} bukan angka."
+        },
+        "forecast_not_a_weather_entity": {
+            "message": "Cuaca diperkirakan hanya melihat entitas cuaca, yang memiliki prakiraan: {entity_id} bukan entitas cuaca."
+        },
+        "forecast_no_weather_window": {
+            "message": "Tidak ada masa dalam rentang waktu yang tetap kering cukup lama, dengan suhu dan angin yang diberikan."
         }
     },
     "issues": {
@@ -1953,9 +2531,9 @@
                 "step": {
                     "init": {
                         "title": "{resource} tercantum lebih dari sekali sebagai sumber daya dasbor",
-                        "description": "Sumber daya dasbor ini tercantum lebih dari sekali. Jumlah tercantum: {count}\n\n{resources}\n\nPeramban memuat semua salinannya. Kartu mendaftarkan dirinya pada salinan pertama, dan yang berikutnya gagal, sehingga terlihat seperti kartu yang rusak. Biasanya sumber daya untuk versi baru ditambahkan di samping yang lama.\n\nSaya bisa membersihkan salinan tambahannya dan menyimpan yang terakhir ditambahkan.\n\nSpook 👻 Sobat Anda.",
+                        "description": "Sumber daya dasbor ini tercantum lebih dari sekali. Jumlah tercantum: {count}\n\n{resources}\n\nPeramban memuat semua salinannya. Kartu mendaftarkan dirinya pada salinan pertama, dan yang berikutnya gagal, sehingga terlihat seperti kartu yang rusak. Biasanya sumber daya untuk versi baru ditambahkan di samping yang lama.\n\nSaya bisa membersihkan salinan tambahannya. Saya menyimpan yang terus diperbarui oleh Marketplace, atau jika tidak ada, yang terakhir ditambahkan.\n\nSpook 👻 Sobat Anda.",
                         "menu_options": {
-                            "remove": "Bersihkan salinan tambahan, simpan yang terbaru",
+                            "remove": "Bersihkan salinan tambahan, simpan satu",
                             "ignore": "Biarkan saja, jangan beri tahu saya lagi",
                             "manage": "Biar saya perbaiki sendiri"
                         }
@@ -2606,6 +3184,54 @@
                 }
             },
             "title": "Spook sudah pindah ke sini: mulai dari sini"
+        },
+        "automation_parts_that_cannot_work": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) memiliki bagian yang tidak akan pernah berfungsi, seberapa sering pun dijalankan.\n\n{found}\n\nArti setiap baris:\n\n- Aksi yang ditampilkan dengan `response_variable` tidak memberikan respons, jadi meminta respons darinya selalu membuat langkahnya gagal. Hapus `response_variable`.\n- Aksi yang ditampilkan tanpa itu hanya memberikan respons, jadi memanggilnya tanpa mengambil respons itu selalu membuat langkahnya gagal. Tambahkan `response_variable: result`, dan gunakan isinya.\n- `above` sama dengan atau lebih tinggi dari `below`: tidak ada nilai yang bisa memenuhi keduanya, jadi pemicu tidak pernah terpicu dan kondisi tidak pernah terpenuhi. Untuk rentang, buat `above` lebih rendah dari `below`. Untuk di bawah satu nilai atau di atas nilai lain, gunakan dua pemicu, atau kondisi `or`.\n- `color_temp` atau `kelvin`: lampu tidak lagi menerima keduanya, jadi aksi lampunya gagal. Gunakan `color_temp_kelvin`, dalam kelvin.\n\n[Edit otomasi]({edit}) dan ubah yang tercantum.\n\nSpook 👻 Sobat Anda.",
+            "title": "{automation} memiliki bagian yang tidak akan pernah berfungsi"
+        },
+        "automation_parts_that_cannot_work_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) dibuat dari blueprint `{blueprint}`. Blueprint itu memiliki bagian yang tidak akan pernah berfungsi, apa pun yang Anda isi.\n\n{found}\n\nArti setiap baris:\n\n- Aksi yang ditampilkan dengan `response_variable` tidak memberikan respons, jadi meminta respons darinya selalu membuat langkahnya gagal. Hapus `response_variable`.\n- Aksi yang ditampilkan tanpa itu hanya memberikan respons, jadi memanggilnya tanpa mengambil respons itu selalu membuat langkahnya gagal. Tambahkan `response_variable: result`, dan gunakan isinya.\n- `above` sama dengan atau lebih tinggi dari `below`: tidak ada nilai yang bisa memenuhi keduanya, jadi pemicu tidak pernah terpicu dan kondisi tidak pernah terpenuhi. Untuk rentang, buat `above` lebih rendah dari `below`. Untuk di bawah satu nilai atau di atas nilai lain, gunakan dua pemicu, atau kondisi `or`.\n- `color_temp` atau `kelvin`: lampu tidak lagi menerima keduanya, jadi aksi lampunya gagal. Gunakan `color_temp_kelvin`, dalam kelvin.\n\nIni bukan sesuatu yang bisa diubah di otomasi itu sendiri. Cari versi blueprint yang lebih baru, atau beri tahu pembuatnya. Jika Anda paham YAML, Anda juga bisa [mengubah blueprint](/config/blueprint/dashboard) sendiri.\n\nSpook 👻 Sobat Anda.",
+            "title": "Blueprint {automation} memiliki bagian yang tidak akan pernah berfungsi"
+        },
+        "automation_settings_that_do_nothing": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) memiliki pengaturan yang tidak berpengaruh. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `max_exceeded` tidak pernah berlaku dengan `mode: restart`: dengan mode itu, eksekusi baru tidak pernah ditolak.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\n[Edit otomasi]({edit}) dan pilih mode yang Anda maksud, beri penantian itu batas waktu, atau hapus pengaturannya.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
+            "title": "{automation} memiliki pengaturan yang tidak berpengaruh"
+        },
+        "automation_settings_that_do_nothing_blueprint": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) dibuat dari blueprint `{blueprint}`. Blueprint itu memiliki pengaturan yang tidak berpengaruh, apa pun yang Anda isi. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `max_exceeded` tidak pernah berlaku dengan `mode: restart`: dengan mode itu, eksekusi baru tidak pernah ditolak.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\nIni bukan sesuatu yang bisa diubah di otomasi itu sendiri. Cari versi blueprint yang lebih baru, atau beri tahu pembuatnya. Jika Anda paham YAML, Anda juga bisa [mengubah blueprint](/config/blueprint/dashboard) sendiri.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
+            "title": "Blueprint {automation} memiliki pengaturan yang tidak berpengaruh"
+        },
+        "automation_unknown_entity_references_renamed": {
+            "description": "[{automation}]({edit}) (`{entity_id}`) masih menggunakan nama lama dari entitas yang sudah diganti namanya.\n\n{entities}\n\nLangkah-langkahnya benar, tetapi Home Assistant hanya mencari nama itu saat memuat otomasi. Sampai itu terjadi, langkah-langkah ini tidak bisa lagi menjangkau targetnya.\n\n[Edit otomasi]({edit}), ubah sesuatu yang kecil, seperti deskripsinya, lalu simpan. Memulai ulang Home Assistant juga bisa. Memuat ulang tidak: itu melewati otomasi yang tidak berubah.\n\nSpook 👻 Sobat Anda.",
+            "title": "{automation} masih menggunakan nama dari sebelum penggantian nama"
+        },
+        "scene_parts_that_cannot_work": {
+            "description": "[{scene}]({edit}) mengatur lampu hanya dengan `color_temp`, yang tidak lagi diterima lampu.\n\n{found}\n\nMengaktifkan skenario mengatur hal lain pada lampu ini, dan membiarkan suhu warnanya seperti semula.\n\n[Edit skenario]({edit}): atur lagi suhu warna setiap lampu, lalu simpan. Atau, di YAML, tulis sebagai `color_temp_kelvin`, dalam kelvin.\n\nSpook 👻 Sobat Anda.",
+            "title": "{scene} memiliki lampu yang tidak bisa diaturnya"
+        },
+        "script_parts_that_cannot_work": {
+            "description": "[{script}]({edit}) (`{entity_id}`) memiliki bagian yang tidak akan pernah berfungsi, seberapa sering pun dijalankan.\n\n{found}\n\nArti setiap baris:\n\n- Aksi yang ditampilkan dengan `response_variable` tidak memberikan respons, jadi meminta respons darinya selalu membuat langkahnya gagal. Hapus `response_variable`.\n- Aksi yang ditampilkan tanpa itu hanya memberikan respons, jadi memanggilnya tanpa mengambil respons itu selalu membuat langkahnya gagal. Tambahkan `response_variable: result`, dan gunakan isinya.\n- `above` sama dengan atau lebih tinggi dari `below`: tidak ada nilai yang bisa memenuhi keduanya, jadi pemicu tidak pernah terpicu dan kondisi tidak pernah terpenuhi. Untuk rentang, buat `above` lebih rendah dari `below`. Untuk di bawah satu nilai atau di atas nilai lain, gunakan dua pemicu, atau kondisi `or`.\n- `color_temp` atau `kelvin`: lampu tidak lagi menerima keduanya, jadi aksi lampunya gagal. Gunakan `color_temp_kelvin`, dalam kelvin.\n\n[Edit skrip]({edit}) dan ubah yang tercantum.\n\nSpook 👻 Sobat Anda.",
+            "title": "{script} memiliki bagian yang tidak akan pernah berfungsi"
+        },
+        "script_parts_that_cannot_work_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) dibuat dari blueprint `{blueprint}`. Blueprint itu memiliki bagian yang tidak akan pernah berfungsi, apa pun yang Anda isi.\n\n{found}\n\nArti setiap baris:\n\n- Aksi yang ditampilkan dengan `response_variable` tidak memberikan respons, jadi meminta respons darinya selalu membuat langkahnya gagal. Hapus `response_variable`.\n- Aksi yang ditampilkan tanpa itu hanya memberikan respons, jadi memanggilnya tanpa mengambil respons itu selalu membuat langkahnya gagal. Tambahkan `response_variable: result`, dan gunakan isinya.\n- `above` sama dengan atau lebih tinggi dari `below`: tidak ada nilai yang bisa memenuhi keduanya, jadi pemicu tidak pernah terpicu dan kondisi tidak pernah terpenuhi. Untuk rentang, buat `above` lebih rendah dari `below`. Untuk di bawah satu nilai atau di atas nilai lain, gunakan dua pemicu, atau kondisi `or`.\n- `color_temp` atau `kelvin`: lampu tidak lagi menerima keduanya, jadi aksi lampunya gagal. Gunakan `color_temp_kelvin`, dalam kelvin.\n\nIni bukan sesuatu yang bisa diubah di skrip itu sendiri. Cari versi blueprint yang lebih baru, atau beri tahu pembuatnya. Jika Anda paham YAML, Anda juga bisa [mengubah blueprint](/config/blueprint/dashboard) sendiri.\n\nSpook 👻 Sobat Anda.",
+            "title": "Blueprint {script} memiliki bagian yang tidak akan pernah berfungsi"
+        },
+        "script_settings_that_do_nothing": {
+            "description": "[{script}]({edit}) (`{entity_id}`) memiliki pengaturan yang tidak berpengaruh. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `max_exceeded` tidak pernah berlaku dengan `mode: restart`: dengan mode itu, eksekusi baru tidak pernah ditolak.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\n[Edit skrip]({edit}) dan pilih mode yang Anda maksud, beri penantian itu batas waktu, atau hapus pengaturannya.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
+            "title": "{script} memiliki pengaturan yang tidak berpengaruh"
+        },
+        "script_settings_that_do_nothing_blueprint": {
+            "description": "[{script}]({edit}) (`{entity_id}`) dibuat dari blueprint `{blueprint}`. Blueprint itu memiliki pengaturan yang tidak berpengaruh, apa pun yang Anda isi. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `max_exceeded` tidak pernah berlaku dengan `mode: restart`: dengan mode itu, eksekusi baru tidak pernah ditolak.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\nIni bukan sesuatu yang bisa diubah di skrip itu sendiri. Cari versi blueprint yang lebih baru, atau beri tahu pembuatnya. Jika Anda paham YAML, Anda juga bisa [mengubah blueprint](/config/blueprint/dashboard) sendiri.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
+            "title": "Blueprint {script} memiliki pengaturan yang tidak berpengaruh"
+        },
+        "script_unknown_entity_references_renamed": {
+            "description": "[{script}]({edit}) (`{entity_id}`) masih menggunakan nama lama dari entitas yang sudah diganti namanya.\n\n{entities}\n\nLangkah-langkahnya benar, tetapi Home Assistant hanya mencari nama itu saat memuat skrip. Sampai itu terjadi, langkah-langkah ini tidak bisa lagi menjangkau targetnya.\n\n[Edit skrip]({edit}), ubah sesuatu yang kecil, seperti deskripsinya, lalu simpan. Memulai ulang Home Assistant juga bisa. Memuat ulang tidak: itu melewati skrip yang tidak berubah.\n\nSpook 👻 Sobat Anda.",
+            "title": "{script} masih menggunakan nama dari sebelum penggantian nama"
+        },
+        "user_issue_not_fixable": {
+            "description": "{description}",
+            "title": "{title}"
         }
     },
     "system_health": {
@@ -4102,6 +4728,10 @@
                 "persistent": {
                     "name": "Persisten",
                     "description": "Apakah masalah ini persisten, artinya tetap ada meskipun Home Assistant dimulai ulang. Secara bawaan, masalah tidak persisten."
+                },
+                "fixable": {
+                    "name": "Bisa diperbaiki",
+                    "description": "Jika aktif, memilih Kirimkan akan menghapus masalah. Nonaktifkan untuk menampilkan Abaikan sebagai gantinya. Dengan pengaturan mana pun, gunakan repairs.snooze untuk menunda masalah atau repairs.remove untuk menghapusnya. Aktifkan persisten agar masalah tetap ada setelah Home Assistant dimulai ulang."
                 }
             }
         },
@@ -6906,6 +7536,56 @@
                     "description": "Untuk apa tag ini, atau di mana letaknya. Gunakan null di YAML untuk mengosongkannya."
                 }
             }
+        },
+        "history": {
+            "name": "Riwayat",
+            "description": "Melihat kembali riwayat entitas dan menjawab empat pertanyaan sekaligus untuk masing-masing: apakah pernah berada dalam suatu status, berapa lama, seberapa sering, dan kapan terakhir kali.",
+            "fields": {
+                "state": {
+                    "name": "Status",
+                    "description": "Status yang dicari."
+                },
+                "window": {
+                    "name": "Rentang waktu",
+                    "description": "Seberapa jauh melihat ke belakang. Riwayat disimpan 10 hari secara bawaan."
+                }
+            }
+        },
+        "value_history": {
+            "name": "Riwayat nilai",
+            "description": "Melihat kembali nilai sensor dan menjawab untuk masing-masing: tertinggi, terendah, rata-rata, dan pemakaian dalam rentang waktu. Dengan Dibandingkan dengan, hal yang sama untuk rentang waktu sebelumnya, beserta selisihnya.",
+            "fields": {
+                "window": {
+                    "name": "Rentang waktu",
+                    "description": "Seberapa jauh melihat ke belakang. Statistik terbaru tersedia per 5 menit, yang lebih lama per jam."
+                },
+                "compared_to": {
+                    "name": "Dibandingkan dengan",
+                    "description": "Bandingkan dengan rentang waktu yang lebih awal: rentang yang sama sehari, seminggu, atau setahun sebelumnya, atau yang tepat sebelumnya. Periode yang masih berjalan, seperti hari ini, dibandingkan dengan bagian yang sama dari periode sebelumnya."
+                }
+            }
+        },
+        "find_weather_window": {
+            "name": "Cari waktu dengan cuaca yang cocok",
+            "description": "Mencari masa pertama dalam rentang waktu yang tetap kering cukup lama, dengan suhu dan angin yang Anda berikan. Mengembalikan awal dan akhirnya, untuk setiap entitas cuaca.",
+            "fields": {
+                "window": {
+                    "name": "Kapan",
+                    "description": "Bagian prakiraan yang dilihat. Hari ini adalah sisa hari ini. Malam ini adalah dari sekarang, atau dari pukul 18.00, sampai pukul 09.00. Besok adalah sepanjang hari."
+                },
+                "dry_for": {
+                    "name": "Kering setidaknya selama",
+                    "description": "Berapa lama cuaca harus tetap kering."
+                },
+                "temperature": {
+                    "name": "Suhu",
+                    "description": "Suhu yang harus dipenuhi sepanjang masa itu."
+                },
+                "wind": {
+                    "name": "Angin",
+                    "description": "Batas angin yang harus dijaga sepanjang masa itu. Memakai embusan angin jika ada dalam prakiraan, jika tidak, kecepatan angin."
+                }
+            }
         }
     },
     "config_panel": {
@@ -7451,6 +8131,26 @@
             "unused_labels": {
                 "name": "Label tidak terpakai",
                 "description": "Menemukan label yang tidak terpasang pada apa pun dan tidak digunakan oleh apa pun."
+            },
+            "automation_parts_that_cannot_work": {
+                "name": "Bagian yang tidak akan pernah berfungsi dalam otomasi",
+                "description": "Menemukan langkah dalam otomasi yang gagal setiap kali dijalankan, seperti aksi yang dimintai respons yang tidak diberikannya, serta pemicu dan kondisi status numerik yang tidak akan pernah dipenuhi nilai apa pun."
+            },
+            "automation_settings_that_do_nothing": {
+                "name": "Pengaturan yang tidak berpengaruh dalam otomasi",
+                "description": "Menemukan pengaturan dalam otomasi yang tidak pernah dibaca Home Assistant di tempatnya berada, seperti `max` dengan mode tunggal, atau `continue_on_timeout` pada penantian tanpa batas waktu."
+            },
+            "scene_parts_that_cannot_work": {
+                "name": "Lampu yang tidak bisa diatur skenario",
+                "description": "Menemukan skenario yang mengatur lampu hanya dengan `color_temp`, yang tidak lagi diterima lampu."
+            },
+            "script_parts_that_cannot_work": {
+                "name": "Bagian yang tidak akan pernah berfungsi di skrip",
+                "description": "Menemukan langkah di skrip yang gagal setiap kali dijalankan, seperti aksi yang dimintai respons yang tidak diberikannya, serta pemicu dan kondisi status numerik yang tidak akan pernah dipenuhi nilai apa pun."
+            },
+            "script_settings_that_do_nothing": {
+                "name": "Pengaturan yang tidak berpengaruh di skrip",
+                "description": "Menemukan pengaturan di skrip yang tidak pernah dibaca Home Assistant di tempatnya berada, seperti `max` dengan mode tunggal, atau `continue_on_timeout` pada penantian tanpa batas waktu."
             }
         },
         "action_buttons_feature": {
@@ -7715,7 +8415,8 @@
                 "visibility": {
                     "name": "Visibilitas",
                     "description": "Tampilkan lencana hanya ketika semua kondisi ini terpenuhi. Tanpa kondisi, lencana selalu tampil.",
-                    "unavailable": "Versi Home Assistant ini tidak bisa mengedit kondisi di sini. Gunakan editor kode."
+                    "unavailable": "Versi Home Assistant ini tidak bisa mengedit kondisi di sini. Gunakan editor kode.",
+                    "not_read": "Versi Home Assistant ini belum bisa membaca kondisi ini untuk kartu, jadi lencana selalu tampil. Kondisi ini berfungsi mulai Home Assistant 2027.1."
                 }
             }
         },
@@ -8064,14 +8765,15 @@
                     "number": "Angkanya bergerak"
                 },
                 "model_versions": {
-                    "1": "Versi pertama."
+                    "1": "Versi pertama.",
+                    "2": "Pemeriksaan baru: bagian otomasi, skrip, dan skenario yang tidak akan pernah berfungsi, dan pengaturan yang tidak berpengaruh."
                 },
                 "model_learn_more": "Setiap versi"
             },
             "things": {
                 "title": "Berapa harga setiap hal bagi saya",
                 "intro": "Semua tempat pemeriksaan saya menemukan sesuatu, menurut area, dan apa yang ditambahkan ke angka jika dibereskan. Kalau saya tahu mengapa sebuah temuan rusak, saya mengatakannya.",
-                "empty": "Tidak ada apa pun di rumah Anda yang mengurangi kebahagiaan saya saat ini.",
+                "empty": "Yang masih terbuka tidak mengurangi kebahagiaan saya, atau bukan tentang satu hal saja. Tampilan lain menunjukkannya.",
                 "learn_more": "Bagaimana saya menjumlahkannya",
                 "no_area": "Tidak di dalam area",
                 "gain_title": "Kira-kira yang ditambahkan ke angka jika ini dibereskan",
@@ -8110,8 +8812,8 @@
                     }
                 },
                 "mesh_devices_offline": {
-                    "name": "Perangkat Zigbee dan Z-Wave luring",
-                    "description": "Perangkat Zigbee (ZHA) atau Z-Wave yang disebut luring atau mati oleh jaringannya sendiri. Dihitung sebagai bagian dari semuanya."
+                    "name": "Perangkat Zigbee, Z-Wave, dan Matter luring",
+                    "description": "Perangkat Zigbee (ZHA), Z-Wave, atau Matter yang disebut luring atau mati oleh jaringannya sendiri. Dihitung sebagai bagian dari semuanya."
                 },
                 "integration_retrying": {
                     "name": "Integrasi yang masih mencoba lagi",
@@ -8123,7 +8825,7 @@
                 },
                 "low_batteries": {
                     "name": "Baterai lemah",
-                    "description": "Perangkat yang mengatakan baterainya lemah. Perangkat yang tidak mengatakannya sendiri dianggap lemah pada 20 persen atau kurang. Dihitung sebagai bagian dari semua perangkat berbaterai. Ponsel, penyedot debu, mesin pemotong rumput, apa pun yang mengisi dayanya sendiri, dan baterai rumah dari dasbor energi tidak disertakan."
+                    "description": "Perangkat yang mengatakan baterainya lemah. Perangkat yang tidak mengatakannya sendiri dianggap lemah pada 20 persen atau kurang. Dihitung sebagai bagian dari semua perangkat berbaterai. Ponsel, penyedot debu, mesin pemotong rumput, apa pun yang mengisi dayanya sendiri, baterai rumah, dan apa yang Anda lewati tidak disertakan."
                 },
                 "home_assistant_age": {
                     "name": "Usia Home Assistant",
@@ -8151,10 +8853,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Cadangan otomatis aktif",
-                    "description": "Ada jadwal, dan ada tempat untuk menaruh cadangannya.",
+                    "description": "Ada jadwal atau otomasi yang membuat cadangan, dan ada tempat untuk menaruhnya.",
                     "failing": {
                         "name": "Belum ada cadangan otomatis",
-                        "description": "Tidak ada yang membuat cadangan dengan sendirinya. Beri jadwal dan tempat untuk menaruhnya."
+                        "description": "Tidak ada yang membuat cadangan dengan sendirinya. Beri jadwal, atau otomasi, dan tempat untuk menaruhnya."
                     }
                 },
                 "automatic_backup_works": {
@@ -8237,6 +8939,16 @@
                     "name": "Waktu tidak tersinkronisasi",
                     "description": "Waktu sistem tidak tersinkronisasi."
                 }
+            },
+            "found": {
+                "at_least": "selama setidaknya {duration}"
+            },
+            "switch": {
+                "off": "Matikan pemeriksaan",
+                "on": "Nyalakan pemeriksaan",
+                "switched_off": "Tidak saya hitung lagi: {check}",
+                "where": "Pemeriksaan ini mati. Anda menemukannya di Tidak disertakan, dalam lensa {lens}.",
+                "refused": "Saya tidak bisa memastikan perubahan itu. Halaman ini menunjukkan keadaan sekarang."
             }
         },
         "camera_wall": {
@@ -8647,7 +9359,10 @@
                 "thread_network": "Menceritakan kondisi jaringan Thread",
                 "thread_set_preferred_network": "Memilih jaringan Thread utama",
                 "mqtt_listen": "Mendengarkan pesan MQTT",
-                "mqtt_clear_retained": "Menghapus pesan MQTT tersimpan"
+                "mqtt_clear_retained": "Menghapus pesan MQTT tersimpan",
+                "history": "Menjawab apakah pernah, berapa lama, seberapa sering, dan kapan terakhir, untuk satu status",
+                "value_history": "Menjawab nilai tertinggi, terendah, rata-rata, dan pemakaian sensor, juga dibandingkan dengan sebelumnya",
+                "weather_forecast": "Membaca isi prakiraan cuaca, jam demi jam"
             }
         },
         "settings_page": {
@@ -8696,14 +9411,14 @@
                 "title": "Baterai",
                 "level": {
                     "name": "Lemah pada",
-                    "description": "Baterai pada atau di bawah persentase ini dianggap lemah. Kebahagiaan saya berpatokan pada nilai ini, begitu juga kartu dan lencana baterai saya, kecuali ada yang menetapkan nilainya sendiri. Baterai rumah dari dasbor energi tidak pernah dianggap lemah: baterai itu memang sengaja dikuras."
+                    "description": "Baterai pada atau di bawah persentase ini dianggap lemah. Kebahagiaan saya berpatokan pada nilai ini, begitu juga kartu dan lencana baterai saya, kecuali ada yang menetapkan nilainya sendiri. Baterai rumah tidak pernah dianggap lemah: baterai itu memang sengaja dikuras."
                 }
             },
             "happiness": {
                 "title": "Kebahagiaan",
                 "counts_after": {
                     "name": "Dihitung setelah",
-                    "description": "Baterai lemah, perangkat Zigbee atau Z-Wave yang luring, mulai ulang atau reboot yang menunggu, atau integrasi yang terus mencoba lagi mendapat waktu sekian jam sebelum mengurangi kebahagiaan saya."
+                    "description": "Baterai lemah, perangkat Zigbee, Z-Wave, atau Matter yang luring, mulai ulang atau reboot yang menunggu, atau integrasi yang terus mencoba lagi mendapat waktu sekian jam sebelum mengurangi kebahagiaan saya."
                 },
                 "backup_late": {
                     "name": "Pencadangan terlambat",
@@ -8739,7 +9454,7 @@
                 "title": "Editor kode",
                 "help": {
                     "name": "Spook di editor kode",
-                    "description": "Di tempat Anda menulis templat, seperti di alat templat atau YAML sebuah kartu, saya menunjukkan apa yang bisa ditulis lebih baik, dengan tombol yang melakukannya untuk Anda. Templat mendapat tombol yang memformatnya dalam satu gaya yang rapi, dan sebuah tombol menampilkan daftar setiap masalah di editor. Apa yang saya katakan ditandai dengan hantu saya. Jika dimatikan, editor kode kembali sepenuhnya milik Home Assistant. Ini berlaku untuk Anda, di setiap browser tempat Anda masuk."
+                    "description": "Di tempat Anda menulis templat, seperti di alat templat atau YAML sebuah kartu, saya menunjukkan apa yang bisa ditulis lebih baik, dengan tombol yang melakukannya untuk Anda. Templat mendapat tombol yang memformatnya dalam satu gaya yang rapi, dan sebuah tombol menampilkan daftar setiap masalah di editor. Apa yang saya katakan ditandai dengan hantu saya. Jika dimatikan, editor kode kembali sepenuhnya milik Home Assistant, dan Buka di VS Code juga hilang, termasuk di alat templat dan di menu otomasi, skrip, skenario, dan dasbor Anda. Ini berlaku untuk Anda, di setiap browser tempat Anda masuk."
                 },
                 "theme": {
                     "name": "Tema editor",
@@ -8936,7 +9651,24 @@
                 "state_compared_with_number": "Status adalah teks, bukan angka, jadi {comparison} tidak pernah berlaku seperti yang terbaca. Bandingkan dengan teks, atau ubah dulu menjadi angka.",
                 "never_true": "Ini tidak akan pernah terpenuhi: hasil rendernya tidak pernah benar.",
                 "never_fires": "Ini tidak pernah terpicu: nilainya tidak pernah berubah dari salah menjadi benar.",
-                "never_rendered": "Home Assistant tidak pernah merender templat di sini: yang dibandingkan dengan status adalah teks ini sendiri, dan tidak ada status yang pernah berupa teks ini. Gunakan pemicu atau kondisi templat sebagai gantinya."
+                "never_rendered": "Home Assistant tidak pernah merender templat di sini: yang dibandingkan dengan status adalah teks ini sendiri, dan tidak ada status yang pernah berupa teks ini. Gunakan pemicu atau kondisi templat sebagai gantinya.",
+                "unknown_state_always_a_number": "{entity_id} selalu berupa angka, jadi tidak pernah {state}."
+            },
+            "vscode": {
+                "label": "Buka di VS Code",
+                "insiders": "Buka di VS Code Insiders",
+                "tooltip": "Buka versi tersimpan di VS Code. Perubahan yang belum disimpan tetap di sini.",
+                "saved": "Ini membuka versi yang tersimpan di Home Assistant.",
+                "template": "Buka templat ini di area coretan VS Code.",
+                "studio": "Studio Code Server",
+                "studio_hint": "Spook harus terpasang di Studio Code Server. Ini membuka aplikasinya di tab baru, dan itemnya menyusul setelah Spook terhubung di sana.",
+                "studio_sent": "Dikirim ke Studio Code Server. Beralihlah ke tab itu untuk melanjutkan.",
+                "studio_waiting": "Studio Code Server terbuka di tab baru. Itemnya menyusul di sana, jika Spook terhubung dalam dua menit. Belum ada apa-apa setelah itu? Periksa apakah Spook terpasang di Studio Code Server, lalu coba lagi.",
+                "web": "VS Code for the Web",
+                "web_hint": "Hubungkan Spook ke rumah ini di vscode.dev dengan akun yang sama, lalu coba lagi di sini.",
+                "sent": "Dikirim ke VS Code for the Web. Beralihlah ke tab itu untuk melanjutkan.",
+                "error": "Tidak bisa membuka ini di VS Code. Periksa koneksi Anda dan coba lagi.",
+                "close": "Tutup"
             }
         },
         "icon_picker": {
@@ -9534,7 +10266,9 @@
                     "twins_one": "{device} adalah satu benda yang dilihat {count} integrasi. Saya gambar sekali.",
                     "twins_many": "Benda yang dilihat lebih dari satu integrasi: {count}. Saya gambar masing-masing sekali.",
                     "loose": "Entitas di sini tanpa perangkatnya: {count}. Perangkatnya ada di ruangan lain, atau memang tidak punya, seperti pembantu.",
-                    "services": "Layanan di sini: {count}. Seperti prakiraan cuaca, mereka tidak tinggal di mana-mana, jadi tidak saya masukkan ke gambar."
+                    "services": "Layanan di sini: {count}. Seperti prakiraan cuaca, mereka tidak tinggal di mana-mana, jadi tidak saya masukkan ke gambar.",
+                    "from_whole_title": "Ruangannya berasal dari perangkat induknya",
+                    "from_whole": "{device} tidak punya ruangan di Home Assistant. Perangkat yang menjadi induknya ada di ruangan ini, jadi saya taruh di sini juga."
                 },
                 "empty": {
                     "title": "Belum ada apa-apa di sini",
@@ -9671,7 +10405,8 @@
                     "show_in_room": "Tampilkan di {area}",
                     "alone": "Tidak ada yang terhubung melaluinya. Ia bukan bagian dari apa pun, dan tidak ada lagi yang melihatnya untuk kedua kali.",
                     "alone_network": "Di Home Assistant, tidak ada yang terhubung melaluinya. Di jaringannya, perangkat yang ada padanya atau di belakangnya: {count}.",
-                    "alone_passes_on": "Di Home Assistant, tidak ada yang terhubung melaluinya. Di jaringannya, ia meneruskan pesan perangkat lain."
+                    "alone_passes_on": "Di Home Assistant, tidak ada yang terhubung melaluinya. Di jaringannya, ia meneruskan pesan perangkat lain.",
+                    "from_whole": "{device} tidak punya ruangan di Home Assistant. Perangkat yang menjadi induknya punya, jadi saya taruh di sana juga."
                 },
                 "missing": {
                     "device_title": "Tidak ada perangkat seperti itu",
@@ -9888,7 +10623,8 @@
                     "via_elsewhere": "Terhubung melalui {hub}, di {area}.",
                     "twin": "Satu benda, dilihat oleh {integrations}.",
                     "room_from_twin": "Di Home Assistant, ia tidak punya ruangan. Saya taruh di sini, di tempat kembarannya.",
-                    "twin_without_room": "Di Home Assistant, sisi {integration} miliknya tidak punya ruangan. Saya berpegang pada yang ini."
+                    "twin_without_room": "Di Home Assistant, sisi {integration} miliknya tidak punya ruangan. Saya berpegang pada yang ini.",
+                    "room_from_whole": "Di Home Assistant, ia tidak punya ruangan. Saya taruh di sini, di tempat perangkat yang menjadi induknya."
                 },
                 "badge": {
                     "unreachable": "Tidak terjangkau",
@@ -9970,7 +10706,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Di {floor}",
                     "only_show": "Di sini saya hanya menampilkan.",
-                    "only_show_text": "Perbaikan diselesaikan, atau diabaikan, di halaman perbaikan Home Assistant.",
+                    "only_show_text": "Pilih sebuah perbaikan, dan Home Assistant membuka dialognya sendiri untuk itu.",
                     "summary": "Hal yang perlu dilihat: {count}. Ruangan: {rooms} dari {total}."
                 },
                 "room": {
@@ -10939,6 +11675,39 @@
                     "legend_label": "Yang ditampilkan gambar ini"
                 }
             }
+        },
+        "draft_preview": {
+            "name": "Draf dari VS Code",
+            "about": "Ini draf. Anda menyimpannya di VS Code.",
+            "held": "Ada hal baru yang dimuat dari alamat lain, atau berupa kode. Tampilkan, dan apa yang Anda ketik setelah ini juga langsung tampil.",
+            "show": "Tampilkan",
+            "back": "Tampilkan di sini",
+            "away": "VS Code tidak terhubung. Ini versi terakhir yang dikirimnya, dan perubahan di sini tidak sampai ke YAML.",
+            "mistake": "Ada kesalahan di YAML. Ini versi terakhir yang berfungsi.",
+            "undrawn": "Versi terbaru tidak bisa digambar, jadi yang Anda lihat bisa jadi lebih lama. Spook mencoba lagi saat YAML berubah.",
+            "large": "Draf terlalu besar untuk dikirim ke sini. Ini versi terakhir yang muat.",
+            "waiting": "YAML berubah di VS Code. Anda akan melihatnya di sini setelah menutup apa yang sedang terbuka.",
+            "none_away": "VS Code tidak menampilkan draf di sini. Buka pratinjau dari VS Code, dan masuk di sini dengan akun yang sama seperti di sana.",
+            "none_mistake": "Ada kesalahan di YAML. Dasbor muncul di sini setelah itu diperbaiki.",
+            "none_undrawn": "Dasbor tidak bisa digambar. Spook mencoba lagi saat YAML berubah.",
+            "none_large": "Draf terlalu besar untuk dikirim ke sini.",
+            "elsewhere": "Draf ini terbuka di tab lain.",
+            "end_closed": "Draf ini sudah ditutup di VS Code. Anda bisa menutup tab ini.",
+            "end_home": "VS Code tidak lagi terhubung ke rumah ini. Anda bisa menutup tab ini.",
+            "end_rights": "Hanya administrator yang bisa melihat draf, dan Anda bukan administrator lagi. Anda bisa menutup tab ini.",
+            "end_unsupported": "Spook tidak tahu cara menampilkan draf di versi Home Assistant ini. VS Code menampilkan sketsanya.",
+            "only_looking": "Pratinjau draf tidak mengubah apa pun di rumah Anda.",
+            "stays": "Pratinjau tetap di dasbor ini.",
+            "part_include": "Ditulis di berkas lain",
+            "part_held": "Belum ditampilkan",
+            "refused_elsewhere": "Tidak diubah. Ini ditulis di berkas lain, atau digunakan di beberapa tempat. Ubah di sana.",
+            "refused_unsafe": "Tidak diubah. YAML akan kehilangan sesuatu, seperti komentar. Ubah di VS Code.",
+            "refused_alike": "Tidak diubah. Ada hal lain di sini yang terlihat sama, tetapi YAML-nya berbeda. Ubah di VS Code.",
+            "refused_too_much": "Tidak diubah. Ini terlalu banyak sekaligus untuk mengetahui apa yang masuk ke mana di YAML. Ubah di VS Code.",
+            "refused_moved_on": "Tidak diubah. Bagian yang sama baru saja berubah di VS Code. Tutup apa yang terbuka di sini untuk melihatnya, lalu coba lagi.",
+            "refused_mistake": "Tidak diubah. Saat ini ada kesalahan di YAML. Perbaiki dulu di VS Code.",
+            "refused_locked": "Tidak diubah. VS Code tidak menerima perubahan itu.",
+            "refused_away": "Tidak diubah. VS Code tidak terhubung."
         }
     }
 }
