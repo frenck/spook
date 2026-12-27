@@ -71,7 +71,7 @@ _HOUR: Final = timedelta(hours=1)
 
 #: The places on the dashboard that make, store or bring energy in: their
 #: meters move with the grid meter by what they are, and explain nothing.
-_SOURCE_PLACES: Final = frozenset({"grid", "solar", "battery", "gas", "water", "heat"})
+_SOURCE_PLACES: Final = frozenset({"grid", "solar", "battery", "gas", "water"})
 
 #: What each place on the dashboard counts. Heat and gas can be in kWh too,
 #: so the unit alone does not keep them apart from electricity.
@@ -186,6 +186,31 @@ class _Other:
     on_dashboard: bool
 
 
+def _resources(places: Iterable[str]) -> set[str]:
+    """Return what the meters in these places on the dashboard count."""
+    return {
+        _RESOURCES_OF_PLACES[place] for place in places if place in _RESOURCES_OF_PLACES
+    }
+
+
+def _counting_else(meter: str, preferences: Mapping[str, Any]) -> set[str]:
+    """Return the meters on the dashboard that count what this one does not.
+
+    Only of a meter on the dashboard: one off it can count anything. Heat
+    on its own supply, in kWh like electricity, explains no grid jump.
+    """
+    found = on_dashboard(preferences)
+    resources = _resources(found.get(meter, ()))
+    if len(resources) != 1:
+        return set()
+
+    return {
+        statistic_id
+        for statistic_id, places in found.items()
+        if (counts := _resources(places)) and not counts & resources
+    }
+
+
 def _devices(
     hass: HomeAssistant, meter: str, preferences: Mapping[str, Any]
 ) -> dict[str, _Other]:
@@ -196,11 +221,7 @@ def _devices(
     """
     # A meter on the dashboard is compared with the devices of what it
     # counts only: a heat pump on its own supply is no electrical load.
-    resources = {
-        _RESOURCES_OF_PLACES[place]
-        for place in on_dashboard(preferences).get(meter, ())
-        if place in _RESOURCES_OF_PLACES
-    }
+    resources = _resources(on_dashboard(preferences).get(meter, ()))
     items = [
         item
         for key, resource in DEVICE_LISTS.items()
@@ -281,16 +302,11 @@ def _others(
     like the totals of an energy supplier: those count the grid meter over.
     """
     devices = _devices(hass, meter, preferences)
-    # One of the devices of something else the meter does not count, like
-    # heat on its own supply, is not compared with as any meter either.
-    elsewhere = {
-        item.get("stat_consumption")
-        for key in DEVICE_LISTS
-        for item in preferences.get(key) or []
-    }
     # A device on the dashboard always counts, also one that shares its
     # device with a source, like a charger that measures the grid too.
-    left_out = (_left_out(hass, meter, preferences) | elsewhere) - devices.keys()
+    left_out = (
+        _left_out(hass, meter, preferences) | _counting_else(meter, preferences)
+    ) - devices.keys()
 
     others: dict[str, _Other] = {}
     for statistic_id, source in sources.items():

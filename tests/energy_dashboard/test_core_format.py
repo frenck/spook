@@ -10,7 +10,6 @@ back exactly as it was, in the same place.
 from __future__ import annotations
 
 import copy
-from unittest.mock import patch
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.energy.data import async_get_manager
@@ -712,28 +711,40 @@ async def test_many_devices_are_looked_up_by_their_meter(
 
     Each saved device is looked up by its meter, not compared with every
     one there was: comparing them all is a million and a half comparisons.
+    Every comparison of a meter is counted, however it is made.
     """
+    comparisons = 0
+
+    class _CountedMeter(str):
+        """A meter that counts how often it is compared."""
+
+        __slots__ = ()
+
+        def __eq__(self, other: object) -> bool:
+            nonlocal comparisons
+            comparisons += 1
+            return str.__eq__(self, other)
+
+        __hash__ = str.__hash__
+
     devices = [
-        {"resource": "electricity", "stat_consumption": f"sensor.device_{index}"}
+        {
+            "resource": "electricity",
+            "stat_consumption": _CountedMeter(f"sensor.device_{index}"),
+        }
         for index in range(1200)
     ]
     manager = await async_get_manager(hass)
     _hold(manager, {**_BY_RESOURCE, "devices": devices})
+    saved = [
+        *energy_lists(manager)["device_consumption"],
+        {"stat_consumption": "sensor.new_device"},
+    ]
 
-    with patch(
-        "custom_components.spook.energy_dashboard.core_format._is_same",
-        side_effect=AssertionError("compared one by one"),
-    ):
-        await async_save_energy(
-            manager,
-            {
-                "device_consumption": [
-                    *energy_lists(manager)["device_consumption"],
-                    {"stat_consumption": "sensor.new_device"},
-                ]
-            },
-        )
+    comparisons = 0
+    await async_save_energy(manager, {"device_consumption": saved})
 
+    assert comparisons < 10 * len(devices)
     assert manager.data is not None
     assert manager.data["devices"] == [
         *devices,

@@ -472,3 +472,42 @@ async def test_devices_of_something_else_are_no_other_meter_either(
     assert set(others) == {"sensor.oven", "sensor.kettle"}
     assert others["sensor.oven"].on_dashboard
     assert not others["sensor.kettle"].on_dashboard
+
+
+async def test_a_heat_source_leaves_the_meters_of_its_device_alone(
+    hass: HomeAssistant,
+) -> None:
+    """Test the electricity meter of a heat pump still explains a grid jump.
+
+    The heat it makes is a heat source on the dashboard, and is left out.
+    What it draws is a meter of the same device, and is compared with.
+    """
+    entry = MockConfigEntry(domain="heat_pump")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("heat_pump", "pump")}
+    )
+    entity_registry = er.async_get(hass)
+    for key in ("heat_made", "electricity_used"):
+        entity_registry.async_get_or_create(
+            "sensor",
+            "heat_pump",
+            key,
+            config_entry=entry,
+            device_id=device.id,
+            suggested_object_id=key,
+        )
+
+    others = _others(
+        hass,
+        "sensor.grid",
+        {
+            "energy_sources": [
+                {"type": "grid", "flow_from": [{"stat_energy_from": "sensor.grid"}]},
+                {"type": "heat", "stat_energy_from": "sensor.heat_made"},
+            ],
+        },
+        {"sensor.heat_made": "recorder", "sensor.electricity_used": "recorder"},
+    )
+
+    assert set(others) == {"sensor.electricity_used"}
