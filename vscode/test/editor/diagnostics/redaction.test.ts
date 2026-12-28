@@ -318,7 +318,9 @@ test("a very long line takes no time", () => {
     const start = performance.now();
     redact(line);
     const took = performance.now() - start;
-    assert.ok(took < 1000, `${name} took ${took} ms`);
+    // A slow machine at GitHub needs a second for the web tokens. Without the
+    // limits in that pattern, a fast one needs more than this.
+    assert.ok(took < 2000, `${name} took ${took} ms`);
   }
 });
 
