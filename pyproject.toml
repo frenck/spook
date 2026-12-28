@@ -148,7 +148,7 @@ environments = [
 [dependency-groups]
 dev = [
   # What Home Assistant pins too follows Home Assistant, not Renovate. After a
-  # new pytest-homeassistant, run script/home_assistant_pins.py.
+  # new pytest-homeassistant: uv run script/home_assistant_pins.py
 
   # Required by the dhcp integration exercised in tests, at its manifest's pins
   "aiodhcpwatcher==1.2.7",

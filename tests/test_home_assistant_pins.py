@@ -18,7 +18,7 @@ ROOT = Path(__file__).parents[1]
 
 _HOW_TO_FIX = (
     "The tests do not run on what Home Assistant ships. Run "
-    "`uv run python script/home_assistant_pins.py`, then `uv lock`."
+    "`uv run script/home_assistant_pins.py`."
 )
 
 _PYPROJECT = """\
@@ -108,3 +108,29 @@ def test_renovate_leaves_alone_what_follows() -> None:
 
     settings["packageRules"][1]["matchPackageNames"] = ["aiohue", "zha"]
     assert updated == settings
+
+
+def test_a_range_is_not_left_unseen(tmp_path: Path) -> None:
+    """Test a library Home Assistant pins is pinned here too, and not a range."""
+    script = _pins_script()
+    shipped = script.shipped_versions(_home_assistant(tmp_path))
+
+    with pytest.raises(ValueError, match="Pin aiohue at one version"):
+        script.followed_pins(_PYPROJECT.replace("aiohue==", "aiohue>="), shipped)
+
+
+def test_the_list_of_another_rule_is_not_replaced() -> None:
+    """Test the keys of the rule in another order are refused."""
+    script = _pins_script()
+    settings = {
+        "packageRules": [
+            {
+                "matchPackageNames": ["gone"],
+                "description": script.RULE_DESCRIPTION,
+            },
+            {"matchPackageNames": ["pylint"]},
+        ]
+    }
+
+    with pytest.raises(ValueError, match="Keep `description` above"):
+        script.update_renovate(json.dumps(settings), {"zha": "2.5.2"})
