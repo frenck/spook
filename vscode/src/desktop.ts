@@ -49,7 +49,12 @@ import { prove } from "./desktop/proof.ts";
 import { sessionWatch } from "./desktop/session-watch.ts";
 import { savedSignIn } from "./desktop/sign-in.ts";
 import { desktopSocket } from "./desktop/socket.ts";
-import { studioConnection, studioFlow, studioHost } from "./desktop/studio.ts";
+import {
+  studioConnection,
+  studioFlow,
+  studioHost,
+  studioMcp,
+} from "./desktop/studio.ts";
 import { studioSignIn } from "./desktop/studio-sign-in.ts";
 import { registerTerminal } from "./desktop/terminal/profile.ts";
 import { beside, versionFiles } from "./desktop/version-files.ts";
@@ -155,6 +160,7 @@ export function activate(context: ExtensionContext) {
     signIn: async ({ home }, signal) => studioSignIn(homeURL(home), signal),
     pick: async () => pickHome(await savedHomes(), "studio"),
     askAddress: (home) => manualAddress(home, "studio"),
+    mcpProxy: studioMcp(process.env, trusted),
   };
   // A computer can be anywhere, and so can its homes.
   const onComputer: WayIn = {

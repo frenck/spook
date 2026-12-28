@@ -10,7 +10,7 @@ import {
 } from "vscode";
 
 import { browserTab } from "../browser.ts";
-import { type Address, loopback, studioHome } from "../home.ts";
+import { type Address, studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
 import type { Remote } from "../session.ts";
 import { watchMcp } from "./availability.ts";
@@ -119,7 +119,7 @@ export function registerMcp(
   }
 
   // Look in the places Spook can read for a server the person added by hand.
-  async function configured(endpoint: string) {
+  async function configured(endpoints: string[]) {
     const texts = [
       JSON.stringify({
         servers: workspace.getConfiguration("mcp").get("servers"),
@@ -135,7 +135,29 @@ export function registerMcp(
         // No file, or one we cannot read. Nothing to compare against.
       }
     }
-    return texts.some((text) => mentionsEndpoint(text, endpoint));
+    return texts.some((text) =>
+      endpoints.some((endpoint) => mentionsEndpoint(text, endpoint)),
+    );
+  }
+
+  // The app gets to its home by itself, but a person who adds the server by hand
+  // takes an address they know. These are the ones they can have taken.
+  async function byHand({ urls = [], client }: Remote) {
+    const settings = workspace.getConfiguration("spook.studio");
+    const known = [
+      settings.get<string>("browserUrl"),
+      await browserTab(),
+      ...urls,
+      "http://homeassistant.local:8123/",
+      "https://homeassistant.local:8123/",
+      "http://homeassistant:8123/",
+      "https://homeassistant:8123/",
+    ];
+    return known.flatMap((home) => {
+      const address =
+        home && mcpAddress(home as Address, client.homeassistant, true);
+      return address && "url" in address ? [address.url] : [];
+    });
   }
 
   async function availability(): Promise<{ status: McpStatus; url?: string }> {
@@ -145,25 +167,21 @@ export function registerMcp(
     if (!workspace.isTrusted) return { status: "untrusted" };
     if (!remote || disposed) return { status: "failed" };
     if (loaded === false) return { status: inactive ? "inactive" : "missing" };
-    const bySpook = !!proxy && remote.home !== studioHome;
-    if (bySpook && !proxy.ready(remote)) return { status: "signin" };
-    let home: Address | undefined = remote.address;
-    if (remote.home === studioHome) {
-      const settings = workspace.getConfiguration("spook.studio");
-      home = settings.get<Address>("browserUrl");
-      if (!home) {
-        home = await browserTab();
-        // The computer of the person. From inside the app, that is the app.
-        if (home && loopback(new URL(home))) return { status: "internal" };
-      }
-    }
-    if (!home) return { status: "studio" };
-    const address = mcpAddress(home, remote.client.homeassistant, bySpook);
+    const bySpook = !!proxy?.takes(remote);
+    if (bySpook && !proxy?.ready(remote)) return { status: "signin" };
+    const address = mcpAddress(
+      bySpook ? proxy!.first(remote) : remote.address,
+      remote.client.homeassistant,
+      bySpook,
+    );
     if ("skipped" in address) return { status: address.skipped };
-    if (await configured(address.url)) return { status: "duplicate" };
+    const { url } = address;
+    const endpoints =
+      remote.home === studioHome ? [url, ...(await byHand(remote))] : [url];
+    if (await configured(endpoints)) return { status: "duplicate" };
     if (offered !== remote || disposed || !enabled() || !workspace.isTrusted)
       return { status: "failed" };
-    return { status: "offered", url: address.url };
+    return { status: "offered", url };
   }
 
   async function evaluate(): Promise<Definition[]> {
@@ -180,7 +198,7 @@ export function registerMcp(
       return [];
     const label = `Home Assistant: ${homeName(remote)}`;
     const version = `${remote.client.homeassistant}+${remote.client.result.version}`;
-    if (!proxy || remote.home === studioHome)
+    if (!proxy?.takes(remote))
       return [api.definition(label, Uri.parse(url), version)];
 
     // Agent Host can start directly from discovery without calling resolve.

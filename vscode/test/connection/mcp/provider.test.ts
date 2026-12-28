@@ -6,6 +6,7 @@ import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
+import type { Address } from "../../../src/connection/home.ts";
 import { type Remote, Session } from "../../../src/connection/session.ts";
 import { desktopMcp } from "../../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../../src/desktop/session-watch.ts";
@@ -13,6 +14,9 @@ import { proofFrom } from "../../desktop/street.ts";
 import { fakeDocument } from "../../document.ts";
 import { fakeRemote } from "../../home.ts";
 import { env, lm, mcpProviderId, registerMcp, workspace } from "./mcp-host.ts";
+
+const studio = "https://studio-code-server.invalid/";
+const supervisor = "http://supervisor/core/" as Address;
 
 type Definition = {
   label: string;
@@ -38,6 +42,7 @@ function remote(home: string, name = "Home", homeassistant = "2026.12.1") {
 
 function host({
   proxy = undefined as typeof desktopMcp.start | undefined,
+  takes = undefined as typeof desktopMcp.takes | undefined,
   desktop = false,
   browserUrl = "",
   // What the browser says about something on this computer.
@@ -120,7 +125,14 @@ function host({
     desktop
       ? desktopMcp
       : proxy
-        ? { ...desktopMcp, start: proxy, ready: () => true }
+        ? {
+            ...desktopMcp,
+            start: proxy,
+            ready: () => true,
+            takes: takes ?? desktopMcp.takes,
+            first: (remote) =>
+              remote.home === studio ? supervisor : desktopMcp.first(remote),
+          }
         : undefined,
   );
   const changes: number[] = [];
@@ -405,62 +417,98 @@ test("do not offer an endpoint when this home has no MCP server", async () => {
   assert.equal((await mcp.definitions()).length, 1);
 });
 
-test("Studio never offers a saved ingress address to an agent", async () => {
-  const mcp = host({
-    browserUrl: "https://studio.example.org/home/api/hassio_ingress/private/",
-  });
-  mcp.connect(remote("https://studio-code-server.invalid/"));
-  assert.equal(await mcp.status(), "internal");
-  assert.deepEqual(await mcp.definitions(), []);
-});
-
-test("Studio can offer the configured public address without passing proxy credentials", async () => {
-  const mcp = host({ browserUrl: "https://studio.example.org/home/" });
-  mcp.connect(remote("https://studio-code-server.invalid/"));
-  const [provider] = await mcp.definitions();
-  assert.equal(
-    provider.uri.toString(),
-    "https://studio.example.org/home/api/mcp",
-  );
-  assert.equal(provider.headers, undefined);
-});
-
+const local = {
+  url: "http://127.0.0.1:12345/api/mcp",
+  authorization: "Bearer local-only",
+};
 const session = "api/hassio_ingress/" + "s".repeat(43) + "/proxy/8123/";
 
-test("Studio offers the address of the page it is in, without a setting", async () => {
-  const mcp = host({ page: "https://studio.example.org/home/" + session });
-  mcp.connect(remote("https://studio-code-server.invalid/"));
-  assert.equal(await mcp.status(), "offered");
-  const [provider] = await mcp.definitions();
-  assert.equal(
-    provider.uri.toString(),
-    "https://studio.example.org/home/api/mcp",
-  );
-});
-
-test("the browser address of the settings goes before the one of the page", async () => {
-  const mcp = host({
-    browserUrl: "https://studio.example.org/",
-    page: "https://other.example.org/" + session,
-  });
-  mcp.connect(remote("https://studio-code-server.invalid/"));
-  const [provider] = await mcp.definitions();
-  assert.equal(provider.uri.toString(), "https://studio.example.org/api/mcp");
-});
-
-test("a page Copilot cannot use safely or reach is not offered", async () => {
-  for (const [page, status] of [
-    ["http://homeassistant.local:8123/" + session, "insecure"],
-    ["http://127.0.0.1:8123/" + session, "internal"],
-    ["https://localhost/" + session, "internal"],
+test("in Studio, Copilot goes through Spook, whatever address Studio is open on", async (t) => {
+  for (const options of [
+    {},
+    { page: "http://homeassistant.local:8123/" + session },
+    { page: "http://127.0.0.1:8123/" + session },
     // The app on a port of its own.
-    ["https://studio.example.org/proxy/8123/", "studio"],
+    { page: "https://studio.example.org/proxy/8123/" },
+    { browserUrl: "https://studio.example.org/home/" },
+    { browserUrl: "https://studio.example.org/" + session },
   ]) {
-    const mcp = host({ page });
-    mcp.connect(remote("https://studio-code-server.invalid/"));
-    assert.equal(await mcp.status(), status, page);
-    assert.deepEqual(await mcp.definitions(), [], page);
+    const mcp = host({ ...options, proxy: async () => local });
+    t.after(() => mcp.dispose());
+    mcp.connect(remote(studio));
+    const name = JSON.stringify(options);
+    assert.equal(await mcp.status(), "offered", name);
+    const [server] = await mcp.definitions();
+    assert.equal(server.uri.toString(), local.url, name);
+    assert.equal(server.headers?.Authorization, local.authorization, name);
   }
+});
+
+test("a server somebody added by hand in Studio is not offered twice", async () => {
+  const urls = ["http://10.0.0.8:8123", "https://home.example.org"];
+  for (const [options, url] of [
+    [{ page: "http://10.0.0.1:8123/" + session }, "http://10.0.0.1:8123/"],
+    [{ browserUrl: "http://10.0.0.1:8123/" }, "http://10.0.0.1:8123/"],
+    // Studio is open on another address than the one in the settings.
+    [
+      {
+        browserUrl: "https://home.example.org/",
+        page: "http://10.0.0.1:8123/" + session,
+      },
+      "http://10.0.0.1:8123/",
+    ],
+    // Studio on a port of its own does not say where the home is.
+    [{}, "http://10.0.0.8:8123/"],
+    [{}, "https://home.example.org/"],
+    [{}, "http://homeassistant.local:8123/"],
+    [{}, "https://homeassistant.local:8123/"],
+    [{}, "http://homeassistant:8123/"],
+    [{}, "https://homeassistant:8123/"],
+    [{}, "http://supervisor/core/"],
+  ] as const) {
+    const mcp = host({
+      ...options,
+      servers: { home: { url: url + "api/mcp" } },
+      proxy: async () => assert.fail(),
+    });
+    mcp.connect({ ...remote(studio), urls });
+    assert.equal(await mcp.status(), "duplicate", url);
+    assert.deepEqual(await mcp.definitions(), [], url);
+    mcp.dispose();
+  }
+});
+
+test("a server of another home, added by hand in Studio, does not count", async () => {
+  const mcp = host({
+    servers: { cabin: { url: "https://cabin.example.org/api/mcp" } },
+    proxy: async () => local,
+  });
+  mcp.connect({ ...remote(studio), urls: ["https://home.example.org"] });
+  assert.equal(await mcp.status(), "offered");
+  assert.equal((await mcp.definitions()).length, 1);
+  mcp.dispose();
+});
+
+test("Studio needs a Home Assistant that is new enough for its MCP server", async () => {
+  const mcp = host({ proxy: async () => assert.fail() });
+  mcp.connect(remote(studio, "Home", "2026.11.0"));
+  assert.equal(await mcp.status(), "outdated");
+  assert.deepEqual(await mcp.definitions(), []);
+  mcp.dispose();
+});
+
+test("another home that is open in Studio does not go through the app", async () => {
+  const mcp = host({
+    proxy: async () => assert.fail(),
+    takes: ({ home }) => home === studio,
+  });
+  mcp.connect(remote("https://cabin.example.org/"));
+  const [server] = await mcp.definitions();
+  assert.equal(server.uri.toString(), "https://cabin.example.org/api/mcp");
+  assert.equal(server.headers, undefined);
+  mcp.connect(remote("http://10.0.0.1:8123/"));
+  assert.equal(await mcp.status(), "insecure");
+  mcp.dispose();
 });
 
 test("discover setup, disable and removal without reconnecting or leaking changes across homes", async () => {
@@ -506,7 +554,6 @@ test("explain opt-out, trust, server and URL prerequisites separately", async ()
     [{ supported: false }, "https://example.org", "unsupported"],
     [{ trusted: false }, "https://example.org", "untrusted"],
     [{}, "http://10.0.0.1:8123", "insecure"],
-    [{}, "https://studio-code-server.invalid/", "studio"],
     [
       { servers: { home: { url: "https://example.org/api/mcp" } } },
       "https://example.org",
@@ -606,17 +653,6 @@ test("desktop rejects late authorization after account replacement, opt-out or d
     mcp.dispose();
   }
 });
-test("Studio never borrows a desktop credential", async () => {
-  const mcp = host({
-    browserUrl: "https://studio.example/",
-    proxy: async () => assert.fail(),
-  });
-  mcp.connect(remote("https://studio-code-server.invalid/"));
-  const [server] = await mcp.definitions();
-  assert.equal(await mcp.provider().resolveMcpServerDefinition(server), server);
-  mcp.dispose();
-});
-
 test("workspace MCP file and folder changes keep status and published definitions in sync", async () => {
   const path = "/project/.vscode/mcp.json";
   const duplicate = JSON.stringify({
