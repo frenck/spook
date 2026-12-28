@@ -103,6 +103,9 @@ export async function server({
         PATH: process.env.PATH,
         HOME: profile,
         CODE_SERVER_CONFIG: join(profile, "config.yaml"),
+        // The published Spook is in the registry. Studio would show that one,
+        // with an update, where a test looks for the one it installed.
+        EXTENSIONS_GALLERY: JSON.stringify({ serviceUrl: "" }),
         ...(!panel && { PASSWORD: password }),
         ...(home && {
           HASS_SERVER: "http://supervisor/core",
