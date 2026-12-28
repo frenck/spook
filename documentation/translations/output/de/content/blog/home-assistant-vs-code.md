@@ -27,9 +27,9 @@ Kein SSH. Kein Samba. Keine Dateifreigabe. Gib die Adresse deines Zuhauses ein, 
 
 Und du bekommst alles:
 
-- **Alle deine Dateien.** Der ganze Konfigurationsordner deines Zuhauses, zum Öffnen, Bearbeiten und Durchsuchen. Nur was Home Assistant für sich behält, wie seine Datenbank, bleibt zu.
-- **Deine Automationen, Skripte und Szenen.** Auch die, die du in der UI erstellt hast. Die lagen nie in einer Datei, die du einfach öffnen konntest. Jetzt öffnest du sie über ihren Namen.
-- **Deine Dashboards.** Mit einer Live-Vorschau, die sich ändert, während du tippst oder während deine KI daran arbeitet. Oder zieh eine Karte in der Vorschau an einen anderen Platz, und sieh zu, wie sich das YAML direkt vor deiner Nase ändert.
+- **Alle deine Dateien.** Der ganze Konfigurationsordner deines Zuhauses, zum Öffnen, Bearbeiten und Durchsuchen. Nur die Datenbank, Backups und die Orte, an denen Anmeldedaten liegen, bleiben zu.
+- **Deine Automationen, Skripte und Szenen.** Auch die, die du in der UI erstellt hast. Kein Scrollen durch eine lange Datei: Du öffnest jede einzeln über ihren Namen.
+- **Deine Dashboards.** Auch die, die du in der UI erstellt hast und die nie in einer Datei lagen, die du einfach öffnen konntest. Mit einer Live-Vorschau, die sich ändert, während du tippst oder während deine KI daran arbeitet. Oder zieh eine Karte in der Vorschau an einen anderen Platz, und sieh zu, wie sich das YAML direkt vor deiner Nase ändert.
 
 Es funktioniert auf deinem Computer, in deinem Browser und in Studio Code Server.
 

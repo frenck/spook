@@ -27,9 +27,9 @@ Sin SSH. Sin Samba. Sin compartir archivos. Escribe la dirección de tu casa, in
 
 Y lo tienes todo:
 
-- **Todos tus archivos.** La carpeta de configuración entera de tu casa, para abrir, editar y buscar. Solo lo que Home Assistant se guarda para sí, como su base de datos, sigue cerrado.
-- **Tus automatizaciones, scripts y escenas.** También las que hiciste en la UI. Esas nunca estuvieron en un archivo que pudieras abrir sin más. Ahora las abres por su nombre.
-- **Tus paneles de control.** Con una vista previa en vivo que cambia mientras escribes, o mientras tu IA trabaja en ellos. O arrastra una tarjeta en la vista previa y mira cómo cambia el YAML delante de tus narices.
+- **Todos tus archivos.** La carpeta de configuración entera de tu casa, para abrir, editar y buscar. Solo la base de datos, las copias de seguridad y los sitios donde se guardan credenciales siguen cerrados.
+- **Tus automatizaciones, scripts y escenas.** También las que hiciste en la UI. Sin desplazarte por un archivo larguísimo: abres cada una por su nombre.
+- **Tus paneles de control.** También los que hiciste en la UI, que nunca estuvieron en un archivo que pudieras abrir sin más. Con una vista previa en vivo que cambia mientras escribes, o mientras tu IA trabaja en ellos. O arrastra una tarjeta en la vista previa y mira cómo cambia el YAML delante de tus narices.
 
 Funciona en tu ordenador, en tu navegador y en Studio Code Server.
 

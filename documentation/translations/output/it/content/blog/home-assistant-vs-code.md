@@ -27,9 +27,9 @@ Niente SSH. Niente Samba. Niente condivisione di file. Inserisci l'indirizzo di 
 
 E hai tutto:
 
-- **Tutti i tuoi file.** L'intera cartella di configurazione di casa tua, da aprire, modificare e in cui cercare. Solo quello che Home Assistant tiene per sé, come il suo database, resta chiuso.
-- **Le tue automazioni, gli script e le scene.** Anche quelli che hai creato nella UI. Non sono mai stati in un file che potevi semplicemente aprire. Ora li apri per nome.
-- **Le tue plance.** Con un'anteprima dal vivo che cambia mentre scrivi, o mentre la tua IA ci lavora. Oppure trascina una scheda nell'anteprima, e guarda lo YAML cambiare proprio sotto il tuo naso.
+- **Tutti i tuoi file.** L'intera cartella di configurazione di casa tua, da aprire, modificare e in cui cercare. Solo il database, i backup e i posti in cui sono salvate le credenziali restano chiusi.
+- **Le tue automazioni, gli script e le scene.** Anche quelli che hai creato nella UI. Senza scorrere un unico file lunghissimo: apri ognuno per nome.
+- **Le tue plance.** Anche quelle che hai creato nella UI, che non sono mai state in un file che potevi semplicemente aprire. Con un'anteprima dal vivo che cambia mentre scrivi, o mentre la tua IA ci lavora. Oppure trascina una scheda nell'anteprima, e guarda lo YAML cambiare proprio sotto il tuo naso.
 
 Funziona sul tuo computer, nel tuo browser e in Studio Code Server.
 

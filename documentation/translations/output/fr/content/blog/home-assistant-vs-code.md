@@ -27,9 +27,9 @@ Pas de SSH. Pas de Samba. Pas de partage de fichiers. Entrez l'adresse de votre 
 
 Et vous avez tout :
 
-- **Tous vos fichiers.** Le dossier de configuration entier de votre maison, à ouvrir, à modifier et à fouiller. Seul ce que Home Assistant garde pour lui, comme sa base de données, reste fermé.
-- **Vos automatisations, scripts et scènes.** Aussi ceux que vous avez créés dans l'UI. Ils n'ont jamais été dans un fichier que vous pouviez simplement ouvrir. Maintenant, vous les ouvrez par leur nom.
-- **Vos tableaux de bord.** Avec un aperçu en direct qui change pendant que vous tapez, ou pendant que votre IA y travaille. Ou faites glisser une carte dans l'aperçu, et regardez le YAML changer juste sous votre nez.
+- **Tous vos fichiers.** Le dossier de configuration entier de votre maison, à ouvrir, à modifier et à fouiller. Seuls la base de données, les sauvegardes et les endroits où sont gardés les identifiants restent fermés.
+- **Vos automatisations, scripts et scènes.** Aussi ceux que vous avez créés dans l'UI. Plus besoin de faire défiler un long fichier : vous ouvrez chacun par son nom.
+- **Vos tableaux de bord.** Aussi ceux que vous avez créés dans l'UI, qui n'ont jamais été dans un fichier que vous pouviez simplement ouvrir. Avec un aperçu en direct qui change pendant que vous tapez, ou pendant que votre IA y travaille. Ou faites glisser une carte dans l'aperçu, et regardez le YAML changer juste sous votre nez.
 
 Ça marche sur votre ordinateur, dans votre navigateur et dans Studio Code Server.
 

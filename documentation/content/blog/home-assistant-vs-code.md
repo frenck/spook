@@ -23,9 +23,9 @@ No SSH. No Samba. No file sharing. Enter the address of your home, sign in, and 
 
 And you get everything:
 
-- **All your files.** The whole configuration folder of your home, to open, edit and search. Only what Home Assistant keeps for itself, like its database, stays closed.
-- **Your automations, scripts and scenes.** Also the ones you made in the UI. Those were never in a file you could just open. Now you open them by name.
-- **Your dashboards.** With a live preview that changes while you type, or while your AI works on them. Or just drag a card in the preview, and watch the YAML change right under your nose.
+- **All your files.** The whole configuration folder of your home, to open, edit and search. Only the database, backups and the places where sign-ins are kept stay closed.
+- **Your automations, scripts and scenes.** Also the ones you made in the UI. No scrolling through one long file: you open each one by name.
+- **Your dashboards.** Also the ones you made in the UI, which were never in a file you could just open. With a live preview that changes while you type, or while your AI works on them. Or just drag a card in the preview, and watch the YAML change right under your nose.
 
 It works on your computer, in your browser, and in Studio Code Server.
 

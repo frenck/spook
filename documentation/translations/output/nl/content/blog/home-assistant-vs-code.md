@@ -27,9 +27,9 @@ Geen SSH. Geen Samba. Geen gedeelde mappen. Vul het adres van je huis in, log in
 
 En je krijgt alles:
 
-- **Al je bestanden.** De hele configuratiemap van je huis, om te openen, te bewerken en te doorzoeken. Alleen wat Home Assistant voor zichzelf houdt, zoals zijn database, blijft dicht.
-- **Je automatiseringen, scripts en scènes.** Ook die je in de UI hebt gemaakt. Die stonden nooit in een bestand dat je zomaar kon openen. Nu open je ze op naam.
-- **Je dashboards.** Met een live voorbeeld dat verandert terwijl je typt, of terwijl je AI eraan werkt. Of sleep gewoon een kaart in het voorbeeld, en zie de YAML onder je neus veranderen.
+- **Al je bestanden.** De hele configuratiemap van je huis, om te openen, te bewerken en te doorzoeken. Alleen de database, back-ups en de plekken waar inloggegevens staan, blijven dicht.
+- **Je automatiseringen, scripts en scènes.** Ook die je in de UI hebt gemaakt. Niet scrollen door één lang bestand: je opent ze stuk voor stuk op naam.
+- **Je dashboards.** Ook die je in de UI hebt gemaakt, en die nooit in een bestand stonden dat je zomaar kon openen. Met een live voorbeeld dat verandert terwijl je typt, of terwijl je AI eraan werkt. Of sleep gewoon een kaart in het voorbeeld, en zie de YAML onder je neus veranderen.
 
 Het werkt op je computer, in je browser en in Studio Code Server.
 
