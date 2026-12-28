@@ -34,7 +34,7 @@ export function ended({ origin }: Version) {
   return origin === "deleted" || origin === "gone" || origin === "replaced";
 }
 
-export type StoredVersions = {
+type StoredVersions = {
   // Newest first.
   versions: Version[];
   unreadable: number;

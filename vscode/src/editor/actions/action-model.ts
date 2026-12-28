@@ -6,7 +6,7 @@ import { domainName, type DomainTitles } from "../home/domain-names.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { operationCard } from "../hover/input-cards.ts";
 
-export type Catalog = Awaited<ReturnType<HomeData["actions"]>>;
+type Catalog = Awaited<ReturnType<HomeData["actions"]>>;
 export type Action = Catalog["actions"][number];
 export type Domain = { domain: string; name: string; actions: Action[] };
 
