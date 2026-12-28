@@ -484,6 +484,13 @@ async def test_hears_changes_and_stops_listening(hass: HomeAssistant) -> None:
                 " and client.is_wired:\n"
             ),
         ),
+        (
+            ("unifi", "device_tracker.py"),
+            (
+                "        heartbeat_timedelta_fn="
+                "lambda hub, _: hub.config.option_detection_time,\n"
+            ),
+        ),
         (("unifi", "hub", "config.py"), "    option_ignore_wired_bug: bool\n"),
         # The client table and the uplink, read the way its sensors read them.
         (
@@ -506,15 +513,3 @@ def test_home_assistant_keeps_it_where_spook_reads(
 ) -> None:
     """Test the installed Home Assistant still has what the reader rests on."""
     assert premise in _COMPONENTS.joinpath(*path).read_text()
-
-
-def test_home_assistant_calls_a_client_connected_by_when_it_was_seen() -> None:
-    """Test it still holds a client against the detection time of the hub.
-
-    Its trackers did so up to 2026.12, its sensors do since 2027.1.
-    """
-    assert any(
-        "        > hub.config.option_detection_time\n"
-        in _COMPONENTS.joinpath("unifi", module).read_text()
-        for module in ("device_tracker.py", "sensor.py")
-    )
