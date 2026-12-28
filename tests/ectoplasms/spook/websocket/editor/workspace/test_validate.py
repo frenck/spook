@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import probatio
 import pytest
@@ -119,16 +119,27 @@ async def test_validation_limits(client: MockHAClientWebSocket) -> None:
 
 
 @pytest.mark.parametrize("minutes", [[0, 30], None])
-async def test_validator_that_crashes(
+async def test_value_that_makes_no_sense(
     client: MockHAClientWebSocket, minutes: Any
 ) -> None:
-    """A value a validator of Home Assistant trips over is a problem to show."""
+    """A value of a wrong type is a problem to show, however it is found."""
     config = {
         "alias": "Hallway",
         "triggers": [{"trigger": "time_pattern", "minutes": minutes}],
         "actions": [],
     }
     result = (await ask(client, {**VALIDATE, "config": config}))["result"]
+    assert [issue["code"] for issue in result["issues"]] == ["invalid_config"]
+    assert result["issues"][0]["message"]
+
+
+async def test_validator_that_crashes(client: MockHAClientWebSocket) -> None:
+    """A validator of Home Assistant that trips over a value is a problem to show."""
+    view = Mock(data_validator=AsyncMock(side_effect=TypeError("not iterable")))
+    with patch(
+        "custom_components.spook.writing.config_views.editor_view", return_value=view
+    ):
+        result = (await ask(client, VALIDATE))["result"]
     assert [issue["code"] for issue in result["issues"]] == ["invalid_config"]
     assert "could not check" in result["issues"][0]["message"]
 

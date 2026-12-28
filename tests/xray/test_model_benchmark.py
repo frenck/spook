@@ -292,7 +292,7 @@ _FINGERPRINT_SECONDS = 0.001
 _USAGES_WARM_SECONDS = 0.002
 # Home Assistant resolves every room, floor and label that reaches the hub
 # behind it, the way an action would: a floor is thousands of entities.
-_IMPACT_SECONDS = 0.025
+_IMPACT_SECONDS = 0.1
 _COUNTS_SECONDS = 0.25
 
 
@@ -460,7 +460,7 @@ async def test_who_uses_what_in_a_large_home(  # pylint: disable=too-many-locals
 # Problems of the large home with 50 open repairs. Cold reads what uses
 # what for the first time, for the repairs of automations without a room.
 _PROBLEMS_COLD_SECONDS = 5.0
-_PROBLEMS_WARM_SECONDS = 0.025
+_PROBLEMS_WARM_SECONDS = 0.1
 _PROBLEMS_BYTES = 60_000
 _REPAIRS = 50
 

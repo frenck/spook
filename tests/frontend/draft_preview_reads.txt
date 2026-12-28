@@ -129,6 +129,7 @@ insteon/config/get_unknown_devices
 insteon/device/get
 insteon/properties/get
 insteon/scene/get
+insteon/scenes/device_scenes
 insteon/scenes/get
 integration/descriptions
 integration/setup_info
@@ -141,6 +142,7 @@ knx/get_expose_config
 knx/get_expose_groups
 knx/get_knx_project
 knx/get_schema
+knx/get_suggested_areas
 knx/get_time_server_config
 knx/group_monitor_info
 knx/group_telegrams
@@ -182,6 +184,8 @@ media_source/resolve_media
 media_source/search_media
 modbus/connections/list
 mqtt/device/debug_info
+mqtt/explorer/details
+mqtt/explorer/structure
 mqtt/subscribe
 network
 network/url

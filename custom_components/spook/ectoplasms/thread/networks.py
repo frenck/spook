@@ -381,6 +381,34 @@ def _empty_border_router(entry: ConfigEntry[Any]) -> JsonObjectType:
     }
 
 
+def _dataset_fields(tlvs: bytes) -> JsonObjectType:
+    """Return which network an active dataset is of, and nothing else in it.
+
+    The network key is in there too, so only the fields that tell the
+    network apart are read off it. Parsed here, and not by the integration:
+    what that makes of a dataset differs per version of Home Assistant.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from python_otbr_api import tlv_parser  # noqa: PLC0415
+
+    try:
+        dataset = tlv_parser.parse_tlv(tlvs.hex())
+    except tlv_parser.TLVError:
+        # Not what was wrong with it: that can have a part of it in it.
+        message = "The border router has a dataset that Spook cannot read."
+        raise ValueError(message) from None
+
+    channel = dataset.get(tlv_parser.MeshcopTLVType.CHANNEL)
+    network_name = dataset.get(tlv_parser.MeshcopTLVType.NETWORKNAME)
+    extended_pan_id = dataset.get(tlv_parser.MeshcopTLVType.EXTPANID)
+
+    return {
+        "channel": channel.channel if channel else None,
+        "network_name": network_name.name if network_name else None,
+        "extended_pan_id": extended_pan_id.data.hex() if extended_pan_id else None,
+    }
+
+
 async def async_read_border_router(
     entry: ConfigEntry[Any], budget: Budget
 ) -> JsonObjectType:
@@ -417,18 +445,16 @@ async def async_read_border_router(
         else:
             row[field] = value.hex()
 
-    # The parsed dataset, not its TLV: it has the network key in it, and
-    # only the fields that say which network it is are read off it.
-    dataset, problem = await _async_call(budget, data.get_active_dataset)
+    tlvs, problem = await _async_call(budget, data.get_active_dataset_tlvs)
     if problem is not None:
         errors["active_dataset"] = problem
     else:
-        row["has_active_dataset"] = dataset is not None
-        if dataset is not None:
-            row["channel"] = dataset.channel
-            row["network_name"] = dataset.network_name
-            if dataset.extended_pan_id:
-                row["extended_pan_id"] = dataset.extended_pan_id.lower()
+        row["has_active_dataset"] = tlvs is not None
+        if tlvs is not None:
+            try:
+                row.update(_dataset_fields(tlvs))
+            except ValueError as err:
+                errors["active_dataset"] = str(err)
 
     version, problem = await _async_call(budget, data.get_coprocessor_version)
     if problem is not None:

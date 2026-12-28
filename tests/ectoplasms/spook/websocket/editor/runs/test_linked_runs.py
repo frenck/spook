@@ -12,6 +12,8 @@ from homeassistant.setup import async_setup_component
 
 from tests.ectoplasms.spook.websocket.editor.requests import LINKED_RUNS, ask
 
+from .kept_traces import throw_away
+
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import MockHAClientWebSocket
 
@@ -95,7 +97,7 @@ async def test_retained_child(
     (child,) = (
         await ask(client, {"type": "trace/list", "domain": "script", "item_id": "hall"})
     )["result"]
-    hass.data[DATA_TRACE]["script.caller"].runs.clear()
+    throw_away(hass.data[DATA_TRACE]["script.caller"])
     request = {**LINKED_RUNS, "run_id": child["run_id"], "summary_only": True}
     with patch(
         "custom_components.spook.ectoplasms.spook.websocket.editor.runs.linked_runs.async_search"

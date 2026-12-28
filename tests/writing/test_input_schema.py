@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import probatio
@@ -15,7 +15,7 @@ from homeassistant.helpers.trigger.entity_trigger import (
 )
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook.writing.input_schema import input_schema
+from custom_components.spook.writing.input_schema import core_validator, input_schema
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -192,3 +192,29 @@ def test_trigger_options_defaults() -> None:
     options = schema["properties"]["options"]
     assert "behavior" in options["properties"]
     assert "required" not in options
+
+
+def test_a_function_around_one_schema() -> None:
+    """Home Assistant wraps some schemas in a function: look through it."""
+    assert core_validator(_one_schema) is _FIRST
+    assert core_validator(_FIRST) is _FIRST
+
+
+def test_a_function_that_chooses() -> None:
+    """With two schemas to choose from, neither one is told as the only one."""
+    assert core_validator(_two_schemas) is _two_schemas
+
+
+_FIRST = probatio.Schema({"first": str})
+_SECOND = probatio.Schema({"second": str})
+
+
+def _one_schema(value: Any) -> Any:
+    """Check a value, and leave it as it is."""
+    _FIRST(value)
+    return value
+
+
+def _two_schemas(value: Any) -> Any:
+    """Check a value with the one it looks like."""
+    return _FIRST(value) if "first" in value else _SECOND(value)
