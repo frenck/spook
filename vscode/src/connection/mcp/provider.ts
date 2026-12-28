@@ -145,7 +145,8 @@ export function registerMcp(
   async function byHand({ urls = [], client }: Remote) {
     const settings = workspace.getConfiguration("spook.studio");
     const known = [
-      settings.get<string>("browserUrl") || (await browserTab()),
+      settings.get<string>("browserUrl"),
+      await browserTab(),
       ...urls,
       "http://homeassistant.local:8123/",
       "https://homeassistant.local:8123/",

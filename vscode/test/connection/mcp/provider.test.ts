@@ -449,6 +449,14 @@ test("a server somebody added by hand in Studio is not offered twice", async () 
   for (const [options, url] of [
     [{ page: "http://10.0.0.1:8123/" + session }, "http://10.0.0.1:8123/"],
     [{ browserUrl: "http://10.0.0.1:8123/" }, "http://10.0.0.1:8123/"],
+    // Studio is open on another address than the one in the settings.
+    [
+      {
+        browserUrl: "https://home.example.org/",
+        page: "http://10.0.0.1:8123/" + session,
+      },
+      "http://10.0.0.1:8123/",
+    ],
     // Studio on a port of its own does not say where the home is.
     [{}, "http://10.0.0.8:8123/"],
     [{}, "https://home.example.org/"],
