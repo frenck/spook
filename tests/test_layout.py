@@ -148,6 +148,7 @@ CROSS_CUTTING: Final = frozenset(
         "test_editor_publish.py",
         "test_exception_translations.py",
         "test_ha_dev.py",
+        "test_home_assistant_pins.py",
         "test_helper_documentation.py",
         "test_icon_sets.py",
         "test_icons.py",

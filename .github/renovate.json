@@ -42,6 +42,20 @@
       "automerge": true
     },
     {
+      "description": "The oldest VS Code the extension runs on is ours to raise: a pin locks everyone else out",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["vscode/package.json"],
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    },
+    {
+      "description": "The types follow the oldest VS Code the extension runs on: vsce refuses newer ones",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["vscode/package.json"],
+      "matchPackageNames": ["@types/vscode"],
+      "enabled": false
+    },
+    {
       "matchManagers": ["github-actions"],
       "addLabels": ["github_actions"],
       "rangeStrategy": "pin"
@@ -56,6 +70,44 @@
       "matchDepTypes": ["dependency-groups"],
       "addLabels": ["python:uv"],
       "rangeStrategy": "pin"
+    },
+    {
+      "description": "These follow Home Assistant: script/home_assistant_pins.py writes this list",
+      "matchManagers": ["pep621"],
+      "matchPackageNames": [
+        "aiodhcpwatcher",
+        "aiodiscover",
+        "aiohasupervisor",
+        "aiohue",
+        "aiousbwatcher",
+        "async-upnp-client",
+        "base36",
+        "cached-ipaddress",
+        "gazetteer-matcher",
+        "ha-ffmpeg",
+        "ha-silabs-firmware-client",
+        "habluetooth",
+        "hap-python",
+        "hassil",
+        "home-assistant-intents",
+        "homekit-audio-proxy",
+        "infrared-protocols",
+        "matter-python-client",
+        "mutagen",
+        "numpy",
+        "pygbl",
+        "pymicro-vad",
+        "pyqrcode",
+        "pyspeex-noise",
+        "python-otbr-api",
+        "pyturbojpeg",
+        "serialx",
+        "universal-silabs-flasher",
+        "zha",
+        "zha-quirks",
+        "zwave-js-server-python"
+      ],
+      "enabled": false
     },
     {
       "matchManagers": ["custom.regex"],
