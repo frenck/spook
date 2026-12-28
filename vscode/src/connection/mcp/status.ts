@@ -10,7 +10,6 @@ import {
 
 import { t, withoutLinks } from "../../i18n.ts";
 import { browserHome } from "../browser.ts";
-import { studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
 import { asking } from "../open-questions.ts";
 import type { Remote } from "../session.ts";
@@ -24,7 +23,6 @@ export type McpStatus =
   | "inactive"
   | "missing"
   | "signin"
-  | "studio"
   | "duplicate"
   | "offered"
   | "failed";
@@ -41,8 +39,6 @@ const messages: Record<McpStatus, string> = {
     "To let Copilot query this home, set up the MCP server and select Spook’s API. Local editing works without it.",
   signin:
     "Copilot needs a verified saved sign-in. If your sign-in could not be saved, reconnect to Home Assistant.",
-  studio:
-    "Set the address you use to visit Home Assistant. Copilot cannot use the internal Studio Code Server connection.",
   address: "Check the Home Assistant address used for MCP.",
   internal:
     "Copilot needs a reachable Home Assistant address outside the app network.",
@@ -51,7 +47,7 @@ const messages: Record<McpStatus, string> = {
   outdated: "Update Home Assistant to use its MCP server with Spook.",
   duplicate: "This workspace already defines the Home Assistant MCP server.",
   offered:
-    "Spook offered the Home Assistant server to VS Code. Start it in MCP: List Servers. Direct desktop connections use your Spook sign-in.",
+    "Spook offered the Home Assistant server to VS Code. Start it in MCP: List Servers. On your computer, it uses your Spook sign-in. In Studio Code Server, it has the access of the app.",
   failed:
     "Could not check the MCP server registration. Reconnect and try again.",
 };
@@ -76,7 +72,6 @@ export async function showMcpStatus(
     reconnect: t("Reconnect"),
     trust: t("Workspace Trust"),
     setup: t("Open Setup"),
-    studio: t("Set Browser Address"),
     connect: t("Connect to Home Assistant"),
   };
   type Action = keyof typeof labels;
@@ -87,9 +82,6 @@ export async function showMcpStatus(
       break;
     case "inactive":
       actions.push("integration");
-      break;
-    case "studio":
-      actions.push("studio");
       break;
     case "disabled":
       actions.push("settings");
@@ -105,7 +97,7 @@ export async function showMcpStatus(
     case "internal":
     case "insecure":
     case "synthetic":
-      actions.push(remote.home === studioHome ? "settings" : "connect");
+      actions.push("connect");
       break;
     case "offered":
     case "duplicate":
@@ -154,7 +146,7 @@ export async function showMcpStatus(
     else if (choice === "settings")
       await commands.executeCommand(
         "workbench.action.openSettings",
-        status === "disabled" ? "spook.mcp.enabled" : "spook.studio.browserUrl",
+        "spook.mcp.enabled",
       );
     else if (choice === "reconnect")
       await commands.executeCommand("spook.reconnect");
@@ -164,13 +156,7 @@ export async function showMcpStatus(
       await commands.executeCommand("spook.connect");
     else {
       const base = await browserHome(remote.home);
-      if (
-        !base ||
-        current() !== remote ||
-        !workspace.isTrusted ||
-        status === "studio"
-      )
-        return;
+      if (!base || current() !== remote || !workspace.isTrusted) return;
       const link = new URL(
         choice === "integration"
           ? "config/integrations/integration/mcp_server"
@@ -223,7 +209,6 @@ export function firstMcpSetup(
             ![
               "missing",
               "inactive",
-              "studio",
               "signin",
               "insecure",
               "address",

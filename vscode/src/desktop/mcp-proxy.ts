@@ -13,17 +13,35 @@ import type { Remote } from "../connection/session.ts";
 import { homeFetch } from "./pass.ts";
 import { desktopMcpGrant, mcpReady, onMcpReady } from "./session-watch.ts";
 
-// One private, stateless HTTP endpoint per desktop connection. VS Code
-// gets only a random local capability. The upstream URL is never selected
-// by an incoming request, only by which saved address the grant is for.
-export async function desktopMcpProxy(
+type Grant = {
+  accessToken: string;
+  address: Address;
+  invalidate(): void;
+  avoid(): void;
+};
+
+// How Spook itself gets to the MCP server of a home, and as who.
+export type McpWay = {
+  // Whether it is for this connection at all.
+  takes(remote: Remote): boolean;
+  ready(remote: Remote): boolean;
+  onReady: typeof onMcpReady;
+  first(remote: Remote): Address;
+  grant(remote: Remote, signal: AbortSignal): Promise<Grant | undefined>;
+};
+
+// One private, stateless HTTP endpoint per connection. VS Code gets only a
+// random local capability. The upstream URL is never selected by an incoming
+// request, only by which address the grant is for.
+async function startProxy(
+  way: McpWay,
   remote: Remote,
   signal: AbortSignal,
   active: () => boolean,
 ) {
   const endpoint = (address: Address) =>
     mcpAddress(address, remote.client.homeassistant, true);
-  if ("skipped" in endpoint(remote.address) || signal.aborted || !active())
+  if ("skipped" in endpoint(way.first(remote)) || signal.aborted || !active())
     return;
   const authorization = "Bearer " + randomBytes(32).toString("hex");
   let host: string;
@@ -68,7 +86,7 @@ export async function desktopMcpProxy(
       cancelled.signal,
       AbortSignal.timeout(90000),
     ]);
-    const grant = await desktopMcpGrant(remote, signal);
+    const grant = await way.grant(remote, signal);
     if (!grant || !active() || requestSignal.aborted || res.destroyed) {
       res.writeHead(503).end();
       return;
@@ -145,8 +163,19 @@ export async function desktopMcpProxy(
   return { url: "http://" + host + "/api/mcp", authorization };
 }
 
-export const desktopMcp = {
-  start: desktopMcpProxy,
+export const mcpProxy = (way: McpWay) => ({
+  start: (remote: Remote, signal: AbortSignal, active: () => boolean) =>
+    startProxy(way, remote, signal, active),
+  takes: way.takes,
+  ready: way.ready,
+  onReady: way.onReady,
+});
+
+// On a computer, with the sign-in that is saved for the home.
+export const desktopMcp = mcpProxy({
+  takes: () => true,
   ready: mcpReady,
   onReady: onMcpReady,
-};
+  first: (remote) => remote.address,
+  grant: desktopMcpGrant,
+});

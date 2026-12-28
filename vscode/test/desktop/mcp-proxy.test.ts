@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { createServer, type ServerResponse } from "node:http";
 import test, { type TestContext } from "node:test";
 
-import { desktopMcpProxy } from "../../src/desktop/mcp-proxy.ts";
+import { desktopMcp } from "../../src/desktop/mcp-proxy.ts";
 import { sessionWatch } from "../../src/desktop/session-watch.ts";
 import { fakeRemote } from "../home.ts";
 import { at, proofFrom } from "./street.ts";
@@ -96,7 +96,7 @@ async function fixture(
     saved.refreshToken,
   )(remote);
   t.after(() => sub.dispose());
-  const proxy = await desktopMcpProxy(remote, lifetime.signal, () => true);
+  const proxy = await desktopMcp.start(remote, lifetime.signal, () => true);
   assert.ok(proxy);
   const post = (id: number, extra = {}) =>
     fetch(proxy.url, {

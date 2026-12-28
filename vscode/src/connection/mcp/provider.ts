@@ -9,12 +9,18 @@ import {
   workspace,
 } from "vscode";
 
+import { meetsMin } from "../../protocol/compatibility.ts";
 import { browserTab } from "../browser.ts";
-import { type Address, loopback, studioHome } from "../home.ts";
+import { type Address, studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
 import type { Remote } from "../session.ts";
 import { watchMcp } from "./availability.ts";
-import { mcpAddress, mentionsEndpoint } from "./endpoint.ts";
+import {
+  mcpAddress,
+  mcpMinimum,
+  mentionsEndpoint,
+  type SkipReason,
+} from "./endpoint.ts";
 import type { McpStatus } from "./status.ts";
 
 // Declared under contributes.mcpServerDefinitionProviders in package.json.
@@ -138,6 +144,18 @@ export function registerMcp(
     return texts.some((text) => mentionsEndpoint(text, endpoint));
   }
 
+  // The app gets there by itself. The address in the browser of the person only
+  // says whether they added the server by hand.
+  async function inBrowser(
+    homeassistant: string,
+  ): Promise<{ url?: string } | { skipped: SkipReason }> {
+    if (!meetsMin(homeassistant, mcpMinimum)) return { skipped: "outdated" };
+    const settings = workspace.getConfiguration("spook.studio");
+    const home = settings.get<Address>("browserUrl") || (await browserTab());
+    const address = home && mcpAddress(home, homeassistant, true);
+    return address && "url" in address ? address : {};
+  }
+
   async function availability(): Promise<{ status: McpStatus; url?: string }> {
     const remote = offered;
     if (!registered) return { status: "unsupported" };
@@ -145,32 +163,26 @@ export function registerMcp(
     if (!workspace.isTrusted) return { status: "untrusted" };
     if (!remote || disposed) return { status: "failed" };
     if (loaded === false) return { status: inactive ? "inactive" : "missing" };
-    const bySpook = !!proxy && remote.home !== studioHome;
-    if (bySpook && !proxy.ready(remote)) return { status: "signin" };
-    let home: Address | undefined = remote.address;
-    if (remote.home === studioHome) {
-      const settings = workspace.getConfiguration("spook.studio");
-      home = settings.get<Address>("browserUrl");
-      if (!home) {
-        home = await browserTab();
-        // The computer of the person. From inside the app, that is the app.
-        if (home && loopback(new URL(home))) return { status: "internal" };
-      }
-    }
-    if (!home) return { status: "studio" };
-    const address = mcpAddress(home, remote.client.homeassistant, bySpook);
+    const bySpook = !!proxy?.takes(remote);
+    if (bySpook && !proxy?.ready(remote)) return { status: "signin" };
+    const { homeassistant } = remote.client;
+    const address =
+      remote.home === studioHome
+        ? await inBrowser(homeassistant)
+        : mcpAddress(remote.address, homeassistant, bySpook);
     if ("skipped" in address) return { status: address.skipped };
-    if (await configured(address.url)) return { status: "duplicate" };
+    const { url } = address;
+    if (url && (await configured(url))) return { status: "duplicate" };
     if (offered !== remote || disposed || !enabled() || !workspace.isTrusted)
       return { status: "failed" };
-    return { status: "offered", url: address.url };
+    return { status: "offered", url };
   }
 
   async function evaluate(): Promise<Definition[]> {
     const remote = offered;
-    const { url } = await availability();
+    const { status, url } = await availability();
     if (
-      !url ||
+      status !== "offered" ||
       !api ||
       !remote ||
       offered !== remote ||
@@ -180,8 +192,8 @@ export function registerMcp(
       return [];
     const label = `Home Assistant: ${homeName(remote)}`;
     const version = `${remote.client.homeassistant}+${remote.client.result.version}`;
-    if (!proxy || remote.home === studioHome)
-      return [api.definition(label, Uri.parse(url), version)];
+    if (!proxy?.takes(remote))
+      return url ? [api.definition(label, Uri.parse(url), version)] : [];
 
     // Agent Host can start directly from discovery without calling resolve.
     // Publish only the connection-scoped loopback endpoint and its local key.

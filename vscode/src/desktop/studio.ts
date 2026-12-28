@@ -1,10 +1,15 @@
 import { type Address, studioHome } from "../connection/home.ts";
-import { connectSocket, type StudioConnection } from "../connection/session.ts";
+import {
+  connectSocket,
+  type Remote,
+  type StudioConnection,
+} from "../connection/session.ts";
 import { t } from "../i18n.ts";
 import {
   type FlowRequest,
   flowRequests,
 } from "../protocol/onboarding/config-flow.ts";
+import { mcpProxy } from "./mcp-proxy.ts";
 import { desktopSocket } from "./socket.ts";
 
 // App identity and credential availability are separate. A missing token
@@ -44,15 +49,43 @@ export function studioConnection(
   };
 }
 
-// Setting up an integration only works over HTTP. The Supervisor passes that
-// on for an app, so this goes to the same fixed place as the connection.
+// The same fixed place as the connection, for what only works over HTTP. The
+// Supervisor passes that on for an app.
+const overHTTP = "http://supervisor/core/" as Address;
+
+// Copilot runs in the app as well, and a browser is not needed for that. So it
+// goes where the editor goes, whatever address somebody has Studio open on.
+export function studioMcp(
+  environment: NodeJS.ProcessEnv,
+  trusted: () => boolean,
+) {
+  const accessToken = credential(environment);
+  if (!accessToken) return;
+  const isOwnHome = ({ home }: Remote) => home === studioHome;
+  return mcpProxy({
+    takes: isOwnHome,
+    ready: isOwnHome,
+    // There from the start, and it stays the same for as long as the app runs.
+    onReady: () => ({ dispose() {} }),
+    first: () => overHTTP,
+    async grant(remote) {
+      if (!trusted() || !isOwnHome(remote)) return;
+      const keep = () => undefined;
+      return {
+        accessToken,
+        address: overHTTP,
+        invalidate: keep,
+        avoid: keep,
+      };
+    },
+  });
+}
+
 export function studioFlow(
   environment: NodeJS.ProcessEnv,
   trusted: () => boolean,
 ): FlowRequest | undefined {
   const token = credential(environment);
   if (!token) return;
-  return flowRequests("http://supervisor/core/" as Address, () =>
-    trusted() ? token : undefined,
-  );
+  return flowRequests(overHTTP, () => (trusted() ? token : undefined));
 }
