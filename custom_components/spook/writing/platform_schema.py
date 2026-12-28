@@ -14,7 +14,7 @@ from homeassistant.helpers.automation import get_relative_description_key
 from homeassistant.helpers.condition import CONDITIONS
 from homeassistant.loader import async_get_integration
 
-from .input_schema import input_schema
+from .input_schema import core_validator, input_schema
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -54,7 +54,7 @@ async def _async_validator(hass: HomeAssistant, kind: str, key: str) -> Any:
             # The dispatcher is a function. Its two schemas share the same fields.
             return cv.STATE_CONDITION_STATE_SCHEMA
         if key in cv.BUILT_IN_CONDITIONS:
-            return cv.BUILT_IN_CONDITIONS[key]
+            return core_validator(cv.BUILT_IN_CONDITIONS[key])
         domain = hass.data.get(CONDITIONS, {}).get(key)
     else:
         domain = _trigger_aliases().get(key) or hass.data.get(trigger.TRIGGERS, {}).get(

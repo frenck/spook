@@ -21,6 +21,7 @@ from ..conftest import (
     HOME_NAME,
     HOME_MESH_LOCAL_PREFIX,
     HOME_PREFIX,
+    HOME_TLV,
     NEST_ADDRESS,
     NEST_EXTENDED_ADDRESS,
     NEST_EXTENDED_PAN_ID,
@@ -548,6 +549,27 @@ async def test_a_failing_call_is_told_per_field(
         "coprocessor_version": (
             "The border router failed to answer: unexpected http status 500"
         )
+    }
+
+
+@pytest.mark.usefixtures("network")
+async def test_a_dataset_that_cannot_be_read(
+    call: CallTool,
+    hass_admin_user: MockUser,
+    make_otbr: Callable[[], Awaitable[MockConfigEntry]],
+    border_router: BorderRouter,
+) -> None:
+    """A dataset cut off halfway is told, without a word of what is in it."""
+    await make_otbr()
+    border_router.answers["get_active_dataset_tlvs"] = bytes.fromhex(HOME_TLV)[:-1]
+
+    result = await call(_NAME, hass_admin_user)
+
+    own = result.data["home_assistant_border_routers"][0]
+    assert own["has_active_dataset"] is True
+    assert own["network_name"] is None
+    assert own["errors"] == {
+        "active_dataset": "The border router has a dataset that Spook cannot read."
     }
 
 

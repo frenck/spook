@@ -486,7 +486,10 @@ async def test_hears_changes_and_stops_listening(hass: HomeAssistant) -> None:
         ),
         (
             ("unifi", "device_tracker.py"),
-            "        > hub.config.option_detection_time\n",
+            (
+                "        heartbeat_timedelta_fn="
+                "lambda hub, _: hub.config.option_detection_time,\n"
+            ),
         ),
         (("unifi", "hub", "config.py"), "    option_ignore_wired_bug: bool\n"),
         # The client table and the uplink, read the way its sensors read them.

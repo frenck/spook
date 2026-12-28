@@ -11,7 +11,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import SCRIPT_MODE_CHOICES
 from homeassistant.helpers.selector import SELECTORS
 
-from .input_schema import input_schema
+from .input_schema import core_validator, input_schema
 
 
 def _properties(validator: Any) -> dict[str, Any]:
@@ -51,7 +51,7 @@ def editor_structure() -> dict[str, Any]:
     automation.pop("hide_entity", None)
 
     fields = {
-        kind: _properties(validator)
+        kind: _properties(core_validator(validator))
         for kind, validator in cv.ACTION_TYPE_SCHEMAS.items()
     }
     # The condition dispatcher selects a validator after reading the condition.

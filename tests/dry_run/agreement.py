@@ -466,7 +466,9 @@ def _how_it_ended(hass: HomeAssistant, kind: str) -> str | None:
     for key, traces in hass.data.get(DATA_TRACE, {}).items():
         if not key.startswith(f"{kind}.real"):
             continue
-        for trace in traces.runs.values():
+        for trace in traces.all_traces():
+            if trace.not_triggered:
+                continue
             short = trace.as_short_dict()
             if short["state"] == "stopped":
                 return short["script_execution"]

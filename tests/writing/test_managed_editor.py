@@ -20,6 +20,8 @@ from homeassistant.util.yaml import load_yaml
 
 from custom_components.spook.writing import managed_editor, config_writing
 
+from .core_reader import patch_core_reader
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -424,7 +426,7 @@ async def test_edit_parses_only_the_edit(
         patch.object(
             config_writing, "parse_yaml", wraps=config_writing.parse_yaml
         ) as parse,
-        patch("homeassistant.components.config.view.load_yaml") as load,
+        patch_core_reader() as load,
     ):
         saved = await _save(hass, replace(hallway, revision=first.revision))
         assert saved.loaded

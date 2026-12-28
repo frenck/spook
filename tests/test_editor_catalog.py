@@ -6,9 +6,21 @@ from datetime import date
 import json
 import re
 
+import pytest
+
+from homeassistant.const import __version__
+
 from script import editor_catalog
 
 
+# The catalogs are made from the Home Assistant in `uv.lock`. The daily run on
+# the development branch has another one, with new integrations every day.
+locked_only = pytest.mark.skipif(
+    __version__.endswith(".dev0"), reason="made from the locked Home Assistant"
+)
+
+
+@locked_only
 def test_generated_catalog() -> None:
     """The shipped vocabulary must match the locked Home Assistant source."""
     assert (
@@ -16,6 +28,7 @@ def test_generated_catalog() -> None:
     ), "Run uv run python script/editor_catalog.py"
 
 
+@locked_only
 def test_generated_units() -> None:
     """Update unit suggestions when the locked Core changes."""
     assert (
@@ -24,6 +37,7 @@ def test_generated_units() -> None:
     ), "Run uv run python script/editor_catalog.py"
 
 
+@locked_only
 def test_generated_entity_filters() -> None:
     """Domains and device classes follow the locked Core as well."""
     assert (

@@ -13,9 +13,13 @@ from homeassistant.components.trace.const import DATA_TRACE
 from homeassistant.components.trace.models import RestoredTrace
 from homeassistant.components.trace.util import async_restore_traces
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.json import json_bytes
 from homeassistant.setup import async_setup_component
+from homeassistant.util.json import json_loads
 
 from tests.ectoplasms.spook.websocket.editor.requests import RECENT_RUNS, ask
+
+from .kept_traces import put_back, throw_away
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -220,7 +224,7 @@ async def test_a_trigger_that_did_not_fire(
 ) -> None:
     """That is not a run of the home, but it does tell about its automation."""
     await _run(hass, "automation.hallway")
-    (trace,) = hass.data[DATA_TRACE]["automation.hall"].runs.values()
+    (trace,) = hass.data[DATA_TRACE]["automation.hall"].all_traces()
     trace.not_triggered = True
     assert (await ask(client, RECENT_RUNS))["result"]["runs"] == []
     request = {**RECENT_RUNS, "entity_id": "automation.hallway"}
@@ -232,7 +236,7 @@ async def test_runs_that_were_thrown_away(
 ) -> None:
     """Runs that are gone are not the same as no runs."""
     await _run(hass, "automation.hallway")
-    hass.data[DATA_TRACE]["automation.hall"].runs.clear()
+    throw_away(hass.data[DATA_TRACE]["automation.hall"])
     result = await ask(client, {**RECENT_RUNS, "entity_id": "automation.hallway"})
     assert result["result"]["why"] == "unknown"
 
@@ -243,10 +247,10 @@ async def test_a_run_that_home_assistant_cut_off(
     """A run from disk that still says it is running does not run any more."""
     await async_restore_traces(hass)
     await _run(hass, "script.keeps_more")
-    bucket = hass.data[DATA_TRACE]["script.keeps_more"]
-    (trace,) = bucket.runs.values()
+    kept = hass.data[DATA_TRACE]["script.keeps_more"]
+    (trace,) = kept.all_traces()
     short = {**trace.as_short_dict(), "state": "running", "script_execution": None}
-    bucket.runs[trace.run_id] = RestoredTrace(
+    on_disk = json_bytes(
         {
             "short_dict": short,
             "extended_dict": {
@@ -256,6 +260,7 @@ async def test_a_run_that_home_assistant_cut_off(
             },
         }
     )
+    put_back(kept, RestoredTrace(json_loads(on_disk)))
     (run,) = (await ask(client, RECENT_RUNS))["result"]["runs"]
     assert run["state"] == "running"
     assert run["cut_off"] is True

@@ -213,7 +213,9 @@ def _kept_run(hass: HomeAssistant, entity: Entity, context: Context) -> dict[str
     """
     domain = entity.entity_id.partition(".")[0]
     bucket = hass.data.get(DATA_TRACE, {}).get(f"{domain}.{entity.unique_id}")
-    for trace in reversed([*bucket.runs.values()] if bucket else []):
+    for trace in reversed([*bucket.all_traces()] if bucket else []):
+        if trace.not_triggered:
+            continue
         if context.id in (trace.context.id, trace.context.parent_id):
             return {
                 "run_id": trace.run_id,

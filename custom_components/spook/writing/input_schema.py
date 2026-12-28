@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 from typing import Any, Final
 
@@ -82,6 +83,23 @@ def _structure(node: dict[str, Any], depth: int) -> dict[str, Any]:
     if "const" in node and isinstance(node["const"], str | int | float | None):
         result["const"] = node["const"]
     return result
+
+
+def core_validator(validator: Any) -> Any:
+    """Return the schema behind a validator that Home Assistant wrote as a function.
+
+    Home Assistant 2027.1 wraps some schemas in a function, to point at the key
+    that was written or to leave the draft as it is. Such a function names one
+    schema. With more of them it chooses, so there is no single one to describe.
+    """
+    if not inspect.isfunction(validator):
+        return validator
+    schemas = [
+        value
+        for value in inspect.getclosurevars(validator).globals.values()
+        if isinstance(value, probatio.Schema | probatio.All)
+    ]
+    return schemas[0] if len(schemas) == 1 else validator
 
 
 def input_schema(validator: Any) -> dict[str, Any] | None:

@@ -25,6 +25,8 @@ from homeassistant.util.yaml import dump, load_yaml
 from custom_components.spook.writing import config_writing
 from tests.corpus.cases import CorpusLoader
 
+from .core_reader import patch_core_reader
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from unittest.mock import MagicMock
@@ -435,7 +437,7 @@ async def test_a_save_parses_only_what_was_saved(
     """A save in a big file parses as much as one in a small file."""
     await _write_home(hass, count)
     parse.reset_mock()
-    with patch("homeassistant.components.config.view.load_yaml") as load:
+    with patch_core_reader() as load:
         await _save(hass, AUTOMATIONS, "1", {"alias": "New name"})
         await _read(hass, AUTOMATIONS)
         await _read(hass, AUTOMATIONS)
