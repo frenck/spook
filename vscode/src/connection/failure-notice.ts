@@ -1,7 +1,7 @@
 import { window } from "vscode";
 
 import { t } from "../i18n.ts";
-import { SetupRequired } from "../protocol/setup.ts";
+import { isStepThere, SetupRequired } from "../protocol/setup.ts";
 import { errorCode } from "../protocol/values.ts";
 import { connectionFailure } from "./diagnosis.ts";
 import { type Address, type Home, studioHome } from "./home.ts";
@@ -11,19 +11,17 @@ import type { GetPast } from "./host.ts";
 import { asksSignIn, needsTelling } from "./reasons.ts";
 import { offerSetup } from "./setup.ts";
 
-// Spook is not there yet. Only a person who asked for the home hears about it.
-export function notInstalled(error: unknown) {
-  return (
-    error instanceof SetupRequired &&
-    (error.issue === "missing" || error.issue === "unconfigured")
-  );
+// Spook is not there yet, or is from before the editor. Only a person who asked
+// for the home hears about it. The status bar says it to everybody.
+export function notThereYet(error: unknown) {
+  return error instanceof SetupRequired && isStepThere(error.issue);
 }
 
 // Do not repeat what the status bar already says: most errors only tell that
 // something went wrong that Try Again can fix.
 export function worthTelling(error: Error) {
   return error instanceof SetupRequired
-    ? !notInstalled(error)
+    ? !notThereYet(error)
     : needsTelling(errorCode(error));
 }
 

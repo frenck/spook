@@ -509,6 +509,12 @@ test("the status bar says why Spook does not run, and selecting it starts right 
       "Disabled",
       "Spook is disabled on Lake house. Select to enable it.",
     ],
+    [
+      other,
+      "outdated",
+      "Update Needed",
+      "Spook on Lake house is too old for this extension. Select to update it.",
+    ],
   ]) {
     // One address of a home can be all there is, and a name alone finds none.
     const place = { home, only: "http://192.168.1.2:8123/" };
@@ -521,7 +527,7 @@ test("the status bar says why Spook does not run, and selecting it starts right 
 
   session.display(undefined, undefined, {
     place: { home: other },
-    issue: "outdated",
+    issue: "unavailable",
   });
   assert.equal(status.text, "$(debug-disconnect) Spook: Disconnected");
   session.display(undefined);

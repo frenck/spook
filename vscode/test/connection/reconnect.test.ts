@@ -480,6 +480,7 @@ test("an integration that needs attention stops the retry, one that is starting 
   for (const failure of [
     new SetupRequired("inactive"),
     new SetupRequired("outdated"),
+    new SetupRequired("unavailable"),
     new SetupRequired("unconfigured"),
     new SetupRequired("inactive", true),
     new SetupRequired("missing"),

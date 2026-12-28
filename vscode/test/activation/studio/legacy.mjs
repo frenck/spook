@@ -37,8 +37,14 @@ export async function checkLegacyUpgrade(options, zip) {
       profile,
       home,
       async check(page) {
+        // The status bar says it, and explains it to who selects it.
+        await page
+          .locator(".statusbar-item:visible")
+          .filter({ hasText: "Spook: Update Needed" })
+          .first()
+          .click();
         const warning = page.getByText(
-          /Spook is running but the editor is unavailable\. Check for an update or reload the integration\./,
+          /This extension needs Spook 6\.2\.0 or later in Home Assistant\./,
         );
         await warning.first().waitFor();
         assert.equal(existsSync(join(root, "negotiated.jsonl")), false);
