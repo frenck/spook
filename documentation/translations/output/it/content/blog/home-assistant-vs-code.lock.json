@@ -1,0 +1,160 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/blog/home-assistant-vs-code.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/blog/home-assistant-vs-code.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "80ac501a6ef3a1a4",
+      "source": "5cbb7b269c6180b4",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "intro",
+      "hash": "b1589b2412b0f9c4",
+      "source": "ae2cd3a7fed2afd1",
+      "glossary": {
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "template": "modello",
+        "trigger": "attivazione"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "home-assistant-in-vs-code",
+      "hash": "fc36a5c15c905f6e",
+      "source": "3ef7f466a9c206a9",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "the-best-part-just-sign-in",
+      "hash": "eca7318729bc043e",
+      "source": "d9e9ec71193effaa",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "scene": "scena",
+        "script": "script",
+        "sidebar": "barra laterale",
+        "made in the UI": "creato nell'interfaccia",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "it-knows-your-home",
+      "hash": "fd703b20f2f28d8d",
+      "source": "52f26e2deb139aac",
+      "glossary": {
+        "automation": "automazione",
+        "condition": "condizione"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "edit-your-dashboard-with-a-live-preview",
+      "hash": "a46873cdae175abe",
+      "source": "a98b7accd89ee6e5",
+      "glossary": {
+        "dashboard": "plancia"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "why-did-my-automation-not-run",
+      "hash": "ab304ea790ef054d",
+      "source": "53fe8f4bab5743a5",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "condition": "condizione",
+        "trigger": "attivazione"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "rather-let-ai-do-it-github-copilot-knows-home-assistant-now",
+      "hash": "0ac246748a50bfc3",
+      "source": "f8d08ae3ddb36c3d",
+      "glossary": {
+        "AI agent": "agente IA",
+        "automation": "automazione",
+        "tools": "strumenti",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "conditions-that-know-history",
+      "hash": "dac9671bc4b7546b",
+      "source": "5e8077fe8f7e425f",
+      "glossary": {
+        "automation": "automazione",
+        "automation editor": "editor di automazione",
+        "condition": "condizione",
+        "helper": "aiutante",
+        "template": "modello"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "triggers-and-conditions-that-know-the-weather",
+      "hash": "1c6b412860ce8635",
+      "source": "af92667dc9a4b0d5",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "automation editor": "editor di automazione",
+        "condition": "condizione",
+        "cover": "copertura",
+        "trigger": "attivazione"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "also-new",
+      "hash": "de0d4560d9babbf7",
+      "source": "c553eb6140661275",
+      "glossary": {
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "device": "dispositivo",
+        "repair": "riparazione",
+        "scene": "scena",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "get-it",
+      "hash": "a2894bf6ab5d0ac8",
+      "source": "c50f2695af46a20c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-28"
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/blog/home-assistant-vs-code.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/blog/home-assistant-vs-code.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "4de24b0e538836d4",
+      "source": "5cbb7b269c6180b4",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "intro",
+      "hash": "37ff071091356ce8",
+      "source": "ae2cd3a7fed2afd1",
+      "glossary": {
+        "automation": "オートメーション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "template": "テンプレート",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "home-assistant-in-vs-code",
+      "hash": "94883658c2a447b9",
+      "source": "3ef7f466a9c206a9",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "the-best-part-just-sign-in",
+      "hash": "db5ff7b284a06d2d",
+      "source": "d9e9ec71193effaa",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "it-knows-your-home",
+      "hash": "baf5b2abcb1707b8",
+      "source": "52f26e2deb139aac",
+      "glossary": {
+        "automation": "オートメーション",
+        "condition": "条件"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "edit-your-dashboard-with-a-live-preview",
+      "hash": "49781ab0ec3f284a",
+      "source": "a98b7accd89ee6e5",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "why-did-my-automation-not-run",
+      "hash": "a99eb05d9a707c39",
+      "source": "53fe8f4bab5743a5",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "rather-let-ai-do-it-github-copilot-knows-home-assistant-now",
+      "hash": "c6de95d8f80acad9",
+      "source": "f8d08ae3ddb36c3d",
+      "glossary": {
+        "AI agent": "AIエージェント",
+        "automation": "オートメーション",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "conditions-that-know-history",
+      "hash": "7d37379251f08b88",
+      "source": "5e8077fe8f7e425f",
+      "glossary": {
+        "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
+        "condition": "条件",
+        "helper": "ヘルパー",
+        "template": "テンプレート"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "triggers-and-conditions-that-know-the-weather",
+      "hash": "f0db1956cc8b88df",
+      "source": "af92667dc9a4b0d5",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
+        "condition": "条件",
+        "cover": "カバー",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "also-new",
+      "hash": "218e8d109e039804",
+      "source": "c553eb6140661275",
+      "glossary": {
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "device": "デバイス",
+        "repair": "修復",
+        "scene": "シーン",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "get-it",
+      "hash": "a2894bf6ab5d0ac8",
+      "source": "c50f2695af46a20c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-28"
+    }
+  ]
+}
