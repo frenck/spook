@@ -1,7 +1,11 @@
 import { env, Uri, window } from "vscode";
 
 import { t, withoutLinks } from "../i18n.ts";
-import type { SetupIssue } from "../protocol/setup.ts";
+import {
+  firstWithEditor,
+  isStepThere,
+  type SetupIssue,
+} from "../protocol/setup.ts";
 import { browserHome } from "./browser.ts";
 import { homeAddress, nameForSpook } from "./home-name.ts";
 
@@ -32,6 +36,12 @@ const steps = {
   },
   outdated: {
     message:
+      "This extension needs Spook {0} or later in Home Assistant. Update Spook there and restart Home Assistant, then come back here.",
+    action: "Open Update",
+    path: "config/updates",
+  },
+  unavailable: {
+    message:
       "Spook is running but the editor is unavailable. Check for an update or reload the integration.",
     action: "Check Integration",
     path: integration,
@@ -49,7 +59,7 @@ export async function offerSetup(
   const action = { title: t(actionLabel) };
   const retry = { title: t("Retry Connection") };
   const choice = await window.showInformationMessage(
-    withoutLinks(`${nameForSpook(home)} · ${t(message)}`),
+    withoutLinks(`${nameForSpook(home)} · ${t(message, firstWithEditor)}`),
     action,
     retry,
   );
@@ -76,7 +86,7 @@ export async function offerSetup(
     );
     return;
   }
-  if (issue === "missing" || issue === "unconfigured") return "wait";
+  if (isStepThere(issue)) return "wait";
   return (
     (await window.showInformationMessage(
       t("Retry when Spook is ready on {0}.", nameForSpook(home)),

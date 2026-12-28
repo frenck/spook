@@ -29,6 +29,7 @@ import {
 } from "./requests.ts";
 import {
   diagnoseSetup,
+  isStepThere,
   SetupHandled,
   type SetupHandler,
   SetupRequired,
@@ -409,11 +410,7 @@ export async function connectEditor(
         );
       throw editorError(await diagnoseSetup(request));
     } catch (error) {
-      if (
-        setup &&
-        error instanceof SetupRequired &&
-        (error.issue === "missing" || error.issue === "unconfigured")
-      ) {
+      if (setup && error instanceof SetupRequired && isStepThere(error.issue)) {
         const outcome = await setup(error, request, homeassistant);
         if (outcome !== "manual") throw new SetupHandled(outcome === "retry");
       }

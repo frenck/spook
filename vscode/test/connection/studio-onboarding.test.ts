@@ -40,13 +40,21 @@ const ingress = "api/hassio_ingress/" + "s".repeat(43) + "/";
 const second = 1000;
 const minute = 60 * second;
 
+// "early" is one from before the editor.
 type Spook =
-  "missing" | "unconfigured" | "disabled" | "starting" | "ready" | "away";
+  | "missing"
+  | "unconfigured"
+  | "disabled"
+  | "early"
+  | "starting"
+  | "ready"
+  | "away";
 type Question = { message: string; detail: string; buttons: string[] };
 type Answer = (question: Question) => string | undefined | Promise<undefined>;
 
 const entries: { [spook in Spook]?: object[] } = {
   disabled: [{ domain: "spook", state: "not_loaded", disabled_by: "user" }],
+  early: [{ domain: "spook", state: "loaded" }],
   starting: [{ domain: "spook", state: "not_loaded" }],
   ready: [{ domain: "spook", state: "loaded" }],
 };
@@ -106,7 +114,12 @@ function home(
     if (type === "manifest/get")
       return state.spook === "missing"
         ? { error: "not_found" }
-        : { result: { domain: "spook" } };
+        : {
+            result: {
+              domain: "spook",
+              version: state.spook === "early" ? "6.1.0" : version,
+            },
+          };
     if (type === "config_entries/get") {
       const result = entries[state.spook] ?? [];
       if (state.restarts) state.spook = "away";
@@ -319,7 +332,7 @@ function home(
 
 const first: Answer = ({ buttons }) => buttons[0];
 
-// Somebody starts connecting, and goes to the Marketplace.
+// Somebody starts connecting, and goes to the Marketplace or the updates.
 async function atMarketplace(
   t: TestContext,
   options?: Parameters<typeof home>[1],
@@ -388,6 +401,30 @@ test("Spook that is installed in the Marketplace is noticed, set up and connecte
       ["POST", flows + "/" + flow.flow_id],
     ],
   );
+  assert.equal(h.notices.length, 1);
+  assert.ok(!h.waiting[0].open);
+  assert.equal(h.shown(), undefined);
+});
+
+test("a Spook from before the editor connects by itself after its update", async (t) => {
+  const h = await atMarketplace(t, { spook: "early" });
+  const [{ message, buttons }] = h.notices;
+  assert.match(message, /needs Spook 6\.2\.0 or later in Home Assistant/);
+  assert.deepEqual(buttons, ["Open Update", "Retry Connection"]);
+  assert.deepEqual(h.opened, ["https://browser.example/config/updates"]);
+
+  await pass(t, minute);
+  assert.equal(h.shown(), "outdated");
+  assert.ok(h.waiting[0].open);
+
+  h.goDown();
+  await pass(t, minute);
+  h.state.spook = "starting";
+  await pass(t, 20 * second);
+  h.state.spook = "ready";
+  await pass(t, 20 * second);
+  assert.equal((await h.connecting)?.home, studioHome);
+  assert.deepEqual([h.questions, h.requests], [[], []]);
   assert.equal(h.notices.length, 1);
   assert.ok(!h.waiting[0].open);
   assert.equal(h.shown(), undefined);
