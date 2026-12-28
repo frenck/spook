@@ -9,7 +9,7 @@ import { errorCode } from "../protocol/values.ts";
 import { ConnectionAttempt, type Selection } from "./attempt.ts";
 import { AutomaticReturn } from "./automatic-return.ts";
 import type { Away } from "./away.ts";
-import { notInstalled } from "./failure-notice.ts";
+import { notThereYet } from "./failure-notice.ts";
 import type { Home } from "./home.ts";
 import { knowConnectedHome } from "./home-name.ts";
 import type { ConnectionHost, PendingLogin } from "./host.ts";
@@ -306,7 +306,7 @@ export class ConnectionController {
       });
       const ended = await this.comingBack.tryNow();
       // The retry itself says nothing about this, but here a person asked.
-      if (!notInstalled(ended)) return;
+      if (!notThereYet(ended)) return;
       if (this.session.current || this.pending || this.disposed) return;
     }
 

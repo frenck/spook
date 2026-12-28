@@ -85,6 +85,7 @@ const reasons = [
   "inactive",
   "disabled",
   "outdated",
+  "unavailable",
   // What the network says.
   "ETIMEDOUT",
   "UND_ERR_CONNECT_TIMEOUT",

@@ -37,9 +37,18 @@ export function unreadyText({ place, issue }: Unready) {
         tooltip: t("Spook is disabled on {0}. Select to enable it.", name),
         step: t("Enable Spook…"),
       };
+    case "outdated":
+      return {
+        state: t("Update Needed"),
+        tooltip: t(
+          "Spook on {0} is too old for this extension. Select to update it.",
+          name,
+        ),
+        step: t("Update Spook…"),
+      };
     // Something to look into in Home Assistant, and not a step on the way.
     case "inactive":
-    case "outdated":
+    case "unavailable":
       return;
   }
 }

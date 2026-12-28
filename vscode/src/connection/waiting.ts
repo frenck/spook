@@ -35,6 +35,8 @@ export function waitForSpook(
   // Whether there is still something to wait for, over there.
   function isUpToThem(found: SetupRequired) {
     if (found.issue === "missing" || found.starting) return true;
+    // An update only counts after a restart, which ends this connection.
+    if (found.issue === "outdated") return issue === "outdated";
     if (found.issue !== "unconfigured") return false;
     // Many set it up right after installing it, also in Home Assistant. So the
     // question about that waits until they look at this window again.

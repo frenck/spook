@@ -40,20 +40,24 @@ const contract = {
 };
 const flow = { handler: "spook", flow_id: "a".repeat(32) };
 
-// How Spook is there: "old" is one that this extension is too new for.
-type Spook = "missing" | "unconfigured" | "starting" | "old" | "ready";
+// How Spook is there: "early" is one from before the editor, and "old" is one
+// that this extension is too new for.
+type Spook =
+  "missing" | "unconfigured" | "starting" | "early" | "old" | "ready";
 const next: { [spook in Spook]?: Spook[] } = {
   missing: ["unconfigured", "unconfigured", "unconfigured", "old", "ready"],
   unconfigured: ["starting", "ready"],
   starting: ["ready"],
+  early: ["starting", "ready"],
   old: ["ready"],
 };
 // What the list of integrations leads to.
 const issues: { [spook in Spook]?: SetupIssue } = {
   unconfigured: "unconfigured",
   starting: "inactive",
-  old: "outdated",
-  ready: "outdated",
+  early: "outdated",
+  old: "unavailable",
+  ready: "unavailable",
 };
 
 const address = (name: string) => `https://${name}.example/` as Address;
@@ -137,7 +141,9 @@ function world(seed: number) {
     ...places[name],
     name,
     up: true,
-    spook: oneOf<Spook>(["missing", "missing", "unconfigured", "ready"]),
+    spook: oneOf<Spook>([
+      ...(["missing", "missing", "unconfigured", "early", "ready"] as const),
+    ]),
     // What it said the last time that keeps its Spook from running.
     said: undefined as SetupIssue | undefined,
     sockets: [] as { onclose?: () => void }[],
@@ -208,7 +214,11 @@ function world(seed: number) {
       case "auth/current_user":
         return result({ is_admin: true });
       case "manifest/get":
-        if (spook !== "missing") return result({ domain: "spook" });
+        if (spook !== "missing")
+          return result({
+            domain: "spook",
+            version: spook === "early" ? "6.1.0" : "6.2.0",
+          });
         home.said = "missing";
         return failed("not_found");
       case "config_entries/get":
@@ -376,7 +386,7 @@ function world(seed: number) {
   };
   window.state = { focused: true };
   env.openExternal = async (url: string) => {
-    if (last && /marketplace|add\?domain/.test(url)) last.waits = true;
+    if (last && /marketplace|add\?domain|updates/.test(url)) last.waits = true;
     return true;
   };
   workspace.isTrusted = true;

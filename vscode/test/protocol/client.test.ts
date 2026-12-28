@@ -525,6 +525,7 @@ for (const issue of [
   "unconfigured",
   "inactive",
   "outdated",
+  "unavailable",
   "unauthorized",
   "invalid_response",
   "error",
@@ -552,7 +553,10 @@ for (const issue of [
       if (issue === "missing") s.failure(3, "not_found");
       else if (issue === "error") s.failure(3, "unexpected");
       else {
-        s.success(3, { domain: "spook" });
+        s.success(3, {
+          domain: "spook",
+          version: issue === "outdated" ? "6.1.0" : "6.2.0",
+        });
         await setImmediate();
         assert.deepEqual(s.sent.at(-1), {
           id: 4,
