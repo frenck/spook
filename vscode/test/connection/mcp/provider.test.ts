@@ -453,7 +453,9 @@ test("a server somebody added by hand in Studio is not offered twice", async () 
     [{}, "http://10.0.0.8:8123/"],
     [{}, "https://home.example.org/"],
     [{}, "http://homeassistant.local:8123/"],
+    [{}, "https://homeassistant.local:8123/"],
     [{}, "http://homeassistant:8123/"],
+    [{}, "https://homeassistant:8123/"],
     [{}, "http://supervisor/core/"],
   ] as const) {
     const mcp = host({

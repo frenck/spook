@@ -148,7 +148,9 @@ export function registerMcp(
       settings.get<string>("browserUrl") || (await browserTab()),
       ...urls,
       "http://homeassistant.local:8123/",
+      "https://homeassistant.local:8123/",
       "http://homeassistant:8123/",
+      "https://homeassistant:8123/",
     ];
     return known.flatMap((home) => {
       const address =
