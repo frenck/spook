@@ -25,9 +25,7 @@ const cookieHeader = /(\b(?:set-)?cookie:[ \t]*)[^\r\n]+/gi;
 const authorizationPattern =
   /\b(proxy-authorization|authorization)(["']?\s*[:=]\s*["']?)(?!\d{3}\b)(?:(?:basic|bearer|digest|token)\s+)?[^\s"',;]+/gi;
 const bearerPattern = /\bbearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
-// Also matches the start of what turns out not to be a web token. The search then
-// goes on behind it, instead of once more from every "eyJ" in there.
-const webTokenPattern = /\beyJ[\w-]{5,}(\.[\w-]{5,}\.[\w-]*)?/g;
+const webTokenPattern = /\beyJ[\w-]{5,4096}\.[\w-]{5,16384}\.[\w-]*/g;
 // A value in quotes goes up to the quote that closes it, or to the end of the
 // line. One after a backslash is part of it, however many there are: Python
 // writes one more for every time it prints a text.
@@ -150,7 +148,7 @@ export function redact(text: string) {
     .replace(wrongOption, "$1" + redacted)
     .replace(authorizationPattern, "$1$2" + redacted)
     .replace(bearerPattern, "Bearer " + redacted)
-    .replace(webTokenPattern, (text, rest) => (rest ? redacted : text))
+    .replace(webTokenPattern, redacted)
     .replace(escapedSecretPattern, "$1$2" + redacted)
     .replace(secretPattern, maskValue)
     .replace(/(\/api\/webhook\/)[^/?#\s"'<>]+/gi, "$1" + redacted)
