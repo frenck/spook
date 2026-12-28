@@ -305,6 +305,7 @@ test("a very long line takes no time", () => {
     dots: "https://x.test/" + ".".repeat(long) + "a",
     questions: "https://x.test/" + "?".repeat(long),
     webTokens: "eyJ-".repeat(long / 4),
+    webTokenMiddles: "eyJhbGci." + "eyJ-".repeat(long / 4),
     names: "token".repeat(long / 5),
     assignments: "token=".repeat(long / 6),
     lists: "network_key=[".repeat(long / 13),
