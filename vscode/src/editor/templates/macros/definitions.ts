@@ -1,6 +1,6 @@
 import { closes, identifier, pairs, tags, type Word } from "../tags.ts";
 
-export type Parameter = {
+type Parameter = {
   name: string;
   start: number;
   end: number;

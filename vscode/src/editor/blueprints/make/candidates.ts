@@ -14,7 +14,7 @@ import { type Mention, mentionsOf } from "./mentions.ts";
 import { isOnlyText, type Spot, spotsIn } from "./scope.ts";
 import { isSecret, type Source } from "./source.ts";
 
-export type ValueKind =
+type ValueKind =
   "time" | "duration" | "brightness" | "temperature" | "threshold" | "secret";
 
 // Something that can become an input, and everywhere it is.

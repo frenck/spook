@@ -4283,7 +4283,7 @@
     "esbuild": "^0.28.2",
     "eslint": "10.17.0",
     "eslint-plugin-simple-import-sort": "14.0.0",
-    "knip": "5.88.1",
+    "knip": "6.59.0",
     "ovsx": "1.5.0",
     "playwright": "1.66.1",
     "prettier": "3.10.3",

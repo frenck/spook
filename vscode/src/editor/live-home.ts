@@ -6,7 +6,7 @@ import type { Draft } from "./drafts/draft.ts";
 import { type HomeData, homeData, watchHome } from "./home/home-data.ts";
 import { draftCatalog } from "./scripts/draft-catalog.ts";
 
-export type HomeChange = {
+type HomeChange = {
   // The home that is connected now.
   remote?: Remote;
   // The home that dropped out. What it showed stays on the screen.

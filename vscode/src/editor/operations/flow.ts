@@ -32,12 +32,12 @@ import {
   restart,
 } from "./services.ts";
 
-export type Progress = {
+type Progress = {
   signal: AbortSignal;
   update(message: string): void;
 };
 
-export type ReloadChoice = { target: ReloadTarget; current?: () => boolean };
+type ReloadChoice = { target: ReloadTarget; current?: () => boolean };
 
 export type Interaction = {
   unsavedEditors(): number;

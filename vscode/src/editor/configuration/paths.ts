@@ -6,7 +6,7 @@ export const configuration = "configuration.yaml";
 export type Entry = { name: string; directory: boolean };
 // Every question to a home crosses the network, so with a file it also gives the
 // next ones that are wanted.
-export type HomeFiles = {
+type HomeFiles = {
   readerOf(
     wanted: Set<string>,
   ): (path: string) => Promise<{ text: string; version?: string }>;
