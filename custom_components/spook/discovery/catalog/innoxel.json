@@ -6,12 +6,12 @@
   "name": "Innoxel Master 3",
   "device": "Innoxel Master 3 controller",
   "reviewed": {
-    "ref": "v1.11.3",
-    "manifest_sha256": "d22e778360ee0397c9c18509055388d0a8d7c85fed4398e4d09a91bc5a99bdb9",
-    "config_flow_sha256": "eb98f039057e4a0204dc3c203111acca1ad90a3d2a6ca020dbf5d9c924655986",
-    "date": "2026-12-26",
+    "ref": "v1.11.4",
+    "manifest_sha256": "c1fd323ea9cc691f0239527806527c48dea7ef1ca653bbc93e4a73a77779386d",
+    "config_flow_sha256": "24d14257ce2495471c0d2a34723845d8458786170957b6f7741cbe142f8e62c0",
+    "date": "2026-12-28",
     "by": "frenck",
-    "evidence": "manifest.json:13 matches Innoxel's own device type. config_flow.py:54-74 takes every one of them that has a host in its location, which Home Assistant's SSDP always fills, reads the port from presentationURL and shows the user form prefilled"
+    "evidence": "manifest.json:13 matches Innoxel's own device type. config_flow.py:58-78 takes every one of them that has a host in its location, which Home Assistant's SSDP always fills, reads the port from presentationURL and shows the user form prefilled"
   },
   "rules": [
     {
@@ -20,7 +20,7 @@
         "deviceType": "urn:schemas-upnp-org:device:InnoxelMaster:1"
       },
       "class": "a",
-      "evidence": "manifest.json:13. A device type named after Innoxel's own controller, exactly; config_flow.py:55-57 only needs a host in ssdp_location. The README quotes the manual: the Master 3 has its UPnP port off by default, so the rule only fires once somebody turns it on"
+      "evidence": "manifest.json:13. A device type named after Innoxel's own controller, exactly; config_flow.py:59-61 only needs a host in ssdp_location. The README quotes the manual: the Master 3 has its UPnP port off by default, so the rule only fires once somebody turns it on"
     }
   ]
 }
