@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.14"
+# requires-python = ">=3.14.2"
 # dependencies = ["packaging"]
 # ///
 """Pin the libraries of the tests at the versions Home Assistant ships.
@@ -112,12 +112,22 @@ def update_pyproject(pyproject: str, followed: dict[str, str]) -> str:
         version = followed.get(canonicalize_name(name), match["version"])
         return f'  "{name}=={version}"'
 
-    return re.sub(
+    updated = re.sub(
         r'^  "(?P<name>[\w.-]+)==(?P<version>[^"]+)"',
         pinned,
         pyproject,
         flags=re.MULTILINE,
     )
+
+    # A line written another way, like in single quotes, is not found above.
+    pins = dict(
+        pin for line in _test_requirements(updated) if (pin := _exact_pin(line))
+    )
+    if missed := [name for name in followed if pins.get(name) != followed[name]]:
+        msg = f"Write these like the other lines in pyproject.toml: {', '.join(missed)}"
+        raise ValueError(msg)
+
+    return updated
 
 
 def update_renovate(renovate: str, followed: dict[str, str]) -> str:

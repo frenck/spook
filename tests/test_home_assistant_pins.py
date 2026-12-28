@@ -119,6 +119,16 @@ def test_a_range_is_not_left_unseen(tmp_path: Path) -> None:
         script.followed_pins(_PYPROJECT.replace("aiohue==", "aiohue>="), shipped)
 
 
+@pytest.mark.parametrize("line", ["  'aiohue==4.9.5'", '    "aiohue==4.9.5"'])
+def test_a_line_written_another_way_is_not_left_unseen(line: str) -> None:
+    """Test a pin the rewrite does not find is refused."""
+    script = _pins_script()
+    pyproject = _PYPROJECT.replace('  "aiohue==4.9.5"', line)
+
+    with pytest.raises(ValueError, match=r"Write these like the other .* aiohue"):
+        script.update_pyproject(pyproject, {"aiohue": "4.9.3"})
+
+
 def test_the_list_of_another_rule_is_not_replaced() -> None:
     """Test the keys of the rule in another order are refused."""
     script = _pins_script()
