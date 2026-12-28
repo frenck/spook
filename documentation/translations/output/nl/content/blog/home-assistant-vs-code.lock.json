@@ -1,0 +1,157 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/blog/home-assistant-vs-code.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/blog/home-assistant-vs-code.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "965340442e4c45c6",
+      "source": "5cbb7b269c6180b4",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "intro",
+      "hash": "caf7ae410ba73be0",
+      "source": "ae2cd3a7fed2afd1",
+      "glossary": {
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "home-assistant-in-vs-code",
+      "hash": "ccbf78e3c1206a53",
+      "source": "3ef7f466a9c206a9",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "the-best-part-just-sign-in",
+      "hash": "04b0ce015f8445b3",
+      "source": "255f70c057ce7331",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "scene": "scène",
+        "script": "script",
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "it-knows-your-home",
+      "hash": "67bf462a8e8a57fd",
+      "source": "52f26e2deb139aac",
+      "glossary": {
+        "automation": "automatisering",
+        "condition": "voorwaarde"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "edit-your-dashboard-with-a-live-preview",
+      "hash": "7bac3151ea7dec68",
+      "source": "a98b7accd89ee6e5",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "why-did-my-automation-not-run",
+      "hash": "316494f659055d5c",
+      "source": "53fe8f4bab5743a5",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "rather-let-ai-do-it-github-copilot-knows-home-assistant-now",
+      "hash": "8ba9f6202445a136",
+      "source": "f8d08ae3ddb36c3d",
+      "glossary": {
+        "AI agent": "AI-agent",
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "conditions-that-know-history",
+      "hash": "bb96874f1d24cfa5",
+      "source": "5e8077fe8f7e425f",
+      "glossary": {
+        "automation": "automatisering",
+        "automation editor": "automatiseringseditor",
+        "condition": "voorwaarde",
+        "helper": "helper",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "triggers-and-conditions-that-know-the-weather",
+      "hash": "b6333c0ff7756001",
+      "source": "af92667dc9a4b0d5",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "automation editor": "automatiseringseditor",
+        "condition": "voorwaarde",
+        "cover": "bedekking",
+        "dry stretch": "droog stuk",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "also-new",
+      "hash": "e458b4d1af08771b",
+      "source": "c553eb6140661275",
+      "glossary": {
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "device": "apparaat",
+        "repair": "reparatie",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "get-it",
+      "hash": "a2894bf6ab5d0ac8",
+      "source": "c50f2695af46a20c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-28"
+    }
+  ]
+}

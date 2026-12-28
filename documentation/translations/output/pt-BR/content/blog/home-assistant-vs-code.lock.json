@@ -1,0 +1,158 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/blog/home-assistant-vs-code.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/blog/home-assistant-vs-code.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "4957241d946de646",
+      "source": "5cbb7b269c6180b4",
+      "glossary": {
+        "automation": "automação",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "intro",
+      "hash": "40c423c639d71dd9",
+      "source": "ae2cd3a7fed2afd1",
+      "glossary": {
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "home-assistant-in-vs-code",
+      "hash": "d576cc296bf4c91b",
+      "source": "3ef7f466a9c206a9",
+      "glossary": {
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "the-best-part-just-sign-in",
+      "hash": "fb37a8ef7b0a5db0",
+      "source": "255f70c057ce7331",
+      "glossary": {
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "scene": "cena",
+        "script": "script",
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "it-knows-your-home",
+      "hash": "ec413b1c5f023c14",
+      "source": "52f26e2deb139aac",
+      "glossary": {
+        "automation": "automação",
+        "condition": "condição"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "edit-your-dashboard-with-a-live-preview",
+      "hash": "7bac3151ea7dec68",
+      "source": "a98b7accd89ee6e5",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "why-did-my-automation-not-run",
+      "hash": "17277b948decf4f9",
+      "source": "53fe8f4bab5743a5",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "rather-let-ai-do-it-github-copilot-knows-home-assistant-now",
+      "hash": "34eb9b97a723e08f",
+      "source": "f8d08ae3ddb36c3d",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "automation": "automação"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "conditions-that-know-history",
+      "hash": "3914f01c2b8b0fa7",
+      "source": "5e8077fe8f7e425f",
+      "glossary": {
+        "automation": "automação",
+        "automation editor": "editor de automação",
+        "condition": "condição",
+        "helper": "helper",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "triggers-and-conditions-that-know-the-weather",
+      "hash": "f2ab5092bd9c6172",
+      "source": "af92667dc9a4b0d5",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "automation editor": "editor de automação",
+        "condition": "condição",
+        "cover": "cobertura",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "also-new",
+      "hash": "02f7cf4ccbc6ffa7",
+      "source": "c553eb6140661275",
+      "glossary": {
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "device": "dispositivo",
+        "repair": "reparo",
+        "scene": "cena",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "get-it",
+      "hash": "1b6e051a682f3ba7",
+      "source": "c50f2695af46a20c",
+      "glossary": {
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/blog/home-assistant-vs-code.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/blog/home-assistant-vs-code.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "34e02bc90422fbf2",
+      "source": "5cbb7b269c6180b4",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "intro",
+      "hash": "df9852b3fac4abb3",
+      "source": "ae2cd3a7fed2afd1",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "template": "模板",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "home-assistant-in-vs-code",
+      "hash": "3bb1e51a2bb39bc8",
+      "source": "3ef7f466a9c206a9",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "the-best-part-just-sign-in",
+      "hash": "c1044b4537185479",
+      "source": "255f70c057ce7331",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "scene": "场景",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "it-knows-your-home",
+      "hash": "b1e9a48817a22185",
+      "source": "52f26e2deb139aac",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "edit-your-dashboard-with-a-live-preview",
+      "hash": "43d87f273f151cac",
+      "source": "a98b7accd89ee6e5",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "why-did-my-automation-not-run",
+      "hash": "5da5351666988f10",
+      "source": "53fe8f4bab5743a5",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "rather-let-ai-do-it-github-copilot-knows-home-assistant-now",
+      "hash": "3b58b17b704b2bec",
+      "source": "f8d08ae3ddb36c3d",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "conditions-that-know-history",
+      "hash": "64ac8409ab315c0b",
+      "source": "5e8077fe8f7e425f",
+      "glossary": {
+        "automation": "自动化",
+        "automation editor": "自动化编辑器",
+        "condition": "条件",
+        "helper": "辅助元素",
+        "template": "模板"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "triggers-and-conditions-that-know-the-weather",
+      "hash": "3b42a2f7ca984e06",
+      "source": "af92667dc9a4b0d5",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "automation editor": "自动化编辑器",
+        "condition": "条件",
+        "cover": "卷帘",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "also-new",
+      "hash": "387e8a930b77a8f1",
+      "source": "c553eb6140661275",
+      "glossary": {
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "device": "设备",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "get-it",
+      "hash": "a2894bf6ab5d0ac8",
+      "source": "c50f2695af46a20c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-28"
+    }
+  ]
+}

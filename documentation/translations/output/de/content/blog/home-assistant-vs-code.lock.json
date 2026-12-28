@@ -1,0 +1,155 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/blog/home-assistant-vs-code.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/blog/home-assistant-vs-code.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "caaae358df4eac00",
+      "source": "5cbb7b269c6180b4",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "intro",
+      "hash": "a4f2e03b51981cb2",
+      "source": "ae2cd3a7fed2afd1",
+      "glossary": {
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "home-assistant-in-vs-code",
+      "hash": "f2697f06f794995a",
+      "source": "3ef7f466a9c206a9",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "the-best-part-just-sign-in",
+      "hash": "2f2244ca6a9a12d2",
+      "source": "255f70c057ce7331",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "scene": "Szene",
+        "script": "Skript",
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "it-knows-your-home",
+      "hash": "738e9319c70195ec",
+      "source": "52f26e2deb139aac",
+      "glossary": {
+        "automation": "Automation",
+        "condition": "Bedingung"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "edit-your-dashboard-with-a-live-preview",
+      "hash": "e4d2bd53d7903523",
+      "source": "a98b7accd89ee6e5",
+      "glossary": {
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "why-did-my-automation-not-run",
+      "hash": "69452acfbeee5a62",
+      "source": "53fe8f4bab5743a5",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "rather-let-ai-do-it-github-copilot-knows-home-assistant-now",
+      "hash": "8d66f5986d822b60",
+      "source": "f8d08ae3ddb36c3d",
+      "glossary": {
+        "AI agent": "KI-Agent",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "conditions-that-know-history",
+      "hash": "c00a10d3f1bb6f6c",
+      "source": "5e8077fe8f7e425f",
+      "glossary": {
+        "automation": "Automation",
+        "automation editor": "Automations-Editor",
+        "condition": "Bedingung",
+        "helper": "Helfer",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "triggers-and-conditions-that-know-the-weather",
+      "hash": "3564980eaf197c76",
+      "source": "af92667dc9a4b0d5",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "automation editor": "Automations-Editor",
+        "condition": "Bedingung",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "also-new",
+      "hash": "95ff7adae1bbe179",
+      "source": "c553eb6140661275",
+      "glossary": {
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "device": "Gerät",
+        "repair": "Reparatur",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "get-it",
+      "hash": "a2894bf6ab5d0ac8",
+      "source": "c50f2695af46a20c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-28"
+    }
+  ]
+}
