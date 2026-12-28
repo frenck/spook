@@ -4,6 +4,7 @@ import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext } from "vscode";
 
+import { studioHome } from "../../../src/connection/home.ts";
 import type { McpStatus } from "../../../src/connection/mcp/status.ts";
 import type { Remote } from "../../../src/connection/session.ts";
 import { fakeVscode } from "../../fake-vscode.ts";
@@ -131,6 +132,7 @@ test("installed integration opens existing settings, sign-in reconnects and perm
   });
   assert.equal(inspections, 1);
   assert.match(state.messages.at(-1)![0], /Missing tools/);
+  assert.match(state.messages.at(-1)![0], /your Spook sign-in/);
   state.action = "Open Setup";
   const pending = showMcpStatus(remote, "missing", current);
   state.current = { ...remote };
@@ -150,4 +152,13 @@ test("a repaired connection refreshes a stale setup notice instead of opening th
   );
   assert.deepEqual(state.opened, []);
   assert.deepEqual(state.calls, [["spook.mcpStatus"]]);
+});
+
+test("only the home of the Studio app is reached with the access of the app", async () => {
+  const { state, remote, current } = host();
+  const own = { ...remote, home: studioHome };
+  state.current = own;
+  await showMcpStatus(own, "offered", current);
+  assert.match(state.messages.at(-1)![0], /access of the Studio Code Server/);
+  assert.doesNotMatch(state.messages.at(-1)![0], /your Spook sign-in/);
 });

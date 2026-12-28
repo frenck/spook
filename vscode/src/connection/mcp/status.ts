@@ -10,6 +10,7 @@ import {
 
 import { t, withoutLinks } from "../../i18n.ts";
 import { browserHome } from "../browser.ts";
+import { studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
 import { asking } from "../open-questions.ts";
 import type { Remote } from "../session.ts";
@@ -47,13 +48,21 @@ const messages: Record<McpStatus, string> = {
   outdated: "Update Home Assistant to use its MCP server with Spook.",
   duplicate: "This workspace already defines the Home Assistant MCP server.",
   offered:
-    "Spook offered the Home Assistant server to VS Code. Start it in MCP: List Servers. On your computer, it uses your Spook sign-in. In Studio Code Server, it has the access of the app.",
+    "Spook offered the Home Assistant server to VS Code. Start it in MCP: List Servers.",
   failed:
     "Could not check the MCP server registration. Reconnect and try again.",
 };
 
-export function mcpMessage(status: McpStatus) {
-  return t(messages[status]);
+export function mcpMessage(status: McpStatus, home?: string) {
+  const message = t(messages[status]);
+  if (status !== "offered") return message;
+  return (
+    message +
+    " " +
+    (home === studioHome
+      ? t("Copilot has the access of the Studio Code Server app.")
+      : t("On your computer, it uses your Spook sign-in."))
+  );
 }
 
 export async function showMcpStatus(
@@ -111,7 +120,7 @@ export async function showMcpStatus(
   const message =
     withoutLinks(homeName(remote)) +
     " · " +
-    mcpMessage(status) +
+    mcpMessage(status, remote.home) +
     (status === "offered" || status === "duplicate"
       ? " " +
         t(

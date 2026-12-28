@@ -77,6 +77,8 @@ async function startup(
           location_name: "Kitchen",
           components: ["spook"],
           time_zone,
+          internal_url: "http://10.0.0.8:8123",
+          external_url: null,
         },
       };
       this.receive({ ...reply, success: true, result: results[frame.type] });
@@ -110,6 +112,7 @@ test("Studio Code Server auto-connect retries an unloaded Spook during reload", 
   const { remote, waits, sockets } = await startup(t, "reloading");
   assert.equal(remote?.home, studioHome);
   assert.equal(remote?.name, "Kitchen");
+  assert.deepEqual(remote?.urls, ["http://10.0.0.8:8123"]);
   assert.deepEqual(waits, [1000]);
   assert.equal(sockets.length, 2);
   assert.ok(sockets[0].closed);

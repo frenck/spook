@@ -22,6 +22,8 @@ export type Remote = {
   supervisor?: boolean;
   // Where the home keeps its time. Not there when it did not say.
   timeZone?: string;
+  // The addresses that are filled in for this home in Home Assistant.
+  urls?: string[];
   // Home Assistant accepts connections before all its integrations run.
   starting?: boolean;
   detachDebuggers?: Set<() => Promise<void>>;
@@ -55,6 +57,8 @@ export async function connectSocket(
       components?: unknown;
       state?: unknown;
       time_zone?: unknown;
+      internal_url?: unknown;
+      external_url?: unknown;
     }>("get_config");
     const mcpServer =
       Array.isArray(config?.components) &&
@@ -67,6 +71,9 @@ export async function connectSocket(
       mcpServer,
       supervisor: hasSupervisor(config),
       timeZone: knownZone(config?.time_zone),
+      urls: [config?.internal_url, config?.external_url].filter(
+        (url) => typeof url === "string",
+      ),
       starting: isStarting(config),
     };
   } catch (error) {

@@ -311,7 +311,7 @@ function choices(situation: Situation) {
       action: "mcp",
       label: "$(plug) " + t("Copilot and MCP…"),
       description: home?.name ?? t("Disconnected"),
-      detail: mcpDetail(trusted, mcp),
+      detail: mcpDetail(trusted, mcp, home?.home),
     },
     {
       action: "guide",
@@ -359,9 +359,13 @@ function toolsText(situation: Situation) {
   };
 }
 
-function mcpDetail(trusted: boolean, mcp: McpStatus | undefined) {
+function mcpDetail(
+  trusted: boolean,
+  mcp: McpStatus | undefined,
+  home?: string,
+) {
   if (!trusted) return mcpMessage("untrusted");
-  return mcp ? mcpMessage(mcp) : t("Connect to Home Assistant");
+  return mcp ? mcpMessage(mcp, home) : t("Connect to Home Assistant");
 }
 
 async function showAvailability(

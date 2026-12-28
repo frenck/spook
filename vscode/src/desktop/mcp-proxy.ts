@@ -26,6 +26,7 @@ export type McpWay = {
   takes(remote: Remote): boolean;
   ready(remote: Remote): boolean;
   onReady: typeof onMcpReady;
+  // Where it goes, unless the grant knows a better address.
   first(remote: Remote): Address;
   grant(remote: Remote, signal: AbortSignal): Promise<Grant | undefined>;
 };
@@ -169,6 +170,7 @@ export const mcpProxy = (way: McpWay) => ({
   takes: way.takes,
   ready: way.ready,
   onReady: way.onReady,
+  first: way.first,
 });
 
 // On a computer, with the sign-in that is saved for the home.

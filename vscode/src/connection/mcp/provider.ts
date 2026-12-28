@@ -9,18 +9,12 @@ import {
   workspace,
 } from "vscode";
 
-import { meetsMin } from "../../protocol/compatibility.ts";
 import { browserTab } from "../browser.ts";
 import { type Address, studioHome } from "../home.ts";
 import { homeName } from "../home-name.ts";
 import type { Remote } from "../session.ts";
 import { watchMcp } from "./availability.ts";
-import {
-  mcpAddress,
-  mcpMinimum,
-  mentionsEndpoint,
-  type SkipReason,
-} from "./endpoint.ts";
+import { mcpAddress, mentionsEndpoint } from "./endpoint.ts";
 import type { McpStatus } from "./status.ts";
 
 // Declared under contributes.mcpServerDefinitionProviders in package.json.
@@ -125,7 +119,7 @@ export function registerMcp(
   }
 
   // Look in the places Spook can read for a server the person added by hand.
-  async function configured(endpoint: string) {
+  async function configured(endpoints: string[]) {
     const texts = [
       JSON.stringify({
         servers: workspace.getConfiguration("mcp").get("servers"),
@@ -141,19 +135,26 @@ export function registerMcp(
         // No file, or one we cannot read. Nothing to compare against.
       }
     }
-    return texts.some((text) => mentionsEndpoint(text, endpoint));
+    return texts.some((text) =>
+      endpoints.some((endpoint) => mentionsEndpoint(text, endpoint)),
+    );
   }
 
-  // The app gets there by itself. The address in the browser of the person only
-  // says whether they added the server by hand.
-  async function inBrowser(
-    homeassistant: string,
-  ): Promise<{ url?: string } | { skipped: SkipReason }> {
-    if (!meetsMin(homeassistant, mcpMinimum)) return { skipped: "outdated" };
+  // The app gets to its home by itself, but a person who adds the server by hand
+  // takes an address they know. These are the ones they can have taken.
+  async function byHand({ urls = [], client }: Remote) {
     const settings = workspace.getConfiguration("spook.studio");
-    const home = settings.get<Address>("browserUrl") || (await browserTab());
-    const address = home && mcpAddress(home, homeassistant, true);
-    return address && "url" in address ? address : {};
+    const known = [
+      settings.get<string>("browserUrl") || (await browserTab()),
+      ...urls,
+      "http://homeassistant.local:8123/",
+      "http://homeassistant:8123/",
+    ];
+    return known.flatMap((home) => {
+      const address =
+        home && mcpAddress(home as Address, client.homeassistant, true);
+      return address && "url" in address ? [address.url] : [];
+    });
   }
 
   async function availability(): Promise<{ status: McpStatus; url?: string }> {
@@ -165,14 +166,16 @@ export function registerMcp(
     if (loaded === false) return { status: inactive ? "inactive" : "missing" };
     const bySpook = !!proxy?.takes(remote);
     if (bySpook && !proxy?.ready(remote)) return { status: "signin" };
-    const { homeassistant } = remote.client;
-    const address =
-      remote.home === studioHome
-        ? await inBrowser(homeassistant)
-        : mcpAddress(remote.address, homeassistant, bySpook);
+    const address = mcpAddress(
+      bySpook ? proxy!.first(remote) : remote.address,
+      remote.client.homeassistant,
+      bySpook,
+    );
     if ("skipped" in address) return { status: address.skipped };
     const { url } = address;
-    if (url && (await configured(url))) return { status: "duplicate" };
+    const endpoints =
+      remote.home === studioHome ? [url, ...(await byHand(remote))] : [url];
+    if (await configured(endpoints)) return { status: "duplicate" };
     if (offered !== remote || disposed || !enabled() || !workspace.isTrusted)
       return { status: "failed" };
     return { status: "offered", url };
@@ -180,9 +183,9 @@ export function registerMcp(
 
   async function evaluate(): Promise<Definition[]> {
     const remote = offered;
-    const { status, url } = await availability();
+    const { url } = await availability();
     if (
-      status !== "offered" ||
+      !url ||
       !api ||
       !remote ||
       offered !== remote ||
@@ -193,7 +196,7 @@ export function registerMcp(
     const label = `Home Assistant: ${homeName(remote)}`;
     const version = `${remote.client.homeassistant}+${remote.client.result.version}`;
     if (!proxy?.takes(remote))
-      return url ? [api.definition(label, Uri.parse(url), version)] : [];
+      return [api.definition(label, Uri.parse(url), version)];
 
     // Agent Host can start directly from discovery without calling resolve.
     // Publish only the connection-scoped loopback endpoint and its local key.
