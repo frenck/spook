@@ -768,6 +768,48 @@ test("desktop proxy failure never publishes the unauthenticated home", async () 
   mcp.dispose();
 });
 
+test("a proxy that did not start is tried again, until the home is gone", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let starts = 0;
+  let broken = true;
+  const mcp = host({
+    proxy: async () => {
+      starts++;
+      if (broken) throw new Error("listen failed");
+      return {
+        url: "http://127.0.0.1:12345/api/mcp",
+        authorization: "local",
+      };
+    },
+  });
+
+  mcp.connect(remote("https://home.example/"));
+  assert.deepEqual(await mcp.definitions(), []);
+  t.mock.timers.tick(10_000);
+  assert.deepEqual(await mcp.definitions(), []);
+  assert.equal(starts, 2);
+
+  // VS Code hears about the one that did start, and it stays.
+  broken = false;
+  const changes = mcp.changes.length;
+  t.mock.timers.tick(10_000);
+  assert.equal((await mcp.definitions()).length, 1);
+  assert.equal(mcp.changes.length, changes + 1);
+  assert.equal(await mcp.status(), "offered");
+  t.mock.timers.tick(60_000);
+  assert.equal(starts, 3);
+
+  broken = true;
+  mcp.connect();
+  mcp.connect(remote("https://other.example/"));
+  assert.deepEqual(await mcp.definitions(), []);
+  assert.equal(starts, 4);
+  mcp.connect();
+  t.mock.timers.tick(60_000);
+  assert.equal(starts, 4);
+  mcp.dispose();
+});
+
 test("Agent Host can call tools concurrently from discovery alone", async (t) => {
   let exchanges = 0;
   const calls: string[] = [];
