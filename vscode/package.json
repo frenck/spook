@@ -4275,7 +4275,7 @@
     "@eslint/js": "10.0.1",
     "@types/multicast-dns": "^7.2.4",
     "@types/node": "^26.6.12",
-    "@types/vscode": "1.100.0",
+    "@types/vscode": "1.150.0",
     "@types/ws": "^8.18.2",
     "@vscode/test-electron": "4.0.0",
     "@vscode/test-web": "0.0.81",
