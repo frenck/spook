@@ -302,5 +302,124 @@
                 }
             }
         }
+    },
+    "services": {
+        "light_set_color": {
+            "fields": {
+                "rgb_color": {
+                    "name": "Kulur"
+                }
+            }
+        },
+        "homeassistant_update_label": {
+            "fields": {
+                "color": {
+                    "name": "Kulur"
+                }
+            }
+        },
+        "light_set_color_temperature": {
+            "fields": {
+                "kelvin": {
+                    "name": "Temperatura tal-kulur"
+                }
+            }
+        },
+        "homeassistant_create_label": {
+            "fields": {
+                "color": {
+                    "description": "Kulur li għandu jintuża għat-tikketta.  Jista' jkun isem ta' kulur mill-lista, jew kodiċi hex tal-kuluri (bħal #FF0000)."
+                }
+            }
+        },
+        "value_history": {
+            "fields": {
+                "compared_to": {
+                    "description": "Qabbel ma 'tieqa' aktar kmieni: l-istess waħda ta' ġurnata, ġimgħa jew sena qabel, jew it-tieqa eżatt ta' qabilha.  Perjodu li għadu għaddej, bħal-llum, jiġi mqabbel ma l-istess parti tal-perjodu preċedenti."
+                }
+            }
+        },
+        "wait_for_condition": {
+            "fields": {
+                "condition": {
+                    "name": "Kundizzjoni"
+                }
+            }
+        }
+    },
+    "config_panel": {
+        "settings_page": {
+            "code_editor": {
+                "parts": {
+                    "color_previews": {
+                        "name": "Kuluri"
+                    }
+                }
+            }
+        },
+        "camera_wall": {
+            "editor": {
+                "max_columns": {
+                    "name": "Kolonni"
+                }
+            }
+        },
+        "icons_page": {
+            "compose": {
+                "steps": {
+                    "combine": "Għaqqad"
+                },
+                "title": "Ikkomponi",
+                "title_editing": "Ikkomponi {icon}",
+                "composing": "Qed Nikkomponi…"
+            },
+            "detail": {
+                "composed_from": "Magħmul minn {icon}",
+                "compose_from": "Ikkomponi minn din"
+            }
+        },
+        "xray": {
+            "connections": {
+                "room": {
+                    "comes_in": "Jidħol"
+                }
+            },
+            "energy": {
+                "side": {
+                    "from_grid_in": "Dieħel min-netwerk."
+                }
+            }
+        }
+    },
+    "selector": {
+        "generic_thermostat_preset": {
+            "options": {
+                "comfort": "Kumdita`"
+            }
+        },
+        "todo_item_status": {
+            "options": {
+                "completed": "Komplut"
+            }
+        }
+    },
+    "conditions": {
+        "value_history": {
+            "fields": {
+                "compared_to": {
+                    "name": "Ikkumparat ma`"
+                }
+            }
+        }
+    },
+    "triggers": {
+        "condition_met": {
+            "fields": {
+                "condition": {
+                    "name": "Kundizzjoni"
+                }
+            },
+            "name": "Il-Kundizzjoni hi vera"
+        }
     }
 }
