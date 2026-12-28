@@ -6,12 +6,12 @@
   "name": "Infuse Now Playing",
   "device": "Infuse player with its Now Playing API on",
   "reviewed": {
-    "ref": "v0.2.16",
-    "manifest_sha256": "8d9ee803f0613a401ba1021f40cc56820789f063f9666f374fddf9559a958999",
-    "config_flow_sha256": "9a45827a6f467e2f36ffcb54b9042fd51fa0374ec244ecf95b42248e9c9ad824",
-    "date": "2026-12-27",
+    "ref": "v0.2.17",
+    "manifest_sha256": "ba1b3dede8e044face7f6b8afdc610628d72efdea7cc6dd5655f85bcda6b4476",
+    "config_flow_sha256": "a1e5335e459f0c26c72d6da7eddd8650a337b064b0a0de682b9fa2bb4a595f55",
+    "date": "2026-12-28",
     "by": "frenck",
-    "evidence": "manifest.json:22-24 announces _infuse-np._tcp. config_flow.py:126-156 takes every announcement of it and only checks the API once the person confirms (158 onwards). Firecore's Infuse 8.5.9 and later announces this type, on a dynamic port, when Now Playing API is switched on (upstream docs/troubleshooting.md); upstream's tests/test_discovery.py uses Apple TV Infuse Player as the instance name"
+    "evidence": "manifest.json:22-24 announces _infuse-np._tcp. config_flow.py:138-169 takes every announcement of it, aborting only for a player it already has; a second player with the same instance name gets its own unique ID from the host name (157-165). It only checks the API once the person confirms (187 onwards). Firecore's Infuse 8.5.9 and later announces this type, on a dynamic port, when Now Playing API is switched on (upstream docs/troubleshooting.md); upstream's tests/test_discovery.py uses Apple TV Infuse Player as the instance name"
   },
   "rules": [
     {
