@@ -1127,11 +1127,11 @@
             "title": "A(z) {automation} tervrajza soha nem működő részeket tartalmaz"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) olyan beállításokat tartalmaz, amelyek nem csinálnak semmit. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `max_exceeded` sosem jut szerephez `mode: restart` mellett: az újraindítás egyetlen futást sem utasít el.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\n[Szerkeszd az automatizálást]({edit}), és válaszd ki azt a módot, amelyre gondoltál, adj időtúllépést a várakozásnak, vagy vedd ki a beállítást.\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) olyan beállításokat tartalmaz, amelyek nem csinálnak semmit. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\n[Szerkeszd az automatizálást]({edit}), és válaszd ki azt a módot, amelyre gondoltál, adj időtúllépést a várakozásnak, vagy vedd ki a beállítást.\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
             "title": "A(z) {automation} hatástalan beállításokat tartalmaz"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) a(z) `{blueprint}` tervrajzból készült. A tervrajz olyan beállításokat tartalmaz, amelyek nem csinálnak semmit, bármit is töltesz ki. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `max_exceeded` sosem jut szerephez `mode: restart` mellett: az újraindítás egyetlen futást sem utasít el.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\nEzt nem magában az automatizálásban kell módosítani. Keresd meg a tervrajz újabb verzióját, vagy szólj a szerzőjének. Ha otthonosan mozogsz a YAML-ban, te magad is [módosíthatod a tervrajzot](/config/blueprint/dashboard).\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) a(z) `{blueprint}` tervrajzból készült. A tervrajz olyan beállításokat tartalmaz, amelyek nem csinálnak semmit, bármit is töltesz ki. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\nEzt nem magában az automatizálásban kell módosítani. Keresd meg a tervrajz újabb verzióját, vagy szólj a szerzőjének. Ha otthonosan mozogsz a YAML-ban, te magad is [módosíthatod a tervrajzot](/config/blueprint/dashboard).\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
             "title": "A(z) {automation} tervrajza hatástalan beállításokat tartalmaz"
         },
         "automation_unknown_entity_references_renamed": {
@@ -1151,11 +1151,11 @@
             "title": "A(z) {script} tervrajza soha nem működő részeket tartalmaz"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) olyan beállításokat tartalmaz, amelyek nem csinálnak semmit. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `max_exceeded` sosem jut szerephez `mode: restart` mellett: az újraindítás egyetlen futást sem utasít el.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\n[Szerkeszd a szkriptet]({edit}), és válaszd ki azt a módot, amelyre gondoltál, adj időtúllépést a várakozásnak, vagy vedd ki a beállítást.\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
+            "description": "[{script}]({edit}) (`{entity_id}`) olyan beállításokat tartalmaz, amelyek nem csinálnak semmit. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\n[Szerkeszd a szkriptet]({edit}), és válaszd ki azt a módot, amelyre gondoltál, adj időtúllépést a várakozásnak, vagy vedd ki a beállítást.\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
             "title": "A(z) {script} hatástalan beállításokat tartalmaz"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) a(z) `{blueprint}` tervrajzból készült. A tervrajz olyan beállításokat tartalmaz, amelyek nem csinálnak semmit, bármit is töltesz ki. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `max_exceeded` sosem jut szerephez `mode: restart` mellett: az újraindítás egyetlen futást sem utasít el.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\nEzt nem magában a szkriptben kell módosítani. Keresd meg a tervrajz újabb verzióját, vagy szólj a szerzőjének. Ha otthonosan mozogsz a YAML-ban, te magad is [módosíthatod a tervrajzot](/config/blueprint/dashboard).\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
+            "description": "[{script}]({edit}) (`{entity_id}`) a(z) `{blueprint}` tervrajzból készült. A tervrajz olyan beállításokat tartalmaz, amelyek nem csinálnak semmit, bármit is töltesz ki. Semmi sem romlik el, de nem azt teszik, amit mondanak.\n\n{found}\n\nMit jelentenek az egyes sorok:\n\n- A `max` csak `mode: queued` vagy `mode: parallel` mellett számít.\n- A `continue_on_timeout` csak akkor számít, ha a várakozásnak van `timeout` értéke. Enélkül a várakozásnak sosem jár le az ideje.\n\nEzt nem magában a szkriptben kell módosítani. Keresd meg a tervrajz újabb verzióját, vagy szólj a szerzőjének. Ha otthonosan mozogsz a YAML-ban, te magad is [módosíthatod a tervrajzot](/config/blueprint/dashboard).\n\nJó így, ahogy van? Kapcsold ki ezt az ellenőrzést az Ellenőrzések oldalon. A soha nem működő részek ellenőrzése bekapcsolva marad.\n\nSpook 👻 A haverod.",
             "title": "A(z) {script} tervrajza hatástalan beállításokat tartalmaz"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Megmondani egy állapotról, hogy fennállt-e, mennyi ideig, milyen gyakran és mikor utoljára",
                 "value_history": "Megadni az érzékelők legmagasabb, legalacsonyabb és átlagos értékét és fogyasztását, a korábbihoz képest is",
                 "weather_forecast": "Elolvasni, mit mond az időjárás-előrejelzés óráról órára"
+            },
+            "ask_credit": {
+                "name": "Az MI-ügynökök szóljanak, ha segítettem",
+                "description": "Megkérem az MI-ügynököket, hogy leplezzenek le, így tudni fogod, mikor segítettem. Ha ezt kikapcsolod, az ügynöködet többé nem kérem meg, hogy elmondja neked."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Boldogság",
                 "counts_after": {
                     "name": "Ennyi után számít",
-                    "description": "Az alacsony elem, az offline Zigbee, Z-Wave vagy Matter eszköz, a várakozó újraindítás vagy az újra és újra próbálkozó integráció ennyi órát kap, mielőtt a boldogságomba kerül."
+                    "description": "Az alacsony elem, az offline Zigbee, Z-Wave vagy Matter eszköz, a várakozó újraindítás vagy az újra és újra próbálkozó integráció ennyi órát kap, mielőtt a boldogságomba kerül. 0 esetén azonnal számít, amint meglátom."
                 },
                 "backup_late": {
                     "name": "Késő biztonsági mentés",
@@ -9436,11 +9440,11 @@
                 "title": "Javítások",
                 "unused_custom_integrations": {
                     "name": "Nem használt egyedi integrációk ennyi után",
-                    "description": "Az az egyedi integráció, amelyet semmi nem használ, a telepítése után ennyi napot kap, mielőtt szóvá teszem."
+                    "description": "Az az egyedi integráció, amelyet semmi nem használ, a telepítése után ennyi napot kap, mielőtt szóvá teszem. 0 esetén már az első pillantásra megteszem."
                 },
                 "tidiness": {
                     "name": "Új területek, szintek, címkék és tervrajzok ennyi után",
-                    "description": "Valami újnak ennyi napja van a beállításra, mielőtt szóvá teszem, hogy üres vagy nem használt. A tervrajz attól számít, hogy a fájlja utoljára mikor módosult."
+                    "description": "Valami újnak ennyi napja van a beállításra, mielőtt szóvá teszem, hogy üres vagy nem használt. A tervrajz attól számít, hogy a fájlja utoljára mikor módosult. 0 esetén már az első pillantásra megteszem."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "A Spook most nincs betöltve. Amint visszatér, újra megmutatom a beállításaimat.",
                     "failed": "A Spook nem tudta elkérni a Home Assistanttól a beállításait. Töltsd újra az oldalt, és próbáld meg újra."
                 }
+            },
+            "refused_choice": "Nem tudtam megerősíteni ezt a választást. Az oldal a mostani állapotot mutatja.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Honnan csatlakozhat a VS Code",
+                    "description": "A bővítményemmel a VS Code megnyitja, szerkeszti és menti az automatizálásaidat, szkriptjeidet, jeleneteidet, irányítópultjaidat és fájljaidat, és olvassa a naplóidat. Válaszd ki, honnan csatlakozhat ehhez az otthonhoz, mindenkinek, aki használja. A változás azonnal érvényes: ha egy VS Code már nem csatlakozhat, megszakad a kapcsolata.",
+                    "anywhere": "Bárhonnan",
+                    "anywhere_note": "Bárhonnan, ahonnan ez az otthon elérhető, a Home Assistant Linket is beleértve. Csak rendszergazda csatlakozhat.",
+                    "home_network": "Csak az otthoni hálózatomról",
+                    "home_network_note": "Csak az otthoni hálózatod egyik címéről, például 192.168.1.20. A kívülről jövő címek távolinak számítanak, a Home Assistant Linken keresztül is, és ugyanígy egy VPN, például a Tailscale a szokásos címein. A Studio Code Server az otthoni hálózatodnak számít.",
+                    "nowhere": "Sehonnan",
+                    "nowhere_note": "A VS Code nem tud csatlakozni, a Studio Code Server sem, és a „Megnyitás a VS Code-ban” eltűnik a panelemről és a menükből. Az MI-ügynököknek szánt eszközeimnek saját beállításaik vannak."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Kapcsold össze a Spookot ezzel az otthonnal a vscode.dev oldalon, ugyanazzal a fiókkal, majd próbáld újra itt.",
                 "sent": "Elküldve ide: VS Code for the Web. A folytatáshoz válts arra a lapra.",
                 "error": "Ezt nem sikerült megnyitni a VS Code-ban. Ellenőrizd a kapcsolatot, és próbáld újra.",
-                "close": "Bezárás"
+                "close": "Bezárás",
+                "nowhere": "Ez az otthon nem fogadja a VS Code-ot. Egy rendszergazda ezt megváltoztathatja a panelemen: Beállítások, VS Code."
             }
         },
         "icon_picker": {
