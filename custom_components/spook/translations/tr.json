@@ -3194,11 +3194,11 @@
             "title": "{automation} için kullanılan taslak asla çalışamayacak bölümler içeriyor"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`), hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `max_exceeded`, `mode: restart` ile hiç devreye girmez: bu modda yeni bir çalışma asla geri çevrilmez.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\n[Otomasyonu düzenleyin]({edit}) ve kastettiğiniz modu seçin, beklemeye bir zaman aşımı verin ya da ayarı çıkarın.\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
+            "description": "[{automation}]({edit}) (`{entity_id}`), hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\n[Otomasyonu düzenleyin]({edit}) ve kastettiğiniz modu seçin, beklemeye bir zaman aşımı verin ya da ayarı çıkarın.\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
             "title": "{automation} hiçbir işe yaramayan ayarlar içeriyor"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`), `{blueprint}` taslağından yapıldı. Taslak, ne doldurursanız doldurun hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `max_exceeded`, `mode: restart` ile hiç devreye girmez: bu modda yeni bir çalışma asla geri çevrilmez.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\nBu, otomasyonun kendisinde değiştirilecek bir şey değil. Taslağın daha yeni bir sürümünü arayın ya da yazarına haber verin. YAML'dan anlıyorsanız [taslağı kendiniz de değiştirebilirsiniz](/config/blueprint/dashboard).\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
+            "description": "[{automation}]({edit}) (`{entity_id}`), `{blueprint}` taslağından yapıldı. Taslak, ne doldurursanız doldurun hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\nBu, otomasyonun kendisinde değiştirilecek bir şey değil. Taslağın daha yeni bir sürümünü arayın ya da yazarına haber verin. YAML'dan anlıyorsanız [taslağı kendiniz de değiştirebilirsiniz](/config/blueprint/dashboard).\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
             "title": "{automation} için kullanılan taslak hiçbir işe yaramayan ayarlar içeriyor"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "{script} için kullanılan taslak asla çalışamayacak bölümler içeriyor"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`), hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `max_exceeded`, `mode: restart` ile hiç devreye girmez: bu modda yeni bir çalışma asla geri çevrilmez.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\n[Senaryoyu düzenleyin]({edit}) ve kastettiğiniz modu seçin, beklemeye bir zaman aşımı verin ya da ayarı çıkarın.\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
+            "description": "[{script}]({edit}) (`{entity_id}`), hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\n[Senaryoyu düzenleyin]({edit}) ve kastettiğiniz modu seçin, beklemeye bir zaman aşımı verin ya da ayarı çıkarın.\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
             "title": "{script} hiçbir işe yaramayan ayarlar içeriyor"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`), `{blueprint}` taslağından yapıldı. Taslak, ne doldurursanız doldurun hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `max_exceeded`, `mode: restart` ile hiç devreye girmez: bu modda yeni bir çalışma asla geri çevrilmez.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\nBu, senaryonun kendisinde değiştirilecek bir şey değil. Taslağın daha yeni bir sürümünü arayın ya da yazarına haber verin. YAML'dan anlıyorsanız [taslağı kendiniz de değiştirebilirsiniz](/config/blueprint/dashboard).\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
+            "description": "[{script}]({edit}) (`{entity_id}`), `{blueprint}` taslağından yapıldı. Taslak, ne doldurursanız doldurun hiçbir işe yaramayan ayarlar içeriyor. Hiçbir şey bozulmuyor, ama bu ayarlar söylediklerini yapmıyor.\n\n{found}\n\nHer satırın anlamı:\n\n- `max` yalnızca `mode: queued` ya da `mode: parallel` ile işe yarar.\n- `continue_on_timeout` yalnızca beklemenin bir `timeout` değeri varsa işe yarar. O olmadan bekleme asla zaman aşımına uğramaz.\n\nBu, senaryonun kendisinde değiştirilecek bir şey değil. Taslağın daha yeni bir sürümünü arayın ya da yazarına haber verin. YAML'dan anlıyorsanız [taslağı kendiniz de değiştirebilirsiniz](/config/blueprint/dashboard).\n\nBöyle iyi mi? Bu kontrolü Kontroller sayfasında kapatın. Asla çalışamayacak bölümlerin kontrolü açık kalır.\n\nSpook 👻 Kankan.",
             "title": "{script} için kullanılan taslak hiçbir işe yaramayan ayarlar içeriyor"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Tek bir durum için oldu mu, ne kadar sürdü, kaç kez ve en son ne zaman, yanıtla",
                 "value_history": "Sensörlerin en yüksek, en düşük ve ortalama değerini ve kullanımını, öncesiyle karşılaştırarak yanıtla",
                 "weather_forecast": "Hava tahmininin ne dediğini saat saat oku"
+            },
+            "ask_credit": {
+                "name": "Yardım ettiğimde yapay zeka ajanlarından bunu söylemelerini iste",
+                "description": "Ne zaman yardım ettiğimi bilmeniz için yapay zeka ajanlarından beni ele vermelerini istiyorum. Bunu kapatırsanız ajanınızdan artık size söylemesi istenmez."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Mutluluk",
                 "counts_after": {
                     "name": "Şundan sonra sayılır",
-                    "description": "Düşük bir pil, çevrimdışı bir Zigbee, Z-Wave veya Matter cihazı, bekleyen bir yeniden başlatma veya cihaz yeniden başlatması ya da sürekli yeniden deneyen bir entegrasyon, mutluluğuma mal olmadan önce bu kadar saat alır."
+                    "description": "Düşük bir pil, çevrimdışı bir Zigbee, Z-Wave veya Matter cihazı, bekleyen bir yeniden başlatma veya cihaz yeniden başlatması ya da sürekli yeniden deneyen bir entegrasyon, mutluluğuma mal olmadan önce bu kadar saat alır. 0 olduğunda, gördüğüm anda sayılır."
                 },
                 "backup_late": {
                     "name": "Yedekleme gecikmesi",
@@ -9436,11 +9440,11 @@
                 "title": "Onarımlar",
                 "unused_custom_integrations": {
                     "name": "Kullanılmayan özel entegrasyonlar şundan sonra",
-                    "description": "Hiçbir şeyin kullanmadığı bir özel entegrasyon, ben onu belirtmeden önce kurulumundan sonra bu kadar gün alır."
+                    "description": "Hiçbir şeyin kullanmadığı bir özel entegrasyon, ben onu belirtmeden önce kurulumundan sonra bu kadar gün alır. 0 olduğunda, bunu ilk bakışımda yaparım."
                 },
                 "tidiness": {
                     "name": "Yeni alanlar, katlar, etiketler ve taslaklar şundan sonra",
-                    "description": "Yeni bir şey, boş veya kullanılmıyor olduğunu belirtmeden önce kurulmak için bu kadar gün alır. Bir taslak, dosyasının son değiştiği andan itibaren sayılır."
+                    "description": "Yeni bir şey, boş veya kullanılmıyor olduğunu belirtmeden önce kurulmak için bu kadar gün alır. Bir taslak, dosyasının son değiştiği andan itibaren sayılır. 0 olduğunda, bunu ilk bakışımda yaparım."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook şu anda yüklü değil. Geri geldiğinde ayarlarımı yeniden gösteririm.",
                     "failed": "Spook, Home Assistant'tan ayarlarını isteyemedi. Tekrar denemek için bu sayfayı yeniden yükleyin."
                 }
+            },
+            "refused_choice": "Bu seçimi onaylayamadım. Sayfa şu anki durumu gösteriyor.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "VS Code nereden bağlanabilir",
+                    "description": "Uzantımla VS Code otomasyonlarınızı, senaryolarınızı, sahnelerinizi, kontrol panellerinizi ve dosyalarınızı açar, düzenler ve kaydeder, günlüklerinizi de okur. Onu kullanan herkes için bu eve nereden bağlanabileceğini seçin. Değişiklik hemen geçerli olur: artık bağlanmasına izin verilmeyen bir VS Code'un bağlantısı kesilir.",
+                    "anywhere": "Her yerden",
+                    "anywhere_note": "Home Assistant Link dahil, bu eve ulaşılabilen her yerden. Yalnızca bir yönetici bağlanabilir.",
+                    "home_network": "Yalnızca ev ağımdan",
+                    "home_network_note": "Yalnızca ev ağınızdaki bir adresten, örneğin 192.168.1.20. Dışarıdan gelen adresler, Home Assistant Link üzerinden gelenler de dahil, uzak sayılır; her zamanki adresleriyle Tailscale gibi bir VPN de öyle. Studio Code Server ev ağınız sayılır.",
+                    "nowhere": "Hiçbir yerden",
+                    "nowhere_note": "VS Code bağlanamaz, Studio Code Server da bağlanamaz ve \"VS Code'da aç\" panelimden ve menülerden kalkar. Yapay zeka ajanları için araçlarımın kendi ayarları var."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "vscode.dev'de Spook'u aynı hesapla bu eve bağlayın, sonra burada yeniden deneyin.",
                 "sent": "VS Code for the Web'e gönderildi. Devam etmek için o sekmeye geçin.",
                 "error": "Bu, VS Code'da açılamadı. Bağlantınızı kontrol edin ve yeniden deneyin.",
-                "close": "Kapat"
+                "close": "Kapat",
+                "nowhere": "Bu ev VS Code'u kabul etmiyor. Bir yönetici bunu panelimde Ayarlar, VS Code altında değiştirebilir."
             }
         },
         "icon_picker": {
