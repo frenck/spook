@@ -180,7 +180,7 @@ _FOUND: list[tuple[str, str, dict[str, Any], str, str]] = [
         _script(
             {
                 "wait_for_trigger": [{"trigger": "event", "event_type": "spook_boo"}],
-                "continue_on_timeout": False,
+                "continue_on_timeout": True,
             }
         ),
         "sequence[0]",
@@ -479,7 +479,7 @@ _CLEAN: list[tuple[str, str, dict[str, Any]]] = [
             {
                 "wait_template": "{{ is_state('light.x', 'on') }}",
                 "timeout": 5,
-                "continue_on_timeout": False,
+                "continue_on_timeout": True,
             }
         ),
     ),

@@ -29,6 +29,7 @@ from functools import cached_property
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from jinja2 import nodes
+import probatio
 
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
@@ -743,14 +744,30 @@ def _mode_setting_unused(draft: Draft) -> Iterator[Hit]:
         yield Hit("max", f"max with mode {mode}")
 
 
+def _is_false(value: Any) -> bool:
+    """Return whether Home Assistant takes a value as false, like `"off"` or 0."""
+    try:
+        return not cv.boolean(value)
+    except probatio.Invalid:
+        return False
+
+
 def _wait_without_timeout(draft: Draft) -> Iterator[Hit]:
-    """Find waits that say what to do on a timeout, without having one."""
+    """Find waits that say to go on after a timeout, without having one.
+
+    One that says not to waits for as long as it takes, with or without that
+    setting. That is what it reads like, so there is nothing to tell.
+    """
     for place in draft.places:
         if place.role != "step":
             continue
         if not ({"wait_template", "wait_for_trigger"} & set(place.node)):
             continue
-        if "continue_on_timeout" in place.node and "timeout" not in place.node:
+        if (
+            "continue_on_timeout" in place.node
+            and "timeout" not in place.node
+            and not _is_false(place.node["continue_on_timeout"])
+        ):
             yield Hit(place.path, "continue_on_timeout without timeout")
 
 
@@ -1683,7 +1700,7 @@ RULES: tuple[Rule, ...] = (
             "continue_on_timeout only counts when the wait has a timeout. "
             "Without one, the wait waits for good and this does nothing."
         ),
-        avoid="wait_for_trigger with continue_on_timeout and no timeout",
+        avoid="wait_for_trigger with continue_on_timeout: true and no timeout",
         instead="Give the wait a timeout, or leave continue_on_timeout out.",
         core="homeassistant/helpers/script.py:1475-1486",
         docs="https://www.home-assistant.io/building-blocks/wait_for_trigger/#options-in-yaml",

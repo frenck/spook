@@ -89,7 +89,7 @@ See also: [Idempotent automations](guide-idempotent.md), [Modes](guide-modes.md)
 
 - **Write:** Give the wait a timeout, or leave continue_on_timeout out.
 
-  **Not:** wait_for_trigger with continue_on_timeout and no timeout
+  **Not:** wait_for_trigger with continue_on_timeout: true and no timeout
 
   **Why:** continue_on_timeout only counts when the wait has a timeout. Without one, the wait waits for good and this does nothing.
 

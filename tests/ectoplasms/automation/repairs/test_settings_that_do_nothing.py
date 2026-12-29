@@ -67,7 +67,7 @@ async def test_settings_that_do_nothing_are_reported(
         issue_registry,
         mode="restart",
         max=5,
-        actions=[{**WAIT, "continue_on_timeout": False}],
+        actions=[{**WAIT, "continue_on_timeout": True}],
     ) == ("- `max: 5`\n- `actions[0]`: `continue_on_timeout`")
 
     issue = async_issue_about(issue_registry, ISSUE)
@@ -98,7 +98,10 @@ async def test_max_without_a_mode_is_reported(
         # Never read, but the motion light of Home Assistant has it. Issue #3474.
         {"mode": "restart", "max_exceeded": "silent"},
         {"actions": [{**WAIT, "timeout": 10, "continue_on_timeout": False}]},
-        {"actions": [{**WAIT, "continue_on_timeout": False, "enabled": False}]},
+        {"actions": [{**WAIT, "continue_on_timeout": True, "enabled": False}]},
+        # It waits for as long as it takes, which is what it says. Issue #3474.
+        {"actions": [{**WAIT, "continue_on_timeout": False}]},
+        {"actions": [{**WAIT, "continue_on_timeout": "off"}]},
     ],
 )
 async def test_settings_that_count_are_left_alone(
@@ -125,7 +128,7 @@ triggers:
     event_type: haunt
 actions:
   - wait_template: "{{ is_state('sun.sun', 'below_horizon') }}"
-    continue_on_timeout: false
+    continue_on_timeout: true
 """
 
 
