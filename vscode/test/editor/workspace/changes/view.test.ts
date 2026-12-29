@@ -43,6 +43,7 @@ async function host(
   const doc = { uri: "spook://test", isDirty: true };
   const view: any = {
     visible: false,
+    selection: [],
     onDidChangeVisibility(fn: unknown) {
       this.visibility = fn;
     },
@@ -144,11 +145,17 @@ async function host(
     state,
     command: (name: string, ...args: unknown[]) =>
       commands["spook." + name](...args),
+    // VS Code says what is selected, and then runs the command of the row.
+    select(row: unknown) {
+      const { command, arguments: args = [] } = item.command;
+      view.selection = [row];
+      return commands[command](...args);
+    },
   };
 }
 
 test("open, compare and discard use the selected document and existing command guards", async () => {
-  const { row, item, calls, state, command } = await host();
+  const { row, item, calls, state, command, select } = await host();
   assert.equal(item.label, "Greeting");
   assert.equal(
     item.accessibilityInformation.label,
@@ -156,7 +163,7 @@ test("open, compare and discard use the selected document and existing command g
   );
   assert.equal(item.contextValue, "spook.changedLocal.connected");
   assert.ok(!JSON.stringify(item).includes("private-key"));
-  await command("reopenLocal", ...item.command.arguments);
+  await select(row);
   await command("compareLocalDraft", row);
   await command("discardLocalDraft", row);
   assert.equal(state.opened, 3);
@@ -223,10 +230,9 @@ test("the badge counts the drafts while the view is hidden", async () => {
 });
 
 test("looking at a draft opens a preview, and selecting it again keeps the tab", async () => {
-  const { row, item, state, command } = await host();
-  const [handle] = item.command.arguments;
-  await command("reopenLocal", handle);
-  await command("reopenLocal", handle);
+  const { row, state, command, select } = await host();
+  await select(row);
+  await select(row);
   await command("compareLocalDraft", row);
   assert.deepEqual(state.previews, [true, false, false]);
 });
@@ -262,8 +268,9 @@ test("announce draft identities once and keep private recovery keys out of spoke
 });
 
 test("ignore forged and replaced selections, and drafts that are gone", async () => {
-  const { row, item, calls, state, command } = await host();
+  const { row, calls, state, command, select } = await host();
   await command("discardLocalDraft", { ...row });
+  await select({ ...row });
   state.key = "other";
   await command("compareLocalDraft", row);
   await setImmediate();
@@ -272,20 +279,26 @@ test("ignore forged and replaced selections, and drafts that are gone", async ()
   await command("refreshLocalChanges");
   await setImmediate();
   await command("compareLocalDraft", row);
-  await command("reopenLocal", ...item.command.arguments);
+  await select(row);
   assert.equal(state.opened, 0);
   assert.deepEqual(calls, []);
 });
 
 test("a selection still counts when the list was made again in the meantime", async () => {
-  const { row, item, calls, state, command } = await host();
+  const { row, calls, state, command, select } = await host();
   state.found = [{ ...row.entry }];
   await command("refreshLocalChanges");
   await setImmediate();
   await command("compareLocalDraft", row);
-  await command("reopenLocal", ...item.command.arguments);
+  await select(row);
   assert.equal(state.opened, 2);
   assert.deepEqual(calls, [["spook.compareDocument", "spook://test"]]);
+});
+
+test("the command of a row has nothing that VS Code drops when it draws the row again", async () => {
+  const { item } = await host();
+  assert.equal(item.command.command, "spook.reopenLocal");
+  assert.equal(item.command.arguments, undefined);
 });
 
 test("a menu that is open keeps its row while the list says something new", async () => {
