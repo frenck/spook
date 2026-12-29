@@ -40,14 +40,21 @@ function frontmatter(path: string) {
 test("Spook specialist supports direct selection and delegation with restricted tools", () => {
   const { chatAgents, chatSkills, languageModelTools } = manifest.contributes;
   assert.equal(chatAgents.length, 1);
-  assert.equal(chatAgents[0].when, chatSkills[0].when);
+  // Copilot does not find an agent in the folder of a home on another computer.
+  assert.equal(
+    chatAgents[0].when.replace("virtualWorkspace != spook-config && ", ""),
+    chatSkills[0].when,
+  );
   const agent = frontmatter(chatAgents[0].path);
   assert.equal(agent.name, "Home Assistant by Spook");
   assert.equal(agent["user-invocable"], true);
   assert.equal(agent["disable-model-invocation"], false);
   assert.match(agent.description, /read-only Home Assistant/i);
   assert.match(agent.description, /independent review/);
-  assert.match(chatAgents[0].when, /^isWorkspaceTrusted && /);
+  assert.match(
+    chatAgents[0].when,
+    /^isWorkspaceTrusted && virtualWorkspace != spook-config && \(/,
+  );
   assert.deepEqual(agent.skills, ["home-assistant"]);
   assert.deepEqual(agent.tools, [
     "read",

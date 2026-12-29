@@ -4081,7 +4081,7 @@
     "chatAgents": [
       {
         "path": "./agents/spook.agent.md",
-        "when": "isWorkspaceTrusted && (spook.connected || spook.hasLinkedFolder || resourceScheme == spook-trace || spook.configurationFile || resourceScheme == spook || resourceScheme == spook-config || resourceScheme == spook-saved || editorLangId == spook-jinja)"
+        "when": "isWorkspaceTrusted && virtualWorkspace != spook-config && (spook.connected || spook.hasLinkedFolder || resourceScheme == spook-trace || spook.configurationFile || resourceScheme == spook || resourceScheme == spook-config || resourceScheme == spook-saved || editorLangId == spook-jinja)"
       }
     ],
     "chatSkills": [
