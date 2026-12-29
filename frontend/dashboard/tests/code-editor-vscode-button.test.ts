@@ -350,4 +350,18 @@ describe("Open in VS Code", () => {
     );
     expect(document.querySelectorAll("dialog button")).toHaveLength(1);
   });
+
+  it("says so in a home that does not take VS Code, and offers nothing", async () => {
+    const { keep, action, callWS } = page();
+    await keep();
+    callWS.mockRejectedValueOnce({
+      code: "vscode_access_nowhere",
+      message: "private data",
+    });
+    await action();
+    const text = document.querySelector("dialog p")?.textContent;
+    expect(text).toContain("vscode.nowhere");
+    expect(text).not.toContain("private data");
+    expect(document.querySelectorAll("dialog button")).toHaveLength(1);
+  });
 });

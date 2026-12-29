@@ -79,6 +79,10 @@ const guidance = {
     "Home Assistant could not access the configuration file. Check its logs.",
   negotiation_required:
     "The Spook connection changed. Reconnect to Home Assistant.",
+  vscode_access_nowhere:
+    "This home does not accept VS Code. An administrator can change that in Spook’s panel in Home Assistant, under Settings.",
+  vscode_access_home_network:
+    "This home only accepts VS Code from its own network. Connect from there, or ask an administrator to change that in Spook’s panel in Home Assistant, under Settings.",
   create_conflict:
     "That name or URL path is already in use. Choose another one.",
   uncertain_delete:

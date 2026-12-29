@@ -106,7 +106,8 @@ SIGNAL_HAPPINESS_CHECKS_CHANGED: SignalType[()] = SignalType(
 )
 
 #: Sent after one of Spook's own settings changed, like the level a
-#: battery counts as low at, or discovery switched off. Not sent for a change that changed nothing.
+#: battery counts as low at, discovery switched off, or where VS Code may
+#: connect from. Not sent for a change that changed nothing.
 SIGNAL_SETTINGS_CHANGED: SignalType[()] = SignalType(f"{DOMAIN}_settings_changed")
 
 
@@ -256,6 +257,39 @@ def check_browser_tab_icon(image_id: str) -> str:
         raise ValueError(msg)
 
     return image_id
+
+
+@dataclass(frozen=True, slots=True)
+class ChoiceSetting:
+    """A setting that is one of a few choices: its default, and the choices."""
+
+    default: str
+    choices: tuple[str, ...]
+
+
+#: Forever once shipped, the key and each choice: a frontend asks for them by
+#: name, and they are what is on disk.
+#:
+#: Where VS Code may connect to this home from, with Spook's extension:
+#: `anywhere`, only from the home's own network (`home_network`), or
+#: `nowhere`. Studio Code Server and the terminal of VS Code in the home
+#: connect from the home's own network. See `ectoplasms/spook/editor/access.py`.
+VSCODE_ACCESS: Final = "vscode_access"
+VSCODE_ANYWHERE: Final = "anywhere"
+VSCODE_HOME_NETWORK: Final = "home_network"
+VSCODE_NOWHERE: Final = "nowhere"
+
+#: Every setting that is one of a few choices. Same as the numbers: adding
+#: one here is all it takes to store it, read it back, change it over the
+#: websocket and send it along.
+CHOICE_SETTINGS: Final[Mapping[str, ChoiceSetting]] = {
+    # Anywhere: what VS Code could do before there was a choice, so an
+    # update changes nothing for who uses it.
+    VSCODE_ACCESS: ChoiceSetting(
+        default=VSCODE_ANYWHERE,
+        choices=(VSCODE_ANYWHERE, VSCODE_HOME_NETWORK, VSCODE_NOWHERE),
+    ),
+}
 
 
 #: Every setting that is text, with what makes it one Spook can use. Same as
@@ -477,6 +511,28 @@ def _read_texts(stored: object) -> dict[str, str | None]:
             read[key] = check(value) or None
         except ValueError:
             LOGGER.debug("Spook could not read its %s, leaving it unset", key)
+
+    return read
+
+
+def _read_choices(stored: object) -> dict[str, str]:
+    """Return every setting that is one of a few choices, read back from disk.
+
+    The default for one without a value, or with one that is not a choice.
+    """
+    read: dict[str, str] = {}
+    for key, setting in CHOICE_SETTINGS.items():
+        value = stored.get(key) if isinstance(stored, Mapping) else None
+        if value is None:
+            read[key] = setting.default
+            continue
+
+        if value not in setting.choices:
+            LOGGER.debug("Spook could not read its %s, using the default", key)
+            read[key] = setting.default
+            continue
+
+        read[key] = value
 
     return read
 
@@ -771,6 +827,24 @@ def _check_numbers(values: Mapping[str, Any]) -> dict[str, int]:
     return dict(values)
 
 
+def _check_choices(values: Mapping[str, Any]) -> dict[str, str]:
+    """Return settings that are one of a few choices as Spook stores them.
+
+    Or refuse them all: a key Spook does not have, or a value that is not
+    one of its choices, raises `ValueError`.
+    """
+    for key, value in values.items():
+        if (setting := CHOICE_SETTINGS.get(key)) is None:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
+
+        if value not in setting.choices:
+            msg = f"{key} is one of {', '.join(setting.choices)}, not {value!r}"
+            raise ValueError(msg)
+
+    return dict(values)
+
+
 def _check_texts(values: Mapping[str, Any]) -> dict[str, str | None]:
     """Return text settings as Spook stores them, or refuse them all.
 
@@ -876,6 +950,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self._numbers = _read_numbers(stored)
         self._switches = _read_switches(stored)
         self._texts = _read_texts(stored)
+        self._choices = _read_choices(stored)
         self._icon_uploads = _read_icon_uploads(stored)
         self._always_on_meant = _read_always_on_meant(stored)
         self._outside = _read_outside(stored)
@@ -1029,14 +1104,20 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self.async_set(texts=values)
 
     @callback
+    def choice(self, key: str) -> str:
+        """Return a setting that is one of a few choices, by its key."""
+        return self._choices[key]
+
+    @callback
     def async_set(
         self,
         *,
         numbers: Mapping[str, int] | None = None,
         switches: Mapping[str, bool] | None = None,
         texts: Mapping[str, str | None] | None = None,
+        choices: Mapping[str, str] | None = None,
     ) -> None:
-        """Set whole number, switch and text settings, and tell who follows them.
+        """Set whole number, switch, text and choice settings, and tell who follows them.
 
         A text of `None` or nothing but spaces unsets it. All of them at once
         are one write and one signal. A value that already is what it is
@@ -1049,6 +1130,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         checked_numbers = _check_numbers(numbers or {})
         checked_switches = _check_switches(switches or {})
         checked_texts = _check_texts(texts or {})
+        checked_choices = _check_choices(choices or {})
 
         changed = False
         for key, number in checked_numbers.items():
@@ -1064,6 +1146,11 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         for key, text in checked_texts.items():
             if self._texts[key] != text:
                 self._texts[key] = text
+                changed = True
+
+        for key, picked in checked_choices.items():
+            if self._choices[key] != picked:
+                self._choices[key] = picked
                 changed = True
 
         if not changed:
@@ -1348,6 +1435,10 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         data.update(
             {key: value for key, value in self._texts.items() if value is not None}
         )
+
+        for key, setting in CHOICE_SETTINGS.items():
+            if (picked := self._choices[key]) != setting.default:
+                data[key] = picked
 
         listed = {
             _ICON_UPLOADS: self._icon_uploads,

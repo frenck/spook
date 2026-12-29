@@ -258,8 +258,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "c3b5ee4f658c10cd",
-      "source": "ef188c2c6323749d",
+      "hash": "9dfdaed85d933879",
+      "source": "baa875c0afba18c1",
       "glossary": {
         "Batteries": "Batterijen",
         "Settings": "Instellingen",
@@ -294,7 +294,7 @@
         "sidebar": "zijbalk",
         "state": "status"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-29"
     },
     {

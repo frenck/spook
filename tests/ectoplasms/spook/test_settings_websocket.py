@@ -27,12 +27,14 @@ from custom_components.spook.base.settings import (
     BROWSER_TAB_ICON,
     BROWSER_TAB_TITLE,
     BROWSER_TAB_TITLE_LONGEST,
+    CHOICE_SETTINGS,
     DEFAULT_LOW_BATTERY_LEVEL,
     LOW_BATTERY_LEVEL,
     DISCOVERY,
     NUMBER_SETTINGS,
     SWITCH_SETTINGS,
     TEXT_SETTINGS,
+    VSCODE_ACCESS,
     async_get_settings,
 )
 
@@ -64,6 +66,7 @@ def _settings(**changes: int | bool | str | None) -> dict[str, Any]:
             **{key: setting.default for key, setting in NUMBER_SETTINGS.items()},
             **SWITCH_SETTINGS,
             **dict.fromkeys(TEXT_SETTINGS),
+            **{key: setting.default for key, setting in CHOICE_SETTINGS.items()},
         }
         | changes,
         "home_batteries": {"devices": [], "entities": []},
@@ -252,6 +255,44 @@ async def test_a_number_and_a_text_are_one_change(
     assert (await client.receive_json())["event"] == expected
     assert (await client.receive_json())["result"] == expected
     assert await nothing_sent(client)
+
+
+async def test_an_administrator_picks_where_vscode_connects_from(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test VS Code connects from anywhere until somebody picks another."""
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    msg_id = await subscribe_to_events(client, SUBSCRIBE)
+    assert (await next_event(client, msg_id))["settings"][VSCODE_ACCESS] == "anywhere"
+
+    for access in ("home_network", "nowhere", "anywhere"):
+        await client.send_json_auto_id({"type": UPDATE, VSCODE_ACCESS: access})
+
+        assert (await client.receive_json())["event"] == _settings(vscode_access=access)
+        assert (await client.receive_json())["result"] == _settings(
+            vscode_access=access
+        )
+        assert async_get_settings(hass).choice(VSCODE_ACCESS) == access
+
+
+@pytest.mark.parametrize("access", ["home", "Nowhere", "", None, True, 1])
+async def test_a_place_vscode_connects_from_that_is_no_choice_is_refused(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    access: Any,
+) -> None:
+    """Test only one of the choices changes it: no guessing."""
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id({"type": UPDATE, VSCODE_ACCESS: access})
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_INVALID_FORMAT
+    assert async_get_settings(hass).choice(VSCODE_ACCESS) == "anywhere"
 
 
 @pytest.mark.parametrize("switch", [0, 1, "off", "false", None])
@@ -507,13 +548,14 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
     subscribe = (shared / "settings-subscribe.ts").read_text(encoding="utf-8")
     update = (shared / "settings-update.ts").read_text(encoding="utf-8")
 
-    # The numbers, the switches and the texts each have an interface of their
-    # own, and `SpookSettings` is the three together.
+    # The numbers, the switches, the texts and the choices each have an
+    # interface of their own, and `SpookSettings` is them together.
     keys: list[str] = []
     for interface in (
         "SpookNumberSettings",
         "SpookSwitchSettings",
         "SpookTextSettings",
+        "SpookChoiceSettings",
     ):
         match = re.search(
             rf"export interface {interface} \{{(.*?)\}}", subscribe, re.DOTALL
@@ -532,6 +574,13 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
         key: (setting.lowest, setting.highest)
         for key, setting in NUMBER_SETTINGS.items()
     }
+
+    # Each choice, in the same order: the panel shows them in it.
+    choices = {
+        key: tuple(re.findall(r'"(\w+)"', listed))
+        for key, listed in re.findall(r"(\w+):\s*\[([^\]]*)\]\s*as const", update)
+    }
+    assert choices == {key: setting.choices for key, setting in CHOICE_SETTINGS.items()}
 
     longest = re.search(r"BROWSER_TAB_TITLE_LONGEST = (\d+);", update)
     assert longest

@@ -59,6 +59,7 @@ declare module 'vue' {
     RuleRow: typeof import('./src/components/RuleRow.vue')['default']
     ScoreRing: typeof import('./src/components/ScoreRing.vue')['default']
     SessionRow: typeof import('./src/components/SessionRow.vue')['default']
+    SettingChoiceRow: typeof import('./src/components/SettingChoiceRow.vue')['default']
     SettingIconRow: typeof import('./src/components/SettingIconRow.vue')['default']
     SettingNumberRow: typeof import('./src/components/SettingNumberRow.vue')['default']
     SettingsSection: typeof import('./src/components/SettingsSection.vue')['default']

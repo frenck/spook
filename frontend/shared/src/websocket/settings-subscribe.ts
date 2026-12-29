@@ -73,9 +73,26 @@ export interface SpookTextSettings {
   browser_tab_icon: string | null;
 }
 
+/** Where VS Code may connect to this home from, with Spook's extension. */
+export type SpookVSCodeAccess = "anywhere" | "home_network" | "nowhere";
+
+/** Spook's own settings that are one of a few choices. */
+export interface SpookChoiceSettings {
+  /**
+   * Where VS Code may connect from: anywhere, only from the home's own
+   * network, or nowhere. Studio Code Server connects from the home's own
+   * network. `anywhere` unless set.
+   */
+  vscode_access: SpookVSCodeAccess;
+}
+
 /** Spook's own settings. */
 export interface SpookSettings
-  extends SpookNumberSettings, SpookSwitchSettings, SpookTextSettings {}
+  extends
+    SpookNumberSettings,
+    SpookSwitchSettings,
+    SpookTextSettings,
+    SpookChoiceSettings {}
 
 /** Spook's own settings that are text. */
 export type SpookTextSetting = keyof SpookTextSettings;

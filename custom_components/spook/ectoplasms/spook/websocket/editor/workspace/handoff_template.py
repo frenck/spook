@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Final, override
 import voluptuous as vol
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.access import ERR_VSCODE_NOWHERE, nowhere, refuse
 from ....editor.capabilities import HANDOFF_TEMPLATE
 from ....editor.handoff import issue_template
 from ....editor.web_handoff import ticket_answer
@@ -42,6 +43,12 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         msg: dict[str, Any],
     ) -> None:
         """Return only an opaque ticket, never the text."""
+        # A page cannot know where VS Code connects from, only that it never
+        # does: a ticket no VS Code can redeem.
+        if nowhere(hass):
+            refuse(connection, msg["id"], ERR_VSCODE_NOWHERE)
+            return
+
         token = issue_template(hass, connection.user.id, msg["template"])
         connection.send_result(
             msg["id"], ticket_answer(hass, connection.user.id, token)

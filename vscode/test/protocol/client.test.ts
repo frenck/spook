@@ -237,6 +237,24 @@ test("incompatible and denied handshakes never open an editor", async () => {
   assert.equal(b.closed(), 1);
 });
 
+test("a home that does not take VS Code from here never opens an editor", async () => {
+  for (const code of ["vscode_access_nowhere", "vscode_access_home_network"]) {
+    const s = session();
+    s.authenticate();
+    s.failure(1, code);
+    await assert.rejects(s.ready, (error: Error & { code?: string }) => {
+      assert.equal(error.code, code);
+      assert.match(error.message, /Spook’s panel in Home Assistant/);
+      assert.doesNotMatch(error.message, /private data|[Ss]ign in/);
+      return true;
+    });
+    assert.equal(s.closed(), 1);
+    assert.equal(s.notified(), 0);
+    // Nothing after the handshake: no editor request, no sign-in.
+    assert.equal(s.sent.length, 2);
+  }
+});
+
 test("operation errors keep drafts comparable without exposing server text", async () => {
   const s = session();
   const client = await s.connect();

@@ -9,6 +9,7 @@ import voluptuous as vol
 from homeassistant.exceptions import Unauthorized
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.access import nowhere
 from ....editor.handoff import saved_documents
 
 if TYPE_CHECKING:
@@ -33,9 +34,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     ) -> None:
         """Answer by entity ID or dashboard path, as `spook/editor/handoff` takes it.
 
-        What has no saved document is not in the answer.
+        What has no saved document is not in the answer. Nothing is, for a
+        home that takes VS Code from nowhere: a page then offers it nowhere.
         """
-        documents = await saved_documents(hass, msg["ids"])
+        documents = {} if nowhere(hass) else await saved_documents(hass, msg["ids"])
         # Somebody can lose their rights while Spook reads the files.
         if not connection.user.is_admin:
             raise Unauthorized

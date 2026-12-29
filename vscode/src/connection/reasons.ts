@@ -28,6 +28,9 @@ const meanings: Partial<Record<Reason, Meaning>> = {
   unsure_home: { tell: true },
   not_accepted: { tell: true, asksSignIn: true },
   expired_certificate: { tell: true },
+  // A setting of the home. Trying again or signing in again changes nothing.
+  vscode_access_nowhere: { tell: true },
+  vscode_access_home_network: { tell: true },
 
   // A saved sign-in that is refused, changed or removed is a goodbye, just like
   // signing out. Closing a connection does not end the sign-in, and another
