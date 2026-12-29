@@ -3194,11 +3194,11 @@
             "title": "De blueprint fan {automation} hat ûnderdielen dy't noait wurkje kinne"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) hat ynstellingen dy't neat dogge. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt noait foar mei `mode: restart`: in nije run wurdt dan noait wegere.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\n[Bewurkje de automatisearring]({edit}) en kies de modus dy'tst bedoelst, jou it wachtsjen in tiidslimyt, of helje de ynstelling wei.\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) hat ynstellingen dy't neat dogge. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\n[Bewurkje de automatisearring]({edit}) en kies de modus dy'tst bedoelst, jou it wachtsjen in tiidslimyt, of helje de ynstelling wei.\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
             "title": "{automation} hat ynstellingen dy't neat dogge"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) is makke fan de blueprint `{blueprint}`. De blueprint hat ynstellingen dy't neat dogge, watst ek ynfolst. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt noait foar mei `mode: restart`: in nije run wurdt dan noait wegere.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\nDit kinst net yn de automatisearring sels oanpasse. Sykje nei in nijere ferzje fan de blueprint, of fertel it de makker. Kenst de wei yn YAML, dan kinst ek sels [de blueprint oanpasse](/config/blueprint/dashboard).\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) is makke fan de blueprint `{blueprint}`. De blueprint hat ynstellingen dy't neat dogge, watst ek ynfolst. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\nDit kinst net yn de automatisearring sels oanpasse. Sykje nei in nijere ferzje fan de blueprint, of fertel it de makker. Kenst de wei yn YAML, dan kinst ek sels [de blueprint oanpasse](/config/blueprint/dashboard).\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
             "title": "De blueprint fan {automation} hat ynstellingen dy't neat dogge"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "De blueprint fan {script} hat ûnderdielen dy't noait wurkje kinne"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) hat ynstellingen dy't neat dogge. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt noait foar mei `mode: restart`: in nije run wurdt dan noait wegere.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\n[Bewurkje it script]({edit}) en kies de modus dy'tst bedoelst, jou it wachtsjen in tiidslimyt, of helje de ynstelling wei.\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
+            "description": "[{script}]({edit}) (`{entity_id}`) hat ynstellingen dy't neat dogge. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\n[Bewurkje it script]({edit}) en kies de modus dy'tst bedoelst, jou it wachtsjen in tiidslimyt, of helje de ynstelling wei.\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
             "title": "{script} hat ynstellingen dy't neat dogge"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) is makke fan de blueprint `{blueprint}`. De blueprint hat ynstellingen dy't neat dogge, watst ek ynfolst. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt noait foar mei `mode: restart`: in nije run wurdt dan noait wegere.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\nDit kinst net yn it script sels oanpasse. Sykje nei in nijere ferzje fan de blueprint, of fertel it de makker. Kenst de wei yn YAML, dan kinst ek sels [de blueprint oanpasse](/config/blueprint/dashboard).\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
+            "description": "[{script}]({edit}) (`{entity_id}`) is makke fan de blueprint `{blueprint}`. De blueprint hat ynstellingen dy't neat dogge, watst ek ynfolst. Der giet neat stikken, mar se dogge net wat se sizze.\n\n{found}\n\nWat elke rigel betsjut:\n\n- `max` telt allinnich mei `mode: queued` of `mode: parallel`.\n- `continue_on_timeout` telt allinnich as it wachtsjen in `timeout` hat. Sûnder tiidslimyt bliuwt it gewoan wachtsjen.\n\nDit kinst net yn it script sels oanpasse. Sykje nei in nijere ferzje fan de blueprint, of fertel it de makker. Kenst de wei yn YAML, dan kinst ek sels [de blueprint oanpasse](/config/blueprint/dashboard).\n\nGoed sa't it is? Skeakelje dizze kontrôle út op de side Kontrôles. De kontrôle op ûnderdielen dy't noait wurkje kinne bliuwt oan.\n\nSpook 👻 Dyn maat.",
             "title": "De blueprint fan {script} hat ynstellingen dy't neat dogge"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Fertelle oft wat yn in steat wie, hoe lang, hoe faak en wannear foar it lêst",
                 "value_history": "It heechste, leechste, gemiddelde en ferbrûk fan sensoren jaan, ek ferlike mei earder",
                 "weather_forecast": "It waarberjocht lêze, oere foar oere"
+            },
+            "ask_credit": {
+                "name": "AI-aginten freegje om te sizzen wannear't ik holpen haw",
+                "description": "Ik freegje AI-aginten om my te ferrieden, sadatsto witst wannear't ik holpen haw. Skeakelest dit út, dan wurdt dyn agint net mear frege om it dy te fertellen."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Lok",
                 "counts_after": {
                     "name": "Telt mei nei",
-                    "description": "In hast lege batterij, in Zigbee-, Z-Wave- of Matter-apparaat dat offline is, in opnij starten dat noch wachtet, of in yntegraasje dy't it besykjen bliuwt, kriget safolle oeren foardat it my lok kostet."
+                    "description": "In hast lege batterij, in Zigbee-, Z-Wave- of Matter-apparaat dat offline is, in opnij starten dat noch wachtet, of in yntegraasje dy't it besykjen bliuwt, kriget safolle oeren foardat it my lok kostet. By 0 telt it sa gau't ik it sjoch."
                 },
                 "backup_late": {
                     "name": "Reservekopy te let",
@@ -9436,11 +9440,11 @@
                 "title": "Reparaasjes",
                 "unused_custom_integrations": {
                     "name": "Net brûkte oanpaste yntegraasjes nei",
-                    "description": "In oanpaste yntegraasje dy't nearne brûkt wurdt, kriget nei de ynstallaasje safolle dagen foardat ik him oanwiis."
+                    "description": "In oanpaste yntegraasje dy't nearne brûkt wurdt, kriget nei de ynstallaasje safolle dagen foardat ik him oanwiis. By 0 doch ik dat by myn earste blik."
                 },
                 "tidiness": {
                     "name": "Nije romten, ferdjippings, labels en blueprints nei",
-                    "description": "Eat nijs kriget safolle dagen om ynrjochte te wurden foardat ik oanwiis dat it leech of net brûkt is. By in blueprint telt it fan it momint ôf dat syn bestân foar it lêst feroare is."
+                    "description": "Eat nijs kriget safolle dagen om ynrjochte te wurden foardat ik oanwiis dat it leech of net brûkt is. By in blueprint telt it fan it momint ôf dat syn bestân foar it lêst feroare is. By 0 doch ik dat by myn earste blik."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook is op it stuit net laden. Ik lit myn ynstellingen wer sjen as er werom is.",
                     "failed": "Spook koe Home Assistant net om syn ynstellingen freegje. Laad dizze side opnij om it nochris te besykjen."
                 }
+            },
+            "refused_choice": "Ik koe dy kar net befêstigje. De side lit sjen hoe't it no is.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Wêr't VS Code wei ferbine mei",
+                    "description": "Mei myn útwreiding iepenet, bewurket en bewarret VS Code dyn automatisearringen, scripts, sênes, dashboerden en bestannen, en lêst it dyn logboeken. Kies wêr't it wei ferbine mei mei dit hûs, foar elkenien dy't it brûkt. In feroaring jildt daliks: in VS Code dy't net mear ferbine mei, wurdt ôfsletten.",
+                    "anywhere": "Oeral wei",
+                    "anywhere_note": "Fan oeral wei dêr't dit hûs te berikken is, ek fia Home Assistant Link. Allinnich in behearder kin ferbine.",
+                    "home_network": "Allinnich fan myn thúsnetwurk ôf",
+                    "home_network_note": "Allinnich fan in adres fan dyn thúsnetwurk ôf, lykas 192.168.1.20. Adressen fan bûten telle as ekstern, ek fia Home Assistant Link, en in VPN lykas Tailscale op syn gewoane adressen ek. Studio Code Server telt as dyn thúsnetwurk.",
+                    "nowhere": "Nearne wei",
+                    "nowhere_note": "VS Code kin net ferbine, Studio Code Server ek net, en 'Iepenje yn VS Code' is fuort út myn paniel en de menu's. Myn ark foar AI-aginten hat eigen ynstellingen."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Ferbyn Spook yn vscode.dev mei dit hûs, mei itselde akkount, en besykje it hjir nochris.",
                 "sent": "Nei VS Code for the Web stjoerd. Gean nei dy ljepper om fierder te gean.",
                 "error": "Koe dit net iepenje yn VS Code. Kontrolearje dyn ferbining en besykje it nochris.",
-                "close": "Slute"
+                "close": "Slute",
+                "nowhere": "Dit hûs akseptearret VS Code net. In behearder kin dat feroarje yn myn paniel, ûnder Ynstellingen, VS Code."
             }
         },
         "icon_picker": {
