@@ -64,6 +64,6 @@ See also: [Idempotent automations](guide-idempotent.md), [Waits and delays](guid
 
   **Not:** mode: single with max: 10
 
-  **Why:** max only counts for the queued and parallel modes, and max_exceeded never comes up with restart: the setting does nothing.
+  **Why:** max only counts for the queued and parallel modes. With another mode, it does nothing.
 
   Rule `mode_setting_unused` (mistake): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/docs/automation/modes/#setting-the-maximum-number-of-runs

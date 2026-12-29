@@ -5701,7 +5701,7 @@
   "managed drafts": "beheerde concepten",
   "mapping": "mapping",
   "matching “{0}”": "met \"{0}\"",
-  "max only counts for the queued and parallel modes, and max_exceeded never comes up with restart: the setting does nothing.": "Gebruik max alleen met queued of parallel. Met restart heeft max_exceeded geen effect.",
+  "max only counts for the queued and parallel modes. With another mode, it does nothing.": "Gebruik max alleen met queued of parallel. Met een andere modus heeft het geen effect.",
   "modes needs light, dark or both.": "modes vereist light, dark of beide.",
   "modes takes light, dark or both, each with their variables.": "Gebruik onder modes light, dark of beide, elk met eigen variabelen.",
   "more addresses for one home": "meerdere adressen voor één huis",

@@ -67,11 +67,8 @@ async def test_settings_that_do_nothing_are_reported(
         issue_registry,
         mode="restart",
         max=5,
-        max_exceeded="warning",
         actions=[{**WAIT, "continue_on_timeout": False}],
-    ) == (
-        "- `max: 5`\n- `max_exceeded: warning`\n- `actions[0]`: `continue_on_timeout`"
-    )
+    ) == ("- `max: 5`\n- `actions[0]`: `continue_on_timeout`")
 
     issue = async_issue_about(issue_registry, ISSUE)
     assert issue
@@ -98,6 +95,8 @@ async def test_max_without_a_mode_is_reported(
         {"mode": "parallel", "max": 5},
         # With single, it says how loud "Already running" is logged.
         {"mode": "single", "max_exceeded": "silent"},
+        # Never read, but the motion light of Home Assistant has it. Issue #3474.
+        {"mode": "restart", "max_exceeded": "silent"},
         {"actions": [{**WAIT, "timeout": 10, "continue_on_timeout": False}]},
         {"actions": [{**WAIT, "continue_on_timeout": False, "enabled": False}]},
     ],

@@ -5701,7 +5701,7 @@
   "managed drafts": "受管理的草稿",
   "mapping": "映射",
   "matching “{0}”": "匹配 “{0}”",
-  "max only counts for the queued and parallel modes, and max_exceeded never comes up with restart: the setting does nothing.": "max 仅对 queued 和 parallel 模式有效，而 max_exceeded 在 restart 模式下永远用不到：此设置不起作用。",
+  "max only counts for the queued and parallel modes. With another mode, it does nothing.": "max 仅对 queued 和 parallel 模式有效。在其他模式下，此设置不起作用。",
   "modes needs light, dark or both.": "modes 需要 light、dark 或两者。",
   "modes takes light, dark or both, each with their variables.": "请在 modes 中指定 light、dark 或两者及其各自的变量。",
   "more addresses for one home": "一个家庭使用多个地址",

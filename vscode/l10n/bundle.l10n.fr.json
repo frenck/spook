@@ -5701,7 +5701,7 @@
   "managed drafts": "brouillons gérés",
   "mapping": "dictionnaire",
   "matching “{0}”": "correspondant à « {0} »",
-  "max only counts for the queued and parallel modes, and max_exceeded never comes up with restart: the setting does nothing.": "Utilisez max uniquement avec queued ou parallel. Avec restart, max_exceeded n'a pas d'effet.",
+  "max only counts for the queued and parallel modes. With another mode, it does nothing.": "Utilisez max uniquement avec queued ou parallel. Avec un autre mode, il n'a pas d'effet.",
   "modes needs light, dark or both.": "modes nécessite light ou dark ou les deux.",
   "modes takes light, dark or both, each with their variables.": "Dans modes, utilisez light ou dark ou les deux avec leurs variables.",
   "more addresses for one home": "plusieurs adresses pour une maison",

@@ -405,26 +405,29 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "9d4b1dc500da8d7d",
-      "source": "51f60907b0f1ad65",
+      "hash": "170c1b905c322ca1",
+      "source": "b6b21c960b8a2d46",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "condition": "条件",
+        "device": "デバイス",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
         "helper": "ヘルパー",
         "label": "ラベル",
         "repair": "修復",
+        "restart": "再起動",
         "state": "状態",
         "template": "テンプレート",
         "trigger": "トリガー",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
-        "unknown referenced entities": "参照先が不明なエンティティ"
+        "unknown referenced entities": "参照先が不明なエンティティ",
+        "action name": "アクション名"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "unknown-referenced-actions",
@@ -611,19 +614,18 @@
     },
     {
       "id": "settings-that-do-nothing",
-      "hash": "ea613909a8d61a87",
-      "source": "caa249788d33540c",
+      "hash": "0db9840866bd75b4",
+      "source": "785f618790899be5",
       "glossary": {
         "automation": "オートメーション",
         "blueprint": "ブループリント",
         "label": "ラベル",
         "repair": "修復",
-        "restart": "再起動",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "unknown-template-functions",

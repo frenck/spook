@@ -321,23 +321,25 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "ee73e40df81400d5",
-      "source": "51f60907b0f1ad65",
+      "hash": "76e81d5f5e36521b",
+      "source": "b6b21c960b8a2d46",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "condition": "condição",
+        "device": "dispositivo",
         "entity": "entidade",
         "entity ID": "ID da entidade",
         "helper": "helper",
         "label": "etiqueta",
         "repair": "reparo",
+        "restart": "reiniciar",
         "state": "estado",
         "template": "template",
         "trigger": "gatilho"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "unknown-referenced-actions",
@@ -495,17 +497,16 @@
     },
     {
       "id": "settings-that-do-nothing",
-      "hash": "a26d8ff7501b060b",
-      "source": "caa249788d33540c",
+      "hash": "85335b2e85e8d82c",
+      "source": "785f618790899be5",
       "glossary": {
         "automation": "automação",
         "blueprint": "blueprint",
         "label": "etiqueta",
-        "repair": "reparo",
-        "restart": "reiniciar"
+        "repair": "reparo"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "unknown-template-functions",

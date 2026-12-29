@@ -12,10 +12,9 @@ from ....writing.lint_repairs import DOES_NOTHING, LintRepairMixin
 class SpookRepair(LintRepairMixin, AbstractSpookEntityComponentUnknownReferencesRepair):
     """Spook repair tries to find settings in scripts that do nothing.
 
-    A `max` with a mode that never counts runs, a `max_exceeded` with the
-    restart mode that never refuses one, a `continue_on_timeout` on a wait
-    without a timeout. Its own repair, apart from the parts that can never
-    work, so it can be switched off on its own.
+    A `max` with a mode that never counts runs, or a `continue_on_timeout`
+    on a wait without a timeout. Its own repair, apart from the parts that
+    can never work, so it can be switched off on its own.
     """
 
     domain = script.DOMAIN

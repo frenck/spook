@@ -443,17 +443,16 @@
     },
     {
       "id": "settings-that-do-nothing",
-      "hash": "1d757cd3b974410f",
-      "source": "89141d2fe91ee792",
+      "hash": "ec004ff8a5a3800e",
+      "source": "b803cc4f083fc2bc",
       "glossary": {
         "blueprint": "blueprint",
         "label": "label",
         "repair": "reparatie",
-        "restart": "herstarten",
         "script": "script"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "unknown-template-functions",

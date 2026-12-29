@@ -313,23 +313,25 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "b9081614428104ee",
-      "source": "51f60907b0f1ad65",
+      "hash": "01b0eb8fdb1c3a77",
+      "source": "b6b21c960b8a2d46",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "condition": "Bedingung",
+        "device": "Gerät",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
         "helper": "Helfer",
         "label": "Label",
         "repair": "Reparatur",
+        "restart": "neu starten",
         "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "unknown-referenced-actions",
@@ -487,17 +489,16 @@
     },
     {
       "id": "settings-that-do-nothing",
-      "hash": "ae164b047d435b53",
-      "source": "caa249788d33540c",
+      "hash": "063df5ca0bf17958",
+      "source": "785f618790899be5",
       "glossary": {
         "automation": "Automation",
         "blueprint": "Blueprint",
         "label": "Label",
-        "repair": "Reparatur",
-        "restart": "neu starten"
+        "repair": "Reparatur"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "unknown-template-functions",

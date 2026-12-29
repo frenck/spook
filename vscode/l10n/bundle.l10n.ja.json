@@ -5701,7 +5701,7 @@
   "managed drafts": "管理対象の下書き",
   "mapping": "マッピング",
   "matching “{0}”": "「{0}」と一致",
-  "max only counts for the queued and parallel modes, and max_exceeded never comes up with restart: the setting does nothing.": "max は queued または parallel でのみ使用できます。restart の場合、max_exceeded は効果を発揮しません。",
+  "max only counts for the queued and parallel modes. With another mode, it does nothing.": "max は queued または parallel でのみ使用できます。ほかのモードでは効果を発揮しません。",
   "modes needs light, dark or both.": "modes には light と dark の一方または両方が必要です。",
   "modes takes light, dark or both, each with their variables.": "modes には light と dark の一方または両方と各変数を指定してください。",
   "more addresses for one home": "1 つのホームに複数のアドレス",
