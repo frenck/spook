@@ -3194,11 +3194,11 @@
             "title": "Bản thiết kế của {automation} có những phần không bao giờ hoạt động được"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) có những cài đặt không có tác dụng. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `max_exceeded` không bao giờ xảy ra với `mode: restart`: ở chế độ đó, một lượt chạy mới không bao giờ bị từ chối.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\n[Chỉnh sửa tự động hóa]({edit}) và chọn chế độ bạn muốn, đặt thời gian chờ tối đa cho lần chờ, hoặc bỏ cài đặt đó đi.\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) có những cài đặt không có tác dụng. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\n[Chỉnh sửa tự động hóa]({edit}) và chọn chế độ bạn muốn, đặt thời gian chờ tối đa cho lần chờ, hoặc bỏ cài đặt đó đi.\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
             "title": "{automation} có những cài đặt không có tác dụng"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) được tạo từ bản thiết kế `{blueprint}`. Bản thiết kế này có những cài đặt không có tác dụng, dù bạn điền gì đi nữa. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `max_exceeded` không bao giờ xảy ra với `mode: restart`: ở chế độ đó, một lượt chạy mới không bao giờ bị từ chối.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\nĐây không phải là thứ để thay đổi trong chính tự động hóa. Hãy tìm phiên bản mới hơn của bản thiết kế, hoặc báo cho tác giả của nó. Nếu bạn rành YAML, bạn cũng có thể tự [thay đổi bản thiết kế](/config/blueprint/dashboard).\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) được tạo từ bản thiết kế `{blueprint}`. Bản thiết kế này có những cài đặt không có tác dụng, dù bạn điền gì đi nữa. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\nĐây không phải là thứ để thay đổi trong chính tự động hóa. Hãy tìm phiên bản mới hơn của bản thiết kế, hoặc báo cho tác giả của nó. Nếu bạn rành YAML, bạn cũng có thể tự [thay đổi bản thiết kế](/config/blueprint/dashboard).\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
             "title": "Bản thiết kế của {automation} có những cài đặt không có tác dụng"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "Bản thiết kế của {script} có những phần không bao giờ hoạt động được"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) có những cài đặt không có tác dụng. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `max_exceeded` không bao giờ xảy ra với `mode: restart`: ở chế độ đó, một lượt chạy mới không bao giờ bị từ chối.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\n[Chỉnh sửa tập lệnh]({edit}) và chọn chế độ bạn muốn, đặt thời gian chờ tối đa cho lần chờ, hoặc bỏ cài đặt đó đi.\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
+            "description": "[{script}]({edit}) (`{entity_id}`) có những cài đặt không có tác dụng. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\n[Chỉnh sửa tập lệnh]({edit}) và chọn chế độ bạn muốn, đặt thời gian chờ tối đa cho lần chờ, hoặc bỏ cài đặt đó đi.\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
             "title": "{script} có những cài đặt không có tác dụng"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) được tạo từ bản thiết kế `{blueprint}`. Bản thiết kế này có những cài đặt không có tác dụng, dù bạn điền gì đi nữa. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `max_exceeded` không bao giờ xảy ra với `mode: restart`: ở chế độ đó, một lượt chạy mới không bao giờ bị từ chối.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\nĐây không phải là thứ để thay đổi trong chính tập lệnh. Hãy tìm phiên bản mới hơn của bản thiết kế, hoặc báo cho tác giả của nó. Nếu bạn rành YAML, bạn cũng có thể tự [thay đổi bản thiết kế](/config/blueprint/dashboard).\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
+            "description": "[{script}]({edit}) (`{entity_id}`) được tạo từ bản thiết kế `{blueprint}`. Bản thiết kế này có những cài đặt không có tác dụng, dù bạn điền gì đi nữa. Không có gì hỏng, nhưng chúng không làm điều chúng nói.\n\n{found}\n\nÝ nghĩa của từng dòng:\n\n- `max` chỉ có tác dụng với `mode: queued` hoặc `mode: parallel`.\n- `continue_on_timeout` chỉ có tác dụng khi lần chờ có `timeout`. Không có nó, lần chờ không bao giờ hết thời gian.\n\nĐây không phải là thứ để thay đổi trong chính tập lệnh. Hãy tìm phiên bản mới hơn của bản thiết kế, hoặc báo cho tác giả của nó. Nếu bạn rành YAML, bạn cũng có thể tự [thay đổi bản thiết kế](/config/blueprint/dashboard).\n\nĐể vậy cũng ổn? Hãy tắt mục kiểm tra này trên trang Mục kiểm tra. Mục kiểm tra về những phần không bao giờ hoạt động được vẫn bật.\n\nSpook 👻 Bạn thân của bạn.",
             "title": "Bản thiết kế của {script} có những cài đặt không có tác dụng"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Trả lời có từng ở một trạng thái không, bao lâu, bao nhiêu lần và lần cuối khi nào",
                 "value_history": "Trả lời giá trị cao nhất, thấp nhất, trung bình và mức sử dụng của cảm biến, và so với trước đó",
                 "weather_forecast": "Đọc nội dung dự báo thời tiết, theo từng giờ"
+            },
+            "ask_credit": {
+                "name": "Yêu cầu tác nhân AI cho biết khi tôi đã giúp",
+                "description": "Tôi yêu cầu tác nhân AI tiết lộ tôi, để bạn biết khi nào tôi đã giúp. Tắt mục này thì tác nhân của bạn không còn được yêu cầu cho bạn biết nữa."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Độ hạnh phúc",
                 "counts_after": {
                     "name": "Tính sau",
-                    "description": "Pin yếu, thiết bị Zigbee, Z-Wave hoặc Matter ngoại tuyến, một lần khởi động lại Home Assistant hoặc hệ thống đang chờ, hay một bộ tích hợp cứ thử lại mãi có bấy nhiêu giờ trước khi làm giảm độ hạnh phúc của tôi."
+                    "description": "Pin yếu, thiết bị Zigbee, Z-Wave hoặc Matter ngoại tuyến, một lần khởi động lại Home Assistant hoặc hệ thống đang chờ, hay một bộ tích hợp cứ thử lại mãi có bấy nhiêu giờ trước khi làm giảm độ hạnh phúc của tôi. Với 0, nó được tính ngay khi tôi thấy."
                 },
                 "backup_late": {
                     "name": "Sao lưu trễ",
@@ -9436,11 +9440,11 @@
                 "title": "Sửa chữa",
                 "unused_custom_integrations": {
                     "name": "Bộ tích hợp tùy chỉnh không được dùng sau",
-                    "description": "Một bộ tích hợp tùy chỉnh không được gì dùng đến có bấy nhiêu ngày sau khi cài đặt, trước khi tôi chỉ nó ra."
+                    "description": "Một bộ tích hợp tùy chỉnh không được gì dùng đến có bấy nhiêu ngày sau khi cài đặt, trước khi tôi chỉ nó ra. Với 0, tôi làm việc đó ngay lần xem đầu tiên."
                 },
                 "tidiness": {
                     "name": "Khu vực, tầng, nhãn và bản thiết kế mới sau",
-                    "description": "Một thứ mới có bấy nhiêu ngày để được thiết lập trước khi tôi chỉ ra rằng nó trống hoặc không được dùng. Bản thiết kế được tính từ lúc tệp của nó thay đổi lần cuối."
+                    "description": "Một thứ mới có bấy nhiêu ngày để được thiết lập trước khi tôi chỉ ra rằng nó trống hoặc không được dùng. Bản thiết kế được tính từ lúc tệp của nó thay đổi lần cuối. Với 0, tôi làm việc đó ngay lần xem đầu tiên."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook hiện chưa được tải. Tôi sẽ hiển thị lại các cài đặt của mình khi nó quay lại.",
                     "failed": "Spook không thể hỏi Home Assistant về các cài đặt của mình. Tải lại trang này để thử lại."
                 }
+            },
+            "refused_choice": "Tôi không thể xác nhận lựa chọn đó. Trang này cho thấy tình trạng hiện tại.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "VS Code được phép kết nối từ đâu",
+                    "description": "Với tiện ích mở rộng của tôi, VS Code mở, chỉnh sửa và lưu các tự động hóa, tập lệnh, cảnh, bảng điều khiển và tệp của bạn, đồng thời đọc nhật ký của bạn. Hãy chọn nơi nó được phép kết nối đến ngôi nhà này, cho tất cả những ai dùng nó. Thay đổi có hiệu lực ngay: VS Code không còn được phép kết nối sẽ bị ngắt kết nối.",
+                    "anywhere": "Từ bất cứ đâu",
+                    "anywhere_note": "Từ bất cứ nơi nào truy cập được ngôi nhà này, kể cả qua Home Assistant Link. Chỉ quản trị viên mới có thể kết nối.",
+                    "home_network": "Chỉ từ mạng gia đình của tôi",
+                    "home_network_note": "Chỉ từ một địa chỉ trong mạng gia đình của bạn, như 192.168.1.20. Địa chỉ từ bên ngoài được tính là từ xa, kể cả qua Home Assistant Link, và VPN như Tailscale với các địa chỉ thông thường của nó cũng vậy. Studio Code Server được tính là mạng gia đình của bạn.",
+                    "nowhere": "Không từ đâu cả",
+                    "nowhere_note": "VS Code không thể kết nối, Studio Code Server cũng vậy, và \"Mở trong VS Code\" biến mất khỏi bảng của tôi và các menu. Các công cụ của tôi dành cho tác nhân AI có cài đặt riêng."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Hãy kết nối Spook với ngôi nhà này trong vscode.dev bằng cùng tài khoản, rồi thử lại ở đây.",
                 "sent": "Đã gửi đến VS Code for the Web. Hãy chuyển sang thẻ đó để tiếp tục.",
                 "error": "Không mở được trong VS Code. Hãy kiểm tra kết nối của bạn và thử lại.",
-                "close": "Đóng"
+                "close": "Đóng",
+                "nowhere": "Ngôi nhà này không chấp nhận VS Code. Quản trị viên có thể thay đổi điều đó trong bảng của tôi, ở Cài đặt, VS Code."
             }
         },
         "icon_picker": {
