@@ -24,6 +24,7 @@ import {
 } from "../../drafts/draft.ts";
 import { affectsDraft } from "../../drafts/incoming.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
+import { selectedRow } from "../../selected-row.ts";
 import type { DraftFiles } from "../draft-files.ts";
 import { rowPreview } from "../preview.ts";
 import { revisionAnswers } from "./answers.ts";
@@ -144,7 +145,6 @@ export function registerLocalDrafts(
         item.command = {
           command: "spook.reopenLocal",
           title: t("Open Local Draft"),
-          arguments: [handles.get(node)],
         };
         return item;
       },
@@ -325,14 +325,15 @@ export function registerLocalDrafts(
     monitor.changed();
   }
   async function open(
-    selected: Row | undefined,
+    selected: Home | Row | undefined,
     action?:
       | "revertLocal"
       | "compareDocument"
       | "resolveChanges"
       | "duplicateDocument",
   ) {
-    const handle = selected && handles.get(selected);
+    if (!selected || "children" in selected) return;
+    const handle = handles.get(selected);
     const row = handle === undefined ? undefined : rows.get(handle);
     if (!row) return;
     try {
@@ -410,8 +411,8 @@ export function registerLocalDrafts(
       open(row, "resolveChanges"),
     ),
     commands.registerCommand("spook.refreshLocalChanges", reread),
-    commands.registerCommand("spook.reopenLocal", (handle: number) =>
-      open(rows.get(handle)),
+    commands.registerCommand("spook.reopenLocal", async () =>
+      open(await selectedRow(view)),
     ),
     commands.registerCommand("spook.compareLocalDraft", (row: Row) =>
       open(row, "compareDocument"),
