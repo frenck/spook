@@ -258,8 +258,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "9260d29acb37f6e5",
-      "source": "eba8fa1789276890",
+      "hash": "c3b5ee4f658c10cd",
+      "source": "ef188c2c6323749d",
       "glossary": {
         "Batteries": "Batterijen",
         "Settings": "Instellingen",
@@ -280,6 +280,7 @@
         "Icon": "Icoon",
         "AI agent": "AI-agent",
         "area": "ruimte",
+        "automation": "automatisering",
         "blueprint": "blueprint",
         "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",
@@ -294,7 +295,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-29"
     },
     {
       "id": "what-i-skip",

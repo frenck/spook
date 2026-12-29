@@ -266,8 +266,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "7574b94942bdf8c9",
-      "source": "eba8fa1789276890",
+      "hash": "c6aa6183d49ca697",
+      "source": "ef188c2c6323749d",
       "glossary": {
         "Batteries": "电池",
         "Settings": "设置",
@@ -287,6 +287,7 @@
         "Icon": "图标",
         "AI agent": "AI 智能体",
         "area": "区域",
+        "automation": "自动化",
         "blueprint": "蓝图",
         "custom integration": "自定义集成",
         "dashboard": "仪表盘",
@@ -303,7 +304,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-29"
     },
     {
       "id": "what-i-skip",

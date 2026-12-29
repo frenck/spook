@@ -69,8 +69,8 @@
     },
     {
       "id": "in-spooks-panel",
-      "hash": "c54538a28731adaf",
-      "source": "915b9476fe3e9b25",
+      "hash": "2f6a2cea6aefc5cc",
+      "source": "2fd68d84e5f3246f",
       "glossary": {
         "What would cheer me up most": "Cosa mi tirerebbe su di più",
         "Repairs": "Riparazioni",
@@ -92,8 +92,8 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "on-a-dashboard",
@@ -292,16 +292,16 @@
     },
     {
       "id": "reliable",
-      "hash": "1ace532e7e4d0139",
-      "source": "e192eb37f05ffd7f",
+      "hash": "2d55be3041f3bf72",
+      "source": "220374755744ca8a",
       "glossary": {
         "Counts after": "Conta dopo",
         "device": "dispositivo",
         "integration": "integrazione",
         "repair": "riparazione"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "up-to-date",
@@ -361,8 +361,8 @@
     },
     {
       "id": "check-states",
-      "hash": "d466aad8075cb79e",
-      "source": "d008c2d30395ec3f",
+      "hash": "50fc923596061f21",
+      "source": "271e59fdee7cd3a3",
       "glossary": {
         "Repairs": "Riparazioni",
         "Checks": "Controlli",
@@ -381,8 +381,8 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "ignored-is-not-passed",

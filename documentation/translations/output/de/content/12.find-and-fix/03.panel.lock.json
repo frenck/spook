@@ -258,8 +258,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "6f6ad07f2825a887",
-      "source": "eba8fa1789276890",
+      "hash": "0fb7bd5f026978af",
+      "source": "ef188c2c6323749d",
       "glossary": {
         "Batteries": "Batterien",
         "Settings": "Einstellungen",
@@ -280,6 +280,7 @@
         "Icon": "Symbol",
         "AI agent": "KI-Agent",
         "area": "Bereich",
+        "automation": "Automation",
         "blueprint": "Blueprint",
         "custom integration": "benutzerdefinierte Integration",
         "dashboard": "Dashboard",
@@ -294,7 +295,7 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-29"
     },
     {
       "id": "what-i-skip",
