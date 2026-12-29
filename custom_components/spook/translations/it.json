@@ -2146,11 +2146,11 @@
             "title": "Il progetto di {automation} ha parti che non possono mai funzionare"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) ha impostazioni che non fanno niente. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `max_exceeded` non entra mai in gioco con `mode: restart`: con questa modalità, una nuova esecuzione non viene mai rifiutata.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\n[Modifica l'automazione]({edit}) e scegli la modalità che intendevi, dai un timeout all'attesa, oppure togli l'impostazione.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) ha impostazioni che non fanno niente. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\n[Modifica l'automazione]({edit}) e scegli la modalità che intendevi, dai un timeout all'attesa, oppure togli l'impostazione.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
             "title": "{automation} ha impostazioni che non fanno niente"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) è creata dal progetto `{blueprint}`. Il progetto ha impostazioni che non fanno niente, qualunque cosa tu inserisca. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `max_exceeded` non entra mai in gioco con `mode: restart`: con questa modalità, una nuova esecuzione non viene mai rifiutata.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\nNon è qualcosa da cambiare nell'automazione stessa. Cerca una versione più recente del progetto, o avvisa il suo autore. Se te la cavi con lo YAML, puoi anche [modificare il progetto](/config/blueprint/dashboard) da solo.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) è creata dal progetto `{blueprint}`. Il progetto ha impostazioni che non fanno niente, qualunque cosa tu inserisca. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\nNon è qualcosa da cambiare nell'automazione stessa. Cerca una versione più recente del progetto, o avvisa il suo autore. Se te la cavi con lo YAML, puoi anche [modificare il progetto](/config/blueprint/dashboard) da solo.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
             "title": "Il progetto di {automation} ha impostazioni che non fanno niente"
         },
         "automation_unknown_entity_references_renamed": {
@@ -2170,11 +2170,11 @@
             "title": "Il progetto di {script} ha parti che non possono mai funzionare"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) ha impostazioni che non fanno niente. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `max_exceeded` non entra mai in gioco con `mode: restart`: con questa modalità, una nuova esecuzione non viene mai rifiutata.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\n[Modifica lo script]({edit}) e scegli la modalità che intendevi, dai un timeout all'attesa, oppure togli l'impostazione.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
+            "description": "[{script}]({edit}) (`{entity_id}`) ha impostazioni che non fanno niente. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\n[Modifica lo script]({edit}) e scegli la modalità che intendevi, dai un timeout all'attesa, oppure togli l'impostazione.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
             "title": "{script} ha impostazioni che non fanno niente"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) è creato dal progetto `{blueprint}`. Il progetto ha impostazioni che non fanno niente, qualunque cosa tu inserisca. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `max_exceeded` non entra mai in gioco con `mode: restart`: con questa modalità, una nuova esecuzione non viene mai rifiutata.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\nNon è qualcosa da cambiare nello script stesso. Cerca una versione più recente del progetto, o avvisa il suo autore. Se te la cavi con lo YAML, puoi anche [modificare il progetto](/config/blueprint/dashboard) da solo.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
+            "description": "[{script}]({edit}) (`{entity_id}`) è creato dal progetto `{blueprint}`. Il progetto ha impostazioni che non fanno niente, qualunque cosa tu inserisca. Non si rompe niente, ma non fanno quello che dicono.\n\n{found}\n\nCosa significa ogni riga:\n\n- `max` conta solo con `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` conta solo quando l'attesa ha un `timeout`. Senza, l'attesa non scade mai.\n\nNon è qualcosa da cambiare nello script stesso. Cerca una versione più recente del progetto, o avvisa il suo autore. Se te la cavi con lo YAML, puoi anche [modificare il progetto](/config/blueprint/dashboard) da solo.\n\nVa bene così? Disattiva questo controllo nella pagina Controlli. Il controllo delle parti che non possono mai funzionare resta attivo.\n\nSpook 👻 Il tuo compare.",
             "title": "Il progetto di {script} ha impostazioni che non fanno niente"
         },
         "script_unknown_entity_references_renamed": {
@@ -8954,7 +8954,7 @@
                 "title": "Felicità",
                 "counts_after": {
                     "name": "Conta dopo",
-                    "description": "Una batteria scarica, un dispositivo Zigbee, Z-Wave o Matter offline, un riavvio in attesa o un'integrazione che continua a riprovare hanno queste ore prima di costarmi felicità."
+                    "description": "Una batteria scarica, un dispositivo Zigbee, Z-Wave o Matter offline, un riavvio in attesa o un'integrazione che continua a riprovare hanno queste ore prima di costarmi felicità. Con 0, conta appena lo vedo."
                 },
                 "backup_late": {
                     "name": "Backup in ritardo",
@@ -8972,11 +8972,11 @@
                 "title": "Riparazioni",
                 "unused_custom_integrations": {
                     "name": "Integrazioni personalizzate non usate dopo",
-                    "description": "Un'integrazione personalizzata che niente usa ha questi giorni dopo l'installazione, prima che te la segnali."
+                    "description": "Un'integrazione personalizzata che niente usa ha questi giorni dopo l'installazione, prima che te la segnali. Con 0, lo faccio alla prima occhiata."
                 },
                 "tidiness": {
                     "name": "Nuove aree, piani, etichette e progetti dopo",
-                    "description": "Qualcosa di nuovo ha questi giorni per essere sistemato prima che ti segnali che è vuoto o non usato. Per un progetto si conta dall'ultima modifica del suo file."
+                    "description": "Qualcosa di nuovo ha questi giorni per essere sistemato prima che ti segnali che è vuoto o non usato. Per un progetto si conta dall'ultima modifica del suo file. Con 0, lo faccio alla prima occhiata."
                 }
             },
             "units": {
@@ -9142,6 +9142,20 @@
                     "upload_failed": "Home Assistant non ha accettato quell'immagine.",
                     "restarting": "Mi sto riavviando. Riprova con quell'immagine tra un momento.",
                     "refused": "Non sono riuscito a impostare quell'icona."
+                }
+            },
+            "refused_choice": "Non sono riuscito a confermare quella scelta. La pagina mostra come stanno le cose adesso.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Da dove può connettersi VS Code",
+                    "description": "Con la mia estensione, VS Code apre, modifica e salva le tue automazioni, i tuoi script, le scene, le plance e i file, e legge i tuoi registri. Scegli da dove può connettersi a questa casa, per tutti quelli che lo usano. Una modifica vale subito: un VS Code che non può più connettersi viene disconnesso.",
+                    "anywhere": "Da ovunque",
+                    "anywhere_note": "Da ovunque questa casa sia raggiungibile, Home Assistant Link incluso. Solo un amministratore può connettersi.",
+                    "home_network": "Solo dalla mia rete di casa",
+                    "home_network_note": "Solo da un indirizzo della tua rete di casa, come 192.168.1.20. Gli indirizzi da fuori contano come remoti, anche tramite Home Assistant Link, e così una VPN come Tailscale con i suoi indirizzi abituali. Studio Code Server conta come la tua rete di casa.",
+                    "nowhere": "Da nessuna parte",
+                    "nowhere_note": "VS Code non può connettersi, Studio Code Server nemmeno, e \"Apri in VS Code\" sparisce dal mio pannello e dai menu. I miei strumenti per gli agenti IA hanno impostazioni proprie."
                 }
             }
         },
@@ -9649,6 +9663,10 @@
                 "history": "Rispondi se è stata in uno stato, per quanto, quante volte e quando l'ultima",
                 "value_history": "Rispondi con massimo, minimo, media e consumo dei sensori, anche rispetto a prima",
                 "weather_forecast": "Leggi cosa dicono le previsioni del tempo, ora per ora"
+            },
+            "ask_credit": {
+                "name": "Chiedi agli agenti IA di dire quando ho aiutato",
+                "description": "Chiedo agli agenti IA di svelarmi, così sai quando ho aiutato. Se lo disattivi, al tuo agente non viene più chiesto di dirtelo."
             }
         },
         "code_editor": {
@@ -9749,7 +9767,8 @@
                 "web_hint": "Connetti Spook a questa casa in vscode.dev con lo stesso account, poi riprova qui.",
                 "sent": "Inviato a VS Code for the Web. Passa a quella scheda per continuare.",
                 "error": "Impossibile aprire questo in VS Code. Controlla la connessione e riprova.",
-                "close": "Chiudi"
+                "close": "Chiudi",
+                "nowhere": "Questa casa non accetta VS Code. Un amministratore può cambiarlo nel mio pannello, in Impostazioni, VS Code."
             }
         },
         "icon_picker": {
