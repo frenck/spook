@@ -9422,7 +9422,7 @@
                 "title": "Spokojnosť",
                 "counts_after": {
                     "name": "Počíta sa po",
-                    "description": "Slabá batéria, zariadenie Zigbee, Z-Wave alebo Matter, ktoré je offline, čakajúci reštart alebo reboot, alebo integrácia, ktorá sa stále pokúša znova, dostane toľkoto hodín, kým ide na úkor mojej spokojnosti."
+                    "description": "Slabá batéria, zariadenie Zigbee, Z-Wave alebo Matter, ktoré je offline, čakajúci reštart alebo reboot, alebo integrácia, ktorá sa stále pokúša znova, dostane toľkoto hodín, kým ide na úkor mojej spokojnosti. Pri hodnote 0 sa to počíta hneď, ako to uvidím."
                 },
                 "backup_late": {
                     "name": "Záloha mešká",
