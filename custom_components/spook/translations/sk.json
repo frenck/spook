@@ -243,7 +243,7 @@
                 "name": "Vysávače"
             },
             "homeassistant_water_heater": {
-                "name": "Vodné ohrievače"
+                "name": "Ohrievače vody"
             },
             "homeassistant_weather": {
                 "name": "Počasie"
@@ -795,7 +795,7 @@
             "message": "Home Assistant Labs nemá funkciu na vyskúšanie {preview_feature}. Použi jej celý názov: integrácia, bodka a funkcia, napríklad frontend.winter_mode."
         },
         "labs_preview_feature_not_loaded": {
-            "message": "{preview_feature} je funkcia na vyskúšanie z {integration}, ktorá nie je načítaná. Stránka Labs ju ukáže, až keď bude {integration} nastavená, takže dovtedy sa nezapne."
+            "message": "{preview_feature} je funkcia na vyskúšanie z integrácie {integration}, ktorá nie je načítaná. Stránka Labs ju ukáže, až keď bude {integration} nastavená, takže dovtedy sa nezapne."
         },
         "media_source_delete_failed": {
             "message": "Tieto súbory sa nepodarilo vymazať: {failures}. Ostatné sú vymazané, alebo tam od začiatku neboli."
@@ -1011,7 +1011,7 @@
             "message": "{entity_id} by mala dolnú hranicu {lower_bound}, nad hornou hranicou {upper_bound}. Vždy by dávala iba jednu alebo druhú hranicu. Dolnú hranicu drž na hornej hranici alebo pod ňou."
         },
         "energy_device_not_a_sensor": {
-            "message": "{statistic_id} nie je snímač. Nástenka energie počíta energiu snímačov alebo štatistík."
+            "message": "{statistic_id} nie je snímač. Ovládací panel Energia počíta energiu snímačov alebo štatistík."
         },
         "energy_device_not_found": {
             "message": "{statistic_id} neexistuje: žiadny snímač a žiadne štatistiky s týmto názvom."
@@ -1020,31 +1020,31 @@
             "message": "{statistic_id} je práve nedostupné, takže to, čo meria, sa nedá skontrolovať. Skús to znova, keď ho jeho integrácia bude mať späť."
         },
         "energy_device_power_sensor": {
-            "message": "{statistic_id} meria výkon a nástenka energie počíta energiu. Najprv z neho urob snímač energie pomocníkom Integrál a pridaj ten."
+            "message": "{statistic_id} meria výkon a ovládací panel Energia počíta energiu. Najprv z neho urob snímač energie pomocníkom Integrál a pridaj ten."
         },
         "energy_device_not_recorded": {
-            "message": "Zapisovač (recorder) vynecháva {statistic_id} a nástenka energie sa kreslí z toho, čo zapisovač uchováva. Najprv ho vyber z vylúčení zapisovača."
+            "message": "Zapisovač (recorder) vynecháva {statistic_id} a ovládací panel Energia sa kreslí z toho, čo zapisovač uchováva. Najprv ho vyber z vylúčení zapisovača."
         },
         "energy_device_not_energy": {
-            "message": "{statistic_id} má triedu zariadenia {device_class} a samostatné zariadenie na nástenke energie potrebuje triedu zariadenia energy."
+            "message": "{statistic_id} má triedu zariadenia {device_class} a samostatné zariadenie v ovládacom paneli Energia potrebuje triedu zariadenia energy."
         },
         "energy_device_unit": {
-            "message": "{statistic_id} meria v {unit}, čo nie je jednotka energie, ktorú nástenka energie prijíma."
+            "message": "{statistic_id} meria v {unit}, čo nie je jednotka energie, ktorú ovládací panel Energia prijíma."
         },
         "energy_device_state_class": {
-            "message": "{statistic_id} má triedu stavu {state_class} a nástenka energie potrebuje total alebo total_increasing. To určuje integrácia snímača."
+            "message": "{statistic_id} má triedu stavu {state_class} a ovládací panel Energia potrebuje total alebo total_increasing. To určuje integrácia snímača."
         },
         "energy_device_no_last_reset": {
-            "message": "{statistic_id} má triedu stavu measurement bez posledného resetu, takže nástenka energie nevie, kedy začne počítať odznova."
+            "message": "{statistic_id} má triedu stavu measurement bez posledného resetu, takže ovládací panel Energia nevie, kedy začne počítať odznova."
         },
         "energy_device_not_taken": {
-            "message": "Nástenka energie neprijme {statistic_id}: hlási {issue}."
+            "message": "Ovládací panel Energia neprijme {statistic_id}: hlási {issue}."
         },
         "energy_device_elsewhere": {
-            "message": "{statistic_id} už je na nástenke energie, ale nie ako samostatné zariadenie. Keby tam bola aj ako zariadenie, počítala by tú istú energiu dvakrát."
+            "message": "{statistic_id} už je v ovládacom paneli Energia, ale nie ako samostatné zariadenie. Keby tam bola aj ako zariadenie, počítala by tú istú energiu dvakrát."
         },
         "energy_device_counted_twice": {
-            "message": "{statistic_id} počíta tú istú energiu ako {other}, ktorá už je na nástenke energie. Keby tam bola tiež, táto energia by sa počítala dvakrát."
+            "message": "{statistic_id} počíta tú istú energiu ako {other}, ktorá už je v ovládacom paneli Energia. Keby tam bola tiež, táto energia by sa počítala dvakrát."
         },
         "energy_device_one_only": {
             "message": "{field} je iba pre jedno zariadenie. Zadaj jedno zariadenie, alebo {field} vynechaj."
@@ -1062,7 +1062,7 @@
             "message": "{statistic_id} nemá snímač, takže na kontrolu sú iba jeho štatistiky, a zapisovač neodpovedal včas. Skús to znova o chvíľu."
         },
         "energy_device_no_sum": {
-            "message": "Štatistiky {statistic_id} nevedú priebežný súčet a nástenka energie kreslí práve ten súčet."
+            "message": "Štatistiky {statistic_id} nevedú priebežný súčet a ovládací panel Energia kreslí práve ten súčet."
         },
         "energy_device_power_taken": {
             "message": "{stat_rate} už je snímač výkonu zariadenia {device}. Nastavenia energie dávajú každý snímač výkonu jednému zariadeniu."
@@ -1071,7 +1071,7 @@
             "message": "Zariadenie nemôže byť súčasťou samého seba: {included_in_stat} je jedno zo zadaných zariadení."
         },
         "energy_device_upstream_not_listed": {
-            "message": "{included_in_stat} nie je na nástenke energie ako samostatné zariadenie. Najprv ho pridaj, potom zariadenia, ktoré sú jeho súčasťou."
+            "message": "{included_in_stat} nie je v ovládacom paneli Energia ako samostatné zariadenie. Najprv ho pridaj, potom zariadenia, ktoré sú jeho súčasťou."
         },
         "energy_device_upstream_inside": {
             "message": "{included_in_stat} už je súčasťou {statistic_id}, takže {statistic_id} nemôže byť jeho súčasťou. Každé by počítalo energiu toho druhého."
@@ -1101,73 +1101,73 @@
             "message": "To nie je ikona pre {url_path}: zadaj sadu a názov, napríklad mdi:hammer. Nič sa nezmenilo."
         },
         "lovelace_dashboard_not_found": {
-            "message": "Nástenka {url_path} neexistuje. Nástenka sa označuje svojou cestou URL: to, čo nasleduje za adresou Home Assistant, keď je otvorená, napríklad dashboard-kitchen."
+            "message": "Ovládací panel {url_path} neexistuje. Ovládací panel sa označuje svojou cestou URL: to, čo nasleduje za adresou Home Assistant, keď je otvorený, napríklad dashboard-kitchen."
         },
         "lovelace_dashboard_not_exact": {
-            "message": "Nástenka {url_path} neexistuje, iba {near}, napísaná inými veľkými písmenami. Zmena sa riadi cestou URL presne tak, ako je napísaná."
+            "message": "Ovládací panel {url_path} neexistuje, iba {near}, napísaný inými veľkými písmenami. Zmena sa riadi cestou URL presne tak, ako je napísaná."
         },
         "lovelace_dashboard_ambiguous": {
             "message": "{url_path} môže byť ktorákoľvek z {near}: líšia sa iba veľkými písmenami. Zadaj cestu URL presne tak, ako je napísaná."
         },
         "lovelace_dashboard_not_saved": {
-            "message": "Nástenka {url_path} nemá vlastnú konfiguráciu: Home Assistant ju vytvára pri každom otvorení. Dostane ju, keď ju niekto prevezme pod kontrolu v jej ponuke úprav, alebo keď ju uloží lovelace.save_config."
+            "message": "Ovládací panel {url_path} nemá vlastnú konfiguráciu: Home Assistant ju vytvára pri každom otvorení. Dostane ju, keď ho niekto prevezme pod kontrolu v jeho ponuke úprav, alebo keď ju uloží lovelace.save_config."
         },
         "lovelace_dashboard_unreadable": {
-            "message": "Nástenku {url_path} sa nepodarilo prečítať: {error}"
+            "message": "Ovládací panel {url_path} sa nepodarilo prečítať: {error}"
         },
         "lovelace_yaml_file_not_found": {
-            "message": "Nástenka {url_path} sa číta z {file} a tento súbor tam nie je."
+            "message": "Ovládací panel {url_path} sa číta z {file} a tento súbor tam nie je."
         },
         "lovelace_dashboard_in_yaml": {
-            "message": "Nástenka {url_path} je nástenka YAML, čítaná z {file}. Zmeniť alebo odstrániť ju môže iba tento súbor a Spook ručne písaný YAML nechá na pokoji."
+            "message": "Ovládací panel {url_path} je ovládací panel YAML, čítaný z {file}. Zmeniť alebo odstrániť ho môže iba tento súbor a Spook ručne písaný YAML nechá na pokoji."
         },
         "lovelace_config_not_a_dashboard": {
-            "message": "To nie je konfigurácia nástenky. Nástenka má svoje zobrazenia v zozname pod views, alebo stratégiu, ktorá ich vytvára."
+            "message": "To nie je konfigurácia ovládacieho panela. Ovládací panel má svoje zobrazenia v zozname pod views, alebo stratégiu, ktorá ich vytvára."
         },
         "lovelace_config_views_not_a_list": {
-            "message": "Pod views má konfigurácia nástenky zoznam zobrazení, každé ako objekt."
+            "message": "Pod views má konfigurácia ovládacieho panela zoznam zobrazení, každé ako objekt."
         },
         "lovelace_config_strategy_without_type": {
-            "message": "Pod strategy má konfigurácia nástenky objekt s typom stratégie, napríklad type: map."
+            "message": "Pod strategy má konfigurácia ovládacieho panela objekt s typom stratégie, napríklad type: map."
         },
         "lovelace_config_views_beside_strategy": {
-            "message": "Táto konfigurácia má stratégiu aj zobrazenia. Stratégia vytvára zobrazenia pri otvorení nástenky, takže tieto zobrazenia by sa nikdy neukázali. Vynechaj jedno z dvoch."
+            "message": "Táto konfigurácia má stratégiu aj zobrazenia. Stratégia vytvára zobrazenia pri otvorení ovládacieho panela, takže tieto zobrazenia by sa nikdy neukázali. Vynechaj jedno z dvoch."
         },
         "lovelace_url_path_not_a_slug": {
             "message": "{url_path} nie je cesta URL, ktorú Home Assistant prijme: iba písmená, číslice, podčiarkovníky a spojovníky, napríklad {suggestion}."
         },
         "lovelace_url_path_without_hyphen": {
-            "message": "Cesta URL nástenky potrebuje spojovník medzi dvoma svojimi písmenami alebo číslicami, napríklad dashboard-{url_path}, aby nikdy nezabrala miesto stránky samotného Home Assistant."
+            "message": "Cesta URL ovládacieho panela potrebuje spojovník medzi dvoma svojimi písmenami alebo číslicami, napríklad dashboard-{url_path}, aby nikdy nezabrala miesto stránky samotného Home Assistant."
         },
         "lovelace_url_path_taken": {
-            "message": "Cesta URL {url_path} je obsadená nástenkou alebo stránkou Home Assistant. Zadaj inú."
+            "message": "Cesta URL {url_path} je obsadená ovládacím panelom alebo stránkou Home Assistant. Zadaj inú."
         },
         "lovelace_dashboard_without_title": {
-            "message": "Nástenka potrebuje názov."
+            "message": "Ovládací panel potrebuje názov."
         },
         "lovelace_invalid_icon": {
             "message": "{icon} nie je ikona. Ikona má pred sebou názov svojej sady, napríklad mdi:flower."
         },
         "lovelace_dashboards_unreachable": {
-            "message": "Spook sa nedostal k nástenkám, ktoré Home Assistant uchováva."
+            "message": "Spook sa nedostal k ovládacím panelom, ktoré Home Assistant uchováva."
         },
         "lovelace_dashboard_not_created": {
-            "message": "Home Assistant nástenku nevytvoril: {error}"
+            "message": "Home Assistant ovládací panel nevytvoril: {error}"
         },
         "lovelace_dashboard_config_not_saved": {
-            "message": "Home Assistant neuložil konfiguráciu novej nástenky, takže nástenka sa nevytvorila: {error}"
+            "message": "Home Assistant neuložil konfiguráciu nového ovládacieho panela, takže ovládací panel sa nevytvoril: {error}"
         },
         "lovelace_default_dashboard_kept": {
-            "message": "Prehľad je nástenka, ktorú Home Assistant otvára predvolene a necháva si ju pre seba. Spook ju nevymaže."
+            "message": "Prehľad je ovládací panel, ktorý Home Assistant otvára predvolene a necháva si ho pre seba. Spook ho nevymaže."
         },
         "lovelace_dashboard_not_deletable": {
-            "message": "Nástenku {url_path} si Home Assistant nastavil sám, nie je vytvorená na stránke nástenok, takže sa nedá odstrániť."
+            "message": "Ovládací panel {url_path} si Home Assistant nastavil sám, nie je vytvorený na stránke ovládacích panelov, takže sa nedá odstrániť."
         },
         "lovelace_dashboards_not_deleted": {
-            "message": "Home Assistant nevymazal nástenku: {error}. Tie, ktoré sa vymazali pred ňou, sa vytvorili znova, takže žiadna z nich nezmizla."
+            "message": "Home Assistant nevymazal ovládací panel: {error}. Tie, ktoré sa vymazali pred ním, sa vytvorili znova, takže žiadny z nich nezmizol."
         },
         "lovelace_dashboards_not_put_back": {
-            "message": "Home Assistant nevymazal nástenku: {error}. Tie, ktoré sa vymazali pred ňou, sa vytvorili znova, okrem {url_paths}: tie sa nepodarilo vrátiť späť."
+            "message": "Home Assistant nevymazal ovládací panel: {error}. Tie, ktoré sa vymazali pred ním, sa vytvorili znova, okrem {url_paths}: tie sa nepodarilo vrátiť späť."
         },
         "lovelace_resources_unreachable": {
             "message": "Zdroje nástenok Home Assistant nie sú načítané."
@@ -1176,7 +1176,7 @@
             "message": "Zdroje nástenok tejto domácnosti sú nastavené v YAML, pod lovelace: resources: v configuration.yaml. Mení ich iba to a Spook ručne písaný YAML nechá na pokoji."
         },
         "lovelace_resource_not_a_url": {
-            "message": "{url} nie je URL, ktorú nástenka načíta. Zdroj je súbor: cesta na tomto Home Assistant, napríklad /local/card.js, alebo adresa http či https."
+            "message": "{url} nie je URL, ktorú ovládací panel načíta. Zdroj je súbor: cesta na tomto Home Assistant, napríklad /local/card.js, alebo adresa http či https."
         },
         "lovelace_resource_listed_twice": {
             "message": "{url} je ten istý súbor ako {other}, ktorý už je zdrojom: prehliadač by ho načítal dvakrát. Najprv odstráň ten."
@@ -1185,13 +1185,13 @@
             "message": "Neexistuje otvorený problém {issue_id} z {domain}. Akcia Vypísať problémy vypíše otvorené problémy s ich doménou a ID."
         },
         "repairs_snooze_is_fixable": {
-            "message": "{issue_id} z {domain} nemožno odložiť: prichádza s opravou a nástenka opráv preň nemá ani ignorovanie. Namiesto toho spusti opravu."
+            "message": "{issue_id} z {domain} nemožno odložiť: prichádza s opravou a ovládací panel opráv preň nemá ani ignorovanie. Namiesto toho spusti opravu."
         },
         "repairs_snooze_own_dialog": {
-            "message": "{issue_id} z {domain} nemožno odložiť: nástenka opráv ho rieši vo vlastnom dialógu, ktorý tiež nemá ignorovanie. Namiesto toho ho otvor na nástenke opráv."
+            "message": "{issue_id} z {domain} nemožno odložiť: ovládací panel opráv ho rieši vo vlastnom dialógu, ktorý tiež nemá ignorovanie. Namiesto toho ho otvor v ovládacom paneli opráv."
         },
         "repairs_snooze_in_the_past": {
-            "message": "{issue_id} z {domain} nemožno odložiť do času, ktorý nie je v budúcnosti. Ak ho chceš ignorovať natrvalo, použi nástenku opráv."
+            "message": "{issue_id} z {domain} nemožno odložiť do času, ktorý nie je v budúcnosti. Ak ho chceš ignorovať natrvalo, použi ovládací panel opráv."
         },
         "repairs_snooze_nonexistent_time": {
             "message": "{issue_id} z {domain} nemožno odložiť do času, ktorý neexistuje."
@@ -1343,7 +1343,7 @@
         },
         "automation_unknown_entity_references": {
             "description": "[{automation}]({edit}) (`{entity_id}`) stále používa názvy entít, ktoré som v tvojej domácnosti nenašiel.\n\n{entities}\n\nKroky, ktoré tieto názvy používajú, sa už k svojim cieľom nedostanú.\n\n[Uprav automatizáciu]({edit}) a vyber to, čo nastúpilo na ich miesto, alebo ich odstráň z krokov, ktoré ich používajú.\n\nSpook 👻 Tvoj kamoš.",
-            "title": "{automation} používa veci, ktoré zmizli"
+            "title": "{automation} používa niečo, čo už neexistuje"
         },
         "automation_unknown_floor_references": {
             "description": "[{automation}]({edit}) (`{entity_id}`) používa poschodia, ktoré som v tvojej domácnosti nenašiel.\n\n{floors}\n\nTieto poschodia už krokom nehovoria, ktoré zariadenia majú použiť.\n\n[Uprav automatizáciu]({edit}) a vyber poschodia, ktoré si mal na mysli, alebo tie staré odstráň.\n\nSpook 👻 Tvoj kamoš.",
@@ -1390,28 +1390,28 @@
             "title": "{bridge} uvádza entity, ktoré zmizli"
         },
         "lovelace_unknown_entity_references": {
-            "description": "[{dashboard}]({edit}) stále používa názvy entít, ktoré som v tvojej domácnosti nenašiel.\n\n{entities}\n\nKarty nemôžu s týmito názvami zobraziť aktuálnu hodnotu ani nič ovládať.\n\n[Uprav nástenku]({edit}) a vyber súčasné entity, alebo tie staré odstráň z kariet, ktoré ich používajú.\n\nSpook 👻 Tvoj kamoš.",
-            "title": "{dashboard} používa veci, ktoré zmizli"
+            "description": "[{dashboard}]({edit}) stále používa názvy entít, ktoré som v tvojej domácnosti nenašiel.\n\n{entities}\n\nKarty nemôžu s týmito názvami zobraziť aktuálnu hodnotu ani nič ovládať.\n\n[Uprav ovládací panel]({edit}) a vyber súčasné entity, alebo tie staré odstráň z kariet, ktoré ich používajú.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "{dashboard} používa niečo, čo už neexistuje"
         },
         "lovelace_unknown_service_references": {
-            "description": "[{dashboard}]({edit}) volá akcie, ktoré som v Home Assistant nenašiel.\n\n{services}\n\nTlačidlo, ktoré volá niektorú z týchto akcií, po výbere nič neurobí.\n\n[Uprav nástenku]({edit}) a vyber náhradné akcie, alebo obnov integráciu, ktorá ich poskytovala.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "[{dashboard}]({edit}) volá akcie, ktoré som v Home Assistant nenašiel.\n\n{services}\n\nTlačidlo, ktoré volá niektorú z týchto akcií, po výbere nič neurobí.\n\n[Uprav ovládací panel]({edit}) a vyber náhradné akcie, alebo obnov integráciu, ktorá ich poskytovala.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{dashboard} volá akcie, ktoré zmizli"
         },
         "proximity_unknown_ignored_zones": {
-            "description": "{name} má nastavené preskakovať zóny, ktoré som nenašiel.\n\n{zones}\n\nTieto názvy nemajú žiadny účinok. Ak bola zóna premenovaná, ľudia v nej sa už nepreskakujú.\n\nUprav nastavenia blízkosti a vyber zóny, ktoré chceš preskakovať, alebo staré názvy odstráň.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "{name} má nastavené preskakovať zóny, ktoré som nenašiel.\n\n{zones}\n\nTieto názvy nemajú žiadny účinok. Ak bola zóna premenovaná, ľudia v nej sa už nepreskakujú.\n\nUprav nastavenia integrácie Blízkosť a vyber zóny, ktoré chceš preskakovať, alebo staré názvy odstráň.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{name} preskakuje zóny, ktoré zmizli"
         },
         "proximity_unknown_tracked_entities": {
-            "description": "{name} sleduje osoby alebo sledovače zariadení, ktoré som nenašiel.\n\n{entities}\n\nBlízkosť pre ne nemôže aktualizovať vzdialenosti.\n\nUprav nastavenia blízkosti a vyber súčasné osoby alebo sledovače, alebo tie staré odstráň.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "{name} sleduje osoby alebo sledovače zariadení, ktoré som nenašiel.\n\n{entities}\n\nIntegrácia Blízkosť pre ne nemôže aktualizovať vzdialenosti.\n\nUprav nastavenia integrácie Blízkosť a vyber súčasné osoby alebo sledovače, alebo tie staré odstráň.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{name} sleduje osoby alebo zariadenia, ktoré zmizli"
         },
         "proximity_unknown_zone": {
-            "description": "{name} meria vzdialenosť k zóne, ktorú som nenašiel, `{zone}`.\n\nBez tejto zóny Blízkosť nevie povedať, ako ďaleko kto je.\n\nZóna sa pevne určí pri nastavení Blízkosti. Odstráň toto nastavenie Blízkosti a ak ho ešte potrebuješ, nastav ho znova so súčasnou zónou.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "{name} meria vzdialenosť k zóne, ktorú som nenašiel, `{zone}`.\n\nBez tejto zóny integrácia Blízkosť nevie povedať, ako ďaleko kto je.\n\nZóna sa pevne určí pri nastavení integrácie Blízkosť. Odstráň toto nastavenie integrácie Blízkosť a ak ho ešte potrebuješ, nastav ho znova so súčasnou zónou.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{zone} zmizla"
         },
         "scene_unknown_entity_references": {
             "description": "[{scene}]({edit}) stále používa názvy entít, ktoré som v tvojej domácnosti nenašiel.\n\n{entities}\n\nAktivácia scény tieto entity nemôže zmeniť.\n\n[Uprav scénu]({edit}) a vyber entity, ktoré ich nahradili, alebo ich zo scény odstráň.\n\nSpook 👻 Tvoj kamoš.",
-            "title": "{scene} používa veci, ktoré zmizli"
+            "title": "{scene} používa niečo, čo už neexistuje"
         },
         "script_unknown_area_references": {
             "description": "[{script}]({edit}) (`{entity_id}`) používa oblasti, ktoré som v tvojej domácnosti nenašiel.\n\n{areas}\n\nTieto oblasti už krokom nehovoria, ktoré zariadenia majú použiť.\n\n[Uprav skript]({edit}) a vyber oblasti, ktoré si mal na mysli, alebo tie staré odstráň.\n\nSpook 👻 Tvoj kamoš.",
@@ -1423,7 +1423,7 @@
         },
         "script_unknown_entity_references": {
             "description": "[{script}]({edit}) (`{entity_id}`) stále používa názvy entít, ktoré som v tvojej domácnosti nenašiel.\n\n{entities}\n\nKroky, ktoré tieto názvy používajú, sa už k svojim cieľom nedostanú.\n\n[Uprav skript]({edit}) a vyber to, čo nastúpilo na ich miesto, alebo ich odstráň z krokov, ktoré ich používajú.\n\nSpook 👻 Tvoj kamoš.",
-            "title": "{script} používa veci, ktoré zmizli"
+            "title": "{script} používa niečo, čo už neexistuje"
         },
         "script_unknown_floor_references": {
             "description": "[{script}]({edit}) (`{entity_id}`) používa poschodia, ktoré som v tvojej domácnosti nenašiel.\n\n{floors}\n\nTieto poschodia už krokom nehovoria, ktoré zariadenia majú použiť.\n\n[Uprav skript]({edit}) a vyber poschodia, ktoré si mal na mysli, alebo tie staré odstráň.\n\nSpook 👻 Tvoj kamoš.",
@@ -1518,12 +1518,12 @@
             }
         },
         "energy_unknown_references": {
-            "title": "Tvoja energetická nástenka používa entity, ktoré som nenašiel",
+            "title": "Tvoj ovládací panel Energia používa entity, ktoré som nenašiel",
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "Tvoja energetická nástenka používa entity, ktoré som nenašiel",
-                        "description": "Tvoja energetická nástenka používa entity, ktoré som nenašiel.\n\n{entities}\n\nNástenka z nich nedostáva žiadne nové hodnoty. Ak bol snímač premenovaný, vyber ho znova v [nastaveniach energie](/config/energy), aby jeho história zostala na nástenke.\n\nMôžem vybrať položky označené ako odstránené. Odstránenie merača zoberie z nástenky jeho zdroj alebo zariadenie, vrátane histórie. Odstránenie ceny alebo nákladu len vymaže toto nastavenie. Štatistiky zostanú uložené. Ostatné položky skontroluj sám, alebo mi povedz, nech ich preskočím.\n\nSpook 👻 Tvoj kamoš.",
+                        "title": "Tvoj ovládací panel Energia používa entity, ktoré som nenašiel",
+                        "description": "Tvoj ovládací panel Energia používa entity, ktoré som nenašiel.\n\n{entities}\n\nOvládací panel z nich nedostáva žiadne nové hodnoty. Ak bol snímač premenovaný, vyber ho znova v [nastaveniach energie](/config/energy), aby jeho história zostala v ovládacom paneli.\n\nMôžem vybrať položky označené ako odstránené. Odstránenie merača zoberie z ovládacieho panela jeho zdroj alebo zariadenie, vrátane histórie. Odstránenie ceny alebo nákladu len vymaže toto nastavenie. Štatistiky zostanú uložené. Ostatné položky skontroluj sám, alebo mi povedz, nech ich preskočím.\n\nSpook 👻 Tvoj kamoš.",
                         "menu_options": {
                             "remove": "Vybrať odstránené z konfigurácie energie",
                             "manage": "Urobím to sám",
@@ -1540,16 +1540,16 @@
             }
         },
         "lovelace_missing_resources": {
-            "description": "Tieto zdroje nástenky odkazujú na súbory, ktoré som nenašiel.\n\n{resources}\n\nKarta, ktorá niektorý z nich potrebuje, sa nenačíta. Zvyčajne bola vlastná karta odstránená a jej zdroj zostal.\n\nOtvor [stránku Zdroje](/config/lovelace/resources) a tieto zdroje oprav alebo odstráň. Je schovaná pod tromi bodkami vpravo hore na stránke Nástenky.\n\nSpook 👻 Tvoj kamoš.",
-            "title": "Zdroje nástenky odkazujú na súbory, ktoré zmizli"
+            "description": "Tieto zdroje ovládacieho panela odkazujú na súbory, ktoré som nenašiel.\n\n{resources}\n\nKarta, ktorá niektorý z nich potrebuje, sa nenačíta. Zvyčajne bola vlastná karta odstránená a jej zdroj zostal.\n\nOtvor [stránku Zdroje](/config/lovelace/resources) a tieto zdroje oprav alebo odstráň. Je schovaná pod tromi bodkami vpravo hore na stránke Ovládacie panely.\n\nSpook 👻 Tvoj kamoš.",
+            "title": "Zdroje ovládacieho panela odkazujú na súbory, ktoré zmizli"
         },
         "lovelace_duplicate_resources": {
-            "title": "{resource} je zdrojom nástenky viac ako raz",
+            "title": "{resource} je zdrojom ovládacieho panela viac ako raz",
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "{resource} je zdrojom nástenky viac ako raz",
-                        "description": "Tento zdroj nástenky je uvedený viac ako raz. Počet výskytov: {count}\n\n{resources}\n\nPrehliadač načíta každú kópiu. Karta sa zaregistruje pri prvej a ďalšia zlyhá, čo vyzerá ako pokazená karta. Zvyčajne bol zdroj pre novú verziu pridaný vedľa toho starého.\n\nMôžem zbytočné kópie upratať. Nechám tú, ktorú udržiava aktuálnu Marketplace, a ak taká nie je, tú, ktorá bola pridaná naposledy.\n\nSpook 👻 Tvoj kamoš.",
+                        "title": "{resource} je zdrojom ovládacieho panela viac ako raz",
+                        "description": "Tento zdroj ovládacieho panela je uvedený viac ako raz. Počet výskytov: {count}\n\n{resources}\n\nPrehliadač načíta každú kópiu. Karta sa zaregistruje pri prvej a ďalšia zlyhá, čo vyzerá ako pokazená karta. Zvyčajne bol zdroj pre novú verziu pridaný vedľa toho starého.\n\nMôžem zbytočné kópie upratať. Nechám tú, ktorú udržiava aktuálnu Marketplace, a ak taká nie je, tú, ktorá bola pridaná naposledy.\n\nSpook 👻 Tvoj kamoš.",
                         "menu_options": {
                             "remove": "Upratať zbytočné kópie a nechať jednu",
                             "ignore": "Nechať ich tak, viac mi to nehovor",
@@ -1560,12 +1560,12 @@
                 "abort": {
                     "issue_ignored": "O tomto zdroji budem odteraz mlčať.",
                     "manage": "Zdroje svojich nástenok si môžeš spravovať sám na [stránke Zdroje](/config/lovelace/resources).",
-                    "yaml": "Tieto zdroje sú v tvojej konfigurácii YAML, takže ich za teba neviem zmeniť. V sekcii `resources:` konfigurácie nástenky odstráň kópie `{resource}`, ktoré už nepotrebuješ."
+                    "yaml": "Tieto zdroje sú v tvojej konfigurácii YAML, takže ich za teba neviem zmeniť. V sekcii `resources:` konfigurácie ovládacieho panela odstráň kópie `{resource}`, ktoré už nepotrebuješ."
                 }
             }
         },
         "lovelace_unknown_area_references": {
-            "description": "{dashboard} používa oblasti, ktoré som v tvojej domácnosti nenašiel.\n\n{areas}\n\nKarty, ktoré tieto oblasti používajú, v nich nenájdu zariadenia.\n\n[Uprav nástenku]({edit}) a vyber oblasti, ktoré si mal na mysli, alebo tie staré odstráň.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "{dashboard} používa oblasti, ktoré som v tvojej domácnosti nenašiel.\n\n{areas}\n\nKarty, ktoré tieto oblasti používajú, v nich nenájdu zariadenia.\n\n[Uprav ovládací panel]({edit}) a vyber oblasti, ktoré si mal na mysli, alebo tie staré odstráň.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{dashboard} používa oblasti, ktoré zmizli"
         },
         "min_max_unknown_sources": {
@@ -1600,7 +1600,7 @@
                 "step": {
                     "init": {
                         "title": "Dlhodobé štatistiky bez entity",
-                        "description": "Home Assistant pre tieto položky uchováva dlhodobé štatistiky a už k nim nepatrí žiadna entita.\n\n{statistics}\n\nZvyčajne bol snímač odstránený a jeho história zostala. Zaberajú miesto v tvojej databáze a objavujú sa ako možnosti v grafoch a na energetickej nástenke.\n\nMôžem ich vymazať. Tým sa história nenávratne zahodí, preto sa najprv pozriem znova a nechám na pokoji všetko, čo sa medzitým vrátilo.\n\nSpook 👻 Tvoj kamoš.",
+                        "description": "Home Assistant pre tieto položky uchováva dlhodobé štatistiky a už k nim nepatrí žiadna entita.\n\n{statistics}\n\nZvyčajne bol snímač odstránený a jeho história zostala. Zaberajú miesto v tvojej databáze a objavujú sa ako možnosti v grafoch a v ovládacom paneli Energia.\n\nMôžem ich vymazať. Tým sa história nenávratne zahodí, preto sa najprv pozriem znova a nechám na pokoji všetko, čo sa medzitým vrátilo.\n\nSpook 👻 Tvoj kamoš.",
                         "menu_options": {
                             "remove": "Vymazať tieto štatistiky",
                             "manage": "Urobím to sám",
@@ -1649,7 +1649,7 @@
         },
         "template_unknown_entity_references": {
             "description": "[{helper}]({edit}) (`{entity_id}`) stále používa názvy entít, ktoré som v tvojej domácnosti nenašiel.\n\n{entities}\n\nŠablóna z týchto entít nemôže prečítať aktuálnu hodnotu.\n\nUprav pomocníka so šablónou a použi súčasné ID entít, alebo tie staré odstráň.\n\nSpook 👻 Tvoj kamoš.",
-            "title": "{helper} používa veci, ktoré zmizli"
+            "title": "{helper} používa niečo, čo už neexistuje"
         },
         "template_unknown_service_references": {
             "description": "[{helper}]({edit}) (`{entity_id}`) volá akcie, ktoré som v Home Assistant nenašiel.\n\n{services}\n\nŠablóna tieto akcie nemôže vykonať.\n\nUprav pomocníka so šablónou a vyber náhradné akcie, alebo obnov integráciu, ktorá ich poskytovala.\n\nSpook 👻 Tvoj kamoš.",
@@ -1726,8 +1726,8 @@
             }
         },
         "lovelace_missing_resources_yaml": {
-            "title": "Zdroje nástenky odkazujú na súbory, ktoré zmizli",
-            "description": "Tieto zdroje nástenky odkazujú na súbory, ktoré som nenašiel.\n\n{resources}\n\nKarta, ktorá niektorý z nich potrebuje, sa nenačíta. Zvyčajne bola vlastná karta odstránená a jej zdroj zostal.\n\nTieto zdroje sú v tvojej konfigurácii YAML. V sekcii `resources:` konfigurácie nástenky ich oprav alebo odstráň.\n\nSpook 👻 Tvoj kamoš."
+            "title": "Zdroje ovládacieho panela odkazujú na súbory, ktoré zmizli",
+            "description": "Tieto zdroje ovládacieho panela odkazujú na súbory, ktoré som nenašiel.\n\n{resources}\n\nKarta, ktorá niektorý z nich potrebuje, sa nenačíta. Zvyčajne bola vlastná karta odstránená a jej zdroj zostal.\n\nTieto zdroje sú v tvojej konfigurácii YAML. V sekcii `resources:` konfigurácie ovládacieho panela ich oprav alebo odstráň.\n\nSpook 👻 Tvoj kamoš."
         },
         "unknown_area_sensors_temperature": {
             "title": "V oblasti {area} chýba snímač teploty",
@@ -1806,15 +1806,15 @@
         },
         "lovelace_unknown_attribute_references": {
             "title": "{dashboard} číta atribúty, ktoré som nenašiel",
-            "description": "[{dashboard}]({edit}) číta atribúty, ktoré som nenašiel.\n\n{attributes}\n\nKarty z týchto atribútov nedostanú žiadnu hodnotu. Kontroly viditeľnosti, ktoré tieto hodnoty potrebujú, sa s nimi nemôžu zhodovať.\n\n[Uprav nástenku]({edit}) a použi atribút, ktorý entita poskytuje.\n\nSpook 👻 Tvoj kamoš."
+            "description": "[{dashboard}]({edit}) číta atribúty, ktoré som nenašiel.\n\n{attributes}\n\nKarty z týchto atribútov nedostanú žiadnu hodnotu. Kontroly viditeľnosti, ktoré tieto hodnoty potrebujú, sa s nimi nemôžu zhodovať.\n\n[Uprav ovládací panel]({edit}) a použi atribút, ktorý entita poskytuje.\n\nSpook 👻 Tvoj kamoš."
         },
         "lovelace_unknown_state_references": {
             "title": "{dashboard} kontroluje stavy, ktoré som nevidel",
-            "description": "[{dashboard}]({edit}) kontroluje stavy, ktoré som nevidel.\n\n{states}\n\nPodmienka viditeľnosti, ktorá hľadá niektorý z týchto stavov, sa možno nikdy nezhodne. Obrázok vybraný pre taký stav sa možno nikdy nezobrazí.\n\n[Uprav nástenku]({edit}) a skontroluj pravopis podľa skutočného stavu entity. `On` a `on` nie je to isté.\n\nSpook 👻 Tvoj kamoš."
+            "description": "[{dashboard}]({edit}) kontroluje stavy, ktoré som nevidel.\n\n{states}\n\nPodmienka viditeľnosti, ktorá hľadá niektorý z týchto stavov, sa možno nikdy nezhodne. Obrázok vybraný pre taký stav sa možno nikdy nezobrazí.\n\n[Uprav ovládací panel]({edit}) a skontroluj pravopis podľa skutočného stavu entity. `On` a `on` nie je to isté.\n\nSpook 👻 Tvoj kamoš."
         },
         "lovelace_unknown_view_references": {
             "title": "{dashboard} odkazuje na zobrazenia, ktoré zmizli",
-            "description": "[{dashboard}]({edit}) odkazuje na zobrazenia nástenky, ktoré som nenašiel.\n\n{paths}\n\nTieto odkazy namiesto toho otvoria prvé zobrazenie cieľovej nástenky.\n\n[Uprav nástenku]({edit}) a nasmeruj každý odkaz na zobrazenie, ktoré má otvoriť.\n\nSpook 👻 Tvoj kamoš."
+            "description": "[{dashboard}]({edit}) odkazuje na zobrazenia ovládacieho panela, ktoré som nenašiel.\n\n{paths}\n\nTieto odkazy namiesto toho otvoria prvé zobrazenie cieľového ovládacieho panela.\n\n[Uprav ovládací panel]({edit}) a nasmeruj každý odkaz na zobrazenie, ktoré má otvoriť.\n\nSpook 👻 Tvoj kamoš."
         },
         "script_unknown_attribute_references": {
             "title": "{script} číta atribúty, ktoré som nenašiel",
@@ -1830,11 +1830,11 @@
         },
         "automation_never_true_templates": {
             "title": "{automation} má šablóny, ktoré sa nikdy nemôžu splniť",
-            "description": "[{automation}]({edit}) (`{entity_id}`) má šablóny, ktoré sa nikdy nemôžu splniť, nech sa v tvojej domácnosti stane čokoľvek.\n\n{templates}\n\nTak, ako sú napísané, nikdy nevyjdú ako `true`. Podmienka s takou šablónou sa nikdy nesplní, spúšťač sa nikdy nespustí a čakanie skončí len uplynutím časového limitu. V `not_to` alebo `not_from` nič nepreskočia.\n\nZvyčajne ide o úvodzovky okolo šablóny, chýbajúce zložené zátvorky alebo `on` tam, kde podmienka potrebuje `true`. Viac informácií vymenúva všetky príčiny.\n\n[Uprav automatizáciu]({edit}) a zariaď, aby každá šablóna dala `true`, keď sa má splniť. Stavový spúšťač ani stavová podmienka nikdy nevykreslí šablónu vo svojom `to`, `from`, `not_to`, `not_from` alebo `state`: použi tam radšej spúšťač alebo podmienku so šablónou.\n\nSpook 👻 Tvoj kamoš."
+            "description": "[{automation}]({edit}) (`{entity_id}`) má šablóny, ktoré sa nikdy nemôžu splniť, nech sa v tvojej domácnosti stane čokoľvek.\n\n{templates}\n\nTak, ako sú napísané, nikdy nevyjdú ako `true`. Podmienka s takou šablónou sa nikdy nesplní, spúšťač sa nikdy nespustí a čakanie skončí len uplynutím časového limitu. V `not_to` alebo `not_from` nič nepreskočia.\n\nZvyčajne ide o úvodzovky okolo šablóny, chýbajúce zložené zátvorky alebo `on` tam, kde podmienka potrebuje `true`. Tlačidlo Zistiť viac vymenúva všetky príčiny.\n\n[Uprav automatizáciu]({edit}) a zariaď, aby každá šablóna dala `true`, keď sa má splniť. Stavový spúšťač ani stavová podmienka nikdy nevykreslí šablónu vo svojom `to`, `from`, `not_to`, `not_from` alebo `state`: použi tam radšej spúšťač alebo podmienku so šablónou.\n\nSpook 👻 Tvoj kamoš."
         },
         "script_never_true_templates": {
             "title": "{script} má šablóny, ktoré sa nikdy nemôžu splniť",
-            "description": "[{script}]({edit}) (`{entity_id}`) má šablóny, ktoré sa nikdy nemôžu splniť, nech sa v tvojej domácnosti stane čokoľvek.\n\n{templates}\n\nTak, ako sú napísané, nikdy nevyjdú ako `true`. Podmienka s takou šablónou sa nikdy nesplní a čakanie skončí len uplynutím časového limitu. V `not_to` alebo `not_from` čakanie skončí pri akejkoľvek zmene.\n\nZvyčajne ide o úvodzovky okolo šablóny, chýbajúce zložené zátvorky alebo `on` tam, kde podmienka potrebuje `true`. Viac informácií vymenúva všetky príčiny.\n\n[Uprav skript]({edit}) a zariaď, aby každá šablóna dala `true`, keď sa má splniť. Stavový spúšťač ani stavová podmienka nikdy nevykreslí šablónu vo svojom `to`, `from`, `not_to`, `not_from` alebo `state`: použi tam radšej spúšťač alebo podmienku so šablónou.\n\nSpook 👻 Tvoj kamoš."
+            "description": "[{script}]({edit}) (`{entity_id}`) má šablóny, ktoré sa nikdy nemôžu splniť, nech sa v tvojej domácnosti stane čokoľvek.\n\n{templates}\n\nTak, ako sú napísané, nikdy nevyjdú ako `true`. Podmienka s takou šablónou sa nikdy nesplní a čakanie skončí len uplynutím časového limitu. V `not_to` alebo `not_from` čakanie skončí pri akejkoľvek zmene.\n\nZvyčajne ide o úvodzovky okolo šablóny, chýbajúce zložené zátvorky alebo `on` tam, kde podmienka potrebuje `true`. Tlačidlo Zistiť viac vymenúva všetky príčiny.\n\n[Uprav skript]({edit}) a zariaď, aby každá šablóna dala `true`, keď sa má splniť. Stavový spúšťač ani stavová podmienka nikdy nevykreslí šablónu vo svojom `to`, `from`, `not_to`, `not_from` alebo `state`: použi tam radšej spúšťač alebo podmienku so šablónou.\n\nSpook 👻 Tvoj kamoš."
         },
         "automation_unknown_config_entry_references": {
             "title": "{automation} má akcie, v ktorých musíš znova vybrať integráciu",
@@ -1854,7 +1854,7 @@
         },
         "lovelace_unknown_icons": {
             "title": "{dashboard} používa ikony, ktoré som nenašiel",
-            "description": "[{dashboard}]({edit}) používa ikony, ktoré som nenašiel.\n\n{icons}\n\nTieto ikony sa zobrazia ako prázdne miesta. Kontroloval som Material Design Icons dodávané s Home Assistant (verzia {version}).\n\n[Uprav nástenku]({edit}) a vyber náhradné ikony. Ikonu v bočnom paneli zmeníš v nastaveniach nástenky.\n\nSpook 👻 Tvoj kamoš."
+            "description": "[{dashboard}]({edit}) používa ikony, ktoré som nenašiel.\n\n{icons}\n\nTieto ikony sa zobrazia ako prázdne miesta. Kontroloval som Material Design Icons dodávané s Home Assistant (verzia {version}).\n\n[Uprav ovládací panel]({edit}) a vyber náhradné ikony. Ikonu v bočnom paneli zmeníš v nastaveniach ovládacieho panela.\n\nSpook 👻 Tvoj kamoš."
         },
         "automation_unknown_user_references": {
             "title": "{automation} uvádza používateľské účty, ktoré zmizli",
@@ -1866,18 +1866,18 @@
         },
         "lovelace_unknown_user_references": {
             "title": "{dashboard} uvádza používateľské účty, ktoré zmizli",
-            "description": "[{dashboard}]({edit}) stále uvádza používateľské účty, ktoré zmizli.\n\n{users}\n\nVšetko, čo vidia len títo používatelia, je skryté pred všetkými. Výnimka z potvrdenia pre nich už neplatí.\n\n[Uprav nástenku]({edit}) a aktualizuj používateľov v dotknutých nastaveniach, alebo odstráň nastavenia, ktoré už nepotrebuješ.\n\nSpook 👻 Tvoj kamoš."
+            "description": "[{dashboard}]({edit}) stále uvádza používateľské účty, ktoré zmizli.\n\n{users}\n\nVšetko, čo vidia len títo používatelia, je skryté pred všetkými. Výnimka z potvrdenia pre nich už neplatí.\n\n[Uprav ovládací panel]({edit}) a aktualizuj používateľov v dotknutých nastaveniach, alebo odstráň nastavenia, ktoré už nepotrebuješ.\n\nSpook 👻 Tvoj kamoš."
         },
         "lovelace_unknown_theme_references": {
             "title": "{dashboard} používa motívy, ktoré zmizli",
-            "description": "[{dashboard}]({edit}) žiada motívy, ktoré som nenašiel.\n\n{themes}\n\nKarty, sekcie a zobrazenia, ktoré tieto motívy používajú, dostanú predvolený vzhľad.\n\n[Uprav nástenku]({edit}) a vyber iný motív, alebo chýbajúci motív pridaj späť.\n\nSpook 👻 Tvoj kamoš."
+            "description": "[{dashboard}]({edit}) žiada motívy, ktoré som nenašiel.\n\n{themes}\n\nKarty, sekcie a zobrazenia, ktoré tieto motívy používajú, dostanú predvolený vzhľad.\n\n[Uprav ovládací panel]({edit}) a vyber iný motív, alebo chýbajúci motív pridaj späť.\n\nSpook 👻 Tvoj kamoš."
         },
         "template_unknown_attribute_references_yaml": {
             "title": "{name} číta atribúty, ktoré som nenašiel",
             "description": "{name} (`{entity_id}`) číta atribúty, ktoré som nenašiel.\n\n{attributes}\n\nŠablóna nedostane žiadnu hodnotu, keď číta niektorý z týchto atribútov.\n\nV sekcii `template:` svojej konfigurácie YAML použi atribúty, ktoré entity poskytujú. Potom znova načítaj svoje entity so šablónou.\n\nSpook 👻 Tvoj kamoš."
         },
         "template_unknown_entity_references_yaml": {
-            "title": "{name} používa veci, ktoré zmizli",
+            "title": "{name} používa niečo, čo už neexistuje",
             "description": "{name} (`{entity_id}`) stále používa názvy entít, ktoré som v tvojej domácnosti nenašiel.\n\n{entities}\n\nŠablóna z týchto entít nemôže prečítať aktuálnu hodnotu.\n\nV sekcii `template:` svojej konfigurácie YAML použi súčasné ID entít, alebo tie staré odstráň. Potom znova načítaj svoje entity so šablónou.\n\nSpook 👻 Tvoj kamoš."
         },
         "template_unknown_service_references_yaml": {
@@ -1886,7 +1886,7 @@
         },
         "unknown_icons": {
             "title": "Tvoje nastavenia používajú ikony, ktoré sa nezobrazia",
-            "description": "Tvoje nastavenia používajú ikony, ktoré som nenašiel v Material Design Icons dodávaných s Home Assistantom (verzia {version}).\n\n{icons}\n\nNamiesto každej z nich sa zobrazí prázdne miesto.\n\nVyber náhradu tam, kde bola ikona nastavená. Pri entite, pomocníkovi, zóne, oblasti, poschodí alebo štítku otvor jeho nastavenia. Pri kategórii otvor zoznam, kde ju používaš. Pri prispôsobení v YAML uprav `customize:`.\n\nSpook 👻 Tvoj kamoš."
+            "description": "Tvoje nastavenia používajú ikony, ktoré som nenašiel v Material Design Icons dodávaných s Home Assistant (verzia {version}).\n\n{icons}\n\nNamiesto každej z nich sa zobrazí prázdne miesto.\n\nVyber náhradu tam, kde bola ikona nastavená. Pri entite, pomocníkovi, zóne, oblasti, poschodí alebo štítku otvor jeho nastavenia. Pri kategórii otvor zoznam, kde ju používaš. Pri prispôsobení v YAML uprav `customize:`.\n\nSpook 👻 Tvoj kamoš."
         },
         "automation_limited_template_functions": {
             "description": "[{automation}]({edit}) (`{entity_id}`) používa funkcie šablón na mieste, kde ich šablóny použiť nemôžu.\n\n{limited_functions}\n\nNiekoľko šablón sa vyhodnocuje tam, kde sa v tvojej domácnosti nedá nič vyhľadať: `trigger_variables`, časti spúšťača ako `at` časového spúšťača, šablónovaný `enabled` a spúšťače vo `wait_for_trigger`. Tam tieto funkcie zlyhajú zakaždým. V `trigger_variables` sa automatizácia nikdy nespustí. V spúšťači sa ten spúšťač nikdy nespustí.\n\n[Uprav automatizáciu]({edit}). Pre `trigger_variables` a spúšťače použi pevnú hodnotu, alebo radšej spúšťaj na to, čo sa mení. Pre `enabled` podmienky daj vedľa nej podmienku so šablónou. Pre `wait_for_trigger` vypočítaj hodnotu v kroku `variables` pred ním.\n\nSpook 👻 Tvoj kamoš.",
@@ -1921,12 +1921,12 @@
             "title": "{automation} odovzdáva akciám nesprávny druh entity"
         },
         "energy_unknown_solar_forecasts": {
-            "title": "Tvoja energetická nástenka používa solárne predpovede, ktoré zmizli",
+            "title": "Tvoj ovládací panel Energia používa solárne predpovede, ktoré zmizli",
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "Tvoja energetická nástenka používa solárne predpovede, ktoré zmizli",
-                        "description": "Tvoje solárne panely berú predpoveď z integrácií, ktoré zmizli.\n\n{config_entries}\n\nEnergetická nástenka pre ne nezobrazuje žiadnu predpoveď. Nastavenia energie uvádzajú len predpovede, ktoré existujú, takže tam nie je čo odškrtnúť.\n\nPridal si integráciu znova? Vyber ju v [nastaveniach energie](/config/energy) pri svojich solárnych paneloch. Alebo tie staré vyberiem za teba. Tvoje solárne panely a ich história zostanú.\n\nSpook 👻 Tvoj kamoš.",
+                        "title": "Tvoj ovládací panel Energia používa solárne predpovede, ktoré zmizli",
+                        "description": "Tvoje solárne panely berú predpoveď z integrácií, ktoré zmizli.\n\n{config_entries}\n\nOvládací panel Energia pre ne nezobrazuje žiadnu predpoveď. Nastavenia energie uvádzajú len predpovede, ktoré existujú, takže tam nie je čo odškrtnúť.\n\nPridal si integráciu znova? Vyber ju v [nastaveniach energie](/config/energy) pri svojich solárnych paneloch. Alebo tie staré vyberiem za teba. Tvoje solárne panely a ich história zostanú.\n\nSpook 👻 Tvoj kamoš.",
                         "menu_options": {
                             "remove": "Vybrať ich z konfigurácie energie",
                             "manage": "Urobím to sám",
@@ -1943,18 +1943,18 @@
         },
         "lovelace_public_www_files": {
             "title": "Súbory v {folder} si môže stiahnuť ktokoľvek",
-            "description": "Priečinok `{folder}` obsahuje súbory, ktoré nie sú kódom nástenky, a nenašiel som na ne žiadny odkaz. Súbory: {count}\n\n{files}\n\nHome Assistant sprístupňuje priečinok `www` na `/local/` bez prihlásenia. Ktokoľvek, kto sa dostane k tvojmu Home Assistant a pozná alebo uhádne názov súboru, si ho môže stiahnuť. Zvyčajne sem ukladá súbory nejaká integrácia pre nástenku, napríklad snímky z kamery.\n\nZisti, ktorá integrácia sem zapisuje a či môže svoje súbory ukladať inde. Používajú sa niekde, kde som sa nepozeral, alebo môžu byť verejné? Ignoruj túto opravu a tento priečinok nechám na pokoji. Viac informácií hovorí, kde som sa pozeral.\n\nSpook 👻 Tvoj kamoš."
+            "description": "Priečinok `{folder}` obsahuje súbory, ktoré nie sú kódom ovládacieho panela, a nenašiel som na ne žiadny odkaz. Súbory: {count}\n\n{files}\n\nHome Assistant sprístupňuje priečinok `www` na `/local/` bez prihlásenia. Ktokoľvek, kto sa dostane k tvojmu Home Assistant a pozná alebo uhádne názov súboru, si ho môže stiahnuť. Zvyčajne sem ukladá súbory nejaká integrácia pre ovládací panel, napríklad snímky z kamery.\n\nZisti, ktorá integrácia sem zapisuje a či môže svoje súbory ukladať inde. Používajú sa niekde, kde som sa nepozeral, alebo môžu byť verejné? Ignoruj túto opravu a tento priečinok nechám na pokoji. Tlačidlo Zistiť viac hovorí, kde som sa pozeral.\n\nSpook 👻 Tvoj kamoš."
         },
         "lovelace_unknown_device_references": {
-            "description": "Nástenka [{dashboard}]({edit}) používa zariadenia, ktoré som v tvojej domácnosti nenašiel.\n\n{devices}\n\nAkcia na nich nič neurobí a karta z nich nič nezobrazí.\n\n[Uprav nástenku]({edit}) a vyber zariadenie, ktoré nastúpilo na ich miesto, alebo ich odstráň.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "Ovládací panel [{dashboard}]({edit}) používa zariadenia, ktoré som v tvojej domácnosti nenašiel.\n\n{devices}\n\nAkcia na nich nič neurobí a karta z nich nič nezobrazí.\n\n[Uprav ovládací panel]({edit}) a vyber zariadenie, ktoré nastúpilo na ich miesto, alebo ich odstráň.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{dashboard} používa zariadenia, ktoré zmizli"
         },
         "lovelace_unknown_floor_references": {
-            "description": "Nástenka [{dashboard}]({edit}) používa poschodia, ktoré som v tvojej domácnosti nenašiel.\n\n{floors}\n\nAkcia na nich nič neurobí a karta z nich nič nezobrazí.\n\n[Uprav nástenku]({edit}) a vyber poschodia, ktoré si mal na mysli, alebo ich odstráň.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "Ovládací panel [{dashboard}]({edit}) používa poschodia, ktoré som v tvojej domácnosti nenašiel.\n\n{floors}\n\nAkcia na nich nič neurobí a karta z nich nič nezobrazí.\n\n[Uprav ovládací panel]({edit}) a vyber poschodia, ktoré si mal na mysli, alebo ich odstráň.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{dashboard} používa poschodia, ktoré zmizli"
         },
         "lovelace_unknown_label_references": {
-            "description": "Nástenka [{dashboard}]({edit}) používa štítky, ktoré som v tvojej domácnosti nenašiel.\n\n{labels}\n\nAkcia na nich nič neurobí a karta z nich nič nezobrazí.\n\n[Uprav nástenku]({edit}) a vyber štítky, ktoré si mal na mysli, alebo ich odstráň.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "Ovládací panel [{dashboard}]({edit}) používa štítky, ktoré som v tvojej domácnosti nenašiel.\n\n{labels}\n\nAkcia na nich nič neurobí a karta z nich nič nezobrazí.\n\n[Uprav ovládací panel]({edit}) a vyber štítky, ktoré si mal na mysli, alebo ich odstráň.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{dashboard} používa štítky, ktoré zmizli"
         },
         "script_limited_template_functions": {
@@ -2008,11 +2008,11 @@
             }
         },
         "template_never_true_templates": {
-            "description": "[{helper}]({edit}) (`{entity_id}`) má vo svojich akciách šablóny, ktoré sa nikdy nemôžu splniť, nech sa v tvojej domácnosti stane čokoľvek.\n\n{templates}\n\nTak, ako sú napísané, nikdy nevyjdú ako `true`. Podmienka s takou šablónou zastaví akciu hneď na mieste a čakanie skončí len uplynutím časového limitu. V `not_to` alebo `not_from` čakanie skončí pri akejkoľvek zmene.\n\nZvyčajne ide o úvodzovky okolo šablóny, chýbajúce zložené zátvorky alebo `on` tam, kde podmienka potrebuje `true`. Viac informácií vymenúva všetky príčiny.\n\n[Uprav pomocníka so šablónou]({edit}) a zariaď, aby každá šablóna dala `true`, keď sa má splniť. Stavový spúšťač ani stavová podmienka nikdy nevykreslí šablónu vo svojom `to`, `from`, `not_to`, `not_from` alebo `state`: použi tam radšej spúšťač alebo podmienku so šablónou.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "[{helper}]({edit}) (`{entity_id}`) má vo svojich akciách šablóny, ktoré sa nikdy nemôžu splniť, nech sa v tvojej domácnosti stane čokoľvek.\n\n{templates}\n\nTak, ako sú napísané, nikdy nevyjdú ako `true`. Podmienka s takou šablónou zastaví akciu hneď na mieste a čakanie skončí len uplynutím časového limitu. V `not_to` alebo `not_from` čakanie skončí pri akejkoľvek zmene.\n\nZvyčajne ide o úvodzovky okolo šablóny, chýbajúce zložené zátvorky alebo `on` tam, kde podmienka potrebuje `true`. Tlačidlo Zistiť viac vymenúva všetky príčiny.\n\n[Uprav pomocníka so šablónou]({edit}) a zariaď, aby každá šablóna dala `true`, keď sa má splniť. Stavový spúšťač ani stavová podmienka nikdy nevykreslí šablónu vo svojom `to`, `from`, `not_to`, `not_from` alebo `state`: použi tam radšej spúšťač alebo podmienku so šablónou.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{helper} má šablóny, ktoré sa nikdy nemôžu splniť"
         },
         "template_never_true_templates_yaml": {
-            "description": "{name} (`{entity_id}`) má vo svojich spúšťačoch, podmienkach alebo akciách šablóny, ktoré sa nikdy nemôžu splniť, nech sa v tvojej domácnosti stane čokoľvek.\n\n{templates}\n\nTak, ako sú napísané, nikdy nevyjdú ako `true`. Spúšťač s takou šablónou sa nikdy nespustí, takže sa entita nikdy neaktualizuje. Podmienka sa nikdy nesplní a čakanie skončí len uplynutím časového limitu. V `not_to` alebo `not_from` sa spustia pri každej zmene.\n\nZvyčajne ide o úvodzovky okolo šablóny, chýbajúce zložené zátvorky alebo `on` tam, kde podmienka potrebuje `true`. Viac informácií vymenúva všetky príčiny.\n\nTáto entita so šablónou je v tvojej konfigurácii YAML. V jej sekcii `template:` zariaď, aby každá šablóna dala `true`, keď sa má splniť, a potom znova načítaj svoje entity so šablónou. Stavový spúšťač ani stavová podmienka nikdy nevykreslí šablónu vo svojom `to`, `from`, `not_to`, `not_from` alebo `state`: použi tam radšej spúšťač alebo podmienku so šablónou.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "{name} (`{entity_id}`) má vo svojich spúšťačoch, podmienkach alebo akciách šablóny, ktoré sa nikdy nemôžu splniť, nech sa v tvojej domácnosti stane čokoľvek.\n\n{templates}\n\nTak, ako sú napísané, nikdy nevyjdú ako `true`. Spúšťač s takou šablónou sa nikdy nespustí, takže sa entita nikdy neaktualizuje. Podmienka sa nikdy nesplní a čakanie skončí len uplynutím časového limitu. V `not_to` alebo `not_from` sa spustia pri každej zmene.\n\nZvyčajne ide o úvodzovky okolo šablóny, chýbajúce zložené zátvorky alebo `on` tam, kde podmienka potrebuje `true`. Tlačidlo Zistiť viac vymenúva všetky príčiny.\n\nTáto entita so šablónou je v tvojej konfigurácii YAML. V jej sekcii `template:` zariaď, aby každá šablóna dala `true`, keď sa má splniť, a potom znova načítaj svoje entity so šablónou. Stavový spúšťač ani stavová podmienka nikdy nevykreslí šablónu vo svojom `to`, `from`, `not_to`, `not_from` alebo `state`: použi tam radšej spúšťač alebo podmienku so šablónou.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{name} má šablóny, ktoré sa nikdy nemôžu splniť"
         },
         "template_unknown_area_references": {
@@ -2057,7 +2057,7 @@
         },
         "unknown_integration_entities": {
             "title": "Entity, ktoré po sebe nechala {domain}",
-            "description": "Home Assistant nenachádza integráciu `{domain}` a stále má tieto jej entity.\n\n{entities}\n\nNič ich už neaktualizuje. Zvyčajne bola integrácia odstránená z `custom_components`, jej verzia je zablokovaná alebo sa nedá prečítať jej manifest. Pri posledných dvoch Home Assistant zapíše chybu do logu pri každom štarte.\n\nStále ju používaš? Nainštaluj ju znova, prípadne verziu, ktorá nie je zablokovaná, a reštartuj Home Assistant. Už ju nepotrebuješ? Vymaž každú entitu na [stránke Entity](/config/entities): vyber ju, otvor jej nastavenia a vyber **Vymazať**.\n\nSpook 👻 Tvoj kamoš."
+            "description": "Home Assistant nenachádza integráciu `{domain}` a stále má tieto jej entity.\n\n{entities}\n\nNič ich už neaktualizuje. Zvyčajne bola integrácia odstránená z `custom_components`, jej verzia je zablokovaná alebo sa nedá prečítať jej manifest. Pri posledných dvoch Home Assistant zapíše chybu do protokolov pri každom štarte.\n\nStále ju používaš? Nainštaluj ju znova, prípadne verziu, ktorá nie je zablokovaná, a reštartuj Home Assistant. Už ju nepotrebuješ? Vymaž každú entitu na [stránke Entity](/config/entities): vyber ju, otvor jej nastavenia a vyber **Vymazať**.\n\nSpook 👻 Tvoj kamoš."
         },
         "unknown_integration_option_references": {
             "title": "{title} používa vo svojich možnostiach entity, ktoré sú preč",
@@ -2082,7 +2082,7 @@
                     }
                 },
                 "abort": {
-                    "issue_ignored": "Odteraz budem o {integration} mlčať.",
+                    "issue_ignored": "Odteraz budem o integrácii {integration} mlčať.",
                     "manage": "{integration} môžeš odinštalovať sám na [jej stránke v Marketplace](/marketplace/repository/{repository_id}).",
                     "changed": "{integration} sa odvtedy, čo som sa pozrel, znova používa, alebo ju Marketplace už neuvádza ako nainštalovanú. Preto ostala nedotknutá. Pozriem sa znova sám a túto opravu aktualizujem.",
                     "gone": "Priečinok {integration} je už preč, takže nie je čo odstrániť. Pozriem sa znova sám a túto opravu zruším.",
@@ -2100,7 +2100,7 @@
                 "step": {
                     "init": {
                         "title": "{integration} je nainštalovaná a nič ju nepoužíva",
-                        "description": "Vlastná integrácia {integration} (`{domain}`) je nainštalovaná od {since} alebo dlhšie a nič ju nepoužíva. Nie je pridaná na stránke Integrácie, nie je v tvojej konfigurácii YAML a žiadna iná integrácia ju nepotrebuje.\n\nNachádza sa v priečinku `{folder}` tvojej konfigurácie. Už ju nepotrebuješ? Vyber **Odstrániť tento priečinok**. Ešte raz skontrolujem, že ju nič nepoužíva, a potom priečinok odstránim. Reštart Home Assistantu prácu dokončí.\n\nStále ju plánuješ používať? Nechaj si ju a ja ju nechám tak.\n\nSpook 👻 Tvoj kamoš.",
+                        "description": "Vlastná integrácia {integration} (`{domain}`) je nainštalovaná od {since} alebo dlhšie a nič ju nepoužíva. Nie je pridaná na stránke Integrácie, nie je v tvojej konfigurácii YAML a žiadna iná integrácia ju nepotrebuje.\n\nNachádza sa v priečinku `{folder}` tvojej konfigurácie. Už ju nepotrebuješ? Vyber **Odstrániť tento priečinok**. Ešte raz skontrolujem, že ju nič nepoužíva, a potom priečinok odstránim. Reštart Home Assistant prácu dokončí.\n\nStále ju plánuješ používať? Nechaj si ju a ja ju nechám tak.\n\nSpook 👻 Tvoj kamoš.",
                         "menu_options": {
                             "remove": "Odstrániť tento priečinok",
                             "ignore": "Nechať tak, viac mi to nehovor",
@@ -2109,13 +2109,13 @@
                     }
                 },
                 "abort": {
-                    "issue_ignored": "Odteraz budem o {integration} mlčať.",
+                    "issue_ignored": "Odteraz budem o integrácii {integration} mlčať.",
                     "manage": "Priečinok `{folder}` svojej konfigurácie môžeš odstrániť sám. Potom reštartuj Home Assistant.",
                     "changed": "{integration} sa odvtedy, čo som sa pozrel, znova používa, alebo je teraz nainštalovaná z Marketplace. Preto ostala nedotknutá. Pozriem sa znova sám a túto opravu aktualizujem.",
                     "gone": "Priečinok {integration} je už preč, takže nie je čo odstrániť. Pozriem sa znova sám a túto opravu zruším.",
                     "marketplace": "Nepodarilo sa mi prečítať, čo Marketplace nainštaloval, a priečinok `{folder}` môže patriť Marketplace. Preto ho nechávam tak. Pohľadaj {integration} na [stránke Marketplace](/marketplace), alebo priečinok odstráň sám.",
                     "not_removable": "`{folder}` neodstraňujem: nie je to priečinok priamo v `custom_components` tvojej konfigurácie, alebo patrí Spooku. Ak musí preč, odstráň ho sám.",
-                    "failed": "Nepodarilo sa mi odstrániť priečinok `{folder}`. Prečo, nájdeš v logu. Odstráň ho sám a reštartuj Home Assistant."
+                    "failed": "Nepodarilo sa mi odstrániť priečinok `{folder}`. Prečo, nájdeš v protokoloch. Odstráň ho sám a reštartuj Home Assistant."
                 },
                 "create_entry": {
                     "removed": "Odstránil som priečinok `{folder}`. Na dokončenie reštartuj Home Assistant: dovtedy stále uvádza {integration} ako nainštalovanú.\n\nSpook 👻 Tvoj kamoš."
@@ -2146,11 +2146,11 @@
             "title": "Blueprint, ktorý používa {automation}, má časti, ktoré nikdy nemôžu fungovať"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) má nastavenia, ktoré nič nerobia. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `max_exceeded` sa s `mode: restart` nikdy neuplatní: v tomto režime sa žiadny beh neodmietne.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\n[Uprav automatizáciu]({edit}) a vyber režim, ktorý si mal na mysli, daj čakaniu časový limit alebo toto nastavenie odstráň.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) má nastavenia, ktoré nič nerobia. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\n[Uprav automatizáciu]({edit}) a vyber režim, ktorý si mal na mysli, daj čakaniu časový limit alebo toto nastavenie odstráň.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{automation} má nastavenia, ktoré nič nerobia"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) pochádza z blueprintu `{blueprint}`. Tento blueprint má nastavenia, ktoré nič nerobia, nech vyplníš čokoľvek. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `max_exceeded` sa s `mode: restart` nikdy neuplatní: v tomto režime sa žiadny beh neodmietne.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\nToto sa nemení v samotnej automatizácii. Pozri sa po novšej verzii blueprintu alebo daj vedieť jeho autorovi. Ak sa v YAML vyznáš, môžeš aj [zmeniť blueprint](/config/blueprint/dashboard) sám.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) pochádza z blueprintu `{blueprint}`. Tento blueprint má nastavenia, ktoré nič nerobia, nech vyplníš čokoľvek. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\nToto sa nemení v samotnej automatizácii. Pozri sa po novšej verzii blueprintu alebo daj vedieť jeho autorovi. Ak sa v YAML vyznáš, môžeš aj [zmeniť blueprint](/config/blueprint/dashboard) sám.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
             "title": "Blueprint, ktorý používa {automation}, má nastavenia, ktoré nič nerobia"
         },
         "automation_unknown_entity_references_renamed": {
@@ -2170,11 +2170,11 @@
             "title": "Blueprint, ktorý používa {script}, má časti, ktoré nikdy nemôžu fungovať"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) má nastavenia, ktoré nič nerobia. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `max_exceeded` sa s `mode: restart` nikdy neuplatní: v tomto režime sa žiadny beh neodmietne.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\n[Uprav skript]({edit}) a vyber režim, ktorý si mal na mysli, daj čakaniu časový limit alebo toto nastavenie odstráň.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "[{script}]({edit}) (`{entity_id}`) má nastavenia, ktoré nič nerobia. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\n[Uprav skript]({edit}) a vyber režim, ktorý si mal na mysli, daj čakaniu časový limit alebo toto nastavenie odstráň.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
             "title": "{script} má nastavenia, ktoré nič nerobia"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) pochádza z blueprintu `{blueprint}`. Tento blueprint má nastavenia, ktoré nič nerobia, nech vyplníš čokoľvek. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `max_exceeded` sa s `mode: restart` nikdy neuplatní: v tomto režime sa žiadny beh neodmietne.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\nToto sa nemení v samotnom skripte. Pozri sa po novšej verzii blueprintu alebo daj vedieť jeho autorovi. Ak sa v YAML vyznáš, môžeš aj [zmeniť blueprint](/config/blueprint/dashboard) sám.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
+            "description": "[{script}]({edit}) (`{entity_id}`) pochádza z blueprintu `{blueprint}`. Tento blueprint má nastavenia, ktoré nič nerobia, nech vyplníš čokoľvek. Nič sa nepokazí, ale nerobia to, čo sľubujú.\n\n{found}\n\nČo jednotlivé riadky znamenajú:\n\n- `max` sa ráta len s `mode: queued` alebo `mode: parallel`.\n- `continue_on_timeout` sa ráta len vtedy, keď má čakanie `timeout`. Bez neho čakanie nikdy nevyprší.\n\nToto sa nemení v samotnom skripte. Pozri sa po novšej verzii blueprintu alebo daj vedieť jeho autorovi. Ak sa v YAML vyznáš, môžeš aj [zmeniť blueprint](/config/blueprint/dashboard) sám.\n\nVyhovuje ti to tak? Vypni túto kontrolu na stránke Kontroly. Kontrola častí, ktoré nikdy nemôžu fungovať, zostane zapnutá.\n\nSpook 👻 Tvoj kamoš.",
             "title": "Blueprint, ktorý používa {script}, má nastavenia, ktoré nič nerobia"
         },
         "script_unknown_entity_references_renamed": {
@@ -2234,7 +2234,7 @@
                     "description": "Nové ID entity."
                 }
             },
-            "description": "Dá entite nové ID entity. Automatizácie, skripty a dashboardy, ktoré používajú staré, sa spolu s ním nezmenia.",
+            "description": "Dá entite nové ID entity. Automatizácie, skripty a ovládacie panely, ktoré používajú staré, sa spolu s ním nezmenia.",
             "name": "Aktualizácia ID entity"
         },
         "homeassistant_disable_entity": {
@@ -2447,7 +2447,7 @@
                 }
             },
             "name": "Import štatistiky",
-            "description": "Importuje dlhodobé štatistiky: hodinovú históriu, ktorú zobrazujú grafy štatistík a energetický dashboard. Pre entitu alebo pre vlastné štatistiky."
+            "description": "Importuje dlhodobé štatistiky: hodinovú históriu, ktorú zobrazujú grafy štatistík a ovládací panel Energia. Pre entitu alebo pre vlastné štatistiky."
         },
         "input_number_create": {
             "fields": {
@@ -2856,7 +2856,7 @@
                 },
                 "cycle": {
                     "name": "Cyklus",
-                    "description": "Pokračovať z druhého konca rozsahu namiesto zastavenia na tomto, tak ako výber ďalšej možnosti cyklí zoznam."
+                    "description": "Pokračovať z druhého konca rozsahu namiesto zastavenia na tomto, tak ako sa pri výbere ďalšej možnosti ide dokola."
                 }
             },
             "description": "Znížiť hodnotu vstupnej číselnej entity o určitú hodnotu."
@@ -2870,7 +2870,7 @@
                 },
                 "cycle": {
                     "name": "Cyklus",
-                    "description": "Pokračovať z druhého konca rozsahu namiesto zastavenia na tomto, tak ako výber ďalšej možnosti cyklí zoznam."
+                    "description": "Pokračovať z druhého konca rozsahu namiesto zastavenia na tomto, tak ako sa pri výbere ďalšej možnosti ide dokola."
                 }
             },
             "description": "Zvýšiť hodnotu vstupnej číselnej entity o určitú hodnotu."
@@ -3042,20 +3042,20 @@
             "description": "Znova povolí zakázané zariadenie aj s jeho entitami."
         },
         "homeassistant_disable_user": {
-            "name": "Zakázať užívateľa",
+            "name": "Zakázať používateľa",
             "fields": {
                 "user_id": {
-                    "name": "ID užívateľa",
+                    "name": "ID používateľa",
                     "description": "ID používateľa (používateľov), ktorý sa má zakázať."
                 }
             },
             "description": "Zakáže používateľský účet a zabráni mu v prihlásení."
         },
         "homeassistant_enable_user": {
-            "name": "Povoliť užívateľa",
+            "name": "Povoliť používateľa",
             "fields": {
                 "user_id": {
-                    "name": "ID užívateľa",
+                    "name": "ID používateľa",
                     "description": "ID používateľa (používateľov), ktorý sa má povoliť."
                 }
             },
@@ -3301,7 +3301,7 @@
         },
         "homeassistant_list_orphaned_database_entities": {
             "name": "Zoznam všetkých osirelých databázových entít",
-            "description": "Vypíše ID entít, pre ktoré databáza uchováva históriu a ktoré už v Home Assistante neexistujú."
+            "description": "Vypíše ID entít, pre ktoré databáza uchováva históriu a ktoré už v systéme Home Assistant neexistujú."
         },
         "homeassistant_add_area_to_floor": {
             "name": "Pridať oblasť na poschodie",
@@ -3579,7 +3579,7 @@
         },
         "repairs_list": {
             "name": "Zoznam problémov",
-            "description": "Vypíše problémy aktuálne nahlásené v Opravách Home Assistant aj s ich názvami, aby na ne mohla reagovať automatizácia alebo ich mohol zobraziť panel.",
+            "description": "Vypíše problémy aktuálne nahlásené v Opravách Home Assistant aj s ich názvami, aby na ne mohla reagovať automatizácia alebo ich mohol zobraziť ovládací panel.",
             "fields": {
                 "include_ignored": {
                     "name": "Zahrnúť ignorované",
@@ -4035,7 +4035,7 @@
             "fields": {
                 "device_id": {
                     "name": "ID zariadenia",
-                    "description": "ID zariadenia, ktoré sa má aktualizovať. Výber zariadení v Home Assistante zakázané zariadenia nezobrazuje, ich ID zadaj v režime YAML."
+                    "description": "ID zariadenia, ktoré sa má aktualizovať. Výber zariadení v systéme Home Assistant zakázané zariadenia nezobrazuje, ich ID zadaj v režime YAML."
                 },
                 "name_by_user": {
                     "name": "Názov",
@@ -4249,7 +4249,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -4259,7 +4259,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -4341,7 +4341,7 @@
                 },
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho v tom režime zostanú. Po uplynutí sa každý sám vráti do režimu, ktorý mal, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho v tom režime zostanú. Po uplynutí sa každý sám vráti do režimu, ktorý mal, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -4351,7 +4351,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -4361,7 +4361,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa každý sám vráti do režimu, ktorý mal, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa každý sám vráti do režimu, ktorý mal, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -4679,7 +4679,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -4689,13 +4689,13 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
         "homeassistant_set_time_zone": {
             "name": "Nastaviť časové pásmo",
-            "description": "Zmení časové pásmo Home Assistantu, rovnako ako jeho zmena v nastaveniach. Pre domov, ktorý sa hýbe, napríklad obytné auto alebo loď.",
+            "description": "Zmení časové pásmo systému Home Assistant, rovnako ako jeho zmena v nastaveniach. Pre domov, ktorý sa hýbe, napríklad obytné auto alebo loď.",
             "fields": {
                 "time_zone": {
                     "name": "Časové pásmo",
@@ -4705,7 +4705,7 @@
         },
         "homeassistant_list_config_entries": {
             "name": "Zoznam integrácií",
-            "description": "Vypíše položky integrácií, tie z panela integrácií, s ich stavom, napríklad načítané alebo čaká sa na opakovanie. Nikdy ich heslá, tokeny ani iné nastavenia.",
+            "description": "Vypíše položky integrácií, tie z ovládacieho panela integrácií, s ich stavom, napríklad načítané alebo čaká sa na opakovanie. Nikdy ich heslá, tokeny ani iné nastavenia.",
             "fields": {
                 "domain": {
                     "name": "Integrácia",
@@ -4747,7 +4747,7 @@
         },
         "homeassistant_list_users": {
             "name": "Zoznam používateľov",
-            "description": "Vypíše používateľov, ktorí sa môžu prihlásiť do Home Assistantu, podľa mena: či sú administrátor, aktívni, alebo sa môžu prihlásiť len z domácej siete.",
+            "description": "Vypíše používateľov, ktorí sa môžu prihlásiť do Home Assistant, podľa mena: či sú správcovia, aktívni, alebo sa môžu prihlásiť len z domácej siete.",
             "fields": {
                 "include_system_generated": {
                     "name": "Zahrnúť systémových používateľov",
@@ -4791,7 +4791,7 @@
         },
         "homeassistant_update_user": {
             "name": "Aktualizovať používateľa",
-            "description": "Zmení to, čo mení dialóg používateľov: meno používateľa, či je administrátor a či sa môže prihlásiť len z domácej siete.",
+            "description": "Zmení to, čo mení dialóg používateľov: meno používateľa, či je správcom a či sa môže prihlásiť len z domácej siete.",
             "fields": {
                 "user_id": {
                     "name": "ID používateľa",
@@ -4802,8 +4802,8 @@
                     "description": "Jeho nové meno. Jeho osoba si ponechá svoje vlastné."
                 },
                 "administrator": {
-                    "name": "Administrátor",
-                    "description": "Či je administrátor. Vlastník je ním vždy."
+                    "name": "Správca",
+                    "description": "Či je správcom. Vlastník je ním vždy."
                 },
                 "local_only": {
                     "name": "Len lokálny prístup",
@@ -4813,7 +4813,7 @@
         },
         "homeassistant_set_user_language": {
             "name": "Nastaviť jazyk používateľa",
-            "description": "Nastaví jazyk, v ktorom používateľ vidí Home Assistant, ten, ktorý si vyberá vo svojom profile. Dashboard, ktorý má otvorený, sa prepne hneď.",
+            "description": "Nastaví jazyk, v ktorom používateľ vidí Home Assistant, ten, ktorý si vyberá vo svojom profile. Ovládací panel, ktorý má otvorený, sa prepne hneď.",
             "fields": {
                 "user_id": {
                     "name": "ID používateľa",
@@ -4889,7 +4889,7 @@
                 },
                 "include_database": {
                     "name": "Zahrnúť databázu",
-                    "description": "História Home Assistantu, jeho databáza."
+                    "description": "História systému Home Assistant, jeho databáza."
                 },
                 "include_all_apps": {
                     "name": "Zahrnúť všetky aplikácie",
@@ -4985,7 +4985,7 @@
         },
         "energy_add_device": {
             "name": "Pridať jednotlivé zariadenie",
-            "description": "Pridá zariadenia na energetický panel, do časti Jednotlivé elektrické zariadenia, rovnako ako pridanie v nastaveniach energie. Všetko ostatné na ňom ostane tak, ako je. Zariadenie, ktoré tam už je, zostane na svojom mieste a dostane to, čo preň zadáš. Pri opakovanom volaní sa nič nezmení.",
+            "description": "Pridá zariadenia do ovládacieho panela Energia, do časti Jednotlivé elektrické zariadenia, rovnako ako pridanie v nastaveniach energie. Všetko ostatné v ňom ostane tak, ako je. Zariadenie, ktoré tam už je, zostane na svojom mieste a dostane to, čo preň zadáš. Pri opakovanom volaní sa nič nezmení.",
             "fields": {
                 "stat_consumption": {
                     "name": "Spotreba energie zariadenia",
@@ -4993,7 +4993,7 @@
                 },
                 "name": {
                     "name": "Zobrazovaný názov",
-                    "description": "Názov, ktorý ukazuje energetický panel, pre jedno zariadenie. Prázdne, alebo null v YAML, pre názov snímača."
+                    "description": "Názov, ktorý ukazuje ovládací panel Energia, pre jedno zariadenie. Prázdne, alebo null v YAML, pre názov snímača."
                 },
                 "stat_rate": {
                     "name": "Spotreba výkonu zariadenia",
@@ -5001,27 +5001,27 @@
                 },
                 "included_in_stat": {
                     "name": "Nadradené zariadenie",
-                    "description": "Jednotlivé zariadenie, ktorého sú súčasťou a ktoré ich energiu už započítava, napríklad vlastný merač tepelného čerpadla vo vnútri hlavného merača domu. Musí byť na energetickom paneli ako jednotlivé zariadenie. V YAML null pre žiadne."
+                    "description": "Jednotlivé zariadenie, ktorého sú súčasťou a ktoré ich energiu už započítava, napríklad vlastný merač tepelného čerpadla vo vnútri hlavného merača domu. Musí byť v ovládacom paneli Energia ako jednotlivé zariadenie. V YAML null pre žiadne."
                 }
             }
         },
         "energy_remove_device": {
             "name": "Odstrániť jednotlivé zariadenie",
-            "description": "Odoberie zariadenia z energetického panela, z časti Jednotlivé elektrické zariadenia, rovnako ako vymazanie v nastaveniach energie. Ich štatistiky zostanú. Zariadenia, ktoré boli jeho súčasťou, na ňom zostanú a prestanú to uvádzať. Zariadenie, ktoré tam nie je, nič nezmení.",
+            "description": "Odoberie zariadenia z ovládacieho panela Energia, z časti Jednotlivé elektrické zariadenia, rovnako ako vymazanie v nastaveniach energie. Ich štatistiky zostanú. Zariadenia, ktoré boli jeho súčasťou, v ňom zostanú a prestanú to uvádzať. Zariadenie, ktoré tam nie je, nič nezmení.",
             "fields": {
                 "stat_consumption": {
                     "name": "Spotreba energie zariadenia",
-                    "description": "Energetické snímače zariadení, alebo ID štatistík, pod ktorými sú na energetickom paneli."
+                    "description": "Energetické snímače zariadení, alebo ID štatistík, pod ktorými sú v ovládacom paneli Energia."
                 }
             }
         },
         "frontend_update_panel": {
             "name": "Aktualizovať panel",
-            "description": "Zmení panel bočného panela pre všetkých: jeho názov, ikonu, či sa zobrazuje v bočnom paneli a či ho v bočnom paneli majú len administrátori. Zadaj aspoň jedno z toho, zvyšok ostane tak, ako je. Rovnako ako jeho úprava v Nastavenia > Dashboardy, z automatizácie.",
+            "description": "Zmení panel bočného panela pre všetkých: jeho názov, ikonu, či sa zobrazuje v bočnom paneli a či ho v bočnom paneli majú len správcovia. Zadaj aspoň jedno z toho, zvyšok ostane tak, ako je. Rovnako ako jeho úprava v Nastavenia > Ovládacie panely, z automatizácie.",
             "fields": {
                 "url_path": {
                     "name": "Panel",
-                    "description": "Panely, ktoré sa majú zmeniť, podľa cesty za adresou Home Assistantu, napríklad energy, logbook alebo dashboard-halloween."
+                    "description": "Panely, ktoré sa majú zmeniť, podľa cesty za adresou Home Assistant, napríklad energy, logbook alebo dashboard-halloween."
                 },
                 "title": {
                     "name": "Názov",
@@ -5036,42 +5036,42 @@
                     "description": "Či sa zobrazuje v bočnom paneli. Ak je skrytý, jeho stránka sa stále otvorí cez svoju adresu. Null v YAML pre to, s čím prichádza."
                 },
                 "require_admin": {
-                    "name": "Len administrátori",
-                    "description": "Či ho v bočnom paneli majú len administrátori. Nič to nechráni: pre všetkých ostatných ho Home Assistant len vynechá z bočného panela a to, čo je na ňom, sa dá stále prečítať. Null v YAML pre to, s čím prichádza."
+                    "name": "Iba pre správcov",
+                    "description": "Či ho v bočnom paneli majú len správcovia. Nič to nechráni: pre všetkých ostatných ho Home Assistant len vynechá z bočného panela a to, čo je na ňom, sa dá stále prečítať. Null v YAML pre to, s čím prichádza."
                 }
             }
         },
         "lovelace_get_config": {
             "name": "Získať konfiguráciu",
-            "description": "Vráti konfiguráciu dashboardu, rovnako ako ju zobrazuje jeho editor nespracovanej konfigurácie. Pre dashboard vytvorený v používateľskom rozhraní alebo načítaný z YAML. Dashboard, nad ktorým zatiaľ nikto neprevzal kontrolu, žiadnu nemá: Home Assistant si ju vymyslí pri každom otvorení.",
+            "description": "Vráti konfiguráciu ovládacieho panela, rovnako ako ju zobrazuje jeho editor nespracovanej konfigurácie. Pre ovládací panel vytvorený v používateľskom rozhraní alebo načítaný z YAML. Ovládací panel, nad ktorým zatiaľ nikto neprevzal kontrolu, žiadnu nemá: Home Assistant si ju vymyslí pri každom otvorení.",
             "fields": {
                 "url_path": {
                     "name": "Dashboard",
-                    "description": "Dashboard podľa jeho cesty URL: to, čo nasleduje za adresou Home Assistant, keď je otvorený, napríklad dashboard-kitchen. Vynechaj pre Prehľad."
+                    "description": "Ovládací panel podľa jeho cesty URL: to, čo nasleduje za adresou Home Assistant, keď je otvorený, napríklad dashboard-kitchen. Vynechaj pre Prehľad."
                 }
             }
         },
         "lovelace_save_config": {
             "name": "Uložiť konfiguráciu",
-            "description": "Nahradí konfiguráciu dashboardu vytvoreného v používateľskom rozhraní, rovnako ako uloženie jeho editora nespracovanej konfigurácie, a vráti tú nahradenú, aby sa dala neskôr vrátiť. Každý otvorený dashboard načíta novú. Dashboard načítaný z YAML sa odmietne.",
+            "description": "Nahradí konfiguráciu ovládacieho panela vytvoreného v používateľskom rozhraní, rovnako ako uloženie jeho editora nespracovanej konfigurácie, a vráti tú nahradenú, aby sa dala neskôr vrátiť. Každý otvorený ovládací panel načíta novú. Ovládací panel načítaný z YAML sa odmietne.",
             "fields": {
                 "url_path": {
                     "name": "Dashboard",
-                    "description": "Dashboard podľa jeho cesty URL: to, čo nasleduje za adresou Home Assistant, keď je otvorený, napríklad dashboard-christmas. Vynechaj pre Prehľad."
+                    "description": "Ovládací panel podľa jeho cesty URL: to, čo nasleduje za adresou Home Assistant, keď je otvorený, napríklad dashboard-christmas. Vynechaj pre Prehľad."
                 },
                 "config": {
                     "name": "Konfigurácia",
-                    "description": "Celá konfigurácia dashboardu, rovnako ako ju drží editor nespracovanej konfigurácie: jeho zobrazenia v zozname alebo stratégia. Null v YAML pre žiadnu: Home Assistant si ju pri ďalšom otvorení vymyslí."
+                    "description": "Celá konfigurácia ovládacieho panela, rovnako ako ju drží editor nespracovanej konfigurácie: jeho zobrazenia v zozname alebo stratégia. Null v YAML pre žiadnu: Home Assistant si ju pri ďalšom otvorení vymyslí."
                 }
             }
         },
         "lovelace_create_dashboard": {
-            "name": "Vytvoriť dashboard",
-            "description": "Vytvorí nový dashboard, rovnako ako pridanie v Nastavenia > Dashboardy, a vráti ho. S konfiguráciou ju má hneď uloženú. Bez nej si ju Home Assistant vymyslí pri každom otvorení, kým nad ním niekto neprevezme kontrolu. Ten, ktorý už existuje, sa nemení, takže pri opakovanom volaní sa nič nezmení.",
+            "name": "Vytvoriť ovládací panel",
+            "description": "Vytvorí nový ovládací panel, rovnako ako pridanie v Nastavenia > Ovládacie panely, a vráti ho. S konfiguráciou ju má hneď uloženú. Bez nej si ju Home Assistant vymyslí pri každom otvorení, kým nad ním niekto neprevezme kontrolu. Ten, ktorý už existuje, sa nemení, takže pri opakovanom volaní sa nič nezmení.",
             "fields": {
                 "url_path": {
                     "name": "Cesta URL",
-                    "description": "Kde sa otvorí, za adresou Home Assistant: písmená, číslice, podčiarkovníky a spojovníky, so spojovníkom niekde v strede, napríklad dashboard-guest. Cesta, ktorú už má stránka Home Assistant alebo dashboard načítaný z YAML, sa odmietne."
+                    "description": "Kde sa otvorí, za adresou Home Assistant: písmená, číslice, podčiarkovníky a spojovníky, so spojovníkom niekde v strede, napríklad dashboard-guest. Cesta, ktorú už má stránka Home Assistant alebo ovládací panel načítaný z YAML, sa odmietne."
                 },
                 "title": {
                     "name": "Názov",
@@ -5086,8 +5086,8 @@
                     "description": "Či sa zobrazuje v bočnom paneli. Skrytý sa stále otvorí cez svoju adresu."
                 },
                 "require_admin": {
-                    "name": "Iba administrátori",
-                    "description": "Či ho môžu otvoriť iba administrátori."
+                    "name": "Iba pre správcov",
+                    "description": "Či ho môžu otvoriť iba správcovia."
                 },
                 "config": {
                     "name": "Konfigurácia",
@@ -5096,18 +5096,18 @@
             }
         },
         "lovelace_delete_dashboard": {
-            "name": "Odstrániť dashboard",
-            "description": "Odstráni dashboardy vytvorené v používateľskom rozhraní, rovnako ako odstránenie v Nastavenia > Dashboardy, a vráti, čo odstránil, aj s konfiguráciou, aby sa dali vytvoriť znova. Všetky, alebo žiadny: Prehľad a dashboardy načítané z YAML sa odmietnu. Ten, ktorý neexistuje, sa nemení, takže pri opakovanom volaní sa nič nezmení.",
+            "name": "Odstrániť ovládací panel",
+            "description": "Odstráni ovládacie panely vytvorené v používateľskom rozhraní, rovnako ako odstránenie v Nastavenia > Ovládacie panely, a vráti, čo odstránil, aj s konfiguráciou, aby sa dali vytvoriť znova. Všetky, alebo žiadny: Prehľad a ovládacie panely načítané z YAML sa odmietnu. Ten, ktorý neexistuje, sa nemení, takže pri opakovanom volaní sa nič nezmení.",
             "fields": {
                 "url_path": {
                     "name": "Dashboard",
-                    "description": "Dashboardy podľa ich cesty URL: to, čo nasleduje za adresou Home Assistant, keď je niektorý otvorený, napríklad dashboard-guest."
+                    "description": "Ovládacie panely podľa ich cesty URL: to, čo nasleduje za adresou Home Assistant, keď je niektorý otvorený, napríklad dashboard-guest."
                 }
             }
         },
         "lovelace_add_resource": {
             "name": "Pridať zdroj",
-            "description": "Pridá súbory do zdrojov dashboardu, rovnako ako pridanie na stránke Zdroje v Nastavenia > Dashboardy: súbor vlastnej karty alebo štýl. Zdroj, ktorý už je uvedený s rovnakým typom, nič nezmení; ak je uvedený s iným typom, dostane zadaný typ. Pri opakovanom volaní sa teda nič nezmení. Zdroje nastavené v YAML sa odmietnu.",
+            "description": "Pridá súbory do zdrojov ovládacieho panela, rovnako ako pridanie na stránke Zdroje v Nastavenia > Ovládacie panely: súbor vlastnej karty alebo štýl. Zdroj, ktorý už je uvedený s rovnakým typom, nič nezmení; ak je uvedený s iným typom, dostane zadaný typ. Pri opakovanom volaní sa teda nič nezmení. Zdroje nastavené v YAML sa odmietnu.",
             "fields": {
                 "url": {
                     "name": "URL",
@@ -5115,13 +5115,13 @@
                 },
                 "resource_type": {
                     "name": "Typ",
-                    "description": "Ako ich dashboard načíta. Takmer každá vlastná karta je JavaScript modul."
+                    "description": "Ako ich ovládací panel načíta. Takmer každá vlastná karta je JavaScript modul."
                 }
             }
         },
         "lovelace_remove_resource": {
             "name": "Odstrániť zdroj",
-            "description": "Odstráni súbory zo zdrojov dashboardov, rovnako ako odstránenie na stránke Zdroje v Nastavenia > Dashboardy. Ten, ktorý nie je v zozname, sa nemení, takže pri opakovanom volaní sa nič nezmení. Zdroje nastavené v YAML sa odmietnu.",
+            "description": "Odstráni súbory zo zdrojov ovládacích panelov, rovnako ako odstránenie na stránke Zdroje v Nastavenia > Ovládacie panely. Ten, ktorý nie je v zozname, sa nemení, takže pri opakovanom volaní sa nič nezmení. Zdroje nastavené v YAML sa odmietnu.",
             "fields": {
                 "url": {
                     "name": "URL",
@@ -5161,7 +5161,7 @@
         },
         "logger_set_integration_level": {
             "name": "Nastaviť úroveň logovania integrácie",
-            "description": "Nastaví, koľko integrácia zapisuje do logu, ako to robí Povoliť ladiace logovanie na stránke jej integrácie. Na zastavenie to nastav späť na Predvolené.",
+            "description": "Nastaví, koľko integrácia zapisuje do protokolov, ako to robí Povoliť ladiace logovanie na stránke jej integrácie. Na zastavenie to nastav späť na Predvolené.",
             "fields": {
                 "integration": {
                     "name": "Integrácia",
@@ -5169,7 +5169,7 @@
                 },
                 "level": {
                     "name": "Úroveň logovania",
-                    "description": "Koľko integrácia zapisuje do logu. Predvolené zruší úroveň nastavenú tu: integrácia sa znova riadi úrovňou nad ňou."
+                    "description": "Koľko integrácia zapisuje do protokolov. Predvolené zruší úroveň nastavenú tu: integrácia sa znova riadi úrovňou nad ňou."
                 },
                 "persistence": {
                     "name": "Platnosť",
@@ -5179,10 +5179,10 @@
         },
         "system_log_list": {
             "name": "Zoznam chýb a varovaní",
-            "description": "Vypíše chyby a varovania zo stránky logov, od najnovších, s integráciou, ktorej sa každá týka, ako často sa stala a kedy.",
+            "description": "Vypíše chyby a varovania zo stránky protokolov, od najnovších, s integráciou, ktorej sa každá týka, ako často sa stala a kedy.",
             "fields": {
                 "level": {
-                    "name": "Úroveň logu",
+                    "name": "Úroveň protokolovania",
                     "description": "Vypísať iba záznamy týchto úrovní."
                 },
                 "integration": {
@@ -5209,7 +5209,7 @@
                 },
                 "initial": {
                     "name": "Počiatočná možnosť",
-                    "description": "Možnosť, na ktorej začína pri štarte Home Assistantu, musí to byť jedna z možností."
+                    "description": "Možnosť, na ktorej začína pri štarte Home Assistant, musí to byť jedna z možností."
                 },
                 "icon": {
                     "name": "Ikona",
@@ -5297,7 +5297,7 @@
                 },
                 "restore": {
                     "name": "Obnoviť",
-                    "description": "Obnoviť hodnotu počítadla pri štarte Home Assistantu namiesto začatia odznova od počiatočnej hodnoty."
+                    "description": "Obnoviť hodnotu počítadla pri štarte Home Assistant namiesto začatia odznova od počiatočnej hodnoty."
                 },
                 "icon": {
                     "name": "Ikona",
@@ -5315,7 +5315,7 @@
                 },
                 "initial": {
                     "name": "Počiatočná hodnota",
-                    "description": "Hodnota, s ktorou začína pri štarte Home Assistantu."
+                    "description": "Hodnota, s ktorou začína pri štarte Home Assistant."
                 },
                 "icon": {
                     "name": "Ikona",
@@ -5329,7 +5329,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -5339,7 +5339,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -5353,7 +5353,7 @@
                 },
                 "initial": {
                     "name": "Počiatočná hodnota",
-                    "description": "Text, s ktorým začína pri štarte Home Assistantu."
+                    "description": "Text, s ktorým začína pri štarte Home Assistant."
                 },
                 "min": {
                     "name": "Minimálna dĺžka",
@@ -5775,7 +5775,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -5785,7 +5785,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -5999,7 +5999,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú zapnuté. Po uplynutí sa samy znova vypnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -6009,7 +6009,7 @@
             "fields": {
                 "duration": {
                     "name": "Trvanie",
-                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistantu."
+                    "description": "Ako dlho zostanú vypnuté. Po uplynutí sa samy znova zapnú, aj keď medzitým príde reštart Home Assistant."
                 }
             }
         },
@@ -6621,7 +6621,7 @@
         },
         "cron": {
             "name": "Plán cron",
-            "description": "Spúšťa sa podľa plánu crontab, pre časy, ktoré vlastné časové spúšťače Home Assistantu nevedia vyjadriť, ako každý pracovný deň o siedmej alebo posledný piatok v mesiaci.",
+            "description": "Spúšťa sa podľa plánu crontab, pre časy, ktoré vlastné časové spúšťače systému Home Assistant nevedia vyjadriť, ako každý pracovný deň o siedmej alebo posledný piatok v mesiaci.",
             "fields": {
                 "schedule": {
                     "name": "Plán",
@@ -6639,11 +6639,11 @@
         },
         "integration_failed": {
             "name": "Integráciu sa nepodarilo nastaviť",
-            "description": "Spustí sa, keď sa konfiguračný záznam už nejaký čas nedarí nastaviť, za bodom, kde by to vlastné opakované pokusy Home Assistantu boli vyriešili.",
+            "description": "Spustí sa, keď sa konfiguračný záznam už nejaký čas nedarí nastaviť, za bodom, kde by to vlastné opakované pokusy systému Home Assistant boli vyriešili.",
             "fields": {
                 "for": {
                     "name": "Počas",
-                    "description": "Ako dlho musí záznam zlyhávať, kým sa toto spustí. Home Assistant skúša zlyhaný záznam znova najviac raz za desať minút, takže kratšia hodnota hlási problémy, ktoré sa ešte môžu vyriešiť samy."
+                    "description": "Ako dlho musí záznam zlyhávať, kým sa toto spustí. Home Assistant skúša záznam, ktorý zlyháva, znova najmenej raz za desať minút, takže kratšia hodnota hlási problémy, ktoré sa ešte môžu vyriešiť samy."
                 },
                 "entry_id": {
                     "name": "Záznamy",
@@ -7123,7 +7123,7 @@
         },
         "logger_persistence": {
             "options": {
-                "none": "Do reštartu Home Assistantu",
+                "none": "Do reštartu Home Assistant",
                 "once": "Aj počas ďalšieho reštartu",
                 "permanent": "Kým to nezmeníš"
             }
@@ -7625,9 +7625,9 @@
             "found": {
                 "title": "Čo som našiel",
                 "nothing": "Momentálne nie je čo upratovať",
-                "to_tidy": "Veci na upratanie: {count}",
+                "to_tidy": "Na upratanie: {count}",
                 "none_urgent": "Nič naliehavé",
-                "urgent": "Čoskoro ťa potrebuje: {count}"
+                "urgent": "Čoskoro treba riešiť: {count}"
             },
             "star_ask": {
                 "text": "Ak si tu Spook zaslúžil svoje miesto, hviezdička na GitHube pomôže ďalším ľuďom ho nájsť.",
@@ -7638,13 +7638,13 @@
         "repairs": {
             "summary": {
                 "findings": "Nálezy: {count}",
-                "things": "Veci: {count}"
+                "things": "Položky: {count}"
             },
-            "needs_you_soon": "Čoskoro ťa potrebuje: {count}",
-            "welcome": "Toto všetko tu bolo skôr, než som prišiel, a nič z toho nie je naliehavé. Ber to jednu vec za druhou.",
+            "needs_you_soon": "Čoskoro treba riešiť: {count}",
+            "welcome": "Toto všetko tu bolo skôr, než som prišiel, a nič z toho nie je naliehavé. Ber to jedno po druhom.",
             "view": {
                 "label": "Ako zobraziť nálezy",
-                "thing": "Podľa veci",
+                "thing": "Podľa položky",
                 "room": "Podľa miestnosti",
                 "urgent": "Najnaliehavejšie"
             },
@@ -7659,8 +7659,8 @@
             "show_in_xray": "Zobraziť v X-ray",
             "ignore": "Ignorovať",
             "ignore_all": "Ignorovať všetko",
-            "undo": "Späť",
-            "learn_more": "Viac o tejto oprave",
+            "undo": "Vrátiť späť",
+            "learn_more": "Zistiť viac o tejto oprave",
             "ignored_count": "Ignorované: {count}",
             "show": "Zobraziť",
             "hide": "Skryť",
@@ -7669,7 +7669,7 @@
             "ignored_toast": "Ignorované: {title}",
             "failed": "To nevyšlo. Skús to znova o chvíľu.",
             "keep_out": "Preskočiť „{name}“",
-            "kept_out": "Preskočené. Zmizne po mojom ďalšom pozretí.",
+            "kept_out": "Preskočené. Zmizne po mojej ďalšej kontrole.",
             "kept_out_toast": "Preskočené: {name}",
             "www_root": "súbory priamo vo www"
         },
@@ -7737,7 +7737,7 @@
                 "group": "Skupiny",
                 "homeassistant": "Home Assistant",
                 "homekit": "HomeKit Bridge",
-                "lovelace": "Dashboardy",
+                "lovelace": "Ovládacie panely",
                 "notify": "Upozornenia",
                 "person": "Osoby",
                 "proximity": "Blízkosť",
@@ -7857,12 +7857,12 @@
                 "description": "Nájde poschodia bez oblastí, ktoré nič nepoužíva."
             },
             "energy_unknown_references": {
-                "name": "Neznáme odkazované entity v energetickom dashboarde",
-                "description": "Nájde entity, ktoré používa energetický dashboard a ktoré už neexistujú."
+                "name": "Neznáme odkazované entity v ovládacom paneli Energia",
+                "description": "Nájde entity, ktoré používa ovládací panel Energia a ktoré už neexistujú."
             },
             "energy_unknown_solar_forecasts": {
-                "name": "Neznáme solárne predpovede v energetickom dashboarde",
-                "description": "Nájde solárne predpovede, ktoré používa energetický dashboard a ktorých záznam integrácie bol odstránený."
+                "name": "Neznáme solárne predpovede v ovládacom paneli Energia",
+                "description": "Nájde solárne predpovede, ktoré používa ovládací panel Energia a ktorých záznam integrácie bol odstránený."
             },
             "group_unknown_members": {
                 "name": "Neznáma zdrojová entita v skupinách",
@@ -7873,63 +7873,63 @@
                 "description": "Nájde mosty HomeKit, ktoré zahŕňajú, vylučujú alebo prepájajú entitu, ktorá už neexistuje."
             },
             "lovelace_duplicate_resources": {
-                "name": "Duplicitné zdroje dashboardov",
-                "description": "Nájde zdroje dashboardov, ktoré sú uvedené viackrát."
+                "name": "Duplicitné zdroje ovládacích panelov",
+                "description": "Nájde zdroje ovládacích panelov, ktoré sú uvedené viackrát."
             },
             "lovelace_missing_resources": {
-                "name": "Chýbajúce zdroje dashboardov",
-                "description": "Nájde zdroje dashboardov, ktoré ukazujú na súbor, ktorý tam nie je."
+                "name": "Chýbajúce zdroje ovládacích panelov",
+                "description": "Nájde zdroje ovládacích panelov, ktoré ukazujú na súbor, ktorý tam nie je."
             },
             "lovelace_public_www_files": {
                 "name": "Verejné súbory v priečinku www",
                 "description": "Nájde súbory v priečinku www, ktoré Home Assistant poskytuje komukoľvek bez prihlásenia."
             },
             "lovelace_unknown_area_references": {
-                "name": "Neznáme odkazované oblasti v dashboardoch",
-                "description": "Nájde dashboardy, ktoré používajú oblasť, ktorá už neexistuje."
+                "name": "Neznáme odkazované oblasti v ovládacích paneloch",
+                "description": "Nájde ovládacie panely, ktoré používajú oblasť, ktorá už neexistuje."
             },
             "lovelace_unknown_attribute_references": {
-                "name": "Neznáme odkazované atribúty v dashboardoch",
+                "name": "Neznáme odkazované atribúty v ovládacích paneloch",
                 "description": "Nájde karty, ktoré zobrazujú alebo kontrolujú atribút, ktorý ich entita nemá."
             },
             "lovelace_unknown_device_references": {
-                "name": "Neznáme odkazované zariadenia v dashboardoch",
-                "description": "Nájde dashboardy, ktoré cielia na zariadenie, ktoré už neexistuje."
+                "name": "Neznáme odkazované zariadenia v ovládacích paneloch",
+                "description": "Nájde ovládacie panely, ktoré cielia na zariadenie, ktoré už neexistuje."
             },
             "lovelace_unknown_entity_references": {
-                "name": "Neznáme odkazované entity v dashboardoch",
+                "name": "Neznáme odkazované entity v ovládacích paneloch",
                 "description": "Nájde karty, ktoré používajú entitu, ktorá už neexistuje."
             },
             "lovelace_unknown_floor_references": {
-                "name": "Neznáme odkazované poschodia v dashboardoch",
-                "description": "Nájde dashboardy, ktoré cielia na poschodie, ktoré už neexistuje."
+                "name": "Neznáme odkazované poschodia v ovládacích paneloch",
+                "description": "Nájde ovládacie panely, ktoré cielia na poschodie, ktoré už neexistuje."
             },
             "lovelace_unknown_icons": {
-                "name": "Neznáme ikony v dashboardoch",
-                "description": "Nájde dashboardy, ktoré používajú ikonu, ktorú Home Assistant nemá."
+                "name": "Neznáme ikony v ovládacích paneloch",
+                "description": "Nájde ovládacie panely, ktoré používajú ikonu, ktorú Home Assistant nemá."
             },
             "lovelace_unknown_label_references": {
-                "name": "Neznáme odkazované štítky v dashboardoch",
-                "description": "Nájde dashboardy, ktoré cielia na štítok, ktorý už neexistuje."
+                "name": "Neznáme odkazované štítky v ovládacích paneloch",
+                "description": "Nájde ovládacie panely, ktoré cielia na štítok, ktorý už neexistuje."
             },
             "lovelace_unknown_service_references": {
-                "name": "Neznáme akcie v dashboardoch",
+                "name": "Neznáme akcie v ovládacích paneloch",
                 "description": "Nájde tlačidlá a karty, ktoré vykonávajú akciu, ktorá neexistuje."
             },
             "lovelace_unknown_state_references": {
-                "name": "Neznáme odkazované stavy v dashboardoch",
+                "name": "Neznáme odkazované stavy v ovládacích paneloch",
                 "description": "Nájde karty, ktoré sa zobrazia alebo skryjú pri stave, v ktorom ich entita nikdy nie je."
             },
             "lovelace_unknown_theme_references": {
-                "name": "Neznáme témy v dashboardoch",
+                "name": "Neznáme témy v ovládacích paneloch",
                 "description": "Nájde karty, sekcie a pohľady, ktoré žiadajú tému, ktorá neexistuje."
             },
             "lovelace_unknown_user_references": {
-                "name": "Odstránení používatelia v dashboardoch",
+                "name": "Odstránení používatelia v ovládacích paneloch",
                 "description": "Nájde karty, odznaky, sekcie a pohľady, ktoré sa zobrazujú len používateľovi, ktorý bol odstránený."
             },
             "lovelace_unknown_view_references": {
-                "name": "Neznáme pohľady v dashboardoch",
+                "name": "Neznáme pohľady v ovládacích paneloch",
                 "description": "Nájde tlačidlá a karty, ktoré prechádzajú na pohľad, ktorý neexistuje."
             },
             "min_max_unknown_sources": {
@@ -7949,16 +7949,16 @@
                 "description": "Nájde osoby, ktoré sledujú sledovač zariadenia, ktorý už neexistuje."
             },
             "proximity_unknown_ignored_zones": {
-                "name": "Neznáme ignorované zóny v blízkosti",
-                "description": "Nájde konfigurácie blízkosti, ktoré ignorujú zónu, ktorá už neexistuje."
+                "name": "Neznáme ignorované zóny v integrácii Blízkosť",
+                "description": "Nájde konfigurácie integrácie Blízkosť, ktoré ignorujú zónu, ktorá už neexistuje."
             },
             "proximity_unknown_tracked_entities": {
-                "name": "Neznáme sledované zariadenia alebo osoby v blízkosti",
-                "description": "Nájde konfigurácie blízkosti, ktoré sledujú osobu alebo sledovač zariadenia, ktorý už neexistuje."
+                "name": "Neznáme sledované zariadenia alebo osoby v integrácii Blízkosť",
+                "description": "Nájde konfigurácie integrácie Blízkosť, ktoré sledujú osobu alebo sledovač zariadenia, ktorý už neexistuje."
             },
             "proximity_unknown_zone": {
-                "name": "Neznáma zóna v blízkosti",
-                "description": "Nájde konfigurácie blízkosti, ktoré merajú vzdialenosť k zóne, ktorá už neexistuje."
+                "name": "Neznáma zóna v integrácii Blízkosť",
+                "description": "Nájde konfigurácie integrácie Blízkosť, ktoré merajú vzdialenosť k zóne, ktorá už neexistuje."
             },
             "scene_unknown_entity_references": {
                 "name": "Neznáme odkazované entity v scénach",
@@ -8046,7 +8046,7 @@
             },
             "spook_tools_not_selected": {
                 "name": "Nástroje Spooka nie sú vybrané",
-                "description": "Nájde konverzačných agentov a MCP servery, ktoré mali nástroje Spooka cez administrátorské API a nemajú vybrané Spook API."
+                "description": "Nájde konverzačných agentov a MCP servery, ktoré mali nástroje Spooka cez API pre správcov a nemajú vybrané Spook API."
             },
             "spook_unusable_icon_files": {
                 "name": "Súbory ikon, ktoré Spook nemôže použiť",
@@ -8423,27 +8423,27 @@
         "rule_health": {
             "filter": "Potrebujú pozornosť",
             "look": {
-                "looking": "Práve sa pozerá",
-                "not_looked_yet": "Ešte sa nepozrela",
+                "looking": "Práve prebieha",
+                "not_looked_yet": "Ešte neprebehla",
                 "fine": "V poriadku",
-                "nothing_to_look_at": "Nie je sa na čo pozrieť",
-                "could_not_look": "Nemohla sa pozrieť",
-                "failed": "Pozretie zlyhalo",
-                "looked": "Pozrela sa",
-                "failed_to_set_up": "Nenastavila sa, takže sa nepozerá"
+                "nothing_to_look_at": "Nie je čo kontrolovať",
+                "could_not_look": "Nepodarilo sa spustiť",
+                "failed": "Kontrola zlyhala",
+                "looked": "Prebehla",
+                "failed_to_set_up": "Nenastavila sa, takže neprebieha"
             },
             "not_running": "zlyhala",
-            "look_again": "Pozrieť sa znova teraz",
-            "look_again_group": "Znova sa pozrieť na všetky tieto",
-            "refused": "Nepodarilo sa mi o to pozretie požiadať. Skús to znova o chvíľu.",
-            "attention": "Kontroly, ktoré sa nemohli pozrieť: {count}",
+            "look_again": "Spustiť znova",
+            "look_again_group": "Spustiť všetky tieto znova",
+            "refused": "Nepodarilo sa mi o tú kontrolu požiadať. Skús to znova o chvíľu.",
+            "attention": "Kontroly, ktoré sa nepodarilo spustiť: {count}",
             "scan": {
-                "look_again": "Pozrieť sa znova teraz",
+                "look_again": "Spustiť znova",
                 "looking": "Pozerám sa",
                 "progress": "{done} z {total}",
-                "last_look": "posledné pozretie · {time}",
-                "no_look_yet": "zatiaľ bez pozretia",
-                "not_looked_yet": "Ešte sa nepozreli: {count}",
+                "last_look": "posledná kontrola · {time}",
+                "no_look_yet": "zatiaľ bez kontroly",
+                "not_looked_yet": "Ešte neprebehli: {count}",
                 "problems": {
                     "not_set_up": "čaká sa, kým sa Home Assistant spustí",
                     "not_loaded": "Spook tu momentálne nie je",
@@ -8615,7 +8615,7 @@
             "name": "Spokojnosť Spook",
             "looking": "Ešte stále spoznávam tvoju domácnosť.",
             "missing": "Nemôžem nájsť svoje snímače spokojnosti. Možno sú zakázané.",
-            "to_look_at": "Na pozretie: {count}",
+            "to_look_at": "Treba pozrieť: {count}",
             "no_score": "Nehodnotené",
             "editor": {
                 "title": {
@@ -8689,7 +8689,7 @@
                     "helpers": "Pomocníci a entity"
                 },
                 "groups": {
-                    "failing": "Na pozretie",
+                    "failing": "Treba pozrieť",
                     "left_out": "Vynechané",
                     "passing": "Splnené",
                     "not_applying": "Nie pre tvoju domácnosť"
@@ -8716,7 +8716,7 @@
             },
             "noticed": {
                 "title": "Veci, ktoré som si všimol",
-                "text": "Stojí za pozretie. Čo sa ešte nepočíta, bude sa počítať, keď to potrvá. Zvyšok nikdy."
+                "text": "Stojí za pozornosť. Čo sa ešte nepočíta, bude sa počítať, keď to potrvá. Zvyšok nikdy."
             },
             "waiting": {
                 "badge": "Zatiaľ sa nepočíta",
@@ -9003,7 +9003,7 @@
         },
         "spook_dashboard": {
             "repairs": "Opravy",
-            "failed_integrations": "Zlyhané integrácie",
+            "failed_integrations": "Integrácie, ktoré zlyhali",
             "unavailable_devices": "Nedostupné zariadenia",
             "batteries": "Batérie",
             "held_automations": "Pozastavené automatizácie"
@@ -9021,7 +9021,7 @@
             "nowhere": "Nikde neprihlásený.",
             "roles": {
                 "owner": "Vlastník",
-                "admin": "Administrátor",
+                "admin": "Správca",
                 "inactive": "Nemôže sa prihlásiť",
                 "local_only": "Iba lokálne"
             },
@@ -9125,7 +9125,7 @@
                 },
                 "energy": {
                     "name": "Energia",
-                    "description": "Nastaviť energetický panel a hlásiť, čo si spotreboval."
+                    "description": "Nastaviť ovládací panel Energia a hlásiť, čo si spotreboval."
                 },
                 "apps_and_updates": {
                     "name": "Aplikácie, aktualizácie a zálohy",
@@ -9274,12 +9274,12 @@
                 "add_icon": "Pridať vlastnú ikonu",
                 "compose_icon": "Vytvoriť novú ikonu z existujúcej",
                 "update_my_icon": "Zmeniť jednu z tvojich vlastných ikon",
-                "energy_validate": "Skontrolovať nastavenia energetického panela",
-                "energy_gaps": "Nájsť, čo chýba na energetickom paneli",
+                "energy_validate": "Skontrolovať nastavenia ovládacieho panela Energia",
+                "energy_gaps": "Nájsť, čo chýba v ovládacom paneli Energia",
                 "create_energy_sensor": "Vytvoriť energetický snímač zo snímača výkonu",
-                "add_to_energy": "Pridať snímač na energetický panel",
-                "energy_setup": "Pridať zariadenia na energetický panel",
-                "remove_energy_device": "Zložiť zariadenie z energetického panela",
+                "add_to_energy": "Pridať snímač do ovládacieho panela Energia",
+                "energy_setup": "Pridať zariadenia do ovládacieho panela Energia",
+                "remove_energy_device": "Zložiť zariadenie z ovládacieho panela Energia",
                 "energy_report": "Vykázať spotrebu energie za obdobie",
                 "app_search": "Hľadať v obchode s aplikáciami",
                 "app_info": "Povedať niečo o jednej nainštalovanej aplikácii",
@@ -9411,25 +9411,25 @@
                 "title": "Batérie",
                 "level": {
                     "name": "Slabá pri",
-                    "description": "Batéria na tomto percente alebo pod ním je slabá. Riadi sa tým moje šťastie a aj moja karta a odznak batérií, pokiaľ niektorá z nich neurčí vlastné. Domáca batéria nie je nikdy slabá: vybíja sa zámerne."
+                    "description": "Batéria na tomto percente alebo pod ním je slabá. Riadi sa tým moja spokojnosť a aj moja karta a odznak batérií, pokiaľ niektorá z nich neurčí vlastné. Domáca batéria nie je nikdy slabá: vybíja sa zámerne."
                 }
             },
             "happiness": {
-                "title": "Šťastie",
+                "title": "Spokojnosť",
                 "counts_after": {
                     "name": "Počíta sa po",
-                    "description": "Slabá batéria, zariadenie Zigbee, Z-Wave alebo Matter, ktoré je offline, čakajúci reštart alebo reboot, alebo integrácia, ktorá sa stále pokúša znova, dostane toľkoto hodín, kým ide na úkor môjho šťastia."
+                    "description": "Slabá batéria, zariadenie Zigbee, Z-Wave alebo Matter, ktoré je offline, čakajúci reštart alebo reboot, alebo integrácia, ktorá sa stále pokúša znova, dostane toľkoto hodín, kým ide na úkor mojej spokojnosti."
                 },
                 "backup_late": {
                     "name": "Záloha mešká",
-                    "description": "Automatická záloha môže meškať oproti svojmu plánu o toľkoto dní, kým sa považuje za oneskorenú a ide na úkor môjho šťastia."
+                    "description": "Automatická záloha môže meškať oproti svojmu plánu o toľkoto dní, kým sa považuje za oneskorenú a ide na úkor mojej spokojnosti."
                 }
             },
             "integrations": {
                 "title": "Integrácie",
                 "failed_after": {
-                    "name": "Zlyhaná po",
-                    "description": "Integrácia, ktorej nastavenie zlyhalo alebo ktorá sa stále pokúša znova, dostane až toľkoto minút, kým sa ukáže na mojej karte zlyhaných integrácií. Tá, ktorá zlyhala, ide po týchto minútach aj na úkor môjho šťastia."
+                    "name": "Zlyhanie po",
+                    "description": "Integrácia, ktorej nastavenie zlyhalo alebo ktorá sa stále pokúša znova, dostane až toľkoto minút, kým sa ukáže na mojej karte integrácií, ktoré zlyhali. Tá, ktorá zlyhala, ide po týchto minútach aj na úkor mojej spokojnosti."
                 }
             },
             "repairs": {
@@ -9995,23 +9995,23 @@
             }
         },
         "sidebar_page": {
-            "intro": "Bočný panel Home Assistant, taký, aký ho chceš. Premenuj položku, daj jej inú ikonu, skry ju alebo ju nechaj len pre administrátorov. A pridaj skratky na ľubovoľnú stránku v Home Assistant.",
+            "intro": "Bočný panel Home Assistant, taký, aký ho chceš. Premenuj položku, daj jej inú ikonu, skry ju alebo ju nechaj len pre správcov. A pridaj skratky na ľubovoľnú stránku v Home Assistant.",
             "everybody": "Čo tu zmeníš, platí pre každého, kto používa tento Home Assistant. Každý si stále môže položky skryť a presunúť pre seba, cez Upraviť bočný panel v Home Assistant.",
             "own_items": {
                 "title": "Moje položky",
                 "panel": {
                     "name": "Zobraziť ma na bočnom paneli",
-                    "description": "Môj panel dostane vlastnú položku na bočnom paneli Home Assistant, pre každého administrátora. Keď ju vypneš, môj panel tu stále je: otvoríš ho z mojej karty v časti Nastavenia, Zariadenia a služby."
+                    "description": "Môj panel dostane vlastnú položku na bočnom paneli Home Assistant, pre každého správcu. Keď ju vypneš, môj panel tu stále je: otvoríš ho z mojej karty v časti Nastavenia, Zariadenia a služby."
                 },
                 "xray": {
                     "name": "Zobraziť X-ray na bočnom paneli",
-                    "description": "X-ray dostane vlastnú položku na bočnom paneli Home Assistant, pre každého administrátora. Keď ju vypneš, X-ray tu stále je, ako karta v mojom paneli."
+                    "description": "X-ray dostane vlastnú položku na bočnom paneli Home Assistant, pre každého správcu. Keď ju vypneš, X-ray tu stále je, ako karta v mojom paneli."
                 },
                 "preview": "Ako vyzerajú na bočnom paneli"
             },
             "refused": "Home Assistant túto zmenu neprijal. Stránka ukazuje, ako to je teraz.",
             "hidden": "Skryté",
-            "admin_only": "Iba pre administrátorov",
+            "admin_only": "Iba pre správcov",
             "save": "Uložiť",
             "cancel": "Zrušiť",
             "problems": {
@@ -10026,8 +10026,8 @@
                 "icon_invalid": "To nie je ikona. Napíš sadu a názov, napríklad mdi:hammer.",
                 "path": "Stránka",
                 "shown": "Zobraziť na bočnom paneli",
-                "admin_only": "Iba pre administrátorov",
-                "admin_only_help": "Na bočnom paneli ju uvidia len administrátori."
+                "admin_only": "Iba pre správcov",
+                "admin_only_help": "Na bočnom paneli ju uvidia len správcovia."
             },
             "items": {
                 "title": "Položky bočného panela",
@@ -10036,7 +10036,7 @@
                 "edit_description": "Pre každého. Nechaj názov alebo ikonu prázdne, ak chceš ten, ktorý jej dáva Home Assistant.",
                 "name_help": "Vlastný názov je rovnaký v každom jazyku.",
                 "name_fixed": "Túto položku Home Assistant vždy pomenuje po svojom. Zvyšok sa stále dá zmeniť.",
-                "shown_help": "Vypnutá nie je na bočnom paneli nikoho, okrem toho, kto ju má ako svoj predvolený dashboard: ten Home Assistant zobrazuje vždy. Samotná stránka zostáva tam, kde je.",
+                "shown_help": "Vypnutá nie je na bočnom paneli nikoho, okrem toho, kto ju má ako svoj predvolený ovládací panel: ten Home Assistant zobrazuje vždy. Samotná stránka zostáva tam, kde je.",
                 "reset": "Späť na predvolené"
             },
             "shortcuts": {
@@ -10205,13 +10205,13 @@
                     "label": "Entity v tejto miestnosti bez svojho zariadenia"
                 },
                 "door": {
-                    "label": "Vstúp do {area}. {text}",
+                    "label": "Vstúp do oblasti {area}. {text}",
                     "step_in": "Vstúpiť",
                     "no_room": "Zatiaľ bez miestnosti",
-                    "there_through_one": "{device} tam sa pripája cez {hub} tu.",
-                    "there_through_many": "Zariadenia tam, ktoré sa pripájajú cez {hub} tu: {count}.",
-                    "here_through_one": "{device} tu sa pripája cez {hub} tam.",
-                    "here_through_many": "Zariadenia tu, ktoré sa pripájajú cez {hub} tam: {count}.",
+                    "there_through_one": "{device} tam sa pripája cez zariadenie {hub} tu.",
+                    "there_through_many": "Zariadenia tam, ktoré sa pripájajú cez zariadenie {hub} tu: {count}.",
+                    "here_through_one": "{device} tu sa pripája cez zariadenie {hub} tam.",
+                    "here_through_many": "Zariadenia tu, ktoré sa pripájajú cez zariadenie {hub} tam: {count}.",
                     "part_of_one": "{device} tu je súčasťou {parent} tam.",
                     "part_of_many": "Zariadenia tu, ktoré sú súčasťou {parent} tam: {count}.",
                     "same_thing_one": "{device} tu je tá istá vec ako {other} tam.",
@@ -10234,11 +10234,11 @@
                     "model": "Model je {model}.",
                     "model_only": "Model {model}",
                     "integration_unknown": "Žiadna integrácia",
-                    "through_here": "Pripája sa cez {hub}, tu v tejto miestnosti.",
-                    "through_there": "Pripája sa cez {hub}, v {area}.",
-                    "through_no_room": "Pripája sa cez {hub}, ktorý ešte nemá miestnosť.",
+                    "through_here": "Pripája sa cez zariadenie {hub}, tu v tejto miestnosti.",
+                    "through_there": "Pripája sa cez zariadenie {hub}, v oblasti {area}.",
+                    "through_no_room": "Pripája sa cez zariadenie {hub}, ktoré ešte nemá miestnosť.",
                     "part_of_here": "Súčasť {parent}, tu v tejto miestnosti.",
-                    "part_of_there": "Súčasť {parent}, v {area}.",
+                    "part_of_there": "Súčasť zariadenia {parent}, v oblasti {area}.",
                     "part_of_no_room": "Súčasť {parent}, ktoré ešte nemá miestnosť.",
                     "on_its_own": "Pripája sa samo: cez nič iné, o čom viem.",
                     "hub_one": "Pripája sa cezeň jedno zariadenie.",
@@ -10261,7 +10261,7 @@
                     "way_home": "Ukázať jeho cestu domov",
                     "close": "Zavrieť {device}",
                     "no_entities": "V tejto miestnosti nemá žiadne hlavné entity.",
-                    "links": "Spojenia von z {area}",
+                    "links": "Spojenia von z oblasti {area}",
                     "no_links": "Nič tu nevedie do inej miestnosti.",
                     "twins_one": "{device} je jedna vec, ktorú vidí viac integrácií ({count}). Kreslím ju raz.",
                     "twins_many": "Veci, ktoré vidí viac ako jedna integrácia: {count}. Každú kreslím raz.",
@@ -10293,12 +10293,12 @@
                 "group_label": "{integration}. Zariadenia: {count}.",
                 "give": "Daj mu miestnosť",
                 "give_label": "Daj {device} miestnosť na jeho stránke v Home Assistant.",
-                "way_home": "Ukázať cestu domov pre {device}",
+                "way_home": "Ukázať cestu domov pre zariadenie {device}",
                 "made": "{manufacturer}, {model}.",
                 "made_one": "{made}.",
-                "through": "Pripája sa cez {hub}, ktorý je v {area}.",
-                "through_no_room": "Pripája sa cez {hub}, ktorý tiež ešte nemá miestnosť.",
-                "part_of": "Súčasť {device}, ktoré je v {area}.",
+                "through": "Pripája sa cez zariadenie {hub}, ktoré je v oblasti {area}.",
+                "through_no_room": "Pripája sa cez zariadenie {hub}, ktoré tiež ešte nemá miestnosť.",
+                "part_of": "Súčasť zariadenia {device}, ktoré je v oblasti {area}.",
                 "part_of_no_room": "Súčasť {device}, ktoré tiež ešte nemá miestnosť.",
                 "off": "Vypnuté",
                 "off_one": "{device} je vypnuté. Daj mu miestnosť, alebo ho nechaj tak.",
@@ -10323,12 +10323,12 @@
                 "home_side": "Strana Home Assistant",
                 "picked": "Čo si vybral",
                 "walk": {
-                    "label": "Cesta domov pre {device}",
-                    "picked": "{device}, v {area}.",
+                    "label": "Cesta domov pre zariadenie {device}",
+                    "picked": "{device}, v oblasti {area}.",
                     "picked_no_room": "{device}, zatiaľ bez miestnosti.",
-                    "through": "{from} sa pripája cez {device}, v {area}.",
-                    "through_no_room": "{from} sa pripája cez {device}, ktoré ešte nemá miestnosť.",
-                    "part_of": "{from} je súčasťou {device}, v {area}.",
+                    "through": "{from} sa pripája cez zariadenie {device}, v oblasti {area}.",
+                    "through_no_room": "{from} sa pripája cez zariadenie {device}, ktoré ešte nemá miestnosť.",
+                    "part_of": "{from} je súčasťou zariadenia {device}, v oblasti {area}.",
                     "part_of_no_room": "{from} je súčasťou {device}, ktoré ešte nemá miestnosť.",
                     "home": "{device} hovorí s Home Assistant priamo.",
                     "home_short": "Home Assistant"
@@ -10358,11 +10358,11 @@
                 "say": {
                     "itself": "{device} hovorí s Home Assistant priamo. Nič medzi nimi.",
                     "itself_measured": "{device} hovorí s Home Assistant priamo, bez hubu medzi nimi. Vo vlastnej sieti má cesta ešte ďalšie zastávky.",
-                    "first": "{device} vidím cez {hub}, v {area}.",
-                    "first_no_room": "{device} vidím cez {hub}, ktorý ešte nemá miestnosť.",
-                    "next": "{device} to posúva ďalej na {hub}, v {area}.",
-                    "next_no_room": "{device} to posúva ďalej na {hub}, ktorý ešte nemá miestnosť.",
-                    "part_of": "{device} je súčasťou {hub}, v {area}.",
+                    "first": "{device} vidím cez zariadenie {hub}, v oblasti {area}.",
+                    "first_no_room": "{device} vidím cez zariadenie {hub}, ktoré ešte nemá miestnosť.",
+                    "next": "{device} to posúva ďalej na zariadenie {hub}, v oblasti {area}.",
+                    "next_no_room": "{device} to posúva ďalej na zariadenie {hub}, ktoré ešte nemá miestnosť.",
+                    "part_of": "{device} je súčasťou zariadenia {hub}, v oblasti {area}.",
                     "part_of_no_room": "{device} je súčasťou {hub}, ktorý ešte nemá miestnosť.",
                     "steps": "Kroky domov: {count}.",
                     "goes_on": "{integration} vidí {device} tiež a odtiaľ to pokračuje cez {list}.",
@@ -10374,7 +10374,7 @@
                     "cause_part_of": "{device} na ceste tiež nie je dostupné a jeho časti idú s ním. To je asi dôvod."
                 },
                 "entity": {
-                    "on_device": "Na {device}",
+                    "on_device": "Na zariadení {device}",
                     "no_device": "Nepatrí žiadnemu zariadeniu, napríklad ako pomocník. Jej nastavenia sú v Home Assistant."
                 },
                 "entities": {
@@ -10402,7 +10402,7 @@
                     "parts": "Jeho časti: {count}",
                     "inherited": "{device} nemá v Home Assistant miestnosť. Jeho dvojča ju má, tak som ho dal tam tiež.",
                     "entity_settings": "Otvoriť jeho nastavenia",
-                    "show_in_room": "Ukázať ho v {area}",
+                    "show_in_room": "Ukázať ho v oblasti {area}",
                     "alone": "Nič sa cezeň nepripája. Nie je súčasťou ničoho a nič iné ho nevidí dvakrát.",
                     "alone_network": "V Home Assistant sa cezeň nič nepripája. V jeho sieti, zariadenia na ňom alebo za ním: {count}.",
                     "alone_passes_on": "V Home Assistant sa cezeň nič nepripája. V jeho sieti posúva ďalej iné.",
@@ -10418,22 +10418,22 @@
                     "intro": "{device} komunikuje s {next} a tak ďalej, až po Home Assistant.",
                     "intro_one": "{device} komunikuje s {next} a {next} to odovzdá Home Assistant.",
                     "label": "Cesta domov zariadenia {device}, ako bola nameraná",
-                    "stops": "Zastávky na ceste domov pre {device}",
-                    "hop": "{from} komunikuje s {to}. {strength}",
-                    "hop_probably": "{from} pravdepodobne komunikuje s {to}: odvodil som to z toho, kto koho počuje. {strength}",
+                    "stops": "Zastávky na ceste domov pre zariadenie {device}",
+                    "hop": "{from} komunikuje so zariadením {to}. {strength}",
+                    "hop_probably": "{from} pravdepodobne komunikuje so zariadením {to}: odvodil som to z toho, kto koho počuje. {strength}",
                     "role": {
                         "access_point": "Na tejto ceste je {device} prístupový bod.",
                         "switch": "Na tejto ceste je {device} prepínač."
                     },
                     "hop_tried": "Posledná správa sa skúšala z {from} do {to}. {strength}",
                     "home": "{device} to odovzdá Home Assistant.",
-                    "not_home": "Od {device} ďalej cestu nepoznám.",
-                    "unknown": "{integration} mi nepovedal cestu pre {device}. Čo hovorí Home Assistant, je nižšie.",
-                    "unknown_no_name": "Jeho sieť mi nepovedala cestu pre {device}. Čo hovorí Home Assistant, je nižšie.",
+                    "not_home": "Od zariadenia {device} ďalej cestu nepoznám.",
+                    "unknown": "Integrácia {integration} mi nepovedala cestu pre zariadenie {device}. Čo hovorí Home Assistant, je nižšie.",
+                    "unknown_no_name": "Jeho sieť mi nepovedala cestu pre zariadenie {device}. Čo hovorí Home Assistant, je nižšie.",
                     "reach": "{by} dosiahne {device}. Nehovorí, ako dobre, ani cez koho.",
                     "reach_issue": "{by} má problém dosiahnuť {device}. Lampa vypnutá vypínačom na stene môže preň vyzerať rovnako, takže toto nie je slabá cesta dnu.",
                     "reach_one_way": "{by} počuje {device}, ale {device} ho nepočuje späť.",
-                    "reach_unreachable": "{by} sa nedostane k {device}. Vypnuté v zásuvke vyzerá preň rovnako, takže toto nie je slabá cesta dnu.",
+                    "reach_unreachable": "{by} sa nedostane k zariadeniu {device}. Vypnuté v zásuvke vyzerá preň rovnako, takže toto nie je slabá cesta dnu.",
                     "reach_last": "Home Assistant práve teraz {by} nepočuje, takže toto je posledné, čo povedal.",
                     "between": {
                         "strong": "Signál medzi {device} a {by} je silný.",
@@ -10443,11 +10443,11 @@
                         "unknown": "{by} nehovorí, aký je signál medzi ním a {device}."
                     },
                     "listen_only": "{device} len počúva. RTS tak funguje: jeho box mu posiela a nič naspäť nepočuje, takže nie je čo ukázať ako signál.",
-                    "tried": "Posledná správa pre {device} nedorazila. Toto je cesta, ktorú {integration} skúsil naposledy, nie cesta, ktorá funguje. Čo hovorí Home Assistant, je nižšie.",
-                    "tried_no_name": "Posledná správa pre {device} nedorazila. Toto je cesta, ktorú jeho sieť skúsila naposledy, nie cesta, ktorá funguje. Čo hovorí Home Assistant, je nižšie.",
+                    "tried": "Posledná správa pre zariadenie {device} nedorazila. Toto je cesta, ktorú integrácia {integration} skúsila naposledy, nie cesta, ktorá funguje. Čo hovorí Home Assistant, je nižšie.",
+                    "tried_no_name": "Posledná správa pre zariadenie {device} nedorazila. Toto je cesta, ktorú jeho sieť skúsila naposledy, nie cesta, ktorá funguje. Čo hovorí Home Assistant, je nižšie.",
                     "tried_short": "Posledná správa nedorazila. Nepoznám žiadnu cestu, ktorá funguje.",
                     "tried_pill": "skúsené · {strength}",
-                    "tile": "{device}, v {area}.",
+                    "tile": "{device}, v oblasti {area}.",
                     "probably": "pravdepodobne",
                     "no_device": "Home Assistant preň nemá žiadne zariadenie. Jeho adresa: {address}.",
                     "strength": {
@@ -10491,21 +10491,21 @@
                     "today": "Dnes",
                     "today_until": "Dnes, do {time}",
                     "highest": "Dnes najvyšší",
-                    "counted": "Na energetickom dashboarde.",
-                    "counted_as": "Na energetickom dashboarde ako {name}.",
+                    "counted": "V ovládacom paneli Energia.",
+                    "counted_as": "V ovládacom paneli Energia ako {name}.",
                     "part_of": "Súčasť toho, čo meria {meter} v oblasti {area}, takže ho počítam raz.",
                     "part_of_no_area": "Súčasť toho, čo meria {meter}, takže ho počítam raz.",
-                    "not_counted": "Nie je na energetickom dashboarde: ukazujem, čo meria, a nič z toho nesčítavam.",
+                    "not_counted": "Nie je v ovládacom paneli Energia: ukazujem, čo meria, a nič z toho nesčítavam.",
                     "failed": "Nedokázal som sa opýtať Home Assistant na jeho výkon.",
                     "bars": "Jeho výkon dnes po hodinách. Najrušnejšia hodina začala o {hour}, priemerne {value}.",
                     "bar": "{hour}: priemerne {value}",
-                    "side_title": "Na energetickom dashboarde",
+                    "side_title": "V ovládacom paneli Energia",
                     "side_as": "Ako {name}.",
                     "side_part_of": "Súčasť {meter}.",
                     "side_as_part_of": "Ako {name}, súčasť {meter}.",
                     "side_always_on": "Vždy zapnuté: {value}",
                     "side_always_on_text": "{kwh}.",
-                    "open_energy": "Otvoriť energetický dashboard",
+                    "open_energy": "Otvoriť ovládací panel Energia",
                     "always_on": {
                         "title": "Vždy zapnuté",
                         "cannot_tell": "Zatiaľ to neviem povedať",
@@ -10584,7 +10584,7 @@
                 "unreachable_link": "Nedostupné: {count}. Ukázať ich v Problémoch",
                 "low_link": "Slabé batérie: {count}. Ukázať ich v Problémoch",
                 "off_link": "Vypnuté: {count}. Ukázať ich v zozname",
-                "in_area": "{device} v {area}",
+                "in_area": "{device} v oblasti {area}",
                 "in_no_room": "{device}, zatiaľ bez miestnosti",
                 "at_level": "{device} na {level} %",
                 "list": "{list}.",
@@ -10619,8 +10619,8 @@
                     "off": "Vypnuté.",
                     "hub": "Hub. Zariadenia, ktoré sa cezeň pripájajú: {count}.",
                     "hub_elsewhere": "Hub. Zariadenia, ktoré sa cezeň pripájajú: {count}. V iných miestnostiach: {elsewhere}.",
-                    "via": "Pripája sa cez {hub}.",
-                    "via_elsewhere": "Pripája sa cez {hub}, v {area}.",
+                    "via": "Pripája sa cez zariadenie {hub}.",
+                    "via_elsewhere": "Pripája sa cez zariadenie {hub}, v oblasti {area}.",
                     "twin": "Jedna vec, ktorú vidí {integrations}.",
                     "room_from_twin": "Home Assistant ho nemá v žiadnej miestnosti. Dal som ho sem, kde je jeho dvojča.",
                     "twin_without_room": "V Home Assistant nemá jeho strana {integration} miestnosť. Riadim sa touto.",
@@ -10702,15 +10702,15 @@
                     "low": "Dochádza",
                     "repairs": "Opravy",
                     "not_in_house": "Nie v dome",
-                    "not_in_house_text": "Netýka sa ničoho v miestnosti, napríklad nástenky.",
+                    "not_in_house_text": "Netýka sa ničoho v miestnosti, napríklad ovládacieho panela.",
                     "in_area": "{device}, {area}",
-                    "on_floor": "Na {floor}",
+                    "on_floor": "Na poschodí {floor}",
                     "only_show": "Iba to tu ukazujem.",
                     "only_show_text": "Vyber opravu a Home Assistant pre ňu otvorí vlastný dialóg.",
                     "summary": "Veci, ktoré treba pozrieť: {count}. Miestnosti: {rooms} z {total}."
                 },
                 "room": {
-                    "nothing": "V {area} netreba nič pozrieť.",
+                    "nothing": "V oblasti {area} netreba nič pozrieť.",
                     "summary": "Zariadenia, ktoré treba pozrieť: {count} z {total}.",
                     "devices": "Zariadenia",
                     "owner": "Patrí sem: týka sa niečoho v tejto miestnosti.",
@@ -10734,7 +10734,7 @@
                 "more_below": "Ďalšie nižšie: {count}",
                 "more_right": "Ďalšie vpravo: {count}",
                 "list": {
-                    "on_floor": "Na {floor}.",
+                    "on_floor": "Na poschodí {floor}.",
                     "fine": "Všetko v poriadku: {rooms}."
                 }
             },
@@ -10822,8 +10822,8 @@
                 "intro": "Každé spojenie, ktoré poznám: od každého zariadenia k tomu, s ktorým komunikuje, alebo k jeho hubu, keď nepoznám skoky medzi nimi.",
                 "line": {
                     "group": "Každá čiara, jedna po druhej. Šípky prechádzajú z čiary na čiaru. Escape pustí vybranú čiaru a potom sa vráti na obrázok.",
-                    "title": "{from} do {to}",
-                    "over": "Cez {network}.",
+                    "title": "{from} → {to}",
+                    "over": "Cez sieť {network}.",
                     "over_other": "Cez sieť, pri ktorej poznám len hub.",
                     "by_cable": "Káblom.",
                     "strength": {
@@ -10851,7 +10851,7 @@
                     "folded_unsaid": "Aspoň jedno zariadenie na tejto čiare nie je dosiahnuté. Odtiaľto neviem povedať, ktoré, ani kto to hovorí.",
                     "folded_floor": "Ich vlastné poschodie ukazuje vlastnú čiaru každého zariadenia.",
                     "folded_home": "Celý domov ukazuje vlastnú čiaru každého zariadenia.",
-                    "tried": "Nedosiahnuté: správa pre {device} nedorazila.",
+                    "tried": "Nedosiahnuté: správa pre zariadenie {device} nedorazila.",
                     "here": "Čiara {index} z {count} tu. Vyber znova pre ďalšiu.",
                     "here_last": "Čiara {index} z {count} tu. Vyber znova a pustíš ju.",
                     "let_go": "Pustiť"
@@ -10913,12 +10913,12 @@
                     "link_unnamed": "{device} sotva dosiahne ďalší krok domov.",
                     "link_home": "{device} sotva dosiahne Home Assistant.",
                     "link_home_none": "{device} takmer nedosiahne Home Assistant.",
-                    "passes": "Na ceste domov ide {device} cez {via}, ktoré sotva dosiahne {to}.",
-                    "passes_none": "Na ceste domov ide {device} cez {via}, ktoré takmer nedosiahne {to}.",
-                    "passes_home": "Na ceste domov ide {device} cez {via}, ktoré sotva dosiahne Home Assistant.",
-                    "passes_home_none": "Na ceste domov ide {device} cez {via}, ktoré takmer nedosiahne Home Assistant.",
-                    "passes_unnamed": "Na ceste domov ide {device} cez {via}, ktoré sotva dosiahne ďalší krok.",
-                    "passes_unnamed_none": "Na ceste domov ide {device} cez {via}, ktoré takmer nedosiahne ďalší krok.",
+                    "passes": "Na ceste domov ide {device} cez zariadenie {via}, ktoré sotva dosiahne {to}.",
+                    "passes_none": "Na ceste domov ide {device} cez zariadenie {via}, ktoré takmer nedosiahne {to}.",
+                    "passes_home": "Na ceste domov ide {device} cez zariadenie {via}, ktoré sotva dosiahne Home Assistant.",
+                    "passes_home_none": "Na ceste domov ide {device} cez zariadenie {via}, ktoré takmer nedosiahne Home Assistant.",
+                    "passes_unnamed": "Na ceste domov ide {device} cez zariadenie {via}, ktoré sotva dosiahne ďalší krok.",
+                    "passes_unnamed_none": "Na ceste domov ide {device} cez zariadenie {via}, ktoré takmer nedosiahne ďalší krok.",
                     "signal": "Home Assistant {device} sotva počuje.",
                     "signal_none": "Home Assistant {device} takmer nepočuje.",
                     "signal_wifi": "{device} sotva počuje svoj prístupový bod.",
@@ -10926,8 +10926,8 @@
                     "signal_between": "Signál medzi {by} a {device} je slabý.",
                     "signal_between_none": "Signál medzi {by} a {device} je príliš slabý, aby sa naň dalo spoľahnúť.",
                     "status_one_way": "{by} počuje {device}, ale {device} ho nepočuje naspäť.",
-                    "tried_at": "Posledná správa od {device} sa tam nedostala. Prerušila sa pri {at}.",
-                    "tried_unknown": "Posledná správa od {device} sa tam nedostala. Nikto nehovorí, kde sa prerušila.",
+                    "tried_at": "Posledná správa od zariadenia {device} sa tam nedostala. Prerušila sa pri zariadení {at}.",
+                    "tried_unknown": "Posledná správa od zariadenia {device} sa tam nedostala. Nikto nehovorí, kde sa prerušila.",
                     "in_area": "V oblasti {area}.",
                     "no_room": "Zatiaľ v žiadnej miestnosti.",
                     "network": "{network}."
@@ -10947,8 +10947,8 @@
                     "label": "{floor} a ako sa jeho zariadenia dostanú k Home Assistant",
                     "lead": "Zariadenia: {devices}. Siete: {networks}.",
                     "lead_on_floor": "{floor}. Zariadenia: {devices}. Siete: {networks}.",
-                    "in_room": "{device} v {room}",
-                    "way": "{from} do {to}",
+                    "in_room": "{device} v miestnosti {room}",
+                    "way": "{from} → {to}",
                     "leaves": "Opúšťa túto miestnosť",
                     "comes_in": "Prichádza",
                     "weak": "Slabé v tejto miestnosti",
@@ -10980,7 +10980,7 @@
                     "upstairs": "vyššie",
                     "downstairs": "nižšie",
                     "crossing": "Zariadenia, ktorých cesta domov prechádza týmto poschodím: {count}.",
-                    "through": "Cez {device}: {count}.",
+                    "through": "Cez zariadenie {device}: {count}.",
                     "lines_there": "Čiary tu sa spájajú so zariadeniami tam.",
                     "not_on_floor": "Nie je na poschodí",
                     "node_home": "Kde sa {network} dostane k Home Assistant. Nemá zariadenie v Home Assistant, takže mu nemôžem dať miestnosť.",
@@ -11037,7 +11037,7 @@
                     "measured_missing_today": "Merané: {measured} z {devices}, dnes bez štatistík: {count}",
                     "nothing": "Nič tu nemeria",
                     "not_added_up": "Nesčítané",
-                    "not_counted": "Nie je na tvojom energetickom dashboarde",
+                    "not_counted": "Nie je v tvojom ovládacom paneli Energia",
                     "missing_now_one": "Merač nie je dosiahnuteľný",
                     "missing_now_many": "Nedosiahnuteľné merače: {count}",
                     "missing_today_one": "Merač dnes nemá štatistiky",
@@ -11086,13 +11086,13 @@
                     "from_battery_out": "Dodáva výkon.",
                     "from_battery_in": "Nabíja sa.",
                     "from_home": "Čo hovorí tvoj domáci merač.",
-                    "from_missing": "Teraz bez čísla. Počíta sa ako 0, ako to robí energetický dashboard.",
-                    "missing_today": "Dnes zatiaľ bez štatistík: {names}. Počíta sa ako 0, ako to robí energetický dashboard.",
+                    "from_missing": "Teraz bez čísla. Počíta sa ako 0, ako to robí ovládací panel Energia.",
+                    "missing_today": "Dnes zatiaľ bez štatistík: {names}. Počíta sa ako 0, ako to robí ovládací panel Energia.",
                     "most_now": "Práve spotrebúva najviac",
                     "most_today": "Dnes spotreboval najviac",
                     "most_in": "{device}, {area}",
                     "most_at_least": "aspoň {value}",
-                    "not_counted_title": "Nie je na tvojom energetickom dashboarde",
+                    "not_counted_title": "Nie je v tvojom ovládacom paneli Energia",
                     "not_counted_now": "Senzory výkonu: {count}. Miestnosti: {rooms}.",
                     "not_counted_today": "Senzory energie: {count}. Miestnosti: {rooms}.",
                     "not_counted_text": "Ukazujem ich v ich miestnosti a do týchto čísel ich nezapočítavam.",
@@ -11140,7 +11140,7 @@
                         "counted": "Merané a počítané",
                         "part_of": "Súčasť {meter}, merača v oblasti {area}",
                         "sources": "Odkiaľ prichádza tvoja energia",
-                        "not_counted": "Nie je na tvojom energetickom dashboarde",
+                        "not_counted": "Nie je v tvojom ovládacom paneli Energia",
                         "nothing": "Nič nemeria"
                     },
                     "group_label": "{group}: {count}",
@@ -11149,8 +11149,8 @@
                         "unknown_now": "teraz bez čísla",
                         "unknown_today": "dnes bez štatistík",
                         "energy_only": "meria len energiu",
-                        "power_not_counted": "jeho výkon nie je na energetickom dashboarde",
-                        "not_counted": "nie je na energetickom dashboarde",
+                        "power_not_counted": "jeho výkon nie je v ovládacom paneli Energia",
+                        "not_counted": "nie je v ovládacom paneli Energia",
                         "nothing": "nič nemeria",
                         "source": "odkiaľ prichádza energia",
                         "source_taking": "práve odoberá energiu",
@@ -11168,8 +11168,8 @@
                         "unknown_now": "Jeden jeho merač teraz nemá číslo.",
                         "unknown_today": "Jeden jeho merač dnes nemá štatistiky.",
                         "energy_only": "Meria len energiu, nie výkon.",
-                        "power_not_counted": "Jeho energia je na energetickom dashboarde, jeho výkon nie: ukazujem, čo meria, a nič z toho nesčítavam.",
-                        "not_counted": "Nie je na energetickom dashboarde: nesčítavam ho.",
+                        "power_not_counted": "Jeho energia je v ovládacom paneli Energia, jeho výkon nie: ukazujem, čo meria, a nič z toho nesčítavam.",
+                        "not_counted": "Nie je v ovládacom paneli Energia: nesčítavam ho.",
                         "nothing": "Nič nemeria.",
                         "source": "Odkiaľ prichádza tvoja energia: nikdy nie je súčasťou miestnosti.",
                         "source_home": "Meria, čo spotrebuje celý domov: nikdy nie je súčasťou miestnosti.",
@@ -11179,13 +11179,13 @@
                         "counted": "Merané",
                         "counted_text": "a počítané",
                         "not_counted": "Merané",
-                        "not_counted_text": "nie je na energetickom dashboarde",
+                        "not_counted_text": "nie je v ovládacom paneli Energia",
                         "missing_now": "Teraz bez čísla",
                         "missing_today": "Dnes bez štatistík",
                         "nothing": "Nič nemeria"
                     },
                     "side": {
-                        "devices": "Zariadenia: {devices}. Na tvojom energetickom dashboarde: {counted}.",
+                        "devices": "Zariadenia: {devices}. V tvojom ovládacom paneli Energia: {counted}.",
                         "now": "teraz",
                         "so_far": "zatiaľ dnes",
                         "say_most_now": "{device} tu práve spotrebúva najviac.",
@@ -11194,7 +11194,7 @@
                         "say_off_today": "Nič tu dnes nespotrebovalo energiu, pokiaľ viem prečítať.",
                         "say_nothing_now": "Nič tu nemeria svoj výkon, takže neviem povedať, čo táto miestnosť práve spotrebúva.",
                         "say_nothing_today": "Nič tu nemeria svoju energiu, takže neviem povedať, čo táto miestnosť dnes spotrebovala.",
-                        "say_not_counted": "Čo tu meria, nie je na tvojom energetickom dashboarde, takže nič z toho nesčítavam.",
+                        "say_not_counted": "Čo tu meria, nie je v tvojom ovládacom paneli Energia, takže nič z toho nesčítavam.",
                         "say_not_set_up": "Ukazujem, čo tu meria. Kým tvoje nastavenia energie nepovedia, čo sa počíta, nič nesčítam.",
                         "say_at_least_now": "Časť z toho teraz nemá číslo, takže hovorím aspoň.",
                         "say_at_least_today": "Časť z toho dnes nemá štatistiky, takže hovorím aspoň.",
@@ -11205,13 +11205,13 @@
                         "say_part_unknown_now": "Časť z {meters} teraz nemá číslo, takže hovorím aspoň.",
                         "say_part_unknown_today": "Časť z {meters} dnes nemá štatistiky, takže hovorím aspoň.",
                         "measured": "Merané",
-                        "not_counted_title": "Nie je na tvojom energetickom dashboarde",
+                        "not_counted_title": "Nie je v tvojom ovládacom paneli Energia",
                         "row_now": "teraz {value}",
                         "row_today": "dnes {value}",
                         "row_at_least_now": "teraz aspoň {value}",
                         "row_at_least_today": "dnes aspoň {value}",
-                        "not_in": "Nie je v {value}: energetický dashboard to nepočíta.",
-                        "not_in_room": "Energetický dashboard to nepočíta.",
+                        "not_in": "Nie je v {value}: ovládací panel Energia to nepočíta.",
+                        "not_in_room": "Ovládací panel Energia to nepočíta.",
                         "settings": "Otvoriť nastavenia energie",
                         "once_title": "Počítané raz.",
                         "once_inside_one": "{parts} je súčasťou {parent}, merača v oblasti {area}. Počítam ho tu a v oblasti {area} len zvyšok toho merača.",
@@ -11277,7 +11277,7 @@
                         "cannot_tell": "Zatiaľ to neviem povedať. {reason}",
                         "cannot_tell_count": "Merače tu zatiaľ bez čísla: {count}.",
                         "nothing_on": "Nič nie je vždy zapnuté",
-                        "not_counted": "Nie je na tvojom energetickom dashboarde",
+                        "not_counted": "Nie je v tvojom ovládacom paneli Energia",
                         "label_value": "Vždy zapnuté: {value}",
                         "line_part_missing": "{kwh}, chýba časť"
                     },
@@ -11307,7 +11307,7 @@
                         "say_most_meant": "Najväčší tu je {device}, s {watts}. Povedal si mi, že má byť zapnutý.",
                         "say_zero": "Nič tu nie je vždy zapnuté, pokiaľ viem prečítať.",
                         "say_value": "Táto miestnosť nikdy neklesne pod {watts}, vo dne i v noci.",
-                        "say_nothing": "Nič tu nie je na tvojom energetickom dashboarde, takže neviem povedať, čo je vždy zapnuté.",
+                        "say_nothing": "Nič tu nie je v tvojom ovládacom paneli Energia, takže neviem povedať, čo je vždy zapnuté.",
                         "say_unknown": "Zatiaľ neviem povedať, pod čo táto miestnosť nikdy neklesne. {reason}",
                         "tile_value": "{watts} vždy zapnuté",
                         "tile_meant": "má byť zapnuté",
@@ -11357,15 +11357,15 @@
                     "dashboards_text": "{names}.",
                     "drawn_text": "Home Assistant ich vypĺňa sám, keď sa otvoria: {names}.",
                     "count_title": "Čo počítam.",
-                    "count_text": "Automatizácia, skript, scéna, skupina, pomocník, šablóna alebo nástenka, ktorá uvádza jednu z entít zariadenia, alebo sa k nemu dostane cez jeho oblasť, poschodie alebo štítok. Automatizácie a skripty sa počítajú aj vtedy, keď uvádzajú samotné zariadenie. Entita šablóny z YAML sa počíta iba cez oblasti, poschodia a štítky, ktoré uvádza. Iba ukazujem. Nič tu nič neodstraňuje.",
+                    "count_text": "Automatizácia, skript, scéna, skupina, pomocník, šablóna alebo ovládací panel, ktorý uvádza jednu z entít zariadenia, alebo sa k nemu dostane cez jeho oblasť, poschodie alebo štítok. Automatizácie a skripty sa počítajú aj vtedy, keď uvádzajú samotné zariadenie. Entita šablóny z YAML sa počíta iba cez oblasti, poschodia a štítky, ktoré uvádza. Iba ukazujem. Nič tu nič neodstraňuje.",
                     "count_behind": "Pri hube započítavam zvlášť miesta, ktoré uvádzajú zariadenie za ním v jeho vlastnej sieti, alebo jednu z jeho entít. Nikdy nie cez miestnosť alebo štítok.",
                     "nowhere_count": "Zariadenia: {count}",
                     "nowhere_behind": "Z toho huby nájdené cez to, čo je za nimi: {count}",
                     "unsure": "Nie som si istý: {count}",
                     "not_loaded": "Nepodarilo sa prečítať: {count}",
                     "disabled": "Zakázané automatizácie a skripty: {count}",
-                    "dashboards": "Nástenky, ktoré sa nenačítali: {count}",
-                    "drawn": "Nástenky, ktoré Home Assistant kreslí sám: {count}"
+                    "dashboards": "Ovládacie panely, ktoré sa nenačítali: {count}",
+                    "drawn": "Ovládacie panely, ktoré Home Assistant kreslí sám: {count}"
                 },
                 "floor": {
                     "open": "{floor}: čo používa jeho zariadenia",
@@ -11418,7 +11418,7 @@
                     "group": "skupiny: {count}",
                     "helper": "pomocníci: {count}",
                     "template": "šablóny: {count}",
-                    "dashboard": "nástenky: {count}"
+                    "dashboard": "ovládacie panely: {count}"
                 },
                 "kind_names": {
                     "automation": "Automatizácie",
@@ -11427,7 +11427,7 @@
                     "group": "Skupiny",
                     "helper": "Pomocníci",
                     "template": "Šablóny",
-                    "dashboard": "Nástenky"
+                    "dashboard": "Ovládacie panely"
                 },
                 "named": {
                     "automation": "{name} (automatizácia)",
@@ -11436,7 +11436,7 @@
                     "group": "{name} (skupina)",
                     "helper": "{name} (pomocník)",
                     "template": "{name} (šablóna)",
-                    "dashboard": "{name} (nástenka)"
+                    "dashboard": "{name} (ovládací panel)"
                 },
                 "device": {
                     "canvas_label": "{device} a čo ho používa",
@@ -11476,7 +11476,7 @@
                         "group": "Skupina",
                         "helper": "Pomocník",
                         "template": "Šablóna",
-                        "dashboard": "Nástenka"
+                        "dashboard": "Ovládací panel"
                     },
                     "how": {
                         "entities": "uvádza {names}",
@@ -11519,9 +11519,9 @@
                         "disabled": "Je zakázané. Toto sa oň dnes opiera, podľa toho, čo dokážem prečítať."
                     },
                     "canvas_label": "{device} a čo sa oň opiera",
-                    "list_label": "Čo sa opiera o {device}",
+                    "list_label": "Čo sa opiera o zariadenie {device}",
                     "behind_title": "Za ním: {count}",
-                    "behind_text": "Ich cesta domov končí pri {device}.",
+                    "behind_text": "Ich cesta domov končí pri zariadení {device}.",
                     "floor_line": "{floor}: {count}",
                     "no_floor": "Nie na poschodí",
                     "no_room": "Zatiaľ bez miestnosti",
@@ -11542,7 +11542,7 @@
                         },
                         "shows": {
                             "title": "Ukazujú niektoré z nich: {count}",
-                            "text": "Nástenky s kartou pre niečo za ním."
+                            "text": "Ovládacie panely s kartou pre niečo za ním."
                         },
                         "builds": {
                             "title": "Stavajú na niektorých z nich: {count}",
@@ -11573,12 +11573,12 @@
                     "shows_behind": "Ukazuje z toho, čo je za ním: {count}.",
                     "nothing": "O to, čo je za ním, sa neopiera nič, čo dokážem prečítať.",
                     "say": {
-                        "few": "Niekoľko zariadení tvojej domácnosti hovorí cez {device}.",
-                        "part": "Časť tvojej domácnosti hovorí cez {device}.",
-                        "quarter": "Asi štvrtina tvojej domácnosti hovorí cez {device}.",
-                        "third": "Asi tretina tvojej domácnosti hovorí cez {device}.",
-                        "half": "Asi polovica tvojej domácnosti hovorí cez {device}.",
-                        "most": "Väčšina tvojej domácnosti hovorí cez {device}."
+                        "few": "Niekoľko zariadení tvojej domácnosti hovorí cez zariadenie {device}.",
+                        "part": "Časť tvojej domácnosti hovorí cez zariadenie {device}.",
+                        "quarter": "Asi štvrtina tvojej domácnosti hovorí cez zariadenie {device}.",
+                        "third": "Asi tretina tvojej domácnosti hovorí cez zariadenie {device}.",
+                        "half": "Asi polovica tvojej domácnosti hovorí cez zariadenie {device}.",
+                        "most": "Väčšina tvojej domácnosti hovorí cez zariadenie {device}."
                     },
                     "places": "Miesta, ktoré sa oň opierajú: {count}.",
                     "quiet_title": "Stíchne spolu s ním",
@@ -11590,7 +11590,7 @@
                     "not_behind_network": "Sieť. Zariadenia: {count}.",
                     "not_behind_unnamed": "Sieť bez názvu",
                     "how_title": "Ako počítam.",
-                    "how": "Zariadenie je za {device}, keď jeho cesta domov končí tam. Miesto sa oň opiera, keď uvádza jedno z tých zariadení. Iba ukazujem: nič tu nemení tvoju domácnosť."
+                    "how": "Zariadenie je za zariadením {device}, keď jeho cesta domov končí tam. Miesto sa oň opiera, keď uvádza jedno z tých zariadení. Iba ukazujem: nič tu nemení tvoju domácnosť."
                 },
                 "place": {
                     "kind": {
@@ -11654,13 +11654,13 @@
                     "say": {
                         "nothing": "Nedotýka sa ničoho, čo by som vedel pomenovať.",
                         "no_hub": "Nič, čoho sa dotýka, nehovorí cez hub.",
-                        "few": "Niekoľko zariadení, ktorých sa dotýka, hovorí cez {device}.",
-                        "part": "Časť toho, čoho sa dotýka, hovorí cez {device}.",
-                        "quarter": "Asi štvrtina toho, čoho sa dotýka, hovorí cez {device}.",
-                        "third": "Asi tretina toho, čoho sa dotýka, hovorí cez {device}.",
-                        "half": "Asi polovica toho, čoho sa dotýka, hovorí cez {device}.",
-                        "most": "Väčšina toho, čoho sa dotýka, hovorí cez {device}.",
-                        "all": "Každé zariadenie, ktorého sa dotýka, hovorí cez {device}."
+                        "few": "Niekoľko zariadení, ktorých sa dotýka, hovorí cez zariadenie {device}.",
+                        "part": "Časť toho, čoho sa dotýka, hovorí cez zariadenie {device}.",
+                        "quarter": "Asi štvrtina toho, čoho sa dotýka, hovorí cez zariadenie {device}.",
+                        "third": "Asi tretina toho, čoho sa dotýka, hovorí cez zariadenie {device}.",
+                        "half": "Asi polovica toho, čoho sa dotýka, hovorí cez zariadenie {device}.",
+                        "most": "Väčšina toho, čoho sa dotýka, hovorí cez zariadenie {device}.",
+                        "all": "Každé zariadenie, ktorého sa dotýka, hovorí cez zariadenie {device}."
                     },
                     "more_right": "Ďalšie vpravo: {count}",
                     "how_title": "Ako to čítam.",
@@ -11688,16 +11688,16 @@
             "large": "Koncept je príliš veľký na to, aby sa sem dal poslať. Toto je posledná verzia, ktorá sa zmestí.",
             "waiting": "YAML sa vo VS Code zmenil. Uvidíš to tu, keď zatvoríš, čo je otvorené.",
             "none_away": "VS Code tu neukazuje žiadny koncept. Otvor náhľad z VS Code a prihlás sa tu rovnakým účtom ako tam.",
-            "none_mistake": "V YAML je chyba. Keď sa opraví, nástenka sa objaví tu.",
-            "none_undrawn": "Nástenku sa nepodarilo vykresliť. Keď sa YAML zmení, Spook to skúsi znova.",
+            "none_mistake": "V YAML je chyba. Keď sa opraví, ovládací panel sa objaví tu.",
+            "none_undrawn": "Ovládací panel sa nepodarilo vykresliť. Keď sa YAML zmení, Spook to skúsi znova.",
             "none_large": "Koncept je príliš veľký na to, aby sa sem dal poslať.",
             "elsewhere": "Tento koncept je otvorený na inej karte.",
             "end_closed": "Tento koncept je vo VS Code zatvorený. Túto kartu môžeš zavrieť.",
             "end_home": "VS Code už nie je pripojený k tejto domácnosti. Túto kartu môžeš zavrieť.",
-            "end_rights": "Koncept môže vidieť iba administrátor a tým už nie si. Túto kartu môžeš zavrieť.",
+            "end_rights": "Koncept môže vidieť iba správca a tým už nie si. Túto kartu môžeš zavrieť.",
             "end_unsupported": "Spook nevie, ako v tejto verzii Home Assistant koncept zobraziť. VS Code ukazuje jeho náčrt.",
             "only_looking": "Náhľad konceptu v tvojej domácnosti nič nemení.",
-            "stays": "Náhľad zostáva na tejto nástenke.",
+            "stays": "Náhľad zostáva v tomto ovládacom paneli.",
             "part_include": "Zapísané v inom súbore",
             "part_held": "Zatiaľ sa nezobrazuje",
             "refused_elsewhere": "Nezmenené. Toto je zapísané v inom súbore alebo sa používa na viacerých miestach. Zmeň to tam.",
