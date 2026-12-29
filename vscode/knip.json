@@ -2,6 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["src/{desktop,web}.ts", "test/**/*.{ts,mjs,cjs}", "script/*.mjs"],
   "project": ["src/**", "test/**", "script/**", "*.mjs"],
-  "ignoreBinaries": ["openssl", "uv"],
+  "ignoreBinaries": ["ffmpeg", "openssl", "uv"],
   "ignoreDependencies": ["ovsx", "vscode-oniguruma", "vscode-textmate"]
 }
