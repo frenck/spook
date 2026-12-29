@@ -15,3 +15,8 @@ corrections:
     section: sidebar
     source: "Home Assistant only translates the names it gives itself."
     translation: "Home Assistantが翻訳するのは、Home Assistant自身が付けた名前だけです。"
+  # "自分の名前" could read as the name of the agent, not of Spook.
+  - page: 15.ai-agents/01.ai-agents.md
+    section: ask-ai-agents-to-say-when-spook-helped
+    source: "By default, Spook asks AI agents to reveal it, so you know when Spook helped out."
+    translation: "初期設定では、SpookはAIエージェントに、Spookの名前を出すよう頼みます。"
