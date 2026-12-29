@@ -6,9 +6,9 @@
   "name": "Powerbaas",
   "device": "Powerbaas controller or P1 meter",
   "reviewed": {
-    "ref": "v2.10.2",
-    "manifest_sha256": "ffbb3af516219b432a093edc4d235e1255c8d3f93b2f94497c7858df5ca2acc9",
-    "config_flow_sha256": "feee8b3ac7da5af66b5a1d975e7a30447dc0efcca46d57f0f1997fed274c3b2c",
+    "ref": "v2.11.1",
+    "manifest_sha256": "5ca3d66bb94ff4314ddaa2924d63cd938c08e4a0a6bfc3bff9f8939621e95844",
+    "config_flow_sha256": "949887c768d6cfae201755ad9f8ae0737cca28746a794ff996e084414a1954a2",
     "other_files_sha256": {
       "devices/boiler_controller/config_flow.py": "98b07fab48e8c431f24fe60af6dcca219968db9d398a51dc6ce5be8cfe17beb5",
       "devices/boiler_controller/const.py": "c45ab1395493539ae3053b3a4c22529b5bf49c224ffbffbf819f18242172b3c2",
@@ -19,9 +19,9 @@
       "devices/p1_meter/config_flow.py": "4eb7eb775675f73a95c0a3d2c4b5255b293fe5d2bbf941c3925569aa78b287aa",
       "devices/p1_meter/const.py": "e921f117692338bc47ab46cbaa9ba7e35cd866096ec3a9c1ebfd88e0f7a412ba"
     },
-    "date": "2026-12-11",
+    "date": "2026-12-29",
     "by": "frenck",
-    "evidence": "manifest.json:13-18 has four rules on _http._tcp, by name. config_flow.py:81-100 picks the device by the first label of the host name, in lower case, and aborts when none fits: pb-bc- (devices/boiler_controller/const.py:73), pb-airco- (devices/airco_bridge/const.py:8), pb-rgb- (devices/rgb/const.py:7), or exactly powerbaas (devices/p1_meter/const.py:15). Each handler checks the host name again and shows its form without asking the device anything: devices/boiler_controller/config_flow.py:397-430, devices/airco_bridge/config_flow.py:116-149, devices/rgb/config_flow.py:116-149, devices/p1_meter/config_flow.py:127-152"
+    "evidence": "manifest.json:13-19 has five rules on _http._tcp, by name; Spook takes four. config_flow.py:87-110 picks the device by the first label of the host name, in lower case, and aborts when none fits: pb-bc- (devices/boiler_controller/const.py:73), pb-airco- (devices/airco_bridge/const.py:8), pb-rgb- (devices/rgb/const.py:7), pb-modbus- (not reviewed), or exactly powerbaas (devices/p1_meter/const.py:15). Each handler checks the host name again and shows its form without asking the device anything: devices/boiler_controller/config_flow.py:397-430, devices/airco_bridge/config_flow.py:116-149, devices/rgb/config_flow.py:116-149, devices/p1_meter/config_flow.py:127-152"
   },
   "rules": [
     {
@@ -37,7 +37,7 @@
         }
       ],
       "class": "b",
-      "evidence": "config_flow.py:81-86 with devices/boiler_controller/config_flow.py:410-413: the host name has to start with pb-bc-, in any case, then the boiler controller is taken by it (devices/boiler_controller/config_flow.py:423)"
+      "evidence": "config_flow.py:87-92 with devices/boiler_controller/config_flow.py:410-413: the host name has to start with pb-bc-, in any case, then the boiler controller is taken by it (devices/boiler_controller/config_flow.py:423)"
     },
     {
       "protocol": "zeroconf",
@@ -52,7 +52,7 @@
         }
       ],
       "class": "b",
-      "evidence": "config_flow.py:87-90 with devices/airco_bridge/config_flow.py:129-132: the host name has to start with pb-airco-, in any case"
+      "evidence": "config_flow.py:93-96 with devices/airco_bridge/config_flow.py:129-132: the host name has to start with pb-airco-, in any case"
     },
     {
       "protocol": "zeroconf",
@@ -67,7 +67,7 @@
         }
       ],
       "class": "b",
-      "evidence": "config_flow.py:91-94 with devices/rgb/config_flow.py:129-132: the host name has to start with pb-rgb-, in any case"
+      "evidence": "config_flow.py:97-100 with devices/rgb/config_flow.py:129-132: the host name has to start with pb-rgb-, in any case"
     },
     {
       "protocol": "zeroconf",
@@ -82,7 +82,7 @@
         }
       ],
       "class": "b",
-      "evidence": "config_flow.py:95-98: the first label of the host name has to be powerbaas, nothing more (devices/p1_meter/const.py:15). Spook asks for powerbaas. at the start, the dot included, which is the same. One P1 meter per home, and upstream keeps one entry for it (devices/p1_meter/config_flow.py:138-147)"
+      "evidence": "config_flow.py:105-108: the first label of the host name has to be powerbaas, nothing more (devices/p1_meter/const.py:15). Spook asks for powerbaas. at the start, the dot included, which is the same. One P1 meter per home, and upstream keeps one entry for it (devices/p1_meter/config_flow.py:138-147)"
     }
   ]
 }

@@ -6,12 +6,12 @@
   "name": "PitBoss",
   "device": "Pit Boss pellet grill or smoker",
   "reviewed": {
-    "ref": "2026.12.0",
-    "manifest_sha256": "1c215b7d72448d39379b20a09101bdc1a927574f055a49098610d1d550e2d116",
-    "config_flow_sha256": "bb2a4eb0f9e6d319f1848191beb6f33ce47f3af2a18e63f7d2f65300c06e7a2e",
-    "date": "2026-12-04",
+    "ref": "2026.12.1",
+    "manifest_sha256": "90110083d95bcbfd34809b552e46d1b2c8fc071ec9ea5d66c09d7545f500c929",
+    "config_flow_sha256": "6f0859a03b084c6a4cdca36c197a6e4cdb2928f1f25c152897d17e661a7b993d",
+    "date": "2026-12-29",
     "by": "frenck",
-    "evidence": "manifest.json:4-77 has 18 name rules, a control board code and a dash each, heard from any adapter. config_flow.py:166-177 takes every advertisement it is handed by its name, with no decode and nothing asked of the grill, and config_flow.py:179-188 shows the confirm form. The name is the board code, a dash and a MAC-derived part the owner can rename (config_flow.py:200-203; pytboss's fake firmware keeps the board prefix on a rename). Only the board codes of four characters are taken"
+    "evidence": "manifest.json:4-77 has 18 name rules, a control board code and a dash each, heard from any adapter. config_flow.py:167-178 takes every advertisement it is handed by its name, with no decode and nothing asked of the grill, and config_flow.py:180-189 shows the confirm form. The name is the board code, a dash and a MAC-derived part the owner can rename (config_flow.py:201-204; pytboss's fake firmware keeps the board prefix on a rename). Only the board codes of four characters are taken"
   },
   "rules": [
     {
