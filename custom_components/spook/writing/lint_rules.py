@@ -731,15 +731,16 @@ def _numeric_state_never(draft: Draft) -> Iterator[Hit]:
 
 
 def _mode_setting_unused(draft: Draft) -> Iterator[Hit]:
-    """Find `max` and `max_exceeded` where the mode never reads them."""
+    """Find `max` where the mode never reads it.
+
+    A `max_exceeded` with the restart mode is never read either, but nobody
+    expects anything of it. The motion light blueprint that Home Assistant
+    brings has it, too.
+    """
     mode = draft.config.get("mode", "single")
 
     if "max" in draft.config and mode in ("single", "restart"):
         yield Hit("max", f"max with mode {mode}")
-
-    # A restart never refuses a run, so there is nothing to log.
-    if "max_exceeded" in draft.config and mode == "restart":
-        yield Hit("max_exceeded", "max_exceeded with mode restart")
 
 
 def _wait_without_timeout(draft: Draft) -> Iterator[Hit]:
@@ -1664,8 +1665,8 @@ RULES: tuple[Rule, ...] = (
         topic="modes",
         applies_to=_AUTOMATIONS_AND_SCRIPTS,
         says=(
-            "max only counts for the queued and parallel modes, and "
-            "max_exceeded never comes up with restart: the setting does nothing."
+            "max only counts for the queued and parallel modes. With another "
+            "mode, it does nothing."
         ),
         avoid="mode: single with max: 10",
         instead="Set max only with mode: queued or mode: parallel.",

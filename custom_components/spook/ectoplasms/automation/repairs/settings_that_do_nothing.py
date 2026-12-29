@@ -12,11 +12,10 @@ from . import AbstractSpookAutomationReferencesRepair
 class SpookRepair(LintRepairMixin, AbstractSpookAutomationReferencesRepair):
     """Spook repair tries to find settings in automations that do nothing.
 
-    A `max` with a mode that never counts runs, a `max_exceeded` with the
-    restart mode that never refuses one, a `continue_on_timeout` on a wait
-    without a timeout. Nothing breaks, but whoever wrote it expects
-    something to happen that never does. Its own repair, apart from the
-    parts that can never work, so it can be switched off on its own.
+    A `max` with a mode that never counts runs, or a `continue_on_timeout`
+    on a wait without a timeout. Nothing breaks, but whoever wrote it
+    expects something to happen that never does. Its own repair, apart from
+    the parts that can never work, so it can be switched off on its own.
     """
 
     domain = automation.DOMAIN

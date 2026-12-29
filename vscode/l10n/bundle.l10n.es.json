@@ -5701,7 +5701,7 @@
   "managed drafts": "borradores gestionados",
   "mapping": "mapa",
   "matching “{0}”": "coincidiendo con \"{0}\"",
-  "max only counts for the queued and parallel modes, and max_exceeded never comes up with restart: the setting does nothing.": "Usa max solo con queued o parallel. Con restart, max_exceeded no tiene efecto.",
+  "max only counts for the queued and parallel modes. With another mode, it does nothing.": "Usa max solo con queued o parallel. Con otro modo no tiene efecto.",
   "modes needs light, dark or both.": "modes requiere light, dark o ambos.",
   "modes takes light, dark or both, each with their variables.": "En modes usa light, dark o ambos, cada uno con sus variables.",
   "more addresses for one home": "varias direcciones para una casa",

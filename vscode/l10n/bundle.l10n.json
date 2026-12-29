@@ -5701,7 +5701,7 @@
   "managed drafts": "managed drafts",
   "mapping": "mapping",
   "matching “{0}”": "matching “{0}”",
-  "max only counts for the queued and parallel modes, and max_exceeded never comes up with restart: the setting does nothing.": "max only counts for the queued and parallel modes, and max_exceeded never comes up with restart: the setting does nothing.",
+  "max only counts for the queued and parallel modes. With another mode, it does nothing.": "max only counts for the queued and parallel modes. With another mode, it does nothing.",
   "modes needs light, dark or both.": "modes needs light, dark or both.",
   "modes takes light, dark or both, each with their variables.": "modes takes light, dark or both, each with their variables.",
   "more addresses for one home": "more addresses for one home",

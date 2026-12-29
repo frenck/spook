@@ -555,19 +555,18 @@
     },
     {
       "id": "settings-that-do-nothing",
-      "hash": "dcb9d08caa72f8f4",
-      "source": "89141d2fe91ee792",
+      "hash": "04f7b82e1d534240",
+      "source": "b803cc4f083fc2bc",
       "glossary": {
         "blueprint": "progetto",
         "label": "etichetta",
         "repair": "riparazione",
-        "restart": "riavviare",
         "script": "script",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "unknown-template-functions",
