@@ -3646,7 +3646,7 @@ dev = [
     { name = "universal-silabs-flasher", specifier = "==1.3.0" },
     { name = "zha", specifier = "==2.5.2" },
     { name = "zha-quirks", specifier = "==2.5.1" },
-    { name = "zizmor", specifier = "==1.33.1" },
+    { name = "zizmor", specifier = "==1.34.0" },
     { name = "zwave-js-server-python", specifier = "==0.75.0" },
 ]
 
@@ -4350,21 +4350,21 @@ wheels = [
 
 [[package]]
 name = "zizmor"
-version = "1.33.1"
+version = "1.34.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/3d/70/a269633902781427600109dbf311a30d789d22a2f63d7a1731bfe87d2b22/zizmor-1.33.1.tar.gz", hash = "sha256:d4ec8974b3cbd6e997ceac7cd788b0d49392d1683bb509cd4a897fcccf79c71a", size = 611913, upload-time = "2026-11-22T22:27:13.979Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ae/18/75adf0d0cdac0a5da34913372ab72f74054694205a93cc9bf21ff76db59e/zizmor-1.34.0.tar.gz", hash = "sha256:cd9d69cc089fc552b48ac10fc3a9d699cb7ddca908bb801137fc063ff8557b4b", size = 620368, upload-time = "2026-12-29T20:03:30.604Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0d/54/697841064465eefacbbb425a364dc008a4e4ac4d96ced7b704d4a2932d06/zizmor-1.33.1-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:f4458e4d845075a2238aee01874d1fbab4e4ba3983d844415dcb4f7bcd61ee08", size = 10312498, upload-time = "2026-11-22T22:26:50.619Z" },
-    { url = "https://files.pythonhosted.org/packages/e1/fa/6e0fe9169c5675614767b120a0d34f42c30f7858beb3b2121d9fd798275d/zizmor-1.33.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:eaaeb5c4c4947fe4a29d69e90f45cd31bd68a7cb99f3171e4d32199761cb8aba", size = 9933389, upload-time = "2026-11-22T22:26:53.042Z" },
-    { url = "https://files.pythonhosted.org/packages/9f/34/17f1f41e41c9ca5a2f8e9f9b33a9f439d2838a339cf774ded871e69197b1/zizmor-1.33.1-py3-none-manylinux_2_24_aarch64.whl", hash = "sha256:0927b0f2f86d67a98444ae7fe2529963e29ffc3acff73e588f479f33361c926c", size = 10172250, upload-time = "2026-11-22T22:26:55.105Z" },
-    { url = "https://files.pythonhosted.org/packages/c1/4a/fd81a948f60a95dd9defb8fba032e6593010025ee49d15d4e19fa9414fa3/zizmor-1.33.1-py3-none-manylinux_2_28_armv7l.whl", hash = "sha256:807b7f8b86fe23ad6431f1663c37f707467f3996887c6cf91dfc378621a89fa0", size = 9769416, upload-time = "2026-11-22T22:26:56.994Z" },
-    { url = "https://files.pythonhosted.org/packages/49/bf/89961bcb9034e7c25af39f6e9d65d37eff9314b49034c2e2bb70ae42d818/zizmor-1.33.1-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151", size = 10623554, upload-time = "2026-11-22T22:26:59.065Z" },
-    { url = "https://files.pythonhosted.org/packages/d6/20/2f658100b457113e61851df63f736531e62a2803cb7a1bb271a1239e6430/zizmor-1.33.1-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:3ed1dba4e9bbe590515a35359abbbe926c9cbd5f5fe52eb2f7e791250bdc536f", size = 10184773, upload-time = "2026-11-22T22:27:01.341Z" },
-    { url = "https://files.pythonhosted.org/packages/df/62/3003fd15f3fa44f6b05014b74a3e16e84d9aa430b91580ecfe2652123abd/zizmor-1.33.1-py3-none-musllinux_1_2_armv7l.whl", hash = "sha256:e31d5e0950fbbabd7b499a63950f10565c30c50ca8a1937a1121f547e2ce3c94", size = 9741213, upload-time = "2026-11-22T22:27:03.27Z" },
-    { url = "https://files.pythonhosted.org/packages/da/a7/de6527426732bf3bb701fdbddb31e124dec00b861b98a9f5d39d0c735c9a/zizmor-1.33.1-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:05d49c0ba1ba20531b1abe24d839dac3a6d5600d81944547015195d7cfccf336", size = 10719283, upload-time = "2026-11-22T22:27:05.311Z" },
-    { url = "https://files.pythonhosted.org/packages/3b/10/a0c765a7ceaa47a801863e98ce5ef611b0bd053fc42b1eb43659b4d930c1/zizmor-1.33.1-py3-none-win32.whl", hash = "sha256:17d3f0f563943493711cd94312ac5ba9ade0bd97d21a91c5d3a617a43cae5c78", size = 8862311, upload-time = "2026-11-22T22:27:08.335Z" },
-    { url = "https://files.pythonhosted.org/packages/35/ee/24f1d8f12ea4df22658978dfbe3d6cdfb01b5420f17a56c1735130f6342f/zizmor-1.33.1-py3-none-win_amd64.whl", hash = "sha256:1ebbb1111f5d98e6d0a3643afed1d808f880c7b7cbe671b0d08f37a26f0b7b0b", size = 9996007, upload-time = "2026-11-22T22:27:10.168Z" },
-    { url = "https://files.pythonhosted.org/packages/43/be/ea9d911d4116244b828c12e330237d9244b305b7560ac82be81350cddfa0/zizmor-1.33.1-py3-none-win_arm64.whl", hash = "sha256:9ad301363e4f7df39d6924ed5b3aabf09958817ef891c740c26680b5f9656851", size = 9508760, upload-time = "2026-11-22T22:27:12.27Z" },
+    { url = "https://files.pythonhosted.org/packages/51/bb/593a9f8e118b8b9ddce6331719c04e2e145bedfce308fdc543df86f302f3/zizmor-1.34.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:7c367b1a609b78ff72cc824c01cbd90042e893302babf6bd58f9dc701b49ddcd", size = 10230430, upload-time = "2026-12-29T20:03:11.235Z" },
+    { url = "https://files.pythonhosted.org/packages/11/22/8748df101689a90f7af4894eac76620a0a41baaef95d8786bb27f76f737e/zizmor-1.34.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:4b6acbbeebfcec4ef4d9b6b043fe851bded1b523b3b62fe54fc46c8fb29e30b5", size = 9875212, upload-time = "2026-12-29T20:03:13.139Z" },
+    { url = "https://files.pythonhosted.org/packages/96/91/c54feb3650c16d820142ab64910f8c60d1de8e3421e8df01ca92e9c990a6/zizmor-1.34.0-py3-none-manylinux_2_24_aarch64.whl", hash = "sha256:59fba6dcc0e2c6f13d57da518dafc58ea155d278bd8b7f94e354524988c97cfd", size = 10107756, upload-time = "2026-12-29T20:03:14.936Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/3f/8a0f3a61d02f0aea974615cf87a862fc0d6a19ebb660ec2e3ba8c39b90dc/zizmor-1.34.0-py3-none-manylinux_2_28_armv7l.whl", hash = "sha256:534e81661a4962e65c9e9c064cd3f3d94c776a4f9ca8a6e3241b80d93346c993", size = 9658899, upload-time = "2026-12-29T20:03:16.624Z" },
+    { url = "https://files.pythonhosted.org/packages/01/b6/cdf187f43f86d11135f0b6e18a3033cb8212d957ff0ba70293f7cc92412c/zizmor-1.34.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:e571bfa5d8d97da8c5979bd03a8748a3abb9a3aab029bb9e7411572e49537e10", size = 10547670, upload-time = "2026-12-29T20:03:18.272Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/53/a027ac651255320844b5cd845c8072b149370291b626d90166a3e31d5757/zizmor-1.34.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:db3e944aa8946bcfc703096c6e6456bd8cad538279bfa586c31b314ed26c7a85", size = 10108822, upload-time = "2026-12-29T20:03:20.19Z" },
+    { url = "https://files.pythonhosted.org/packages/80/9a/abe424da16f2a00465409981746b806662adb1b0b2ec6982a393b2c953b5/zizmor-1.34.0-py3-none-musllinux_1_2_armv7l.whl", hash = "sha256:b539fe9e6b1e36590b366d2638a8736fb2e0b8192b9e3d702e0d76fe43cd0719", size = 9635592, upload-time = "2026-12-29T20:03:22.075Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/f3/f8740baaf2d95be562f5ef61698c370234378b5af55d32ef38efd6354f34/zizmor-1.34.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:5cf1347d885a345438796554424d5a3cccf71e43047101ea613339d19debf942", size = 10647041, upload-time = "2026-12-29T20:03:23.83Z" },
+    { url = "https://files.pythonhosted.org/packages/90/1b/db84bf63e0162c4739d4f2d71d27b796f48f5b993b63c9589714a457ea64/zizmor-1.34.0-py3-none-win32.whl", hash = "sha256:b4a9f4e95a090973ede38b5bf489a75988bf992a05bbf925e39f57cd1ba6171b", size = 8799647, upload-time = "2026-12-29T20:03:25.593Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/2a/1b104370abd4592246e0ad3762ff1570a449e88596e8295971b27f8f9a13/zizmor-1.34.0-py3-none-win_amd64.whl", hash = "sha256:001d9efae3f39f81641296c10d2918c6efe7096db148427381799d8c6a634c4b", size = 9974202, upload-time = "2026-12-29T20:03:27.239Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/ee/2c5a1b0d80de317f1462bd827d6725f490367d0684f255c891af0b68dd34/zizmor-1.34.0-py3-none-win_arm64.whl", hash = "sha256:3708c819a93e54c130241e739f56f8e68679064528d6b2a9e5ccc7977d69d2b8", size = 9475433, upload-time = "2026-12-29T20:03:29.14Z" },
 ]
 
 [[package]]

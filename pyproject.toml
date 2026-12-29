@@ -189,7 +189,7 @@ dev = [
   "universal-silabs-flasher==1.3.0",  # Required by Home Assistant Hardware, which ZHA depends on
   "zha==2.5.2",  # Required by ZHA, which the zha tests set up
   "zha-quirks==2.5.1",  # Required by ZHA, which the zha tests set up
-  "zizmor==1.33.1",
+  "zizmor==1.34.0",
   "zwave-js-server-python==0.75.0",  # Required by Z-Wave JS, which the zwave_js tests set up
 ]
 
