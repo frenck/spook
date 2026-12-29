@@ -354,6 +354,27 @@ describe("the dialog", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
+  it("says where to change it in a home that does not take VS Code", async () => {
+    const fake = house();
+    fake.state.refuseHandoff = { code: "vscode_access_nowhere", message: "No" };
+    await opened(fake);
+
+    expect(outcome()).toContain("vscode.nowhere");
+    expect(inDialog("button")).toBeNull();
+  });
+
+  it("says so when the home stops taking VS Code while the dialog is open", async () => {
+    const fake = house();
+    fake.state.handoff = { ticket: TICKET, sessions: ["abcdef012345"] };
+    await opened(fake);
+    fake.state.refuseWebSend = { code: "vscode_access_nowhere", message: "No" };
+
+    inDialog('[data-window="abcdef012345"]')!.click();
+    await flushPromises();
+
+    expect(outcome()).toContain("vscode.nowhere");
+  });
+
   it("says so when Spook gives no ticket, and asks anew the next time", async () => {
     const fake = house();
     fake.state.refuseHandoff = { code: "not_found", message: "Gone" };

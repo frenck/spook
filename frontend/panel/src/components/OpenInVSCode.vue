@@ -14,6 +14,7 @@ import {
   type VSCodeApp,
   type VSCodeHandoff,
 } from "@spook/shared/vscode";
+import { isVSCodeNowhere } from "@spook/shared/websocket/command";
 import type { SpookSavedDocument } from "@spook/shared/websocket/editor-saved-documents";
 import { sendSpookHandoffToStudio } from "@spook/shared/websocket/editor-studio-send";
 import { sendSpookHandoff } from "@spook/shared/websocket/editor-web-send";
@@ -28,7 +29,12 @@ const props = defineProps<{
 }>();
 const open = defineModel<boolean>("open", { required: true });
 
-type Outcome = "sent" | "studio_sent" | "studio_waiting" | "error";
+type Outcome = "sent" | "studio_sent" | "studio_waiting" | "nowhere" | "error";
+
+// A home that takes VS Code from nowhere says so, and where to change it.
+// Trying again does not help there.
+const failed = (error: unknown): Outcome =>
+  isVSCodeNowhere(error) ? "nowhere" : "error";
 
 const hass = useHass();
 const t = useStrings();
@@ -59,9 +65,9 @@ watch(
       if (current === opening) {
         handoff.value = answer;
       }
-    } catch {
+    } catch (error) {
       if (current === opening) {
-        outcome.value = "error";
+        outcome.value = failed(error);
       }
     }
   },
@@ -110,8 +116,8 @@ const sendWith = async (
   let how = done;
   try {
     await send(ticket.ticket);
-  } catch {
-    how = "error";
+  } catch (error) {
+    how = failed(error);
   }
   if (current === opening) {
     outcome.value = how;
