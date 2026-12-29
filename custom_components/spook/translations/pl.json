@@ -3194,11 +3194,11 @@
             "title": "Schemat użyty w {automation} ma części, które nigdy nie zadziałają"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) ma ustawienia, które nic nie robią. Nic się nie psuje, ale nie robią tego, co zapowiadają.\n\n{found}\n\nCo oznacza każda linia:\n\n- `max` liczy się tylko z `mode: queued` lub `mode: parallel`.\n- `max_exceeded` nigdy nie ma znaczenia z `mode: restart`: w tym trybie żadne uruchomienie nie jest odrzucane.\n- `continue_on_timeout` liczy się tylko wtedy, gdy oczekiwanie ma `timeout`. Bez niego oczekiwanie nigdy nie przekracza limitu czasu.\n\n[Edytuj automatyzację]({edit}) i wybierz tryb, o który Ci chodziło, daj oczekiwaniu limit czasu albo usuń to ustawienie.\n\nTak ma być? Wyłącz to sprawdzenie na stronie Sprawdzenia. Sprawdzenie części, które nigdy nie zadziałają, pozostaje włączone.\n\nSpook 👻 Twój ziomek.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) ma ustawienia, które nic nie robią. Nic się nie psuje, ale nie robią tego, co zapowiadają.\n\n{found}\n\nCo oznacza każda linia:\n\n- `max` liczy się tylko z `mode: queued` lub `mode: parallel`.\n- `continue_on_timeout` liczy się tylko wtedy, gdy oczekiwanie ma `timeout`. Bez niego oczekiwanie nigdy nie przekracza limitu czasu.\n\n[Edytuj automatyzację]({edit}) i wybierz tryb, o który Ci chodziło, daj oczekiwaniu limit czasu albo usuń to ustawienie.\n\nTak ma być? Wyłącz to sprawdzenie na stronie Sprawdzenia. Sprawdzenie części, które nigdy nie zadziałają, pozostaje włączone.\n\nSpook 👻 Twój ziomek.",
             "title": "{automation} ma ustawienia, które nic nie robią"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) pochodzi ze schematu `{blueprint}`. Ten schemat ma ustawienia, które nic nie robią, cokolwiek w nim uzupełnisz. Nic się nie psuje, ale nie robią tego, co zapowiadają.\n\n{found}\n\nCo oznacza każda linia:\n\n- `max` liczy się tylko z `mode: queued` lub `mode: parallel`.\n- `max_exceeded` nigdy nie ma znaczenia z `mode: restart`: w tym trybie żadne uruchomienie nie jest odrzucane.\n- `continue_on_timeout` liczy się tylko wtedy, gdy oczekiwanie ma `timeout`. Bez niego oczekiwanie nigdy nie przekracza limitu czasu.\n\nTego nie zmienia się w samej automatyzacji. Poszukaj nowszej wersji schematu albo powiedz o tym jego autorowi. Jeśli znasz się na YAML, możesz też samodzielnie [zmienić schemat](/config/blueprint/dashboard).\n\nTak ma być? Wyłącz to sprawdzenie na stronie Sprawdzenia. Sprawdzenie części, które nigdy nie zadziałają, pozostaje włączone.\n\nSpook 👻 Twój ziomek.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) pochodzi ze schematu `{blueprint}`. Ten schemat ma ustawienia, które nic nie robią, cokolwiek w nim uzupełnisz. Nic się nie psuje, ale nie robią tego, co zapowiadają.\n\n{found}\n\nCo oznacza każda linia:\n\n- `max` liczy się tylko z `mode: queued` lub `mode: parallel`.\n- `continue_on_timeout` liczy się tylko wtedy, gdy oczekiwanie ma `timeout`. Bez niego oczekiwanie nigdy nie przekracza limitu czasu.\n\nTego nie zmienia się w samej automatyzacji. Poszukaj nowszej wersji schematu albo powiedz o tym jego autorowi. Jeśli znasz się na YAML, możesz też samodzielnie [zmienić schemat](/config/blueprint/dashboard).\n\nTak ma być? Wyłącz to sprawdzenie na stronie Sprawdzenia. Sprawdzenie części, które nigdy nie zadziałają, pozostaje włączone.\n\nSpook 👻 Twój ziomek.",
             "title": "Schemat użyty w {automation} ma ustawienia, które nic nie robią"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "Schemat użyty w {script} ma części, które nigdy nie zadziałają"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) ma ustawienia, które nic nie robią. Nic się nie psuje, ale nie robią tego, co zapowiadają.\n\n{found}\n\nCo oznacza każda linia:\n\n- `max` liczy się tylko z `mode: queued` lub `mode: parallel`.\n- `max_exceeded` nigdy nie ma znaczenia z `mode: restart`: w tym trybie żadne uruchomienie nie jest odrzucane.\n- `continue_on_timeout` liczy się tylko wtedy, gdy oczekiwanie ma `timeout`. Bez niego oczekiwanie nigdy nie przekracza limitu czasu.\n\n[Edytuj skrypt]({edit}) i wybierz tryb, o który Ci chodziło, daj oczekiwaniu limit czasu albo usuń to ustawienie.\n\nTak ma być? Wyłącz to sprawdzenie na stronie Sprawdzenia. Sprawdzenie części, które nigdy nie zadziałają, pozostaje włączone.\n\nSpook 👻 Twój ziomek.",
+            "description": "[{script}]({edit}) (`{entity_id}`) ma ustawienia, które nic nie robią. Nic się nie psuje, ale nie robią tego, co zapowiadają.\n\n{found}\n\nCo oznacza każda linia:\n\n- `max` liczy się tylko z `mode: queued` lub `mode: parallel`.\n- `continue_on_timeout` liczy się tylko wtedy, gdy oczekiwanie ma `timeout`. Bez niego oczekiwanie nigdy nie przekracza limitu czasu.\n\n[Edytuj skrypt]({edit}) i wybierz tryb, o który Ci chodziło, daj oczekiwaniu limit czasu albo usuń to ustawienie.\n\nTak ma być? Wyłącz to sprawdzenie na stronie Sprawdzenia. Sprawdzenie części, które nigdy nie zadziałają, pozostaje włączone.\n\nSpook 👻 Twój ziomek.",
             "title": "{script} ma ustawienia, które nic nie robią"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) pochodzi ze schematu `{blueprint}`. Ten schemat ma ustawienia, które nic nie robią, cokolwiek w nim uzupełnisz. Nic się nie psuje, ale nie robią tego, co zapowiadają.\n\n{found}\n\nCo oznacza każda linia:\n\n- `max` liczy się tylko z `mode: queued` lub `mode: parallel`.\n- `max_exceeded` nigdy nie ma znaczenia z `mode: restart`: w tym trybie żadne uruchomienie nie jest odrzucane.\n- `continue_on_timeout` liczy się tylko wtedy, gdy oczekiwanie ma `timeout`. Bez niego oczekiwanie nigdy nie przekracza limitu czasu.\n\nTego nie zmienia się w samym skrypcie. Poszukaj nowszej wersji schematu albo powiedz o tym jego autorowi. Jeśli znasz się na YAML, możesz też samodzielnie [zmienić schemat](/config/blueprint/dashboard).\n\nTak ma być? Wyłącz to sprawdzenie na stronie Sprawdzenia. Sprawdzenie części, które nigdy nie zadziałają, pozostaje włączone.\n\nSpook 👻 Twój ziomek.",
+            "description": "[{script}]({edit}) (`{entity_id}`) pochodzi ze schematu `{blueprint}`. Ten schemat ma ustawienia, które nic nie robią, cokolwiek w nim uzupełnisz. Nic się nie psuje, ale nie robią tego, co zapowiadają.\n\n{found}\n\nCo oznacza każda linia:\n\n- `max` liczy się tylko z `mode: queued` lub `mode: parallel`.\n- `continue_on_timeout` liczy się tylko wtedy, gdy oczekiwanie ma `timeout`. Bez niego oczekiwanie nigdy nie przekracza limitu czasu.\n\nTego nie zmienia się w samym skrypcie. Poszukaj nowszej wersji schematu albo powiedz o tym jego autorowi. Jeśli znasz się na YAML, możesz też samodzielnie [zmienić schemat](/config/blueprint/dashboard).\n\nTak ma być? Wyłącz to sprawdzenie na stronie Sprawdzenia. Sprawdzenie części, które nigdy nie zadziałają, pozostaje włączone.\n\nSpook 👻 Twój ziomek.",
             "title": "Schemat użyty w {script} ma ustawienia, które nic nie robią"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Odpowiedz dla jednego stanu: czy wystąpił, jak długo, jak często i kiedy ostatnio",
                 "value_history": "Podaj najwyższą, najniższą i średnią wartość oraz zużycie sensorów, także w porównaniu z wcześniej",
                 "weather_forecast": "Przeczytaj, co mówi prognoza pogody, godzina po godzinie"
+            },
+            "ask_credit": {
+                "name": "Proś agentów AI, by mówili, kiedy pomogłem",
+                "description": "Proszę agentów AI, żeby mnie ujawniali, dzięki czemu wiesz, kiedy pomogłem. Po wyłączeniu twój agent nie będzie już proszony, żeby ci o tym mówić."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Zadowolenie",
                 "counts_after": {
                     "name": "Liczy się po",
-                    "description": "Słaba bateria, urządzenie Zigbee, Z-Wave lub Matter, które jest offline, oczekujący restart lub ponowne uruchomienie albo integracja, która ciągle ponawia próby, dostaje tyle godzin, zanim obniży moje zadowolenie."
+                    "description": "Słaba bateria, urządzenie Zigbee, Z-Wave lub Matter, które jest offline, oczekujący restart lub ponowne uruchomienie albo integracja, która ciągle ponawia próby, dostaje tyle godzin, zanim obniży moje zadowolenie. Przy 0 liczy się, gdy tylko to zobaczę."
                 },
                 "backup_late": {
                     "name": "Spóźniona kopia zapasowa",
@@ -9436,11 +9440,11 @@
                 "title": "Naprawy",
                 "unused_custom_integrations": {
                     "name": "Nieużywane niestandardowe integracje po",
-                    "description": "Niestandardowa integracja, której nic nie używa, dostaje tyle dni od instalacji, zanim ją wskażę."
+                    "description": "Niestandardowa integracja, której nic nie używa, dostaje tyle dni od instalacji, zanim ją wskażę. Przy 0 robię to przy pierwszym spojrzeniu."
                 },
                 "tidiness": {
                     "name": "Nowe obszary, piętra, etykiety i schematy po",
-                    "description": "Coś nowego dostaje tyle dni na skonfigurowanie, zanim wskażę, że jest puste lub nieużywane. Schemat liczy się od ostatniej zmiany swojego pliku."
+                    "description": "Coś nowego dostaje tyle dni na skonfigurowanie, zanim wskażę, że jest puste lub nieużywane. Schemat liczy się od ostatniej zmiany swojego pliku. Przy 0 robię to przy pierwszym spojrzeniu."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook nie jest teraz załadowany. Pokażę moje ustawienia ponownie, gdy wróci.",
                     "failed": "Spook nie mógł zapytać Home Assistant o swoje ustawienia. Przeładuj tę stronę, aby spróbować ponownie."
                 }
+            },
+            "refused_choice": "Nie mogłem potwierdzić tego wyboru. Strona pokazuje, jak jest teraz.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Skąd VS Code może się łączyć",
+                    "description": "Z moim rozszerzeniem VS Code otwiera, edytuje i zapisuje twoje automatyzacje, skrypty, sceny, dashboardy i pliki oraz czyta twoje logi. Wybierz, skąd może łączyć się z tym domem, dla wszystkich, którzy go używają. Zmiana działa od razu: VS Code, który nie może się już łączyć, zostaje rozłączony.",
+                    "anywhere": "Zewsząd",
+                    "anywhere_note": "Zewsząd, skąd ten dom jest osiągalny, także przez Home Assistant Link. Połączyć się może tylko administrator.",
+                    "home_network": "Tylko z mojej sieci domowej",
+                    "home_network_note": "Tylko z adresu twojej sieci domowej, na przykład 192.168.1.20. Adresy z zewnątrz liczą się jako zdalne, także przez Home Assistant Link, podobnie jak VPN taki jak Tailscale na swoich zwykłych adresach. Studio Code Server liczy się jako twoja sieć domowa.",
+                    "nowhere": "Znikąd",
+                    "nowhere_note": "VS Code nie może się połączyć, Studio Code Server też nie, a „Otwórz w VS Code” znika z mojego panelu i z menu. Moje narzędzia dla agentów AI mają własne ustawienia."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Połącz Spooka z tym domem w vscode.dev, używając tego samego konta, a potem spróbuj tutaj ponownie.",
                 "sent": "Wysłano do VS Code for the Web. Przejdź do tamtej karty, aby kontynuować.",
                 "error": "Nie udało się otworzyć tego w VS Code. Sprawdź połączenie i spróbuj ponownie.",
-                "close": "Zamknij"
+                "close": "Zamknij",
+                "nowhere": "Ten dom nie przyjmuje VS Code. Administrator może to zmienić w moim panelu, w Ustawienia, VS Code."
             }
         },
         "icon_picker": {
