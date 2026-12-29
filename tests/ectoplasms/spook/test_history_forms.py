@@ -11,6 +11,7 @@ saying no.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from itertools import count
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
 DOOR = "binary_sensor.front_door"
 BACK_DOOR = "binary_sensor.back_door"
 GARAGE_DOOR = "binary_sensor.garage_door"
+LAST_25_MINUTES = {"in_the_last": {"minutes": 25}}
 
 
 @pytest.fixture(autouse=True)
@@ -171,6 +173,46 @@ async def test_time_spent(
     )
 
     assert checker.async_check() is expected
+
+
+@pytest.mark.usefixtures("door")
+@pytest.mark.parametrize(
+    ("condition", "options"),
+    [
+        ("was", {"window": LAST_25_MINUTES}),
+        (
+            "time_spent",
+            {
+                "window": LAST_25_MINUTES,
+                "comparison": "at_least",
+                "duration": {"minutes": 5},
+            },
+        ),
+        (
+            "how_often",
+            {"window": LAST_25_MINUTES, "comparison": "at_least", "times": 1},
+        ),
+        ("last_time", {"comparison": "less_than", "how_long_ago": {"minutes": 25}}),
+    ],
+)
+async def test_answers_on_a_clock_that_runs(
+    hass: HomeAssistant, condition: str, options: dict[str, Any]
+) -> None:
+    """Test the start of the window is still known a moment after it was worked out.
+
+    The frozen clock of the other tests says the same time at every look. A
+    real one has moved on in between. Issue #3465.
+    """
+    checker = await _condition(hass, condition, state="on", **options)
+    frozen = dt_util.utcnow()
+    looks = count(1)
+
+    with patch(
+        "homeassistant.util.dt.utcnow",
+        side_effect=lambda: frozen + timedelta(milliseconds=next(looks)),
+    ):
+        assert checker.async_check() is True
+        assert checker.async_check() is True
 
 
 @pytest.mark.usefixtures("door")
