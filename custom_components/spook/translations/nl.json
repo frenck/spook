@@ -2146,11 +2146,11 @@
             "title": "De blueprint van {automation} heeft onderdelen die nooit kunnen werken"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) heeft instellingen die niets doen. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt nooit voor met `mode: restart`: een nieuwe uitvoering wordt dan nooit geweigerd.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\n[Bewerk de automatisering]({edit}) en kies de modus die je bedoelde, geef de wachtstap een time-out, of haal de instelling weg.\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) heeft instellingen die niets doen. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\n[Bewerk de automatisering]({edit}) en kies de modus die je bedoelde, geef de wachtstap een time-out, of haal de instelling weg.\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
             "title": "{automation} heeft instellingen die niets doen"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) is gemaakt van de blueprint `{blueprint}`. De blueprint heeft instellingen die niets doen, wat je ook invult. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt nooit voor met `mode: restart`: een nieuwe uitvoering wordt dan nooit geweigerd.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\nDit kun je niet in de automatisering zelf aanpassen. Zoek naar een nieuwere versie van de blueprint, of vertel het de maker. Ken je de weg in YAML, dan kun je ook zelf [de blueprint aanpassen](/config/blueprint/dashboard).\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) is gemaakt van de blueprint `{blueprint}`. De blueprint heeft instellingen die niets doen, wat je ook invult. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\nDit kun je niet in de automatisering zelf aanpassen. Zoek naar een nieuwere versie van de blueprint, of vertel het de maker. Ken je de weg in YAML, dan kun je ook zelf [de blueprint aanpassen](/config/blueprint/dashboard).\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
             "title": "De blueprint van {automation} heeft instellingen die niets doen"
         },
         "automation_unknown_entity_references_renamed": {
@@ -2170,11 +2170,11 @@
             "title": "De blueprint van {script} heeft onderdelen die nooit kunnen werken"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) heeft instellingen die niets doen. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt nooit voor met `mode: restart`: een nieuwe uitvoering wordt dan nooit geweigerd.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\n[Bewerk het script]({edit}) en kies de modus die je bedoelde, geef de wachtstap een time-out, of haal de instelling weg.\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
+            "description": "[{script}]({edit}) (`{entity_id}`) heeft instellingen die niets doen. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\n[Bewerk het script]({edit}) en kies de modus die je bedoelde, geef de wachtstap een time-out, of haal de instelling weg.\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
             "title": "{script} heeft instellingen die niets doen"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) is gemaakt van de blueprint `{blueprint}`. De blueprint heeft instellingen die niets doen, wat je ook invult. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `max_exceeded` komt nooit voor met `mode: restart`: een nieuwe uitvoering wordt dan nooit geweigerd.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\nDit kun je niet in het script zelf aanpassen. Zoek naar een nieuwere versie van de blueprint, of vertel het de maker. Ken je de weg in YAML, dan kun je ook zelf [de blueprint aanpassen](/config/blueprint/dashboard).\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
+            "description": "[{script}]({edit}) (`{entity_id}`) is gemaakt van de blueprint `{blueprint}`. De blueprint heeft instellingen die niets doen, wat je ook invult. Er gaat niets stuk, maar ze doen niet wat ze zeggen.\n\n{found}\n\nWat elke regel betekent:\n\n- `max` telt alleen met `mode: queued` of `mode: parallel`.\n- `continue_on_timeout` telt alleen als de wachtstap een `timeout` heeft. Zonder time-out blijft hij gewoon wachten.\n\nDit kun je niet in het script zelf aanpassen. Zoek naar een nieuwere versie van de blueprint, of vertel het de maker. Ken je de weg in YAML, dan kun je ook zelf [de blueprint aanpassen](/config/blueprint/dashboard).\n\nGoed zoals het is? Zet deze controle uit op de pagina Controles. De controle op onderdelen die nooit kunnen werken blijft aan.\n\nSpook 👻 Je homie.",
             "title": "De blueprint van {script} heeft instellingen die niets doen"
         },
         "script_unknown_entity_references_renamed": {
@@ -8954,7 +8954,7 @@
                 "title": "Geluk",
                 "counts_after": {
                     "name": "Telt mee na",
-                    "description": "Een bijna lege batterij, een Zigbee-, Z-Wave- of Matter-apparaat dat offline is, een herstart of reboot die wacht, of een integratie die het blijft proberen, krijgt zoveel uur voordat het mijn geluk kost."
+                    "description": "Een bijna lege batterij, een Zigbee-, Z-Wave- of Matter-apparaat dat offline is, een herstart of reboot die wacht, of een integratie die het blijft proberen, krijgt zoveel uur voordat het mijn geluk kost. Bij 0 telt het zodra ik het zie."
                 },
                 "backup_late": {
                     "name": "Back-up te laat",
@@ -8972,11 +8972,11 @@
                 "title": "Reparaties",
                 "unused_custom_integrations": {
                     "name": "Ongebruikte aangepaste integraties na",
-                    "description": "Een aangepaste integratie die niets gebruikt, krijgt zoveel dagen na de installatie voordat ik haar aanwijs."
+                    "description": "Een aangepaste integratie die niets gebruikt, krijgt zoveel dagen na de installatie voordat ik haar aanwijs. Bij 0 doe ik dat zodra ik voor het eerst kijk."
                 },
                 "tidiness": {
                     "name": "Nieuwe ruimtes, verdiepingen, labels en blueprints na",
-                    "description": "Iets nieuws krijgt zoveel dagen om ingesteld te worden voordat ik aanwijs dat het leeg of ongebruikt is. Een blueprint telt vanaf de laatste keer dat zijn bestand veranderde."
+                    "description": "Iets nieuws krijgt zoveel dagen om ingesteld te worden voordat ik aanwijs dat het leeg of ongebruikt is. Een blueprint telt vanaf de laatste keer dat zijn bestand veranderde. Bij 0 doe ik dat zodra ik voor het eerst kijk."
                 }
             },
             "units": {
@@ -9142,6 +9142,20 @@
                     "upload_failed": "Home Assistant nam die afbeelding niet aan.",
                     "restarting": "Ik ben aan het herstarten. Probeer die afbeelding zo opnieuw.",
                     "refused": "Ik kon dat icoon niet instellen."
+                }
+            },
+            "refused_choice": "Ik kon die keuze niet bevestigen. De pagina toont hoe het nu is.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Waarvandaan VS Code mag verbinden",
+                    "description": "Met mijn extensie opent, bewerkt en bewaart VS Code je automatiseringen, scripts, scènes, dashboards en bestanden, en leest het je logboeken. Kies waarvandaan het met dit huis mag verbinden, voor iedereen die het gebruikt. Een wijziging geldt meteen: de verbinding met een VS Code dat niet meer mag verbinden, wordt verbroken.",
+                    "anywhere": "Overal vandaan",
+                    "anywhere_note": "Overal vandaan waar dit huis bereikbaar is, ook via Home Assistant Link. Alleen een beheerder kan verbinden.",
+                    "home_network": "Alleen vanaf mijn thuisnetwerk",
+                    "home_network_note": "Alleen vanaf een adres van je thuisnetwerk, zoals 192.168.1.20. Adressen van buiten tellen als extern, ook via Home Assistant Link, en een VPN zoals Tailscale op zijn gebruikelijke adressen ook. Studio Code Server telt als je thuisnetwerk.",
+                    "nowhere": "Nergens vandaan",
+                    "nowhere_note": "VS Code kan niet verbinden, Studio Code Server ook niet, en 'Openen in VS Code' is weg uit mijn paneel en de menu's. Mijn tools voor AI-agents hebben hun eigen instellingen."
                 }
             }
         },
@@ -9649,6 +9663,10 @@
                 "history": "Vertellen of iets in een status was, hoe lang, hoe vaak en wanneer voor het laatst",
                 "value_history": "Het hoogste, laagste, gemiddelde en verbruik van sensoren geven, ook vergeleken met eerder",
                 "weather_forecast": "De weersverwachting lezen, uur voor uur"
+            },
+            "ask_credit": {
+                "name": "AI-agents vragen te zeggen wanneer ik heb geholpen",
+                "description": "Ik vraag AI-agents om mij te onthullen, zodat je weet wanneer ik heb geholpen. Zet je dit uit, dan wordt je agent niet meer gevraagd om het je te vertellen."
             }
         },
         "code_editor": {
@@ -9749,7 +9767,8 @@
                 "web_hint": "Verbind Spook in vscode.dev met dit huis, met hetzelfde account, en probeer het hier opnieuw.",
                 "sent": "Verstuurd naar VS Code for the Web. Ga naar dat tabblad om verder te gaan.",
                 "error": "Kon dit niet openen in VS Code. Controleer je verbinding en probeer het opnieuw.",
-                "close": "Sluiten"
+                "close": "Sluiten",
+                "nowhere": "Dit huis accepteert VS Code niet. Een beheerder kan dat wijzigen in mijn paneel, onder Instellingen, VS Code."
             }
         },
         "icon_picker": {
