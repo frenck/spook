@@ -2146,11 +2146,11 @@
             "title": "{automation} 的蓝图中有永远无法工作的部分"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) 中有不起作用的设置。不会造成任何故障，但它们并没有起到字面上的作用。\n\n{found}\n\n每一行的含义：\n\n- `max` 仅在 `mode: queued` 或 `mode: parallel` 时有效。\n- `max_exceeded` 在 `mode: restart` 时永远不会用到：该模式从不拒绝新的运行。\n- `continue_on_timeout` 仅在等待设有 `timeout` 时有效。没有它，等待永远不会超时。\n\n[编辑该自动化]({edit})，选择你想要的模式，为等待设置超时，或去掉该设置。\n\n觉得这样没问题？可以在“检查”页面关闭这项检查。针对永远无法工作的部分的检查仍会开启。\n\nSpook 👻 你的好哥们。",
+            "description": "[{automation}]({edit}) (`{entity_id}`) 中有不起作用的设置。不会造成任何故障，但它们并没有起到字面上的作用。\n\n{found}\n\n每一行的含义：\n\n- `max` 仅在 `mode: queued` 或 `mode: parallel` 时有效。\n- `continue_on_timeout` 仅在等待设有 `timeout` 时有效。没有它，等待永远不会超时。\n\n[编辑该自动化]({edit})，选择你想要的模式，为等待设置超时，或去掉该设置。\n\n觉得这样没问题？可以在“检查”页面关闭这项检查。针对永远无法工作的部分的检查仍会开启。\n\nSpook 👻 你的好哥们。",
             "title": "{automation} 中有不起作用的设置"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) 由蓝图 `{blueprint}` 创建。无论你填写什么，该蓝图中都有不起作用的设置。不会造成任何故障，但它们并没有起到字面上的作用。\n\n{found}\n\n每一行的含义：\n\n- `max` 仅在 `mode: queued` 或 `mode: parallel` 时有效。\n- `max_exceeded` 在 `mode: restart` 时永远不会用到：该模式从不拒绝新的运行。\n- `continue_on_timeout` 仅在等待设有 `timeout` 时有效。没有它，等待永远不会超时。\n\n这不是在自动化本身中能改的。请查找该蓝图的更新版本，或告知其作者。如果你熟悉 YAML，也可以自己[修改蓝图](/config/blueprint/dashboard)。\n\n觉得这样没问题？可以在“检查”页面关闭这项检查。针对永远无法工作的部分的检查仍会开启。\n\nSpook 👻 你的好哥们。",
+            "description": "[{automation}]({edit}) (`{entity_id}`) 由蓝图 `{blueprint}` 创建。无论你填写什么，该蓝图中都有不起作用的设置。不会造成任何故障，但它们并没有起到字面上的作用。\n\n{found}\n\n每一行的含义：\n\n- `max` 仅在 `mode: queued` 或 `mode: parallel` 时有效。\n- `continue_on_timeout` 仅在等待设有 `timeout` 时有效。没有它，等待永远不会超时。\n\n这不是在自动化本身中能改的。请查找该蓝图的更新版本，或告知其作者。如果你熟悉 YAML，也可以自己[修改蓝图](/config/blueprint/dashboard)。\n\n觉得这样没问题？可以在“检查”页面关闭这项检查。针对永远无法工作的部分的检查仍会开启。\n\nSpook 👻 你的好哥们。",
             "title": "{automation} 的蓝图中有不起作用的设置"
         },
         "automation_unknown_entity_references_renamed": {
@@ -2170,11 +2170,11 @@
             "title": "{script} 的蓝图中有永远无法工作的部分"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) 中有不起作用的设置。不会造成任何故障，但它们并没有起到字面上的作用。\n\n{found}\n\n每一行的含义：\n\n- `max` 仅在 `mode: queued` 或 `mode: parallel` 时有效。\n- `max_exceeded` 在 `mode: restart` 时永远不会用到：该模式从不拒绝新的运行。\n- `continue_on_timeout` 仅在等待设有 `timeout` 时有效。没有它，等待永远不会超时。\n\n[编辑该脚本]({edit})，选择你想要的模式，为等待设置超时，或去掉该设置。\n\n觉得这样没问题？可以在“检查”页面关闭这项检查。针对永远无法工作的部分的检查仍会开启。\n\nSpook 👻 你的好哥们。",
+            "description": "[{script}]({edit}) (`{entity_id}`) 中有不起作用的设置。不会造成任何故障，但它们并没有起到字面上的作用。\n\n{found}\n\n每一行的含义：\n\n- `max` 仅在 `mode: queued` 或 `mode: parallel` 时有效。\n- `continue_on_timeout` 仅在等待设有 `timeout` 时有效。没有它，等待永远不会超时。\n\n[编辑该脚本]({edit})，选择你想要的模式，为等待设置超时，或去掉该设置。\n\n觉得这样没问题？可以在“检查”页面关闭这项检查。针对永远无法工作的部分的检查仍会开启。\n\nSpook 👻 你的好哥们。",
             "title": "{script} 中有不起作用的设置"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) 由蓝图 `{blueprint}` 创建。无论你填写什么，该蓝图中都有不起作用的设置。不会造成任何故障，但它们并没有起到字面上的作用。\n\n{found}\n\n每一行的含义：\n\n- `max` 仅在 `mode: queued` 或 `mode: parallel` 时有效。\n- `max_exceeded` 在 `mode: restart` 时永远不会用到：该模式从不拒绝新的运行。\n- `continue_on_timeout` 仅在等待设有 `timeout` 时有效。没有它，等待永远不会超时。\n\n这不是在脚本本身中能改的。请查找该蓝图的更新版本，或告知其作者。如果你熟悉 YAML，也可以自己[修改蓝图](/config/blueprint/dashboard)。\n\n觉得这样没问题？可以在“检查”页面关闭这项检查。针对永远无法工作的部分的检查仍会开启。\n\nSpook 👻 你的好哥们。",
+            "description": "[{script}]({edit}) (`{entity_id}`) 由蓝图 `{blueprint}` 创建。无论你填写什么，该蓝图中都有不起作用的设置。不会造成任何故障，但它们并没有起到字面上的作用。\n\n{found}\n\n每一行的含义：\n\n- `max` 仅在 `mode: queued` 或 `mode: parallel` 时有效。\n- `continue_on_timeout` 仅在等待设有 `timeout` 时有效。没有它，等待永远不会超时。\n\n这不是在脚本本身中能改的。请查找该蓝图的更新版本，或告知其作者。如果你熟悉 YAML，也可以自己[修改蓝图](/config/blueprint/dashboard)。\n\n觉得这样没问题？可以在“检查”页面关闭这项检查。针对永远无法工作的部分的检查仍会开启。\n\nSpook 👻 你的好哥们。",
             "title": "{script} 的蓝图中有不起作用的设置"
         },
         "script_unknown_entity_references_renamed": {
@@ -8954,7 +8954,7 @@
                 "title": "幸福值",
                 "counts_after": {
                     "name": "经过多久才计算",
-                    "description": "电量低的电池、离线的 Zigbee、Z-Wave 或 Matter 设备、等待中的重启或重新启动，以及不断重试的集成，都要经过这么多小时才会扣我的幸福值。"
+                    "description": "电量低的电池、离线的 Zigbee、Z-Wave 或 Matter 设备、等待中的重启或重新启动，以及不断重试的集成，都要经过这么多小时才会扣我的幸福值。设为 0 时，我一看到就会计入。"
                 },
                 "backup_late": {
                     "name": "备份逾期",
@@ -8972,11 +8972,11 @@
                 "title": "修复",
                 "unused_custom_integrations": {
                     "name": "未使用的自定义集成，经过多久后提示",
-                    "description": "没有任何东西在用的自定义集成，安装后经过这么多天，我才会指出来。"
+                    "description": "没有任何东西在用的自定义集成，安装后经过这么多天，我才会指出来。设为 0 时，我第一次查看就会指出。"
                 },
                 "tidiness": {
                     "name": "新建的区域、楼层、标签和蓝图，经过多久后提示",
-                    "description": "新东西有这么多天的时间去设置，之后我才会指出它是空的或者没被使用。蓝图从其文件最后一次修改的时间算起。"
+                    "description": "新东西有这么多天的时间去设置，之后我才会指出它是空的或者没被使用。蓝图从其文件最后一次修改的时间算起。设为 0 时，我第一次查看就会指出。"
                 }
             },
             "units": {
@@ -9142,6 +9142,20 @@
                     "not_set_up": "Home Assistant 仍在启动。它运行后我会显示你的楼层和区域。",
                     "not_loaded": "Spook 目前未加载。它恢复后我会再次显示你的楼层和区域。",
                     "failed": "我无法向 Home Assistant 询问你的楼层和区域。请刷新页面重试。"
+                }
+            },
+            "refused_choice": "我没能确认这个选择。页面显示的是当前的实际状态。",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "VS Code 可以从哪里连接",
+                    "description": "有了我的扩展，VS Code 可以打开、编辑和保存你的自动化、脚本、场景、仪表盘和文件，并读取你的日志。在这里选择它可以从哪里连接到这个家，对所有使用它的人都有效。更改立即生效：不再允许连接的 VS Code 会被断开。",
+                    "anywhere": "任何地方",
+                    "anywhere_note": "从任何能访问这个家的地方，包括 Home Assistant Link。只有管理员可以连接。",
+                    "home_network": "仅限我的家庭网络",
+                    "home_network_note": "仅限你家庭网络中的地址，例如 192.168.1.20。来自外部的地址算作远程，通过 Home Assistant Link 也一样，使用其常用地址的 Tailscale 等 VPN 也是如此。Studio Code Server 算作你的家庭网络。",
+                    "nowhere": "任何地方都不行",
+                    "nowhere_note": "VS Code 无法连接，Studio Code Server 也不行，“在 VS Code 中打开”会从我的面板和菜单中消失。我为 AI 智能体提供的工具有自己的设置。"
                 }
             }
         },
@@ -11376,7 +11390,8 @@
                 "web_hint": "请在 vscode.dev 中使用相同的账户将 Spook 连接到这个家，然后回到这里重试。",
                 "sent": "已发送到 VS Code for the Web。请切换到那个标签页继续。",
                 "error": "无法在 VS Code 中打开。请检查连接，然后重试。",
-                "close": "关闭"
+                "close": "关闭",
+                "nowhere": "这个家不接受 VS Code。管理员可以在我的面板中更改，位置是“设置” > “VS Code”。"
             }
         },
         "agents_page": {
@@ -11674,6 +11689,10 @@
                 "history": "针对一个状态，回答是否出现过、持续多久、出现多少次以及上次是什么时候",
                 "value_history": "回答传感器的最高值、最低值、平均值和用量，并与之前比较",
                 "weather_forecast": "逐小时读取天气预报"
+            },
+            "ask_credit": {
+                "name": "让 AI 智能体说明我何时帮了忙",
+                "description": "我会请 AI 智能体把我说出来，这样你就知道我什么时候帮了忙。关闭后，就不再要求你的智能体告诉你。"
             }
         },
         "draft_preview": {
