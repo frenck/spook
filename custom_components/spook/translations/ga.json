@@ -3194,11 +3194,11 @@
             "title": "Tá codanna i ngormchló {automation} nach féidir leo oibriú riamh"
         },
         "automation_settings_that_do_nothing": {
-            "description": "Tá socruithe ag [{automation}]({edit}) (`{entity_id}`) nach ndéanann aon rud. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní tharlaíonn `max_exceeded` riamh le `mode: restart`: leis an mód sin, ní dhiúltaítear do rith nua riamh.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\n[Cuir an t-uathoibriú in eagar]({edit}) agus roghnaigh an mód a bhí i gceist agat, tabhair teorainn ama don fhanacht, nó bain an socrú amach.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
+            "description": "Tá socruithe ag [{automation}]({edit}) (`{entity_id}`) nach ndéanann aon rud. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\n[Cuir an t-uathoibriú in eagar]({edit}) agus roghnaigh an mód a bhí i gceist agat, tabhair teorainn ama don fhanacht, nó bain an socrú amach.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
             "title": "Tá socruithe ag {automation} nach ndéanann aon rud"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "Rinneadh [{automation}]({edit}) (`{entity_id}`) ón ngormchló `{blueprint}`. Tá socruithe sa ghormchló nach ndéanann aon rud, is cuma cad a líonann tú isteach. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní tharlaíonn `max_exceeded` riamh le `mode: restart`: leis an mód sin, ní dhiúltaítear do rith nua riamh.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\nNí rud é seo le hathrú san uathoibriú féin. Cuardaigh leagan níos nuaí den ghormchló, nó inis dá údar. Má tá eolas agat ar YAML, is féidir leat [an gormchló a athrú](/config/blueprint/dashboard) tú féin freisin.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
+            "description": "Rinneadh [{automation}]({edit}) (`{entity_id}`) ón ngormchló `{blueprint}`. Tá socruithe sa ghormchló nach ndéanann aon rud, is cuma cad a líonann tú isteach. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\nNí rud é seo le hathrú san uathoibriú féin. Cuardaigh leagan níos nuaí den ghormchló, nó inis dá údar. Má tá eolas agat ar YAML, is féidir leat [an gormchló a athrú](/config/blueprint/dashboard) tú féin freisin.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
             "title": "Tá socruithe i ngormchló {automation} nach ndéanann aon rud"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "Tá codanna i ngormchló {script} nach féidir leo oibriú riamh"
         },
         "script_settings_that_do_nothing": {
-            "description": "Tá socruithe ag [{script}]({edit}) (`{entity_id}`) nach ndéanann aon rud. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní tharlaíonn `max_exceeded` riamh le `mode: restart`: leis an mód sin, ní dhiúltaítear do rith nua riamh.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\n[Cuir an script in eagar]({edit}) agus roghnaigh an mód a bhí i gceist agat, tabhair teorainn ama don fhanacht, nó bain an socrú amach.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
+            "description": "Tá socruithe ag [{script}]({edit}) (`{entity_id}`) nach ndéanann aon rud. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\n[Cuir an script in eagar]({edit}) agus roghnaigh an mód a bhí i gceist agat, tabhair teorainn ama don fhanacht, nó bain an socrú amach.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
             "title": "Tá socruithe ag {script} nach ndéanann aon rud"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "Rinneadh [{script}]({edit}) (`{entity_id}`) ón ngormchló `{blueprint}`. Tá socruithe sa ghormchló nach ndéanann aon rud, is cuma cad a líonann tú isteach. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní tharlaíonn `max_exceeded` riamh le `mode: restart`: leis an mód sin, ní dhiúltaítear do rith nua riamh.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\nNí rud é seo le hathrú sa script féin. Cuardaigh leagan níos nuaí den ghormchló, nó inis dá údar. Má tá eolas agat ar YAML, is féidir leat [an gormchló a athrú](/config/blueprint/dashboard) tú féin freisin.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
+            "description": "Rinneadh [{script}]({edit}) (`{entity_id}`) ón ngormchló `{blueprint}`. Tá socruithe sa ghormchló nach ndéanann aon rud, is cuma cad a líonann tú isteach. Ní bhriseann aon rud, ach ní dhéanann siad an rud a deir siad.\n\n{found}\n\nCad a chiallaíonn gach líne:\n\n- Ní bhíonn feidhm le `max` ach le `mode: queued` nó `mode: parallel`.\n- Ní bhíonn feidhm le `continue_on_timeout` ach nuair atá `timeout` ag an bhfanacht. Gan ceann, ní shroicheann an fanacht teorainn ama riamh.\n\nNí rud é seo le hathrú sa script féin. Cuardaigh leagan níos nuaí den ghormchló, nó inis dá údar. Má tá eolas agat ar YAML, is féidir leat [an gormchló a athrú](/config/blueprint/dashboard) tú féin freisin.\n\nCeart go leor mar atá? Múch an tseiceáil seo ar an leathanach Seiceálacha. Fanann an tseiceáil do chodanna nach féidir leo oibriú riamh ar siúl.\n\nSpook 👻 Do chara.",
             "title": "Tá socruithe i ngormchló {script} nach ndéanann aon rud"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Freagair an raibh, cá fhad, cé chomh minic agus cathain go deireanach, do staid amháin",
                 "value_history": "Freagair an luach is airde, an luach is ísle, an meán agus an úsáid ag braiteoirí, agus i gcomparáid le roimhe sin",
                 "weather_forecast": "Léigh cad a deir réamhaisnéis na haimsire, uair ar uair"
+            },
+            "ask_credit": {
+                "name": "Iarr ar ghníomhairí AI a rá nuair a chabhraigh mé",
+                "description": "Iarraim ar ghníomhairí AI mé a nochtadh, ionas go mbeidh a fhios agat nuair a chabhraigh mé. Múch é seo, agus ní iarrfar ar do ghníomhaire é a insint duit a thuilleadh."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Sonas",
                 "counts_after": {
                     "name": "Comhairtear i ndiaidh",
-                    "description": "Faigheann ceallra íseal, gléas Zigbee, Z-Wave nó Matter atá as líne, atosú atá ag fanacht, nó comhtháthú a choinníonn ag atriail an líon seo uaireanta sula gcuireann sé as do mo shonas."
+                    "description": "Faigheann ceallra íseal, gléas Zigbee, Z-Wave nó Matter atá as líne, atosú atá ag fanacht, nó comhtháthú a choinníonn ag atriail an líon seo uaireanta sula gcuireann sé as do mo shonas. Ag 0, áirítear é chomh luath agus a fheicim é."
                 },
                 "backup_late": {
                     "name": "Cúltaca déanach",
@@ -9436,11 +9440,11 @@
                 "title": "Deisiúcháin",
                 "unused_custom_integrations": {
                     "name": "Comhtháthaithe saincheaptha nach bhfuil in úsáid i ndiaidh",
-                    "description": "Faigheann comhtháthú saincheaptha nach n-úsáideann aon rud an líon seo laethanta i ndiaidh a shuiteála, sula luaim é."
+                    "description": "Faigheann comhtháthú saincheaptha nach n-úsáideann aon rud an líon seo laethanta i ndiaidh a shuiteála, sula luaim é. Ag 0, déanaim é ar an gcéad amharc."
                 },
                 "tidiness": {
                     "name": "Limistéir, urláir, lipéid agus gormchlónna nua i ndiaidh",
-                    "description": "Faigheann rud nua an líon seo laethanta le socrú sula ndeirim go bhfuil sé folamh nó gan úsáid. Comhairtear gormchló ón uair dheireanach a athraíodh a chomhad."
+                    "description": "Faigheann rud nua an líon seo laethanta le socrú sula ndeirim go bhfuil sé folamh nó gan úsáid. Comhairtear gormchló ón uair dheireanach a athraíodh a chomhad. Ag 0, déanaim é ar an gcéad amharc."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Níl Spook lódáilte faoi láthair. Taispeánfaidh mé mo shocruithe arís nuair a bheidh sé ar ais.",
                     "failed": "Níorbh fhéidir le Spook a shocruithe a iarraidh ar Home Assistant. Athlódáil an leathanach seo chun triail eile a bhaint as."
                 }
+            },
+            "refused_choice": "Níorbh fhéidir liom an rogha sin a dhearbhú. Taispeánann an leathanach mar atá sé anois.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Cá háit ar féidir le VS Code ceangal uaithi",
+                    "description": "Le mo bhreiseán, osclaíonn, cuireann in eagar agus sábhálann VS Code do chuid uathoibrithe, scripteanna, radharc, deaiseanna agus comhad, agus léann sé do logaí. Roghnaigh cá háit ar féidir leis ceangal leis an teach seo uaithi, do gach duine a úsáideann é. Bíonn athrú i bhfeidhm láithreach: dícheanglaítear VS Code nach bhfuil cead aige ceangal a thuilleadh.",
+                    "anywhere": "Áit ar bith",
+                    "anywhere_note": "Ó áit ar bith ar féidir an teach seo a shroicheadh uaithi, Home Assistant Link san áireamh. Ní féidir ach le riarthóir ceangal.",
+                    "home_network": "Ó mo líonra baile amháin",
+                    "home_network_note": "Ó sheoladh de do líonra baile amháin, mar shampla 192.168.1.20. Áirítear seoltaí ón taobh amuigh mar chianrochtain, trí Home Assistant Link freisin, agus VPN ar nós Tailscale ar a ghnáthsheoltaí mar an gcéanna. Áirítear Studio Code Server mar do líonra baile.",
+                    "nowhere": "Áit ar bith ar chor ar bith",
+                    "nowhere_note": "Ní féidir le VS Code ceangal, ná le Studio Code Server, agus tá “Oscail in VS Code” imithe ó mo phainéal agus ó na roghchláir. Tá a socruithe féin ag mo chuid uirlisí do ghníomhairí AI."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Ceangail Spook leis an teach seo in vscode.dev leis an gcuntas céanna, ansin bain triail eile as anseo.",
                 "sent": "Seolta chuig VS Code for the Web. Téigh go dtí an cluaisín sin chun leanúint ar aghaidh.",
                 "error": "Níorbh fhéidir é seo a oscailt in VS Code. Seiceáil do cheangal agus bain triail eile as.",
-                "close": "Dún"
+                "close": "Dún",
+                "nowhere": "Ní ghlacann an teach seo le VS Code. Is féidir le riarthóir é sin a athrú i mo phainéal, faoi Socruithe, VS Code."
             }
         },
         "icon_picker": {
