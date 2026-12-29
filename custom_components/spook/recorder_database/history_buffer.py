@@ -218,7 +218,7 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
         self._async_trim()
 
     @callback
-    def _async_trim(self) -> None:
+    def _async_trim(self, now: datetime | None = None) -> None:
         """Drop what no window reaches any more.
 
         The last change before the far end stays: it is the state the entity
@@ -228,7 +228,7 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
         """
         if self.known_from is None or self.extending:
             return
-        cut = dt_util.utcnow() - self.reach
+        cut = (now or dt_util.utcnow()) - self.reach
         if cut <= self.known_from:
             return
 
@@ -256,8 +256,12 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
         self.known_from = cut
 
     @callback
-    def async_changes(self) -> tuple[list[Change], datetime]:
+    def async_changes(self, now: datetime) -> tuple[list[Change], datetime]:
         """Return the changes and from when they are complete.
+
+        `now` is the moment the caller asks about. The clock is not read
+        again here: that is a little later, and the start of the longest
+        window would be let go just before it is asked for. Issue #3465.
 
         Raises `HistoryNotKnownError` while the history is loading, or after
         loading it failed (then it is tried again, after a while).
@@ -280,7 +284,7 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
                 translation_domain=DOMAIN, translation_key="history_loading"
             )
 
-        self._async_trim()
+        self._async_trim(now)
         return self.changes, self.known_from
 
 

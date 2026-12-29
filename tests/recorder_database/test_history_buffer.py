@@ -85,7 +85,7 @@ async def test_loads_the_window_and_keeps_up(
     freezer.move_to(began + timedelta(minutes=10))
 
     buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(hours=1))
-    changes, known_from = buffer.async_changes()
+    changes, known_from = buffer.async_changes(dt_util.utcnow())
 
     assert _states(changes) == ["off", "on", "off"]
     assert known_from <= began
@@ -94,7 +94,7 @@ async def test_loads_the_window_and_keeps_up(
     hass.states.async_set(DOOR, "on")
     hass.states.async_set(DOOR, "on", {"brightness": 1})
 
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
     assert _states(changes) == ["off", "on", "off", "on"]
     assert changes[-1].timestamp == (began + timedelta(minutes=11)).timestamp()
 
@@ -125,7 +125,7 @@ async def test_a_change_during_the_load_wins(
     ):
         buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(hours=1))
 
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
     assert _states(changes) == ["off", "on"]
     release()
 
@@ -140,7 +140,7 @@ async def test_what_is_queued_before_the_listener_is_not_lost(
 
     buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(hours=1))
 
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
     assert _states(changes) == ["off", "on"]
     release()
 
@@ -193,7 +193,7 @@ async def test_a_longer_window_loads_further_back(
     assert long.loading is not None
     await long.loading
 
-    changes, known_from = long.async_changes()
+    changes, known_from = long.async_changes(dt_util.utcnow())
     assert _states(changes) == ["on", "off", "on"]
     assert known_from == began
 
@@ -214,7 +214,7 @@ async def test_trims_what_no_window_reaches(
         hass.states.async_set(DOOR, state)
 
     freezer.move_to(began + timedelta(minutes=14, seconds=30))
-    changes, known_from = buffer.async_changes()
+    changes, known_from = buffer.async_changes(dt_util.utcnow())
 
     # The change at 4 is the state at the far end, 4:30.
     assert _states(changes) == ["off", "on"]
@@ -240,14 +240,14 @@ async def test_unknown_while_loading(
     ):
         buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(hours=1))
         with pytest.raises(HistoryNotKnownError) as caught:
-            buffer.async_changes()
+            buffer.async_changes(dt_util.utcnow())
         assert caught.value.translation_key == "history_loading"
 
         loaded.set()
         assert buffer.loading is not None
         await buffer.loading
 
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
     assert _states(changes) == ["off"]
     release()
 
@@ -268,16 +268,16 @@ async def test_a_failed_load_is_tried_again(
         buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(hours=1))
 
     with pytest.raises(HistoryNotKnownError) as caught:
-        buffer.async_changes()
+        buffer.async_changes(dt_util.utcnow())
     assert caught.value.translation_key == "history_could_not_load"
 
     freezer.move_to(began + timedelta(minutes=5))
     with pytest.raises(HistoryNotKnownError):
-        buffer.async_changes()
+        buffer.async_changes(dt_util.utcnow())
     assert buffer.loading is not None
     await buffer.loading
 
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
     assert _states(changes) == ["off"]
     release()
 
@@ -307,7 +307,7 @@ async def test_trimming_keeps_the_state_before_unavailable(
         hass.states.async_set(DOOR, state)
 
     freezer.move_to(began + timedelta(minutes=15))
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
 
     assert _states(changes) == ["on", "unavailable"]
     answers = answer(changes, "on", began + timedelta(minutes=5), dt_util.utcnow())
@@ -334,7 +334,7 @@ async def test_trimming_drops_flapping_before_the_cut(
         hass.states.async_set(DOOR, "unknown" if minute % 2 else "unavailable")
 
     freezer.move_to(began + timedelta(minutes=40))
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
 
     # On, the state at the far end (29), and what came from the far end on.
     assert _states(changes) == [
@@ -365,7 +365,7 @@ async def test_a_longer_window_keeps_one_state_before_unavailable(
     assert long.loading is not None
     await long.loading
 
-    changes, _ = long.async_changes()
+    changes, _ = long.async_changes(dt_util.utcnow())
     assert _states(changes) == ["off", "on", "unavailable"]
     # The recorder's own moment of going unavailable, not where a read began.
     assert changes[-1].timestamp == (began + timedelta(minutes=40)).timestamp()
@@ -386,7 +386,7 @@ async def test_what_is_not_kept_stays_not_known(
         hass.states.async_set(DOOR, state)
 
     freezer.move_to(began + timedelta(days=11, minutes=20))
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
 
     assert _states(changes) == [None, "unavailable"]
     assert changes[0].before_kept
@@ -410,7 +410,7 @@ async def test_trimming_keeps_a_stretch_ending_at_the_cut(
         hass.states.async_set(DOOR, state)
 
     freezer.move_to(began + timedelta(minutes=15))
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
 
     assert _states(changes) == ["on", "off"]
     release()
@@ -444,16 +444,16 @@ async def test_a_failed_extension_is_tried_again(
         assert long.loading is not None
         await long.loading
 
-    changes, known_from = long.async_changes()
+    changes, known_from = long.async_changes(dt_util.utcnow())
     assert _states(changes) == ["off", "on"]
     assert known_from > began
 
     freezer.move_to(began + timedelta(minutes=62))
-    long.async_changes()
+    long.async_changes(dt_util.utcnow())
     assert long.loading is not None
     await long.loading
 
-    changes, known_from = long.async_changes()
+    changes, known_from = long.async_changes(dt_util.utcnow())
     assert _states(changes) == ["on", "off", "on"]
     assert known_from <= began + timedelta(minutes=2)
     release_short()
@@ -514,7 +514,7 @@ async def test_queued_states_written_meanwhile_count_once(
         assert buffer.loading is not None
         await buffer.loading
 
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
     # The switch back and forth at 10 stays, the on at 20 is there once.
     assert _states(changes) == ["off", "on", "off", "on"]
     assert changes[-1].timestamp == (began + timedelta(minutes=20)).timestamp()
@@ -554,14 +554,14 @@ async def test_no_trim_while_loading_further_back(
 
         # Long after: a check comes along while the read still runs.
         freezer.move_to(began + timedelta(minutes=90))
-        short.async_changes()
+        short.async_changes(dt_util.utcnow())
 
         go_on.set()
         long, release_long = await using
         assert long is short
         await asyncio.wait_for(asyncio.shield(long.loading), 5)
 
-    changes, _ = long.async_changes()
+    changes, _ = long.async_changes(dt_util.utcnow())
     answers = answer(changes, "off", began + timedelta(minutes=50), dt_util.utcnow())
     assert answers.time_spent == timedelta(minutes=40)
     release_short()
@@ -592,7 +592,7 @@ async def test_queued_states_count_when_loading_further_back(
         await long.loading
 
     assert long is short
-    changes, _ = long.async_changes()
+    changes, _ = long.async_changes(dt_util.utcnow())
     assert _states(changes) == ["off", "on", "off"]
     release_short()
     release_long()
@@ -633,7 +633,7 @@ async def test_no_load_while_recording_is_switched_off(
     try:
         buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(hours=1))
         with pytest.raises(HistoryNotKnownError) as caught:
-            buffer.async_changes()
+            buffer.async_changes(dt_util.utcnow())
     finally:
         get_instance(hass).set_enable(True)
 
@@ -663,7 +663,7 @@ async def test_a_queued_change_before_the_start_wins(
         assert buffer.loading is not None
         await buffer.loading
 
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
     answers = answer(changes, "on", began + timedelta(minutes=50), dt_util.utcnow())
     assert answers.time_spent == timedelta(minutes=10)
     release()
@@ -693,7 +693,7 @@ async def test_a_queued_unavailable_before_the_start_carries(
         assert buffer.loading is not None
         await buffer.loading
 
-    changes, _ = buffer.async_changes()
+    changes, _ = buffer.async_changes(dt_util.utcnow())
     answers = answer(changes, "on", began + timedelta(minutes=50), dt_util.utcnow())
     assert answers.time_spent == timedelta(minutes=10)
     release()

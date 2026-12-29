@@ -478,7 +478,7 @@ class HistoryCondition(Condition):  # pylint: disable=too-many-instance-attribut
                 translation_domain=DOMAIN, translation_key="history_loading"
             )
 
-        changes, buffer_known_from = buffer.async_changes()
+        changes, buffer_known_from = buffer.async_changes(now)
         check_known(
             start,
             max(buffer_known_from, async_recorder_known_from(self._hass, now)),
