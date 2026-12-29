@@ -3194,11 +3194,11 @@
             "title": "El blueprint de {automation} té parts que no poden funcionar mai"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) té opcions que no fan res. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `max_exceeded` no entra mai en joc amb `mode: restart`: en aquest mode no es rebutja mai cap execució nova.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\n[Edita l'automatització]({edit}) i tria el mode que volies, posa un temps d'espera a l'espera, o treu l'opció.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) té opcions que no fan res. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\n[Edita l'automatització]({edit}) i tria el mode que volies, posa un temps d'espera a l'espera, o treu l'opció.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
             "title": "{automation} té opcions que no fan res"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) està feta a partir del blueprint `{blueprint}`. El blueprint té opcions que no fan res, hi posis el que hi posis. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `max_exceeded` no entra mai en joc amb `mode: restart`: en aquest mode no es rebutja mai cap execució nova.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\nAixò no s'ha de canviar a l'automatització mateixa. Busca una versió més nova del blueprint, o avisa'n l'autor. Si et defenses amb YAML, també pots [canviar el blueprint](/config/blueprint/dashboard) tu mateix.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) està feta a partir del blueprint `{blueprint}`. El blueprint té opcions que no fan res, hi posis el que hi posis. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\nAixò no s'ha de canviar a l'automatització mateixa. Busca una versió més nova del blueprint, o avisa'n l'autor. Si et defenses amb YAML, també pots [canviar el blueprint](/config/blueprint/dashboard) tu mateix.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
             "title": "El blueprint de {automation} té opcions que no fan res"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "El blueprint de {script} té parts que no poden funcionar mai"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) té opcions que no fan res. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `max_exceeded` no entra mai en joc amb `mode: restart`: en aquest mode no es rebutja mai cap execució nova.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\n[Edita l'script]({edit}) i tria el mode que volies, posa un temps d'espera a l'espera, o treu l'opció.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
+            "description": "[{script}]({edit}) (`{entity_id}`) té opcions que no fan res. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\n[Edita l'script]({edit}) i tria el mode que volies, posa un temps d'espera a l'espera, o treu l'opció.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
             "title": "{script} té opcions que no fan res"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) està fet a partir del blueprint `{blueprint}`. El blueprint té opcions que no fan res, hi posis el que hi posis. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `max_exceeded` no entra mai en joc amb `mode: restart`: en aquest mode no es rebutja mai cap execució nova.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\nAixò no s'ha de canviar a l'script mateix. Busca una versió més nova del blueprint, o avisa'n l'autor. Si et defenses amb YAML, també pots [canviar el blueprint](/config/blueprint/dashboard) tu mateix.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
+            "description": "[{script}]({edit}) (`{entity_id}`) està fet a partir del blueprint `{blueprint}`. El blueprint té opcions que no fan res, hi posis el que hi posis. No es trenca res, però no fan el que diuen.\n\n{found}\n\nQuè vol dir cada línia:\n\n- `max` només compta amb `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` només compta quan l'espera té un `timeout`. Sense, l'espera no s'esgota mai.\n\nAixò no s'ha de canviar a l'script mateix. Busca una versió més nova del blueprint, o avisa'n l'autor. Si et defenses amb YAML, també pots [canviar el blueprint](/config/blueprint/dashboard) tu mateix.\n\nJa et va bé així? Desactiva aquesta comprovació a la pàgina Comprovacions. La de les parts que no poden funcionar mai continua activada.\n\nSpook 👻 El teu col·lega.",
             "title": "El blueprint de {script} té opcions que no fan res"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Digues si un estat s'ha donat, quant de temps, quantes vegades i quan va ser l'última",
                 "value_history": "Dona el màxim, el mínim, la mitjana i l'acumulat de sensors, i compara'ls amb abans",
                 "weather_forecast": "Llegeix què diu la previsió del temps, hora per hora"
+            },
+            "ask_credit": {
+                "name": "Demana als agents d'IA que diguin quan he ajudat",
+                "description": "Demano als agents d'IA que em descobreixin, perquè sàpigues quan he ajudat. Si ho desactives, ja no es demana al teu agent que t'ho digui."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Felicitat",
                 "counts_after": {
                     "name": "Compta després de",
-                    "description": "Una bateria baixa, un dispositiu Zigbee, Z-Wave o Matter fora de línia, un reinici pendent de Home Assistant o de la màquina, o una integració que no para de reintentar-ho té aquestes hores de marge abans de restar-me felicitat."
+                    "description": "Una bateria baixa, un dispositiu Zigbee, Z-Wave o Matter fora de línia, un reinici pendent de Home Assistant o de la màquina, o una integració que no para de reintentar-ho té aquestes hores de marge abans de restar-me felicitat. Amb 0, compta tan bon punt ho veig."
                 },
                 "backup_late": {
                     "name": "Còpia de seguretat endarrerida",
@@ -9436,11 +9440,11 @@
                 "title": "Reparacions",
                 "unused_custom_integrations": {
                     "name": "Integracions personalitzades sense utilitzar després de",
-                    "description": "Una integració personalitzada que res no fa servir té aquests dies des de la instal·lació, abans que jo l'assenyali."
+                    "description": "Una integració personalitzada que res no fa servir té aquests dies des de la instal·lació, abans que jo l'assenyali. Amb 0, ho faig a la primera ullada."
                 },
                 "tidiness": {
                     "name": "Àrees, plantes, etiquetes i blueprints nous després de",
-                    "description": "Una cosa nova té aquests dies per configurar-se abans que jo assenyali que és buida o que no es fa servir. Un blueprint compta des de l'últim canvi del seu fitxer."
+                    "description": "Una cosa nova té aquests dies per configurar-se abans que jo assenyali que és buida o que no es fa servir. Un blueprint compta des de l'últim canvi del seu fitxer. Amb 0, ho faig a la primera ullada."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook no està carregat ara mateix. Tornaré a mostrar la meva configuració quan hi torni a ser.",
                     "failed": "Spook no ha pogut demanar la seva configuració a Home Assistant. Recarrega aquesta pàgina per tornar-ho a provar."
                 }
+            },
+            "refused_choice": "No he pogut confirmar aquesta tria. La pàgina mostra com està ara.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Des d'on es pot connectar VS Code",
+                    "description": "Amb la meva extensió, VS Code obre, edita i desa les teves automatitzacions, scripts, escenes, panells i fitxers, i llegeix els teus registres. Tria des d'on es pot connectar a aquesta casa, per a tothom qui el fa servir. Un canvi s'aplica de seguida: un VS Code que ja no es pot connectar queda desconnectat.",
+                    "anywhere": "Des de qualsevol lloc",
+                    "anywhere_note": "Des de qualsevol lloc on es pugui arribar a aquesta casa, Home Assistant Link inclòs. Només s'hi pot connectar un administrador.",
+                    "home_network": "Només des de la meva xarxa de casa",
+                    "home_network_note": "Només des d'una adreça de la teva xarxa de casa, com ara 192.168.1.20. Les adreces de fora compten com a remotes, també a través de Home Assistant Link, i igualment una VPN com Tailscale amb les seves adreces habituals. Studio Code Server compta com la teva xarxa de casa.",
+                    "nowhere": "Des d'enlloc",
+                    "nowhere_note": "VS Code no es pot connectar, Studio Code Server tampoc, i «Obre a VS Code» desapareix del meu panell i dels menús. Les meves eines per a agents d'IA tenen la seva pròpia configuració."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Connecta Spook a aquesta casa a vscode.dev amb el mateix compte, i després torna-ho a provar aquí.",
                 "sent": "Enviat a VS Code for the Web. Ves a aquella pestanya per continuar.",
                 "error": "No s'ha pogut obrir això a VS Code. Comprova la connexió i torna-ho a provar.",
-                "close": "Tanca"
+                "close": "Tanca",
+                "nowhere": "Aquesta casa no accepta VS Code. Un administrador ho pot canviar al meu panell, a Configuració, VS Code."
             }
         },
         "icon_picker": {
