@@ -1,46 +1,81 @@
 # Spook for Home Assistant
 
-**Open an empty VS Code window and connect to a remote Home Assistant instance.**
-Edit the files of its configuration folder right in Explorer. Open automations, scripts, scenes and
-dashboards created in the Home Assistant UI as YAML from the Home Assistant sidebar.
-No SSH, Samba or local copy needed.
+![A friendly cyan ghost beside the words: Home Assistant, right inside VS Code. No SSH. No Samba. Just sign in.](showcase/header.png)
 
-Already use YAML files? Link your configuration folder to edit the original files with suggestions from your home.
+**Some people just prefer an editor over a UI. If that is you: this one is for you.**
 
-![Spook showing a hallway automation, its live light level of 12 lx and the passing condition in VS Code](showcase/hallway.png)
+Enter the address of your home, sign in, and you are in. You get your configuration files, plus the automations, scripts, scenes and dashboards you made in the UI. All as YAML, all in VS Code, and it works fully remotely.
 
-AI can write your automations. Spook shows whether they are right: in your home, next to the line, before you save. It works just as well when you write them yourself.
+![A home in VS Code: its automations, scripts, dashboards and rooms on the left, the YAML of a Christmas dashboard in the middle, and the real dashboard on the right](showcase/dashboard.png)
+
+## Drag a card. Watch the YAML change.
+
+Your real dashboard sits next to your YAML: your theme, your custom cards, the values of your home. Type, and it changes with you. Drag a card, and the YAML changes right under your nose. Your comments stay where they are.
+
+Nothing in your home changes until you save.
+
+![A card is dragged to another place in the dashboard, and its YAML moves along. Then its name is changed in the YAML, and the card follows](showcase/live.png)
+
+[More about dashboards](https://spook.boo/vscode-dashboards?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)
+
+## It knows your home
+
+Type the name of a light, and Spook fills in the entity. Point at a sensor, and you see its value. Next to a condition, you see if it is true right now.
+
+It is 12 lx in this hallway. The rule says below 20. So this one passes.
+
+![A hallway automation in VS Code. Spook shows the light level of 12 lx, the room it is in, and that the condition passes now](showcase/hallway.png)
+
+Made a mistake? Spook says so before you save, and most of the time he has a fix ready.
+
+[More about live values](https://spook.boo/vscode-live-values?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)
+
+## Why did my automation not run?
+
+Open last night's run, and see on which line it stopped. Really want to go wild? Set a breakpoint, pause the next run halfway, and look inside: the variables, the step, the line where it waits.
+
+That one automation that never does what you expect is not going to win this battle.
+
+![An automation paused on a breakpoint in VS Code, with its variables, its call stack and the line where it waits](showcase/debug.png)
+
+- **Ask why.** Right-click an entity and choose **Why Is It Like This?**, or an automation and choose **Why Did This Not Run?**.
+- **Try it before it counts.** **What Would This Do Now?** walks through your automation with your home as it is. Nothing is switched.
+
+[More about debugging](https://spook.boo/vscode-debugging?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)
+
+## GitHub Copilot knows Home Assistant now
+
+Rather let AI do it? Open an automation in a trusted workspace, and ask Copilot:
+
+> Could this leave the hallway light on after sunrise?
+
+Copilot gets Spook's knowledge of Home Assistant out of the box, sees what you are working on, and can check its own YAML. Connect it to your home, and it gets over 200 tools to go with it. An agent you let change your home can also save there directly, so that part is up to you.
+
+![The home of Frenck in VS Code: a dashboard as YAML, the welcome page of Spook, a chat with Copilot that is connected to the home, and a terminal of Home Assistant](showcase/jarvis.png)
+
+_This one is my own home, by the way._
+
+[More about Copilot](https://spook.boo/vscode-copilot?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)
+
+## And there is more
+
+- **All your files.** Open, search, create and rename everything in your configuration folder, right in Explorer. Only the database, backups and the places where sign-ins are kept stay closed.
+- **See who uses it.** Above a script or a blueprint stands who uses it. Change it so that one of them no longer fits, and Spook says so before you save.
+- **Jump in from Home Assistant.** Choose **Open in VS Code** in the menu of an automation, script, scene or dashboard. **Open in Home Assistant** takes you back.
+- **Already have your YAML on your computer?** Link that folder, and get the same live help in your own files.
+- **Works in Studio Code Server** and in your browser, too.
 
 ## Get started
 
-1. Open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P** on macOS and run **Spook: Open by Name…**.
-2. Enter your Home Assistant address and sign in as an administrator. Connected editing requires the Spook integration. If it’s missing, Spook can guide you through setup.
-3. Pick an automation, script, scene or dashboard by name. Edit your draft, then use **Spook: Compare with Saved** to review the changes. **Ctrl+S** or **⌘S** saves to Home Assistant. Auto Save keeps your draft local.
+1. **Install this extension.** You also need [Spook in your Home Assistant](https://spook.boo/installation?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode). Not there yet? The extension helps you with it.
+2. Open the Command Palette with **Ctrl+Shift+P** (**⇧⌘P** on macOS) and run **Spook: Open by Name…**.
+3. Enter the address of your home, sign in as an administrator, and pick an automation, script, scene or dashboard.
 
-**Edit the files on your home without SSH or Samba.** Run **Spook: Open Configuration Folder** for the whole configuration folder of your home in Explorer. Open, create, rename, upload and download files. Saving writes directly to your home, also through Auto Save. Use the Home Assistant sidebar for UI-managed items and the Spook sidebar for repairs, logs and runs.
+**Ctrl+S** (**⌘S**) saves an automation, script, scene or dashboard to your home. Auto Save only keeps your draft. Files in your configuration folder are the exception: Auto Save writes those to your home right away.
 
-No home at hand? Run **Spook: Try the Hallway** to find the mistake in a practice automation, with a live check and a recorded run. It connects to nothing and saves nothing.
+**Just looking?** Run **Spook: Try the Hallway**. There is a mistake in a practice automation, and you get to find it. It connects to nothing and saves nothing.
 
-Already in Home Assistant? Choose **Open in VS Code** in the menu of an automation, script, scene or dashboard, in the full YAML editor, on a finding of Spook or on the X-ray of an automation or script, to jump straight to the saved item. In the template tool it takes your template to the scratchpad. **Open in Home Assistant** takes you back.
-
-## Why did the hallway light turn on?
-
-Follow a recorded run to the exact line where a condition passed or stopped the automation. Hover over the light sensor to see its current reading. At 12 lx, the hallway is below the 20 lx threshold. Preview the brightness template to see how bright the light would be without turning it on.
-
-- **Find entities by name.** Type a friendly name and let Spook fill in the entity ID.
-- **Ask why.** Right-click an entity and choose **Why Is It Like This?**, or an automation and choose **Why Did This Not Run?**. The answer comes from the records of your home, with **Show Line** to the action, trigger or condition.
-- **Try it before it counts.** Right-click in an automation or script and choose **What Would This Do Now?** to read what it would do, step by step, with your home as it is or with values you make up. Nothing is switched.
-- **Follow a script call.** Jump from an automation to the script it runs and check the inputs it expects.
-- **See who uses it.** Above a script, a blueprint or a macro stands who uses it, by name when you select it. Change it so that one of them no longer fits, and Spook says so before you save.
-- **See what a restart does.** Place the cursor in an automation and run **Spook: Simulate a Restart, Reload or Second Trigger…** to explore what happens halfway through a delay. Nothing runs.
-- **Run it for real.** Right-click an automation or script, saved or in your own YAML files, and choose **Run Now…**. Spook first says what it does, with every door, lock and alarm by name.
-- **Edit a dashboard.** Get suggestions for cards and review fixes for misspelled fields and broken view links. See the real dashboard beside your YAML while you type, and edit on either side.
-
-## Use Copilot with Home Assistant
-
-Open a Home Assistant automation in a trusted workspace and ask Copilot Chat “Could this leave the light on after sunrise?” Spook gives Copilot editing instructions, guided workflows and tools to check a suggestion, and none of those need a connection to your home. When you ask it to propose a change, you review the diff before you apply it, but an agent you let change your home can also save there directly.
-
-[Read more about Copilot and Spook](https://spook.boo/vscode-copilot?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)
+[Read the full guide](https://spook.boo/vscode?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode)
 
 ## Where your data goes
 
@@ -49,12 +84,10 @@ Everything goes to your own home. Nothing goes to anybody else.
 - **Copilot** is different: what you ask it, and what it reads from your home, goes to the service behind your chat.
 - **Links** open in your browser, and only when you select them.
 
-**Spook: Connection Details** says the same, and [the website](https://spook.boo/vscode?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode) has the details. Something not right? **Spook: Report a Problem…** shows you what it would copy, and sends nothing.
+**Spook: Connection Details** says the same. Something not right? **Spook: Report a Problem…** shows you what it would copy, and sends nothing. Or [report an issue](https://github.com/frenck/spook/issues).
 
-## Prefer your own YAML files?
+![The ghost of Spook with a party hat: Happy automating! Spook is friendly. He is just a bit dead.](showcase/goodbye.png)
 
-Edit file-backed automations, scripts, scenes and dashboards in their original files.
-Open the folder containing `configuration.yaml` and run **Spook: Link Configuration to Home Assistant…**
-for live suggestions, or work offline. Saving writes to the file. You decide when to reload Home Assistant.
+Spook is my personal pet project. It is not supported by the Home Assistant project.
 
-[Read the full guide](https://spook.boo/vscode?utm_source=spook&utm_medium=referral&utm_campaign=spook_vscode) · [Report an issue](https://github.com/frenck/spook/issues)
+../Frenck

@@ -1,4 +1,46 @@
-# VS Code screenshots for spook.boo
+# Pictures of Spook in VS Code
+
+This directory has the pictures of the Marketplace page, which is
+[the README of the extension](../README.md). Below that is how to make the
+screenshots of the website.
+
+## The Marketplace page
+
+The Visual Studio Marketplace and Open VSX show the same page. Install
+dependencies with `npm ci` in `vscode/`, `documentation/` and `frontend/`, and
+install [FFmpeg](https://ffmpeg.org/) for the pictures that move. From `vscode/`,
+with `dist/spook.vsix`, `dist/spook.zip` and their matching `dist/release.json`
+in place, run
+
+```sh
+npx --no-install playwright install chromium --only-shell
+npm run pictures
+```
+
+Only want some of them? Name them: `npm run pictures -- live debug`.
+
+| Name            | What it shows                                                             |
+| --------------- | ------------------------------------------------------------------------- |
+| `header.png`    | The ghost, and what this is. It moves.                                    |
+| `dashboard.png` | The whole window: the home, a dashboard as YAML, and the real one.        |
+| `live.png`      | A card is dragged and its YAML follows, then the other way around. Moves. |
+| `hallway.png`   | The live check on the light level, 12 lx. The tour shows this one, too.   |
+| `debug.png`     | An automation paused on a breakpoint, with its variables.                 |
+| `jarvis.png`    | Frenck's own home, with Copilot and a terminal.                           |
+| `goodbye.png`   | The ghost with his party hat. It moves.                                   |
+
+They are from VS Code on the desktop, in a hidden window, connected to a made up
+home: Canal House, in `test/activation/marketplace/home.mjs`. Pictures that move
+are animated PNGs: sharper than a GIF, and smaller.
+
+Nobody can make `jarvis.png` again but Frenck. To put a new picture of a real home
+in the same frame, set `SPOOK_OWN_PICTURE` to its path. Look for addresses, names
+and tokens in it first.
+
+Set `SPOOK_SHOT_DEBUG` to a PNG path to get a picture of the window when a step
+fails.
+
+## Screenshots for spook.boo
 
 Use the same packaged files and standalone code-server 4.146.0 as
 [the Studio tests](../CONTRIBUTING.md#test-the-studio-code-server-preview).
@@ -69,7 +111,7 @@ percent sign too many in the brightness. After that, the mistake is gone again.
 Set `SPOOK_SHOT_DEBUG` to a PNG path to get a picture of the window when a
 step fails.
 
-The listing image in this directory stays untouched. Hovers, the log
+The pictures in this directory stay untouched. Hovers, the log
 and the suggestion include the fixture's current state and timestamps, so
 expect a difference between runs.
 

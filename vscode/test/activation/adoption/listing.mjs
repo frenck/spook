@@ -11,9 +11,12 @@ export async function checkListing(page, version) {
   const { tag, version: integration } = JSON.parse(
     readFileSync("dist/release.json", "utf8"),
   );
-  const screenshot = `https://raw.githubusercontent.com/frenck/spook/${tag}/vscode/showcase/hallway.png`;
-  await page.route(screenshot, (route) =>
-    route.fulfill({ path: "showcase/hallway.png", contentType: "image/png" }),
+  const showcase = `https://raw.githubusercontent.com/frenck/spook/${tag}/vscode/showcase/`;
+  await page.route(showcase + "*.png", (route) =>
+    route.fulfill({
+      path: "showcase/" + route.request().url().slice(showcase.length),
+      contentType: "image/png",
+    }),
   );
   const title = "Spook for Home Assistant";
   await page.keyboard.press("ControlOrMeta+Shift+x");
@@ -58,18 +61,25 @@ export async function checkListing(page, version) {
     .getByRole("heading", { name: "Get started", exact: true })
     .waitFor();
   await expect(
-    content.getByText(/connect to a remote Home Assistant instance/i),
+    content.getByText(/enter the address of your home, sign in/i).first(),
   ).toBeVisible();
   await expect(
     content.getByRole("link", { name: "Read the full guide" }),
   ).toHaveAttribute("href", /^https:\/\/spook\.boo\/vscode\?/);
-  const preview = content.getByRole("img", {
-    name: /Spook showing a hallway automation/,
-  });
-  await expect(preview).toHaveAttribute("src", screenshot);
-  await expect
-    .poll(() => preview.evaluate((img) => img.naturalWidth))
-    .toBeGreaterThan(0);
+  // Every picture of the page, from this release.
+  const pictures = content.locator("img");
+  const names = readFileSync("README.md", "utf8").match(
+    /(?<=\]\(showcase\/)[^)]+/g,
+  );
+  await expect(pictures).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) {
+    const picture = pictures.nth(index);
+    await expect(picture).toHaveAttribute("src", showcase + name);
+    await expect(picture).toHaveAttribute("alt", /\w/);
+    await expect
+      .poll(() => picture.evaluate((img) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  }
   await listing.getByText("Changelog", { exact: true }).click();
   await content
     .getByRole("heading", { name: integration, exact: true })

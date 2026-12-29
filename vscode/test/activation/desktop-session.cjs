@@ -23,6 +23,11 @@ exports.activate = async (context) => {
       { home: session.home, uri: root.toString(), label: root.authority },
     ]);
   }
+  // VS Code shows no dialogs in the window of a test. Give the answer here.
+  const answer = process.env.SPOOK_TEST_ANSWER;
+  if (answer)
+    require("vscode").window.showWarningMessage = async (_message, ...items) =>
+      items.find((item) => item === answer);
   await require("./dist/desktop.cjs").activate(context);
   // VS Code can retain a document after its tab closes. Check the actual
   // workspace locator and scoped recovery copy independently of that cache.

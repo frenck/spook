@@ -62,6 +62,7 @@ export async function desktopWindow({
   session,
   locale,
   size,
+  answer,
   check,
 }) {
   const executablePath =
@@ -80,7 +81,7 @@ export async function desktopWindow({
     // The page in the tab is as light or dark as VS Code says.
     colorScheme: null,
     args: [
-      folder,
+      ...(folder.includes("://") ? ["--folder-uri", folder] : [folder]),
       "--hidden-window",
       "--extensionDevelopmentPath=" + test,
       "--extensionTestsPath=" + join(test, "test.cjs"),
@@ -103,6 +104,7 @@ export async function desktopWindow({
       HOME: profile,
       SPOOK_TEST_ROOT: root,
       SPOOK_TEST_HOME: home.url,
+      ...(answer && { SPOOK_TEST_ANSWER: answer }),
     },
   });
   try {
