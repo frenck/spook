@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from typing import TYPE_CHECKING, Any, Final
 
@@ -83,17 +84,38 @@ class CreateResult(SaveResult):
     entity_id: str | None
 
 
-def _check_ids(current: Any, file: str) -> None:
-    """Prevent the editor from assigning missing IDs or replacing duplicates."""
+@dataclass(frozen=True, slots=True)
+class Index:
+    """What is in an editor file, by entity. Only to look at."""
+
+    #: What opens in the editor: its key and its configuration.
+    files: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
+    #: Those that share a key. They are there, but none of them opens.
+    twins: dict[str, tuple[str, list[dict[str, Any]]]] = field(default_factory=dict)
+    #: Every key in the file, so an invalid item never looks hand-written.
+    stored_keys: set[str] = field(default_factory=set)
+
+
+def _check_ids(current: Any, file: str, key: str | None) -> None:
+    """Prevent the editor from guessing which of two documents is meant.
+
+    Only the ID of the document itself matters. What is wrong with another one
+    is no reason to refuse this one: somebody pastes an automation and forgets
+    its ID, and that should not lock all the others.
+    """
     if not isinstance(current, list) or any(
-        not isinstance(item, dict) or CONF_ID not in item for item in current
+        not isinstance(item, dict) for item in current
     ):
-        message = f"Each item in {file} needs an ID before it can be edited."
+        message = f"{file} must contain a list of mappings."
         raise NotEditableError(message)
-    ids = [str(item[CONF_ID]) for item in current]
-    if len(set(ids)) != len(ids):
-        message = f"IDs in {file} must be unique."
+    if key is not None and _ids(current)[key] > 1:
+        message = f"The ID {key} is in {file} more than once."
         raise NotEditableError(message)
+
+
+def _ids(items: list[dict[str, Any]]) -> Counter[str]:
+    """Count how often each ID is there. Quoted or not, it is the same one."""
+    return Counter(str(item[CONF_ID]) for item in items if CONF_ID in item)
 
 
 def _visible_inputs(blueprint: Blueprint, inputs: dict[str, Any]) -> dict[str, Any]:
@@ -161,10 +183,13 @@ class ManagedEditor:
 
     kind: config_writing.Kind
 
-    def _check_storage(self, current: Any) -> None:
-        """Scripts use mapping keys. Automations and scenes carry their IDs in each item."""
+    def _check_storage(self, current: Any, key: str | None = None) -> None:
+        """Scripts use mapping keys. Automations and scenes carry their IDs in each item.
+
+        With the key of a document, that one also has to be the only one with it.
+        """
         if self.kind.domain != SCRIPT_DOMAIN:
-            _check_ids(current, self.kind.file)
+            _check_ids(current, self.kind.file, key)
         elif not isinstance(current, dict):
             message = "scripts.yaml must contain a mapping."
             raise NotEditableError(message)
@@ -189,27 +214,25 @@ class ManagedEditor:
 
         Only to look at: the configurations are shared with every other reader.
         """
-        files, _ = await self.async_index(hass)
-        return files
+        return (await self.async_index(hass)).files
 
-    async def async_index(
-        self, hass: HomeAssistant
-    ) -> tuple[dict[str, tuple[str, dict[str, Any]]], set[str]]:
-        """Include all stored keys so an invalid item never looks hand-written.
-
-        Only to look at, like the files.
-        """
+    async def async_index(self, hass: HomeAssistant) -> Index:
+        """Return everything in the file, also what does not open."""
         current = await config_writing.async_current(hass, self.kind, snapshot=True)
         self._check_storage(current)
-        items = (
-            ((item[CONF_ID], item) for item in current)
-            if self.kind.domain != SCRIPT_DOMAIN
-            else current.items()
-        )
-        keys = set()
-        files = {}
+        if self.kind.domain == SCRIPT_DOMAIN:
+            items = current.items()
+            ids = Counter()
+        else:
+            items = ((item[CONF_ID], item) for item in current if CONF_ID in item)
+            ids = _ids(current)
+        index = Index()
         for key, item in items:
-            keys.add(str(key))
+            index.stored_keys.add(str(key))
+            # Quoted or not, it is the same ID. So before looking at its type.
+            if ids[str(key)] > 1:
+                self._add_twin(hass, index, str(key), item)
+                continue
             if (
                 not isinstance(key, str)
                 or not key.strip()
@@ -219,8 +242,15 @@ class ManagedEditor:
             if self.kind.domain == SCRIPT_DOMAIN and CONF_ID in item:
                 continue
             if entity_id := config_writing.entity_id_of(hass, self.kind, key):
-                files[entity_id] = (key, item)
-        return files, keys
+                index.files[entity_id] = (key, item)
+        return index
+
+    def _add_twin(
+        self, hass: HomeAssistant, index: Index, key: str, item: dict[str, Any]
+    ) -> None:
+        """Remember one that shares its key, if there is an entity with that key."""
+        if entity_id := config_writing.entity_id_of(hass, self.kind, key):
+            index.twins.setdefault(entity_id, (key, []))[1].append(item)
 
     async def async_open(self, hass: HomeAssistant, entity_id: str) -> Document:
         """Open the stored document, never a package or its running expansion."""
@@ -231,6 +261,7 @@ class ManagedEditor:
         key = await config_writing.async_stored_key(hass, self.kind, entity_id, current)
         if isinstance(key, ToolResult):
             raise NotEditableError(key.data["error"])
+        self._check_storage(current, key)
         item = config_writing.stored(hass, self.kind, current, key)
         if not isinstance(item, dict) or (
             self.kind.domain == SCRIPT_DOMAIN and CONF_ID in item
@@ -281,7 +312,7 @@ class ManagedEditor:
                 or hass.services.has_service(SCRIPT_DOMAIN, key)
             ):
                 raise config_writing.ConfigConflictError
-        elif any(str(item[CONF_ID]) == key for item in current):
+        elif key in _ids(current):
             raise config_writing.ConfigConflictError
 
     async def async_create(
@@ -340,7 +371,7 @@ class ManagedEditor:
         ):
             current = await config_writing.async_current_to_change(hass, self.kind)
             check_access()
-            self._check_storage(current)
+            self._check_storage(current, key)
             self._check_revision(hass, current, key, revision)
             entity_id = config_writing.entity_id_of(hass, self.kind, key)
             if entity_id is None:
@@ -375,7 +406,7 @@ class ManagedEditor:
         """Update an existing document only if the opened revision still matches."""
         async with config_writing.writing(hass):
             current = await config_writing.async_current(hass, self.kind, snapshot=True)
-            self._check_storage(current)
+            self._check_storage(current, key)
             before = self._check_revision(hass, current, key, revision)
             if config.get(CONF_ID, key) != key or (
                 self.kind.domain == SCRIPT_DOMAIN and CONF_ID in config
@@ -387,7 +418,7 @@ class ManagedEditor:
 
             def guard(latest: Any) -> None:
                 check_access()
-                self._check_storage(latest)
+                self._check_storage(latest, key)
                 # Python equality treats False and 0 as equal. Compare the exact
                 # stored revision again, including changes made during validation.
                 self._check_revision(hass, latest, key, revision)
@@ -425,7 +456,7 @@ class ManagedEditor:
         # Never hand out that editor's revision as the basis for our next save.
         try:
             current = await config_writing.async_current(hass, self.kind, snapshot=True)
-            self._check_storage(current)
+            self._check_storage(current, key)
             latest = config_writing.stored(hass, self.kind, current, key)
             if (
                 not isinstance(latest, dict)

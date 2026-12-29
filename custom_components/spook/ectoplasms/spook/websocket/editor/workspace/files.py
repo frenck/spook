@@ -27,15 +27,16 @@ async def _files(hass: HomeAssistant) -> list[dict[str, str]]:
         # One unreadable file must not hide the documents of the others. Say so:
         # an editor would take documents that are gone from the list as deleted.
         try:
-            entities = await editor.async_files(hass)
+            index = await editor.async_index(hass)
         except NotEditableError:
             files.append({"kind": editor.kind.domain, "unreadable": "not_editable"})
         except ConfigStorageError:
             files.append({"kind": editor.kind.domain, "unreadable": "storage_error"})
         else:
+            # Two with the same ID do not open, but they are not gone either.
             files.extend(
                 {"kind": editor.kind.domain, "id": entity_id, "key": key}
-                for entity_id, (key, _) in entities.items()
+                for entity_id, (key, _) in (*index.files.items(), *index.twins.items())
             )
     for path in DASHBOARDS.paths(hass):
         with suppress(

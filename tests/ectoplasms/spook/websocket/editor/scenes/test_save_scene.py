@@ -9,6 +9,7 @@ import pytest
 
 from homeassistant.config import async_hass_config_yaml
 from homeassistant.setup import async_setup_component
+from homeassistant.util.yaml import load_yaml
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     CHECK,
@@ -192,14 +193,11 @@ async def test_demoted_during_validation(
     await save_while_losing_access(client, hass_admin_user, OPEN, save)
 
 
-@pytest.mark.parametrize("sibling", ["- name: Unmanaged", "- id: movie"])
-async def test_unsafe_sibling(
-    client: MockHAClientWebSocket, tmp_path: Path, sibling: str
-) -> None:
-    """Do not assign an ID to a sibling or overwrite a duplicate ID."""
+async def test_duplicate_id(client: MockHAClientWebSocket, tmp_path: Path) -> None:
+    """Do not guess which of two scenes with the same ID is meant."""
     opened = (await ask(client, OPEN))["result"]
     path = tmp_path / "scenes.yaml"
-    contents = path.read_text() + sibling + "\n"
+    contents = path.read_text() + "- id: movie\n"
     path.write_text(contents)
     response = await ask(
         client,
@@ -212,3 +210,32 @@ async def test_unsafe_sibling(
     )
     assert response["error"]["code"] == "not_editable"
     assert path.read_text() == contents
+
+
+@pytest.mark.parametrize(
+    "others",
+    ["- name: Pasted\n  entities: {}\n", "- id: twin\n  entities: {}\n" * 2],
+    ids=["without an ID", "with the same ID"],
+)
+async def test_others_in_the_file(
+    client: MockHAClientWebSocket, tmp_path: Path, others: str
+) -> None:
+    """What is wrong with another scene does not lock this one, and stays as it is."""
+    path = tmp_path / "scenes.yaml"
+    path.write_text(path.read_text() + others)
+    before = load_yaml(path)
+
+    opened = (await ask(client, OPEN))["result"]
+    saved = await ask(
+        client,
+        {
+            "type": "spook/editor/save_scene",
+            "key": "movie",
+            "revision": opened["revision"],
+            "config": CONFIG,
+        },
+    )
+    assert saved["result"]["loaded"]
+    assert [item for item in load_yaml(path) if item.get("id") != "movie"] == [
+        item for item in before if item.get("id") != "movie"
+    ]

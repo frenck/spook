@@ -146,11 +146,39 @@ async def test_unreadable_file(
 
 
 async def test_item_without_id(client: MockHAClientWebSocket, tmp_path: Path) -> None:
-    """A search that had to skip the automations does not look complete."""
+    """An automation somebody pasted without an ID does not hide the others."""
     with (tmp_path / "automations.yaml").open("a", encoding="utf-8") as file:
         file.write("- alias: Pasted\n  triggers: []\n  actions: []\n")
 
     result = await ask(client, {**SEARCH, "query": "Hallway"})
-    assert result["result"]["truncated"]
+    assert "automation.hallway" in [item["id"] for item in result["result"]["files"]]
     files = (await ask(client, FILES))["result"]
-    assert files[0] == {"kind": "automation", "unreadable": "not_editable"}
+    assert files[0] == {"kind": "automation", "id": "automation.hallway", "key": "hall"}
+
+
+async def test_duplicate_id(client: MockHAClientWebSocket, tmp_path: Path) -> None:
+    """Two with the same ID are not gone, and a search that finds one says so."""
+    created = await ask(
+        client,
+        {
+            "type": "spook/editor/create_automation",
+            "config": {"alias": "Kitchen", "triggers": [], "actions": []},
+        },
+    )
+    kitchen = created["result"]["entity_id"]
+    with (tmp_path / "automations.yaml").open("a", encoding="utf-8") as file:
+        file.write("- id: hall\n  alias: Copy\n  triggers: []\n  actions: []\n")
+
+    files = (await ask(client, FILES))["result"]
+    assert [file["id"] for file in files if file["kind"] == "automation"] == [
+        kitchen,
+        "automation.hallway",
+    ]
+
+    for query, found, truncated in (
+        ("Kitchen", [kitchen], False),
+        ("alias: Copy", [], True),
+    ):
+        result = (await ask(client, {**SEARCH, "query": query}))["result"]
+        assert [item["id"] for item in result["files"]] == found
+        assert result["truncated"] is truncated
