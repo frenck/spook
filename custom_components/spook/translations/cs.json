@@ -3194,11 +3194,11 @@
             "title": "Šablona, kterou používá {automation}, má části, které nikdy nemohou fungovat"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) má nastavení, která nic nedělají. Nic se nerozbije, ale nedělají to, co slibují.\n\n{found}\n\nCo jednotlivé řádky znamenají:\n\n- `max` se počítá jen s `mode: queued` nebo `mode: parallel`.\n- `max_exceeded` se s `mode: restart` nikdy neuplatní: v tomto režimu se žádný běh neodmítne.\n- `continue_on_timeout` se počítá jen tehdy, když má čekání `timeout`. Bez něj čekání nikdy nevyprší.\n\n[Upravte automatizaci]({edit}) a vyberte režim, který jste mysleli, dejte čekání časový limit, nebo toto nastavení odeberte.\n\nVyhovuje vám to tak? Vypněte tuto kontrolu na stránce Kontroly. Kontrola částí, které nikdy nemohou fungovat, zůstane zapnutá.\n\nSpook 👻 Váš kámoš.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) má nastavení, která nic nedělají. Nic se nerozbije, ale nedělají to, co slibují.\n\n{found}\n\nCo jednotlivé řádky znamenají:\n\n- `max` se počítá jen s `mode: queued` nebo `mode: parallel`.\n- `continue_on_timeout` se počítá jen tehdy, když má čekání `timeout`. Bez něj čekání nikdy nevyprší.\n\n[Upravte automatizaci]({edit}) a vyberte režim, který jste mysleli, dejte čekání časový limit, nebo toto nastavení odeberte.\n\nVyhovuje vám to tak? Vypněte tuto kontrolu na stránce Kontroly. Kontrola částí, které nikdy nemohou fungovat, zůstane zapnutá.\n\nSpook 👻 Váš kámoš.",
             "title": "{automation} má nastavení, která nic nedělají"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) pochází ze šablony `{blueprint}`. Tato šablona má nastavení, která nic nedělají, ať vyplníte cokoli. Nic se nerozbije, ale nedělají to, co slibují.\n\n{found}\n\nCo jednotlivé řádky znamenají:\n\n- `max` se počítá jen s `mode: queued` nebo `mode: parallel`.\n- `max_exceeded` se s `mode: restart` nikdy neuplatní: v tomto režimu se žádný běh neodmítne.\n- `continue_on_timeout` se počítá jen tehdy, když má čekání `timeout`. Bez něj čekání nikdy nevyprší.\n\nTohle se nemění v samotné automatizaci. Podívejte se po novější verzi šablony, nebo dejte vědět jejímu autorovi. Pokud se v YAML vyznáte, můžete také [šablonu změnit](/config/blueprint/dashboard) sami.\n\nVyhovuje vám to tak? Vypněte tuto kontrolu na stránce Kontroly. Kontrola částí, které nikdy nemohou fungovat, zůstane zapnutá.\n\nSpook 👻 Váš kámoš.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) pochází ze šablony `{blueprint}`. Tato šablona má nastavení, která nic nedělají, ať vyplníte cokoli. Nic se nerozbije, ale nedělají to, co slibují.\n\n{found}\n\nCo jednotlivé řádky znamenají:\n\n- `max` se počítá jen s `mode: queued` nebo `mode: parallel`.\n- `continue_on_timeout` se počítá jen tehdy, když má čekání `timeout`. Bez něj čekání nikdy nevyprší.\n\nTohle se nemění v samotné automatizaci. Podívejte se po novější verzi šablony, nebo dejte vědět jejímu autorovi. Pokud se v YAML vyznáte, můžete také [šablonu změnit](/config/blueprint/dashboard) sami.\n\nVyhovuje vám to tak? Vypněte tuto kontrolu na stránce Kontroly. Kontrola částí, které nikdy nemohou fungovat, zůstane zapnutá.\n\nSpook 👻 Váš kámoš.",
             "title": "Šablona, kterou používá {automation}, má nastavení, která nic nedělají"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "Šablona, kterou používá {script}, má části, které nikdy nemohou fungovat"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) má nastavení, která nic nedělají. Nic se nerozbije, ale nedělají to, co slibují.\n\n{found}\n\nCo jednotlivé řádky znamenají:\n\n- `max` se počítá jen s `mode: queued` nebo `mode: parallel`.\n- `max_exceeded` se s `mode: restart` nikdy neuplatní: v tomto režimu se žádný běh neodmítne.\n- `continue_on_timeout` se počítá jen tehdy, když má čekání `timeout`. Bez něj čekání nikdy nevyprší.\n\n[Upravte skript]({edit}) a vyberte režim, který jste mysleli, dejte čekání časový limit, nebo toto nastavení odeberte.\n\nVyhovuje vám to tak? Vypněte tuto kontrolu na stránce Kontroly. Kontrola částí, které nikdy nemohou fungovat, zůstane zapnutá.\n\nSpook 👻 Váš kámoš.",
+            "description": "[{script}]({edit}) (`{entity_id}`) má nastavení, která nic nedělají. Nic se nerozbije, ale nedělají to, co slibují.\n\n{found}\n\nCo jednotlivé řádky znamenají:\n\n- `max` se počítá jen s `mode: queued` nebo `mode: parallel`.\n- `continue_on_timeout` se počítá jen tehdy, když má čekání `timeout`. Bez něj čekání nikdy nevyprší.\n\n[Upravte skript]({edit}) a vyberte režim, který jste mysleli, dejte čekání časový limit, nebo toto nastavení odeberte.\n\nVyhovuje vám to tak? Vypněte tuto kontrolu na stránce Kontroly. Kontrola částí, které nikdy nemohou fungovat, zůstane zapnutá.\n\nSpook 👻 Váš kámoš.",
             "title": "{script} má nastavení, která nic nedělají"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) pochází ze šablony `{blueprint}`. Tato šablona má nastavení, která nic nedělají, ať vyplníte cokoli. Nic se nerozbije, ale nedělají to, co slibují.\n\n{found}\n\nCo jednotlivé řádky znamenají:\n\n- `max` se počítá jen s `mode: queued` nebo `mode: parallel`.\n- `max_exceeded` se s `mode: restart` nikdy neuplatní: v tomto režimu se žádný běh neodmítne.\n- `continue_on_timeout` se počítá jen tehdy, když má čekání `timeout`. Bez něj čekání nikdy nevyprší.\n\nTohle se nemění v samotném skriptu. Podívejte se po novější verzi šablony, nebo dejte vědět jejímu autorovi. Pokud se v YAML vyznáte, můžete také [šablonu změnit](/config/blueprint/dashboard) sami.\n\nVyhovuje vám to tak? Vypněte tuto kontrolu na stránce Kontroly. Kontrola částí, které nikdy nemohou fungovat, zůstane zapnutá.\n\nSpook 👻 Váš kámoš.",
+            "description": "[{script}]({edit}) (`{entity_id}`) pochází ze šablony `{blueprint}`. Tato šablona má nastavení, která nic nedělají, ať vyplníte cokoli. Nic se nerozbije, ale nedělají to, co slibují.\n\n{found}\n\nCo jednotlivé řádky znamenají:\n\n- `max` se počítá jen s `mode: queued` nebo `mode: parallel`.\n- `continue_on_timeout` se počítá jen tehdy, když má čekání `timeout`. Bez něj čekání nikdy nevyprší.\n\nTohle se nemění v samotném skriptu. Podívejte se po novější verzi šablony, nebo dejte vědět jejímu autorovi. Pokud se v YAML vyznáte, můžete také [šablonu změnit](/config/blueprint/dashboard) sami.\n\nVyhovuje vám to tak? Vypněte tuto kontrolu na stránce Kontroly. Kontrola částí, které nikdy nemohou fungovat, zůstane zapnutá.\n\nSpook 👻 Váš kámoš.",
             "title": "Šablona, kterou používá {script}, má nastavení, která nic nedělají"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Odpovědět, zda nastal jeden stav, jak dlouho, jak často a kdy naposledy",
                 "value_history": "Odpovědět, jaká je nejvyšší a nejnižší hodnota, průměr a spotřeba senzorů, i v porovnání s dřívějškem",
                 "weather_forecast": "Číst, co říká předpověď počasí, hodinu po hodině"
+            },
+            "ask_credit": {
+                "name": "Požádat AI agenty, ať řeknou, když jsem pomohl",
+                "description": "Žádám AI agenty, ať mě prozradí, abyste věděli, kdy jsem pomohl. Když to vypnete, váš agent už nebude žádán, aby vám to řekl."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Spokojenost",
                 "counts_after": {
                     "name": "Počítá se po",
-                    "description": "Slabá baterie, zařízení Zigbee, Z-Wave nebo Matter, které je offline, restart nebo reboot, který čeká, nebo integrace, která to stále zkouší znovu, dostane tolik hodin, než mě to stojí spokojenost."
+                    "description": "Slabá baterie, zařízení Zigbee, Z-Wave nebo Matter, které je offline, restart nebo reboot, který čeká, nebo integrace, která to stále zkouší znovu, dostane tolik hodin, než mě to stojí spokojenost. Při hodnotě 0 se to počítá, jakmile to uvidím."
                 },
                 "backup_late": {
                     "name": "Záloha pozdě",
@@ -9436,11 +9440,11 @@
                 "title": "Opravy",
                 "unused_custom_integrations": {
                     "name": "Nepoužité uživatelské integrace po",
-                    "description": "Uživatelská integrace, kterou nic nepoužívá, dostane po instalaci tolik dní, než na ni upozorním."
+                    "description": "Uživatelská integrace, kterou nic nepoužívá, dostane po instalaci tolik dní, než na ni upozorním. Při hodnotě 0 to udělám hned při první kontrole."
                 },
                 "tidiness": {
                     "name": "Nové oblasti, patra, štítky a šablony po",
-                    "description": "Něco nového dostane tolik dní na nastavení, než upozorním, že je to prázdné nebo nepoužité. Šablona se počítá od chvíle, kdy se naposledy změnil její soubor."
+                    "description": "Něco nového dostane tolik dní na nastavení, než upozorním, že je to prázdné nebo nepoužité. Šablona se počítá od chvíle, kdy se naposledy změnil její soubor. Při hodnotě 0 to udělám hned při první kontrole."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook teď není načtený. Svá nastavení zase ukážu, až bude zpátky.",
                     "failed": "Spook se nemohl zeptat Home Assistanta na svá nastavení. Načtěte tuto stránku znovu a zkuste to znovu."
                 }
+            },
+            "refused_choice": "Tuto volbu jsem nemohl potvrdit. Stránka ukazuje, jak to je teď.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Odkud se smí VS Code připojit",
+                    "description": "S mým rozšířením VS Code otevírá, upravuje a ukládá vaše automatizace, skripty, scény, ovládací panely a soubory a čte vaše logy. Vyberte, odkud se smí připojit k této domácnosti, a to pro všechny, kdo ho používají. Změna platí hned: VS Code, který se už připojit nesmí, bude odpojen.",
+                    "anywhere": "Odkudkoli",
+                    "anywhere_note": "Odkudkoli, odkud je tato domácnost dostupná, včetně Home Assistant Link. Připojit se může jen administrátor.",
+                    "home_network": "Jen z mé domácí sítě",
+                    "home_network_note": "Jen z adresy vaší domácí sítě, například 192.168.1.20. Adresy zvenčí se počítají jako vzdálené, i přes Home Assistant Link, a stejně tak VPN jako Tailscale na svých obvyklých adresách. Studio Code Server se počítá jako vaše domácí síť.",
+                    "nowhere": "Odnikud",
+                    "nowhere_note": "VS Code se nemůže připojit, Studio Code Server také ne, a „Otevřít ve VS Code“ zmizí z mého panelu i z nabídek. Moje nástroje pro AI agenty mají vlastní nastavení."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Připojte Spooka k této domácnosti na vscode.dev stejným účtem a pak to tady zkuste znovu.",
                 "sent": "Odesláno do VS Code for the Web. Pokračujte přepnutím na tamtu kartu.",
                 "error": "Tohle se nepodařilo otevřít ve VS Code. Zkontrolujte připojení a zkuste to znovu.",
-                "close": "Zavřít"
+                "close": "Zavřít",
+                "nowhere": "Tato domácnost nepřijímá VS Code. Administrátor to může změnit v mém panelu, v části Nastavení, VS Code."
             }
         },
         "icon_picker": {
