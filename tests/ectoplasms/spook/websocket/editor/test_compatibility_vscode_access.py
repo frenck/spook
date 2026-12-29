@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from aiohttp import WSMsgType
 import pytest
 
 from custom_components.spook.base.settings import VSCODE_ACCESS, async_get_settings
+from custom_components.spook.ectoplasms.spook.editor import handoff
 from tests.ectoplasms.spook.websocket.editor.requests import CHECK, ask
 
 # pylint: disable-next=unused-import
@@ -105,6 +107,41 @@ async def test_nowhere_hands_nothing_to_vscode(
     _set_access(hass, "home_network")
     assert (await ask(browser, SAVED_DOCUMENTS))["result"]["documents"]
     assert (await ask(browser, HANDED_TO_VSCODE[0]))["success"]
+
+
+@pytest.mark.usefixtures("editor_home")
+async def test_nowhere_while_reading_hands_nothing_to_vscode(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """A change while Spook reads the files holds for the answer too."""
+    browser = await hass_ws_client(hass)
+    reads = {
+        "saved_document": handoff.saved_document,
+        "saved_documents": handoff.saved_documents,
+    }
+
+    def _read_then_nowhere(name: str) -> Any:
+        async def _read(*args: Any) -> Any:
+            found = await reads[name](*args)
+            _set_access(hass, "nowhere")
+            return found
+
+        return _read
+
+    module = "custom_components.spook.ectoplasms.spook.websocket.editor.workspace"
+    with (
+        patch(f"{module}.handoff.saved_document", _read_then_nowhere("saved_document")),
+        patch(
+            f"{module}.saved_documents.saved_documents",
+            _read_then_nowhere("saved_documents"),
+        ),
+    ):
+        answer = await ask(browser, HANDED_TO_VSCODE[0])
+        assert answer["error"]["code"] == "vscode_access_nowhere"
+
+        _set_access(hass, "anywhere")
+        answer = await ask(browser, SAVED_DOCUMENTS)
+        assert answer["result"] == {"documents": {}}
 
 
 @pytest.mark.usefixtures("editor_home")

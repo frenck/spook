@@ -38,7 +38,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         home that takes VS Code from nowhere: a page then offers it nowhere.
         """
         documents = {} if nowhere(hass) else await saved_documents(hass, msg["ids"])
-        # Somebody can lose their rights while Spook reads the files.
+        # Somebody can lose their rights while Spook reads the files, and the
+        # home can stop taking VS Code.
         if not connection.user.is_admin:
             raise Unauthorized
+        if nowhere(hass):
+            documents = {}
+
         connection.send_result(msg["id"], {"documents": documents})

@@ -167,6 +167,21 @@ describe("on the findings", () => {
     }
   });
 
+  it("follows where the home takes VS Code from", async () => {
+    const { hass, asked, changeSettings } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs?view=urgent");
+    expect(wrapper.findAll("[data-issue-in-vscode]")).toHaveLength(3);
+
+    changeSettings({ vscode_access: "nowhere" });
+    await flushPromises();
+    expect(wrapper.findAll("[data-issue-in-vscode]")).toHaveLength(0);
+
+    changeSettings({ vscode_access: "home_network" });
+    await flushPromises();
+    expect(asked("spook/editor/saved_documents")).toHaveLength(2);
+    expect(wrapper.findAll("[data-issue-in-vscode]")).toHaveLength(3);
+  });
+
   it("has a quiet button on a row of the most urgent first", async () => {
     const { hass, asked } = house();
     const { wrapper } = await mountPanel(hass, "/repairs?view=urgent");

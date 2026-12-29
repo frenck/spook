@@ -130,10 +130,11 @@ export async function askWhereToOpen({
       text.textContent = translate(VSCODE_STRINGS + key);
       choices.append(text);
     };
+    // The home can stop taking VS Code while the dialog is open.
     const send = async (sending: Promise<unknown>, done: string) => {
       const outcome = await sending.then(
         () => done,
-        () => "error",
+        (error: unknown) => (isVSCodeNowhere(error) ? "nowhere" : "error"),
       );
       message.textContent = translate(VSCODE_STRINGS + outcome);
     };

@@ -44,15 +44,17 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         With an issue of Spook, the ticket also remembers where in the
         document that is about. Only whoever redeems it gets to know.
         """
+        document = await saved_document(hass, msg["kind"], msg["key"])
+        if not connection.user.is_admin:
+            raise Unauthorized
+
         # A page cannot know where VS Code connects from, only that it never
-        # does: a ticket no VS Code can redeem.
+        # does: a ticket no VS Code can redeem. After the read, as the
+        # setting can change while Spook reads the file.
         if nowhere(hass):
             refuse(connection, msg["id"], ERR_VSCODE_NOWHERE)
             return
 
-        document = await saved_document(hass, msg["kind"], msg["key"])
-        if not connection.user.is_admin:
-            raise Unauthorized
         if document is None:
             connection.send_error(msg["id"], "not_found", "Document unavailable.")
             return
