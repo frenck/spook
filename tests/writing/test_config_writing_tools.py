@@ -1123,7 +1123,7 @@ async def test_a_save_lints_what_it_saves_and_saves_it_anyway(
             **_NEW_AUTOMATION,
             "actions": [
                 {"service": "light.turn_off", "target": {"entity_id": "light.kitchen"}},
-                {"wait_template": "{{ true }}", "continue_on_timeout": False},
+                {"wait_template": "{{ true }}", "continue_on_timeout": True},
             ],
         },
     )
