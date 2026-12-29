@@ -506,6 +506,20 @@ async def test_edit_ambiguous_file(
     assert _text(hass, "automations.yaml") == before
 
 
+async def test_index_of_quoted_and_unquoted_id(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """An ID with and without quotes is the same one, so neither opens."""
+    before = _text(hass, "automations.yaml") + "- {id: 1700000000004, alias: Copy}\n"
+    _write(hass, "automations.yaml", before)
+
+    index = await managed_editor.AUTOMATIONS.async_index(hass)
+    [(key, twins)] = index.twins.values()
+    assert key == hallway.key
+    assert [item["alias"] for item in twins] == [hallway.config["alias"], "Copy"]
+    assert not index.twins.keys() & index.files.keys()
+
+
 async def test_edit_next_to_one_without_id(
     hass: HomeAssistant, hallway: managed_editor.Document
 ) -> None:

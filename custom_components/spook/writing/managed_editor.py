@@ -229,6 +229,10 @@ class ManagedEditor:
         index = Index()
         for key, item in items:
             index.stored_keys.add(str(key))
+            # Quoted or not, it is the same ID. So before looking at its type.
+            if ids[str(key)] > 1:
+                self._add_twin(hass, index, str(key), item)
+                continue
             if (
                 not isinstance(key, str)
                 or not key.strip()
@@ -237,13 +241,16 @@ class ManagedEditor:
                 continue
             if self.kind.domain == SCRIPT_DOMAIN and CONF_ID in item:
                 continue
-            if not (entity_id := config_writing.entity_id_of(hass, self.kind, key)):
-                continue
-            if ids[key] > 1:
-                index.twins.setdefault(entity_id, (key, []))[1].append(item)
-            else:
+            if entity_id := config_writing.entity_id_of(hass, self.kind, key):
                 index.files[entity_id] = (key, item)
         return index
+
+    def _add_twin(
+        self, hass: HomeAssistant, index: Index, key: str, item: dict[str, Any]
+    ) -> None:
+        """Remember one that shares its key, if there is an entity with that key."""
+        if entity_id := config_writing.entity_id_of(hass, self.kind, key):
+            index.twins.setdefault(entity_id, (key, []))[1].append(item)
 
     async def async_open(self, hass: HomeAssistant, entity_id: str) -> Document:
         """Open the stored document, never a package or its running expansion."""
