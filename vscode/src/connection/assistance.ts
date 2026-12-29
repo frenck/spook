@@ -250,6 +250,12 @@ const bundled = ({ trusted }: Situation, matches: boolean) =>
 function choices(situation: Situation) {
   const { home, mcp, trusted, ownerConnected, topics, trace, instructions } =
     situation;
+  // In the folder of a home on another computer, VS Code still offers agents,
+  // and then Copilot does not find them. So package.json leaves ours out there.
+  const folders = workspace.workspaceFolders ?? [];
+  const inHomeFolder =
+    folders.length > 0 &&
+    folders.every(({ uri }) => uri.scheme === "spook-config");
   const items: Choice[] = [];
   if (trusted && (instructions || trace)) {
     const labels = topicLabels();
@@ -273,15 +279,16 @@ function choices(situation: Situation) {
     });
 
   const guidance = bundled(situation, !!home || instructions || trace);
-  items.push(
-    {
+  if (!inHomeFolder)
+    items.push({
       action: "agent",
       label: "$(hubot) Home Assistant by Spook",
       description: guidance,
       detail: t(
         "Copilot can delegate a read-only review. Preview the specialist and its tools.",
       ),
-    },
+    });
+  items.push(
     {
       action: "workflows",
       label: "$(list-ordered) " + t("Guided workflows"),

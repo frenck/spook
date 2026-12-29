@@ -207,6 +207,24 @@ test("previews use the packaged files and only the installation guide opens an e
   assert.match(String(calls[2][1]), /^https:\/\/spook\.boo\/agent-skill\?/);
 });
 
+test("the agent is left out in the folder of a home, where Copilot cannot use it", async () => {
+  const { open, row } = host();
+  const folder = (scheme: string) => ({ uri: { scheme } });
+  try {
+    workspace.workspaceFolders = [folder("spook-config")];
+    await open();
+    assert.equal(row("agent"), undefined);
+    assert.ok(row("workflows"));
+
+    // VS Code calls a window virtual only when all of its folders are.
+    workspace.workspaceFolders = [folder("file"), folder("spook-config")];
+    await open();
+    assert.ok(row("agent"));
+  } finally {
+    workspace.workspaceFolders = undefined;
+  }
+});
+
 test("agent and workflow previews open packaged Markdown without sending chat requests", async () => {
   const { state, open, calls } = host();
   state.choose = "agent";
