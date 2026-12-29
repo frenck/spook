@@ -3194,11 +3194,11 @@
             "title": "{automation}: kavand sisaldab osi, mis ei saa kunagi töötada"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) sisaldab sätteid, mis ei tee midagi. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `max_exceeded` ei tule režiimiga `mode: restart` kunagi mängu: siis ei lükata uut käivitust kunagi tagasi.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\n[Muuda automatiseeringut]({edit}) ja vali režiim, mida mõtlesid, anna ootamisele ajalõpp või võta säte välja.\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) sisaldab sätteid, mis ei tee midagi. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\n[Muuda automatiseeringut]({edit}) ja vali režiim, mida mõtlesid, anna ootamisele ajalõpp või võta säte välja.\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
             "title": "{automation} sisaldab sätteid, mis ei tee midagi"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) on tehtud kavandist `{blueprint}`. Kavand sisaldab sätteid, mis ei tee midagi, ükskõik mida sa sisestad. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `max_exceeded` ei tule režiimiga `mode: restart` kunagi mängu: siis ei lükata uut käivitust kunagi tagasi.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\nSee pole midagi, mida automatiseeringus endas muuta. Otsi kavandist uuemat versiooni või anna selle autorile teada. Kui tunned YAML-i, saad ka ise [kavandit muuta](/config/blueprint/dashboard).\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) on tehtud kavandist `{blueprint}`. Kavand sisaldab sätteid, mis ei tee midagi, ükskõik mida sa sisestad. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\nSee pole midagi, mida automatiseeringus endas muuta. Otsi kavandist uuemat versiooni või anna selle autorile teada. Kui tunned YAML-i, saad ka ise [kavandit muuta](/config/blueprint/dashboard).\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
             "title": "{automation}: kavand sisaldab sätteid, mis ei tee midagi"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "{script}: kavand sisaldab osi, mis ei saa kunagi töötada"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) sisaldab sätteid, mis ei tee midagi. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `max_exceeded` ei tule režiimiga `mode: restart` kunagi mängu: siis ei lükata uut käivitust kunagi tagasi.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\n[Muuda skripti]({edit}) ja vali režiim, mida mõtlesid, anna ootamisele ajalõpp või võta säte välja.\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
+            "description": "[{script}]({edit}) (`{entity_id}`) sisaldab sätteid, mis ei tee midagi. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\n[Muuda skripti]({edit}) ja vali režiim, mida mõtlesid, anna ootamisele ajalõpp või võta säte välja.\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
             "title": "{script} sisaldab sätteid, mis ei tee midagi"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) on tehtud kavandist `{blueprint}`. Kavand sisaldab sätteid, mis ei tee midagi, ükskõik mida sa sisestad. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `max_exceeded` ei tule režiimiga `mode: restart` kunagi mängu: siis ei lükata uut käivitust kunagi tagasi.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\nSee pole midagi, mida skriptis endas muuta. Otsi kavandist uuemat versiooni või anna selle autorile teada. Kui tunned YAML-i, saad ka ise [kavandit muuta](/config/blueprint/dashboard).\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
+            "description": "[{script}]({edit}) (`{entity_id}`) on tehtud kavandist `{blueprint}`. Kavand sisaldab sätteid, mis ei tee midagi, ükskõik mida sa sisestad. Midagi ei lähe katki, aga need ei tee seda, mida lubavad.\n\n{found}\n\nMida iga rida tähendab:\n\n- `max` läheb arvesse ainult koos režiimiga `mode: queued` või `mode: parallel`.\n- `continue_on_timeout` läheb arvesse ainult siis, kui ootamisel on `timeout`. Ilma selleta ei jõua ootamine kunagi ajalõpuni.\n\nSee pole midagi, mida skriptis endas muuta. Otsi kavandist uuemat versiooni või anna selle autorile teada. Kui tunned YAML-i, saad ka ise [kavandit muuta](/config/blueprint/dashboard).\n\nSobib nii, nagu on? Lülita see kontroll lehel Kontrollid välja. Nende osade kontroll, mis ei saa kunagi töötada, jääb sisse.\n\nSpook 👻 Sinu semu.",
             "title": "{script}: kavand sisaldab sätteid, mis ei tee midagi"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Vasta ühe oleku kohta, kas nii oli, kui kaua, kui sageli ja millal viimati",
                 "value_history": "Vasta andurite kõrgeim, madalaim, keskmine ja tarbimine, ka varasemaga võrreldes",
                 "weather_forecast": "Loe, mida ilmaprognoos ütleb, tund tunni haaval"
+            },
+            "ask_credit": {
+                "name": "Palu tehisintellekti agentidel öelda, kui ma aitasin",
+                "description": "Palun tehisintellekti agentidel mind paljastada, et teaksid, millal ma aitasin. Kui selle välja lülitad, ei paluta su agendil seda sulle enam öelda."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Õnnelikkus",
                 "counts_after": {
                     "name": "Läheb arvesse pärast",
-                    "description": "Tühjenev aku, Zigbee, Z-Wave'i või Matteri seade, mis on võrgust väljas, ootel taaskäivitus või alglaadimine või sidumine, mis muudkui uuesti proovib, saab nii mitu tundi, enne kui see läheb maksma minu õnnelikkust."
+                    "description": "Tühjenev aku, Zigbee, Z-Wave'i või Matteri seade, mis on võrgust väljas, ootel taaskäivitus või alglaadimine või sidumine, mis muudkui uuesti proovib, saab nii mitu tundi, enne kui see läheb maksma minu õnnelikkust. Väärtuse 0 korral läheb see arvesse kohe, kui ma seda näen."
                 },
                 "backup_late": {
                     "name": "Varukoopia hilineb",
@@ -9436,11 +9440,11 @@
                 "title": "Parandused",
                 "unused_custom_integrations": {
                     "name": "Kasutamata kohandatud sidumised pärast",
-                    "description": "Kohandatud sidumine, mida miski ei kasuta, saab pärast paigaldamist nii mitu päeva, enne kui ma sellele osutan."
+                    "description": "Kohandatud sidumine, mida miski ei kasuta, saab pärast paigaldamist nii mitu päeva, enne kui ma sellele osutan. Väärtuse 0 korral teen seda kohe esimesel pilgul."
                 },
                 "tidiness": {
                     "name": "Uued alad, korrused, sildid ja kavandid pärast",
-                    "description": "Uus asi saab seadistamiseks nii mitu päeva, enne kui ma märgin, et see on tühi või kasutamata. Kavandi puhul loetakse aega selle faili viimasest muutmisest."
+                    "description": "Uus asi saab seadistamiseks nii mitu päeva, enne kui ma märgin, et see on tühi või kasutamata. Kavandi puhul loetakse aega selle faili viimasest muutmisest. Väärtuse 0 korral teen seda kohe esimesel pilgul."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook pole praegu laaditud. Näitan oma seadeid jälle, kui ta on tagasi.",
                     "failed": "Spook ei saanud Home Assistantilt oma seadeid küsida. Uuesti proovimiseks laadi see leht uuesti."
                 }
+            },
+            "refused_choice": "Ma ei saanud seda valikut kinnitada. Leht näitab, kuidas praegu on.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Kust VS Code võib ühenduda",
+                    "description": "Minu laiendusega avab, muudab ja salvestab VS Code sinu automatiseeringuid, skripte, stseene, vaateid ja faile ning loeb sinu logisid. Vali, kust see võib selle koduga ühenduda, kõigi jaoks, kes seda kasutavad. Muudatus kehtib kohe: VS Code, mis ei või enam ühenduda, ühendatakse lahti.",
+                    "anywhere": "Kõikjalt",
+                    "anywhere_note": "Kõikjalt, kust sellele kodule ligi pääseb, ka Home Assistant Linki kaudu. Ühenduda saab ainult administraator.",
+                    "home_network": "Ainult minu koduvõrgust",
+                    "home_network_note": "Ainult sinu koduvõrgu aadressilt, näiteks 192.168.1.20. Väljastpoolt tulevad aadressid loetakse kaugühenduseks, ka Home Assistant Linki kaudu, ja samuti VPN nagu Tailscale oma tavalistel aadressidel. Studio Code Server loetakse sinu koduvõrguks.",
+                    "nowhere": "Mitte kuskilt",
+                    "nowhere_note": "VS Code ei saa ühenduda, Studio Code Server samuti mitte, ja „Ava VS Code'is“ kaob minu paneelilt ja menüüdest. Minu tööriistadel tehisintellekti agentidele on oma seaded."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Ühenda Spook aadressil vscode.dev sama kontoga selle koduga ja proovi siis siin uuesti.",
                 "sent": "Saadetud: VS Code for the Web. Jätkamiseks mine sellele vahekaardile.",
                 "error": "Seda ei saanud VS Code'is avada. Kontrolli oma ühendust ja proovi uuesti.",
-                "close": "Sulge"
+                "close": "Sulge",
+                "nowhere": "See kodu ei võta VS Code'i vastu. Administraator saab seda muuta minu paneelil, jaotises Seaded, VS Code."
             }
         },
         "icon_picker": {
