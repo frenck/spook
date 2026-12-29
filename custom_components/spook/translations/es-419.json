@@ -2146,11 +2146,11 @@
             "title": "El blueprint de {automation} tiene partes que nunca pueden funcionar"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) tiene ajustes que no hacen nada. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `max_exceeded` nunca llega a usarse con `mode: restart`: ese modo nunca rechaza una ejecución.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\n[Edita la automatización]({edit}) y elige el modo que querías, ponle un tiempo límite a la espera, o quita el ajuste.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) tiene ajustes que no hacen nada. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\n[Edita la automatización]({edit}) y elige el modo que querías, ponle un tiempo límite a la espera, o quita el ajuste.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
             "title": "{automation} tiene ajustes que no hacen nada"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) está hecha a partir del blueprint `{blueprint}`. El blueprint tiene ajustes que no hacen nada, rellenes lo que rellenes. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `max_exceeded` nunca llega a usarse con `mode: restart`: ese modo nunca rechaza una ejecución.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\nEsto no es algo que cambiar en la propia automatización. Busca una versión más reciente del blueprint, o avisa a su autor. Si te manejas con YAML, también puedes [cambiar el blueprint](/config/blueprint/dashboard) por tu cuenta.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) está hecha a partir del blueprint `{blueprint}`. El blueprint tiene ajustes que no hacen nada, rellenes lo que rellenes. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\nEsto no es algo que cambiar en la propia automatización. Busca una versión más reciente del blueprint, o avisa a su autor. Si te manejas con YAML, también puedes [cambiar el blueprint](/config/blueprint/dashboard) por tu cuenta.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
             "title": "El blueprint de {automation} tiene ajustes que no hacen nada"
         },
         "automation_unknown_entity_references_renamed": {
@@ -2170,11 +2170,11 @@
             "title": "El blueprint de {script} tiene partes que nunca pueden funcionar"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) tiene ajustes que no hacen nada. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `max_exceeded` nunca llega a usarse con `mode: restart`: ese modo nunca rechaza una ejecución.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\n[Edita el script]({edit}) y elige el modo que querías, ponle un tiempo límite a la espera, o quita el ajuste.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
+            "description": "[{script}]({edit}) (`{entity_id}`) tiene ajustes que no hacen nada. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\n[Edita el script]({edit}) y elige el modo que querías, ponle un tiempo límite a la espera, o quita el ajuste.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
             "title": "{script} tiene ajustes que no hacen nada"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) está hecho a partir del blueprint `{blueprint}`. El blueprint tiene ajustes que no hacen nada, rellenes lo que rellenes. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `max_exceeded` nunca llega a usarse con `mode: restart`: ese modo nunca rechaza una ejecución.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\nEsto no es algo que cambiar en el propio script. Busca una versión más reciente del blueprint, o avisa a su autor. Si te manejas con YAML, también puedes [cambiar el blueprint](/config/blueprint/dashboard) por tu cuenta.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
+            "description": "[{script}]({edit}) (`{entity_id}`) está hecho a partir del blueprint `{blueprint}`. El blueprint tiene ajustes que no hacen nada, rellenes lo que rellenes. No se rompe nada, pero no hacen lo que dicen.\n\n{found}\n\nQué significa cada línea:\n\n- `max` solo cuenta con `mode: queued` o `mode: parallel`.\n- `continue_on_timeout` solo cuenta cuando la espera tiene un `timeout`. Sin él, la espera nunca se agota.\n\nEsto no es algo que cambiar en el propio script. Busca una versión más reciente del blueprint, o avisa a su autor. Si te manejas con YAML, también puedes [cambiar el blueprint](/config/blueprint/dashboard) por tu cuenta.\n\n¿Está bien así? Desactiva esta comprobación en la página de Comprobaciones. La comprobación de partes que nunca pueden funcionar sigue activada.\n\nSpook 👻 Tu colega.",
             "title": "El blueprint de {script} tiene ajustes que no hacen nada"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Responder si estuvo en un estado, cuánto tiempo, cuántas veces y cuándo fue la última",
                 "value_history": "Responder el máximo, el mínimo, la media y el consumo de sensores, y compararlos con antes",
                 "weather_forecast": "Leer lo que dice la previsión del tiempo, hora a hora"
+            },
+            "ask_credit": {
+                "name": "Pedir a los agentes de IA que digan cuándo he ayudado",
+                "description": "Pido a los agentes de IA que me descubran, para que sepas cuándo he ayudado. Si lo desactivas, ya no se le pide a tu agente que te lo diga."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Felicidad",
                 "counts_after": {
                     "name": "Cuenta después de",
-                    "description": "Una batería baja, un dispositivo Zigbee, Z-Wave o Matter sin conexión, un reinicio pendiente o una integración que sigue reintentando tienen estas horas antes de costarle a mi felicidad."
+                    "description": "Una batería baja, un dispositivo Zigbee, Z-Wave o Matter sin conexión, un reinicio pendiente o una integración que sigue reintentando tienen estas horas antes de costarle a mi felicidad. Con 0, cuenta en cuanto lo veo."
                 },
                 "backup_late": {
                     "name": "Copia de seguridad con retraso",
@@ -9436,11 +9440,11 @@
                 "title": "Reparaciones",
                 "unused_custom_integrations": {
                     "name": "Integraciones personalizadas sin usar después de",
-                    "description": "Una integración personalizada que nada usa tiene estos días desde su instalación antes de que la señale."
+                    "description": "Una integración personalizada que nada usa tiene estos días desde su instalación antes de que la señale. Con 0, lo hago en cuanto miro por primera vez."
                 },
                 "tidiness": {
                     "name": "Áreas, plantas, etiquetas y planos nuevos después de",
-                    "description": "Algo nuevo tiene estos días para configurarse antes de que señale que está vacío o sin usar. Un plano cuenta desde la última vez que cambió su archivo."
+                    "description": "Algo nuevo tiene estos días para configurarse antes de que señale que está vacío o sin usar. Un plano cuenta desde la última vez que cambió su archivo. Con 0, lo hago en cuanto miro por primera vez."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook no está cargado ahora mismo. Vuelvo a mostrar mis ajustes en cuanto vuelva.",
                     "failed": "Spook no ha podido pedir sus ajustes a Home Assistant. Recarga esta página para volver a intentarlo."
                 }
+            },
+            "refused_choice": "No he podido confirmar esa elección. La página muestra cómo está ahora.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Desde dónde puede conectarse VS Code",
+                    "description": "Con mi extensión, VS Code abre, edita y guarda tus automatizaciones, scripts, escenas, paneles de control y archivos, y lee tus registros. Elige desde dónde puede conectarse a esta casa, para todos los que lo usan. Un cambio se aplica al momento: un VS Code que ya no puede conectarse queda desconectado.",
+                    "anywhere": "Desde cualquier lugar",
+                    "anywhere_note": "Desde cualquier lugar donde se pueda llegar a esta casa, incluido Home Assistant Link. Solo puede conectarse un administrador.",
+                    "home_network": "Solo desde mi red de casa",
+                    "home_network_note": "Solo desde una dirección de tu red de casa, como 192.168.1.20. Las direcciones de fuera cuentan como remotas, también a través de Home Assistant Link, y lo mismo una VPN como Tailscale con sus direcciones habituales. Studio Code Server cuenta como tu red de casa.",
+                    "nowhere": "Desde ningún lugar",
+                    "nowhere_note": "VS Code no puede conectarse, Studio Code Server tampoco, y «Abrir en VS Code» desaparece de mi panel y de los menús. Mis herramientas para agentes de IA tienen sus propios ajustes."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Conecta Spook a esta casa en vscode.dev con la misma cuenta, y luego vuelve a intentarlo aquí.",
                 "sent": "Enviado a VS Code for the Web. Cambia a esa pestaña para continuar.",
                 "error": "No se ha podido abrir esto en VS Code. Comprueba tu conexión y vuelve a intentarlo.",
-                "close": "Cerrar"
+                "close": "Cerrar",
+                "nowhere": "Esta casa no acepta VS Code. Un administrador puede cambiarlo en mi panel, en Ajustes, VS Code."
             }
         },
         "icon_picker": {
