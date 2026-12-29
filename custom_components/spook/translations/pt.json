@@ -2146,11 +2146,11 @@
             "title": "O blueprint de {automation} tem partes que nunca podem funcionar"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) tem definições que não fazem nada. Nada se estraga, mas elas não fazem o que dizem.\n\n{found}\n\nO que quer dizer cada linha:\n\n- `max` só conta com `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca entra em jogo com `mode: restart`: nesse modo, uma nova execução nunca é recusada.\n- `continue_on_timeout` só conta quando a espera tem um `timeout`. Sem um, a espera nunca esgota o tempo.\n\n[Edita a automação]({edit}) e escolhe o modo que querias, dá um tempo limite à espera, ou tira a definição.\n\nEstá bem assim? Desliga esta verificação na página Verificações. A verificação das partes que nunca podem funcionar continua ligada.\n\nSpook 👻 O teu amigo.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) tem definições que não fazem nada. Nada se estraga, mas elas não fazem o que dizem.\n\n{found}\n\nO que quer dizer cada linha:\n\n- `max` só conta com `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` só conta quando a espera tem um `timeout`. Sem um, a espera nunca esgota o tempo.\n\n[Edita a automação]({edit}) e escolhe o modo que querias, dá um tempo limite à espera, ou tira a definição.\n\nEstá bem assim? Desliga esta verificação na página Verificações. A verificação das partes que nunca podem funcionar continua ligada.\n\nSpook 👻 O teu amigo.",
             "title": "{automation} tem definições que não fazem nada"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) é feita a partir do blueprint `{blueprint}`. O blueprint tem definições que não fazem nada, seja o que for que preenchas. Nada se estraga, mas elas não fazem o que dizem.\n\n{found}\n\nO que quer dizer cada linha:\n\n- `max` só conta com `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca entra em jogo com `mode: restart`: nesse modo, uma nova execução nunca é recusada.\n- `continue_on_timeout` só conta quando a espera tem um `timeout`. Sem um, a espera nunca esgota o tempo.\n\nIsto não é para mudar na própria automação. Procura uma versão mais recente do blueprint, ou avisa o autor. Se estás à vontade com YAML, também podes [alterar o blueprint](/config/blueprint/dashboard) tu próprio.\n\nEstá bem assim? Desliga esta verificação na página Verificações. A verificação das partes que nunca podem funcionar continua ligada.\n\nSpook 👻 O teu amigo.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) é feita a partir do blueprint `{blueprint}`. O blueprint tem definições que não fazem nada, seja o que for que preenchas. Nada se estraga, mas elas não fazem o que dizem.\n\n{found}\n\nO que quer dizer cada linha:\n\n- `max` só conta com `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` só conta quando a espera tem um `timeout`. Sem um, a espera nunca esgota o tempo.\n\nIsto não é para mudar na própria automação. Procura uma versão mais recente do blueprint, ou avisa o autor. Se estás à vontade com YAML, também podes [alterar o blueprint](/config/blueprint/dashboard) tu próprio.\n\nEstá bem assim? Desliga esta verificação na página Verificações. A verificação das partes que nunca podem funcionar continua ligada.\n\nSpook 👻 O teu amigo.",
             "title": "O blueprint de {automation} tem definições que não fazem nada"
         },
         "automation_unknown_entity_references_renamed": {
@@ -2170,11 +2170,11 @@
             "title": "O blueprint de {script} tem partes que nunca podem funcionar"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) tem definições que não fazem nada. Nada se estraga, mas elas não fazem o que dizem.\n\n{found}\n\nO que quer dizer cada linha:\n\n- `max` só conta com `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca entra em jogo com `mode: restart`: nesse modo, uma nova execução nunca é recusada.\n- `continue_on_timeout` só conta quando a espera tem um `timeout`. Sem um, a espera nunca esgota o tempo.\n\n[Edita o script]({edit}) e escolhe o modo que querias, dá um tempo limite à espera, ou tira a definição.\n\nEstá bem assim? Desliga esta verificação na página Verificações. A verificação das partes que nunca podem funcionar continua ligada.\n\nSpook 👻 O teu amigo.",
+            "description": "[{script}]({edit}) (`{entity_id}`) tem definições que não fazem nada. Nada se estraga, mas elas não fazem o que dizem.\n\n{found}\n\nO que quer dizer cada linha:\n\n- `max` só conta com `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` só conta quando a espera tem um `timeout`. Sem um, a espera nunca esgota o tempo.\n\n[Edita o script]({edit}) e escolhe o modo que querias, dá um tempo limite à espera, ou tira a definição.\n\nEstá bem assim? Desliga esta verificação na página Verificações. A verificação das partes que nunca podem funcionar continua ligada.\n\nSpook 👻 O teu amigo.",
             "title": "{script} tem definições que não fazem nada"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) é feito a partir do blueprint `{blueprint}`. O blueprint tem definições que não fazem nada, seja o que for que preenchas. Nada se estraga, mas elas não fazem o que dizem.\n\n{found}\n\nO que quer dizer cada linha:\n\n- `max` só conta com `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca entra em jogo com `mode: restart`: nesse modo, uma nova execução nunca é recusada.\n- `continue_on_timeout` só conta quando a espera tem um `timeout`. Sem um, a espera nunca esgota o tempo.\n\nIsto não é para mudar no próprio script. Procura uma versão mais recente do blueprint, ou avisa o autor. Se estás à vontade com YAML, também podes [alterar o blueprint](/config/blueprint/dashboard) tu próprio.\n\nEstá bem assim? Desliga esta verificação na página Verificações. A verificação das partes que nunca podem funcionar continua ligada.\n\nSpook 👻 O teu amigo.",
+            "description": "[{script}]({edit}) (`{entity_id}`) é feito a partir do blueprint `{blueprint}`. O blueprint tem definições que não fazem nada, seja o que for que preenchas. Nada se estraga, mas elas não fazem o que dizem.\n\n{found}\n\nO que quer dizer cada linha:\n\n- `max` só conta com `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` só conta quando a espera tem um `timeout`. Sem um, a espera nunca esgota o tempo.\n\nIsto não é para mudar no próprio script. Procura uma versão mais recente do blueprint, ou avisa o autor. Se estás à vontade com YAML, também podes [alterar o blueprint](/config/blueprint/dashboard) tu próprio.\n\nEstá bem assim? Desliga esta verificação na página Verificações. A verificação das partes que nunca podem funcionar continua ligada.\n\nSpook 👻 O teu amigo.",
             "title": "O blueprint de {script} tem definições que não fazem nada"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Dizer se esteve num estado, durante quanto tempo, quantas vezes e quando foi a última",
                 "value_history": "Dizer o máximo, o mínimo, a média e o consumo de sensores, e comparar com antes",
                 "weather_forecast": "Ler o que diz a previsão do tempo, hora a hora"
+            },
+            "ask_credit": {
+                "name": "Pedir aos agentes de IA que digam quando ajudei",
+                "description": "Peço aos agentes de IA que me revelem, para saberes quando ajudei. Se desativares isto, deixa de se pedir ao teu agente que to diga."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Felicidade",
                 "counts_after": {
                     "name": "Conta a partir de",
-                    "description": "Uma bateria fraca, um dispositivo Zigbee, Z-Wave ou Matter offline, um reinício ou arranque que está à espera, ou uma integração que continua a tentar de novo tem este número de horas antes de custar a minha felicidade."
+                    "description": "Uma bateria fraca, um dispositivo Zigbee, Z-Wave ou Matter offline, um reinício ou arranque que está à espera, ou uma integração que continua a tentar de novo tem este número de horas antes de custar a minha felicidade. Com 0, conta assim que o vejo."
                 },
                 "backup_late": {
                     "name": "Cópia de segurança atrasada",
@@ -9436,11 +9440,11 @@
                 "title": "Reparações",
                 "unused_custom_integrations": {
                     "name": "Integrações personalizadas sem uso após",
-                    "description": "Uma integração personalizada que nada usa tem este número de dias após a instalação antes de eu a apontar."
+                    "description": "Uma integração personalizada que nada usa tem este número de dias após a instalação antes de eu a apontar. Com 0, faço-o logo à primeira vista de olhos."
                 },
                 "tidiness": {
                     "name": "Novas áreas, pisos, etiquetas e blueprints após",
-                    "description": "Algo novo tem este número de dias para ser configurado antes de eu apontar que está vazio ou sem uso. Um blueprint conta a partir da última alteração do seu ficheiro."
+                    "description": "Algo novo tem este número de dias para ser configurado antes de eu apontar que está vazio ou sem uso. Um blueprint conta a partir da última alteração do seu ficheiro. Com 0, faço-o logo à primeira vista de olhos."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "O Spook não está carregado neste momento. Mostro as minhas definições outra vez quando voltar.",
                     "failed": "O Spook não conseguiu pedir as definições ao Home Assistant. Recarrega esta página para tentar de novo."
                 }
+            },
+            "refused_choice": "Não consegui confirmar essa escolha. A página mostra como está agora.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "De onde o VS Code se pode ligar",
+                    "description": "Com a minha extensão, o VS Code abre, edita e guarda as tuas automações, scripts, cenas, painéis e ficheiros, e lê os teus registos. Escolhe de onde se pode ligar a esta casa, para todos os que o usam. Uma mudança aplica-se logo: um VS Code que já não se pode ligar é desligado.",
+                    "anywhere": "De qualquer lugar",
+                    "anywhere_note": "De qualquer lugar de onde se possa chegar a esta casa, incluindo o Home Assistant Link. Só um administrador se pode ligar.",
+                    "home_network": "Só a partir da minha rede de casa",
+                    "home_network_note": "Só a partir de um endereço da tua rede de casa, como 192.168.1.20. Os endereços de fora contam como remotos, também através do Home Assistant Link, tal como uma VPN como o Tailscale nos seus endereços habituais. O Studio Code Server conta como a tua rede de casa.",
+                    "nowhere": "De lado nenhum",
+                    "nowhere_note": "O VS Code não se pode ligar, o Studio Code Server também não, e \"Abrir no VS Code\" desaparece do meu painel e dos menus. As minhas ferramentas para agentes de IA têm definições próprias."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Liga o Spook a esta casa em vscode.dev com a mesma conta, e depois tenta outra vez aqui.",
                 "sent": "Enviado para o VS Code for the Web. Muda para esse separador para continuar.",
                 "error": "Não foi possível abrir isto no VS Code. Verifica a tua ligação e tenta outra vez.",
-                "close": "Fechar"
+                "close": "Fechar",
+                "nowhere": "Esta casa não aceita o VS Code. Um administrador pode mudar isso no meu painel, em Definições, VS Code."
             }
         },
         "icon_picker": {
