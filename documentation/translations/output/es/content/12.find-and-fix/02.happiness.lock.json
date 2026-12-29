@@ -67,8 +67,8 @@
     },
     {
       "id": "in-spooks-panel",
-      "hash": "6a8d8e900b19ba0f",
-      "source": "915b9476fe3e9b25",
+      "hash": "2e6b9dc127601cbb",
+      "source": "2fd68d84e5f3246f",
       "glossary": {
         "What would cheer me up most": "Lo que más me animaría",
         "Repairs": "Reparaciones",
@@ -90,8 +90,8 @@
         "list": "lista",
         "number": "número"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "on-a-dashboard",
@@ -292,16 +292,16 @@
     },
     {
       "id": "reliable",
-      "hash": "62ba51cb891f08ef",
-      "source": "e192eb37f05ffd7f",
+      "hash": "7e682a2deb7f7061",
+      "source": "220374755744ca8a",
       "glossary": {
         "Counts after": "Cuenta después de",
         "device": "dispositivo",
         "integration": "integración",
         "repair": "reparación"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "up-to-date",
@@ -362,8 +362,8 @@
     },
     {
       "id": "check-states",
-      "hash": "29e95e396b7aa0c6",
-      "source": "d008c2d30395ec3f",
+      "hash": "b0cefe2a8020570d",
+      "source": "271e59fdee7cd3a3",
       "glossary": {
         "Repairs": "Reparaciones",
         "Checks": "Comprobaciones",
@@ -382,8 +382,8 @@
         "list": "lista",
         "number": "número"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "ignored-is-not-passed",

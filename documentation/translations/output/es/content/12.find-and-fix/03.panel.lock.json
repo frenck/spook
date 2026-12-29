@@ -272,8 +272,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "b786cc632bae8ae4",
-      "source": "eba8fa1789276890",
+      "hash": "34ed38bc354dfeb0",
+      "source": "ef188c2c6323749d",
       "glossary": {
         "Batteries": "Baterías",
         "Settings": "Ajustes",
@@ -294,6 +294,7 @@
         "Icon": "Icono",
         "AI agent": "agente de IA",
         "area": "área",
+        "automation": "automatización",
         "blueprint": "plano",
         "custom integration": "integración personalizada",
         "dashboard": "panel de control",
@@ -310,7 +311,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-29"
     },
     {
       "id": "what-i-skip",

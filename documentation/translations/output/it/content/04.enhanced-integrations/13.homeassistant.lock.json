@@ -357,8 +357,8 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "9b895c0b1a4c40b6",
-      "source": "d59e103352d474e9",
+      "hash": "5132bffe16154637",
+      "source": "51b37274e4f30d01",
       "glossary": {
         "Remove it through the Marketplace": "Rimuovila tramite il Marketplace",
         "Remove this folder": "Rimuovi questa cartella",
@@ -376,8 +376,8 @@
         "how spook checks this": "come lo controlla Spook",
         "number": "numero"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-29"
     },
     {
       "id": "use-cases",

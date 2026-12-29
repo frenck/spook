@@ -9451,7 +9451,7 @@
         "title": "Happiness",
         "counts_after": {
           "name": "Counts after",
-          "description": "A low battery, a Zigbee, Z-Wave or Matter device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
+          "description": "A low battery, a Zigbee, Z-Wave or Matter device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness. At 0, it counts as soon as I see it."
         },
         "backup_late": {
           "name": "Backup late",
@@ -9469,11 +9469,11 @@
         "title": "Repairs",
         "unused_custom_integrations": {
           "name": "Unused custom integrations after",
-          "description": "A custom integration nothing uses gets this many days after its install, before I point it out."
+          "description": "A custom integration nothing uses gets this many days after its install, before I point it out. At 0, I do at my first look."
         },
         "tidiness": {
           "name": "New areas, floors, labels and blueprints after",
-          "description": "Something new gets this many days to be set up before I point out that it is empty or unused. A blueprint counts from when its file last changed."
+          "description": "Something new gets this many days to be set up before I point out that it is empty or unused. A blueprint counts from when its file last changed. At 0, I do at my first look."
         }
       },
       "discovery": {

@@ -266,8 +266,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "a3c437859640fb79",
-      "source": "eba8fa1789276890",
+      "hash": "32766833a6d9793f",
+      "source": "ef188c2c6323749d",
       "glossary": {
         "Batteries": "バッテリー",
         "Settings": "設定",
@@ -288,6 +288,7 @@
         "Icon": "アイコン",
         "AI agent": "AIエージェント",
         "area": "エリア",
+        "automation": "オートメーション",
         "blueprint": "ブループリント",
         "custom integration": "カスタム統合",
         "dashboard": "ダッシュボード",
@@ -305,7 +306,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-29"
     },
     {
       "id": "what-i-skip",
