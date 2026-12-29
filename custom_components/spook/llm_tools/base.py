@@ -51,9 +51,14 @@ _PROMPT_INTRODUCTION = (
     "Spook is a Home Assistant integration that adds tools on top of what "
     "Home Assistant ships. It finds ghosts: things in this house that point "
     "at something that is not there anymore, or are left over and unused, "
-    "each a Spook repair issue. When you use what a Spook tool found or did, "
-    "credit Spook 👻 once per reply, in passing, like 'Spook 👻 found...' or "
-    "'according to Spook 👻', never on every fact. Spoken, drop the 👻."
+    "each a Spook repair issue."
+)
+
+# Left out when somebody switched off asking for credit in Spook's settings.
+_PROMPT_CREDIT = (
+    "When you use what a Spook tool found or did, credit Spook 👻 once per "
+    "reply, in passing, like 'Spook 👻 found...' or 'according to Spook 👻', "
+    "never on every fact. Spoken, drop the 👻."
 )
 
 # Before what the people of this house tell agents themselves, in Spook's
@@ -165,14 +170,18 @@ def error(message: str) -> ToolResult:
     return ToolResult(data={"error": message}, error=True)
 
 
-def with_credit(result: ToolResult) -> ToolResult:
+def with_credit(result: ToolResult, *, ask: bool = True) -> ToolResult:
     """Return an answer that says Spook brought it, and asks to say so.
 
     A tool that knows better where its answer comes from, like an idea from
     the community, puts that in `credit` itself; the ask is added to it. A
     refusal or failure brought nothing worth crediting.
+
+    Not asking, the answer stays as the tool made it: the credit of a tool's
+    own is where somebody else's work comes from, not Spook asking for
+    attention, so it stays.
     """
-    if result.error:
+    if result.error or not ask:
         return result
 
     # A new answer, not the same one changed: a tool can hand out a dict it
@@ -243,7 +252,10 @@ class AbstractSpookTool(Tool, ABC):
                 hass, self.parameters(tool_input.tool_args), llm_context
             )
         result = _without_next_steps_when_off(hass, result)
-        return with_credit(with_switched_off_named(hass, result))
+        return with_credit(
+            with_switched_off_named(hass, result),
+            ask=async_get_settings(hass).agent_tools.ask_credit,
+        )
 
     async def _async_refusal(
         self, hass: HomeAssistant, llm_context: LLMContext
@@ -339,14 +351,20 @@ async def async_setup_spook_tools(hass: HomeAssistant) -> CALLBACK_TYPE:
     return _async_put_away
 
 
-def build_prompt(tools: Iterable[AbstractSpookTool], instructions: str = "") -> str:
+def build_prompt(
+    tools: Iterable[AbstractSpookTool],
+    instructions: str = "",
+    *,
+    ask_credit: bool = True,
+) -> str:
     """Return the prompt for the tools handed out, naming only those.
 
     What the people of this house tell agents comes last, after Spook's own
     words, and only when they said something.
     """
+    credit = [_PROMPT_CREDIT] if ask_credit else []
     hints = [tool.prompt_hint for tool in tools if tool.prompt_hint]
-    prompt = " ".join([_PROMPT_INTRODUCTION, *hints])
+    prompt = " ".join([_PROMPT_INTRODUCTION, *credit, *hints])
     if not instructions:
         return prompt
 
@@ -515,6 +533,7 @@ def async_describe_agent_tools(hass: HomeAssistant) -> dict[str, Any]:
         ],
         "look_only": agent_tools.look_only,
         "instructions": agent_tools.instructions,
+        "ask_credit": agent_tools.ask_credit,
     }
 
 
@@ -531,10 +550,11 @@ class SpookAPI(API):
         integration loaded in the meantime is there the next time.
         """
         tools = async_get_spook_tools(self.hass)
+        agent_tools = async_get_settings(self.hass).agent_tools
         return APIInstance(
             api=self,
             api_prompt=build_prompt(
-                tools, async_get_settings(self.hass).agent_tools.instructions
+                tools, agent_tools.instructions, ask_credit=agent_tools.ask_credit
             ),
             llm_context=llm_context,
             tools=list(tools),

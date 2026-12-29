@@ -54,6 +54,9 @@ terms:
   user: Benutzer
 
 labels:
+  Ask AI agents to say when I helped:
+    translation: "KI-Agenten bitten zu sagen, wann ich geholfen habe"
+    reason: The switch on the AI agents page of Spook's panel. Spook's string config_panel.agents_page.ask_credit.name; the generated glossary is older than it.
   Left out:
     translation: "Außen vor"
     reason: The heading of what you skipped or switched off, in a lens on Spook's Happiness page. Spook's string config_panel.happiness.lenses.groups.left_out; the generated glossary is older than it.

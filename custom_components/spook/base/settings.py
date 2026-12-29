@@ -310,6 +310,7 @@ _GROUPS_OFF = "groups_off"
 _TOOLS_OFF = "tools_off"
 _LOOK_ONLY = "look_only"
 _INSTRUCTIONS = "instructions"
+_ASK_CREDIT = "ask_credit"
 
 #: Long enough for a page of house rules.
 AGENT_INSTRUCTIONS_LONGEST: Final = 2000
@@ -333,6 +334,9 @@ class AgentTools:
     look_only: bool = False
     #: What the people of this house tell agents. Empty is nothing.
     instructions: str = ""
+    #: Whether Spook asks agents to say when it helped, in the prompt and in
+    #: every answer of a tool.
+    ask_credit: bool = True
 
 
 def check_agent_instructions(text: str) -> str:
@@ -650,11 +654,17 @@ def _read_agent_tools(stored: object) -> AgentTools:
         LOGGER.debug("Spook could not read whether agents only look, they do not")
         look_only = False
 
+    ask_credit = agent_tools.get(_ASK_CREDIT, True)
+    if not isinstance(ask_credit, bool):
+        LOGGER.debug("Spook could not read whether to ask for credit, it does")
+        ask_credit = True
+
     return AgentTools(
         groups_off=_read_names(agent_tools.get(_GROUPS_OFF), "groups"),
         tools_off=_read_names(agent_tools.get(_TOOLS_OFF), "tools"),
         look_only=look_only,
         instructions=_read_instructions(agent_tools.get(_INSTRUCTIONS)),
+        ask_credit=ask_credit,
     )
 
 
@@ -704,6 +714,9 @@ def _agent_tools_to_save(agent_tools: AgentTools) -> dict[str, Any]:
 
     if agent_tools.instructions:
         data[_INSTRUCTIONS] = agent_tools.instructions
+
+    if not agent_tools.ask_credit:
+        data[_ASK_CREDIT] = False
 
     return {AGENT_TOOLS: data} if data else {}
 
@@ -1208,6 +1221,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         tools: Mapping[str, bool] | None = None,
         look_only: bool | None = None,
         instructions: str | None = None,
+        ask_credit: bool | None = None,
     ) -> bool:
         """Switch what AI agents may do, and return if that changed anything.
 
@@ -1227,6 +1241,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
                 if instructions is None
                 else check_agent_instructions(instructions)
             ),
+            ask_credit=current.ask_credit if ask_credit is None else ask_credit,
         )
         if updated == current:
             return False

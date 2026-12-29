@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * AI agents: what an AI agent may do in this home through Spook. A count
- * first, then a switch to let agents only look, then every group of what
- * they can do, closed, and last what the people of this home tell them.
+ * first, then a switch to let agents only look and one for whether Spook
+ * asks them to say it helped, then every group of what they can do,
+ * closed, and last what the people of this home tell them.
  *
  * Only what this home has an integration for shows, so the groups and the
  * counts come from Spook's answer, never from a list of its own.
@@ -145,6 +146,36 @@ const saveInstructions = (instructions: string) =>
             data-look-only
             @update:model-value="
               (value: boolean) => change('look_only', { look_only: value })
+            "
+          />
+        </div>
+        <div
+          class="flex items-center gap-6 border-t border-default px-4 py-3.5 sm:px-5"
+        >
+          <div class="min-w-0 flex-1">
+            <label
+              for="spook-agents-ask-credit"
+              class="mb-0.5 block text-sm font-medium text-highlighted"
+            >
+              {{ t("agents_page.ask_credit.name") }}
+            </label>
+            <p
+              id="spook-agents-ask-credit-description"
+              class="text-[13px]/snug text-muted"
+            >
+              {{ t("agents_page.ask_credit.description") }}
+            </p>
+          </div>
+          <USwitch
+            id="spook-agents-ask-credit"
+            :model-value="answer.ask_credit"
+            :loading="busy.has('ask_credit')"
+            loading-icon="i-mdi-loading"
+            :disabled="busy.has('ask_credit')"
+            aria-describedby="spook-agents-ask-credit-description"
+            data-ask-credit
+            @update:model-value="
+              (value: boolean) => change('ask_credit', { ask_credit: value })
             "
           />
         </div>
