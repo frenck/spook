@@ -1,4 +1,4 @@
-import { env, ProgressLocation, Uri, window } from "vscode";
+import { env, ProgressLocation, type Uri, window } from "vscode";
 
 import type { Access, PendingLogin } from "../../connection/controller.ts";
 import { connectionFailure } from "../../connection/diagnosis.ts";
@@ -41,7 +41,9 @@ export async function signInWithBrowser(asked: BrowserSignIn) {
       try {
         const login = await authorize(
           address,
-          (url) => env.openExternal(Uri.parse(url)),
+          // As a plain text, which VS Code opens as it is. A Uri undoes the
+          // encoding of the callback address, and a proxy can refuse that.
+          (url) => env.openExternal(url as unknown as Uri),
           AbortSignal.any([controller.signal, signal]),
         );
         const pending = pendingLogin(asked, login.session);
