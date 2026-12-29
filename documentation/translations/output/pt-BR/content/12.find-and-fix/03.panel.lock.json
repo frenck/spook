@@ -259,8 +259,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "e8d1e51af4ee8421",
-      "source": "ef188c2c6323749d",
+      "hash": "6645b7c0c19001bf",
+      "source": "baa875c0afba18c1",
       "glossary": {
         "Batteries": "Baterias",
         "Settings": "Configurações",
@@ -295,7 +295,7 @@
         "sidebar": "barra lateral",
         "state": "estado"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-29"
     },
     {

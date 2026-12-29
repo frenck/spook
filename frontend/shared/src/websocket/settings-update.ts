@@ -6,6 +6,7 @@
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
 import type {
+  SpookChoiceSettings,
   SpookNumberSettings,
   SpookSettings,
   SpookSettingsEvent,
@@ -22,6 +23,13 @@ export const SETTING_LIMITS: Record<
   happiness_counts_after_hours: { lowest: 0, highest: 168 },
   failed_integrations_after_minutes: { lowest: 1, highest: 1440 },
   backup_late_days: { lowest: 1, highest: 30 },
+};
+
+/** What each choice can be, in the order a page shows them, like Spook has it. */
+export const SETTING_CHOICES = {
+  vscode_access: ["anywhere", "home_network", "nowhere"] as const,
+} satisfies {
+  [Key in keyof SpookChoiceSettings]: readonly SpookChoiceSettings[Key][];
 };
 
 /** The most characters a browser tab title can have, like Spook has it. */

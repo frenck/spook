@@ -1,0 +1,66 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/16.vscode/13.vscode-access.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/16.vscode/13.vscode-access.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "81717fae20a8db2e",
+      "source": "57556b191f33918a",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "intro",
+      "hash": "1593cca33c811c24",
+      "source": "127604acd82ad9de",
+      "glossary": {
+        "Settings": "Einstellungen"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "the-choices",
+      "hash": "b0e08b37ad43eb82",
+      "source": "106421201385064e",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "AI agent": "KI-Agent",
+        "logs": "Protokolle"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "what-counts-as-your-home-network",
+      "hash": "6a8a37ed91c47add",
+      "source": "ed3d0597966a0df9",
+      "glossary": {
+        "device": "Gerät",
+        "user": "Benutzer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "behind-a-reverse-proxy",
+      "hash": "416ba0cd0bdaf1f3",
+      "source": "22c43a3eb1c39787",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "what-it-does-not-do",
+      "hash": "2478e7e98f29242f",
+      "source": "e3d4c2a259af875e",
+      "glossary": {
+        "sidebar": "Seitenleiste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-29"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ from homeassistant.components import websocket_api
 
 from ....base.settings import (
     BROWSER_TAB_ICON,
+    CHOICE_SETTINGS,
     NUMBER_SETTINGS,
     SWITCH_SETTINGS,
     TEXT_SETTINGS,
@@ -83,7 +84,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     command = "spook/settings/update"
     admin_only = True
     # Every setting, each optional: a whole number within what it can be,
-    # a switch, or text.
+    # a switch, text, or one of a few choices.
     schema = {
         **{
             vol.Optional(key): vol.All(
@@ -93,6 +94,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         },
         **{vol.Optional(key): _yes_or_no for key in SWITCH_SETTINGS},
         **{vol.Optional(key): _text(check) for key, check in TEXT_SETTINGS.items()},
+        **{
+            vol.Optional(key): vol.In(setting.choices)
+            for key, setting in CHOICE_SETTINGS.items()
+        },
     }
 
     @override
@@ -125,6 +130,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             numbers={key: msg[key] for key in NUMBER_SETTINGS if key in msg},
             switches={key: msg[key] for key in SWITCH_SETTINGS if key in msg},
             texts={key: msg[key] for key in TEXT_SETTINGS if key in msg},
+            choices={key: msg[key] for key in CHOICE_SETTINGS if key in msg},
         )
 
         connection.send_result(msg["id"], async_settings_event(hass))

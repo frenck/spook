@@ -266,8 +266,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "32766833a6d9793f",
-      "source": "ef188c2c6323749d",
+      "hash": "9c91cf929a2b451e",
+      "source": "baa875c0afba18c1",
       "glossary": {
         "Batteries": "バッテリー",
         "Settings": "設定",
@@ -305,7 +305,7 @@
         "tools": "ツール",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-29"
     },
     {

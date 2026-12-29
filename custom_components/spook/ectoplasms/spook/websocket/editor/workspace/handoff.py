@@ -9,6 +9,7 @@ import voluptuous as vol
 from homeassistant.exceptions import Unauthorized
 
 from ......base.websocket import AbstractSpookWebSocketCommand
+from ....editor.access import ERR_VSCODE_NOWHERE, nowhere, refuse
 from ....editor.capabilities import HANDOFF
 from ....editor.handoff import finding_place, issue, saved_document
 from ....editor.studio_handoff import studio_app, studio_windows
@@ -46,6 +47,14 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         document = await saved_document(hass, msg["kind"], msg["key"])
         if not connection.user.is_admin:
             raise Unauthorized
+
+        # A page cannot know where VS Code connects from, only that it never
+        # does: a ticket no VS Code can redeem. After the read, as the
+        # setting can change while Spook reads the file.
+        if nowhere(hass):
+            refuse(connection, msg["id"], ERR_VSCODE_NOWHERE)
+            return
+
         if document is None:
             connection.send_error(msg["id"], "not_found", "Document unavailable.")
             return

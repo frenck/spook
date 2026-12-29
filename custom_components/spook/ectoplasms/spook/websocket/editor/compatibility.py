@@ -14,6 +14,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from .....base.websocket import AbstractSpookWebSocketCommand
 from .....const import DOMAIN, SPOOK_ROOT
+from ...editor.access import from_home_network, refusal, refuse
 from ...editor.session import negotiate
 
 if TYPE_CHECKING:
@@ -73,6 +74,15 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         except vol.Invalid as err:
             negotiate(hass, connection, None)
             connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+            return
+
+        # Before anything about versions: an update fixes none of this. An
+        # error, not a reason in the answer: an extension of before this
+        # setting stops at an error it does not know, and says to check the
+        # logs, where the reason is.
+        if refused := refusal(hass, home_network=from_home_network(connection)):
+            negotiate(hass, connection, None)
+            refuse(connection, msg["id"], refused, log=True)
             return
 
         reason = None

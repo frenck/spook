@@ -23,13 +23,15 @@
     },
     {
       "id": "connecting",
-      "hash": "adbb427182c05f2d",
-      "source": "f5c8a396b9e01815",
+      "hash": "69f97c16e9f0db5f",
+      "source": "d995bbf763237ee3",
       "glossary": {
+        "Settings": "Impostazioni",
+        "restart": "riavviare",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-29"
     },
     {
       "id": "in-a-browser",
@@ -67,13 +69,13 @@
     },
     {
       "id": "in-the-editor",
-      "hash": "3ccbff5231687de3",
-      "source": "bb19cd52c35dff67",
+      "hash": "9283caea28c12d7a",
+      "source": "49c0e36c806f757d",
       "glossary": {
         "YAML": "YAML"
       },
-      "model": "manual",
-      "date": "2026-12-27"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-29"
     },
     {
       "id": "still-stuck",

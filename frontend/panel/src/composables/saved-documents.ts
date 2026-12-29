@@ -4,8 +4,9 @@
  * the dashboards it stores.
  *
  * Spook says which, in one question for the whole page. Only for an
- * administrator, and only while Spook helps in the code editor of this
- * user: that switch hides the same button there.
+ * administrator, only while Spook helps in the code editor of this user
+ * (that switch hides the same button there), and only while the home takes
+ * VS Code from somewhere.
  */
 import { codeEditorOn } from "@spook/shared/user-data";
 import {
@@ -14,12 +15,14 @@ import {
 } from "@spook/shared/websocket/editor-saved-documents";
 import { computed, onScopeDispose, shallowRef, watch } from "vue";
 import { useHass } from "../hass";
+import { useSpookSettings } from "./settings";
 import { useSpookUserData } from "./user-data";
 
 /** `ids` are entity IDs and paths of dashboards; the rest is left out. */
 export const useSavedDocuments = (ids: () => readonly string[]) => {
   const hass = useHass();
   const { data: userData } = useSpookUserData();
+  const { settings } = useSpookSettings();
 
   const documents = shallowRef<
     Readonly<Record<string, SpookSavedDocument | undefined>>
@@ -28,7 +31,8 @@ export const useSavedDocuments = (ids: () => readonly string[]) => {
     () =>
       hass.value.user?.is_admin === true &&
       userData.value !== undefined &&
-      codeEditorOn(userData.value),
+      codeEditorOn(userData.value) &&
+      settings.value?.vscode_access !== "nowhere",
   );
 
   // Findings come and go while a page is open. Only a thing not asked about
@@ -41,7 +45,12 @@ export const useSavedDocuments = (ids: () => readonly string[]) => {
   watch(
     [offered, ids],
     async ([mayAsk, wanted]) => {
-      if (!mayAsk || wanted.every((id) => asked.has(id))) {
+      if (!mayAsk) {
+        // Once it is offered again, what was asked before is asked again.
+        asked = new Set();
+        return;
+      }
+      if (wanted.every((id) => asked.has(id))) {
         return;
       }
 

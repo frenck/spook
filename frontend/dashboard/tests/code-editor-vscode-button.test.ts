@@ -350,4 +350,35 @@ describe("Open in VS Code", () => {
     );
     expect(document.querySelectorAll("dialog button")).toHaveLength(1);
   });
+
+  it("says so in a home that does not take VS Code, and offers nothing", async () => {
+    const { keep, action, callWS } = page();
+    await keep();
+    callWS.mockRejectedValueOnce({
+      code: "vscode_access_nowhere",
+      message: "private data",
+    });
+    await action();
+    const text = document.querySelector("dialog p")?.textContent;
+    expect(text).toContain("vscode.nowhere");
+    expect(text).not.toContain("private data");
+    expect(document.querySelectorAll("dialog button")).toHaveLength(1);
+  });
+
+  it("says so when the home stops taking VS Code while the dialog is open", async () => {
+    const { keep, action, callWS } = page();
+    const session = "abcdef012345";
+    callWS.mockResolvedValueOnce({ ticket, sessions: [session] });
+    await keep();
+    await action();
+    callWS.mockRejectedValueOnce({ code: "vscode_access_nowhere" });
+    const buttons =
+      document.querySelectorAll<HTMLButtonElement>("dialog button");
+    buttons[2].onclick!(trusted);
+    await vi.waitFor(() =>
+      expect(document.querySelector("dialog p")?.textContent).toContain(
+        "vscode.nowhere",
+      ),
+    );
+  });
 });

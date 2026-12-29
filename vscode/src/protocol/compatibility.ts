@@ -29,8 +29,18 @@ type CompatibilityFailure = {
     | "invalid_response"
     | "home_assistant_too_old"
     | "client_too_old"
-    | "server_too_old";
+    | "server_too_old"
+    | AccessRefusal;
 };
+
+// Where VS Code may connect from is a setting of the home, in Spook's panel.
+// Signing in again, or another version, changes nothing about it.
+type AccessRefusal = "vscode_access_nowhere" | "vscode_access_home_network";
+
+const accessRefusals = new Set<unknown>([
+  "vscode_access_nowhere",
+  "vscode_access_home_network",
+]);
 
 type CompatibilityResult = CompatibilitySuccess | CompatibilityFailure;
 
@@ -82,6 +92,7 @@ export function check(
     if (!mapping(response["error"])) return { reason: "error" };
     const code = response["error"]["code"];
     if (code === "unauthorized") return { reason: "unauthorized" };
+    if (accessRefusals.has(code)) return { reason: code as AccessRefusal };
     // Home Assistant retains Spook's commands across unloads. Both replies
     // need the same entry-state check before deciding whether to retry.
     if (code === "unknown_command" || code === "not_loaded")

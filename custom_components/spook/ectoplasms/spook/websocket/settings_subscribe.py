@@ -10,6 +10,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util.hass_dict import HassKey
 
 from ....base.settings import (
+    CHOICE_SETTINGS,
     NUMBER_SETTINGS,
     SIGNAL_SETTINGS_CHANGED,
     SWITCH_SETTINGS,
@@ -46,6 +47,7 @@ def async_describe_settings(hass: HomeAssistant) -> dict[str, Any]:
         **{key: settings.number(key) for key in NUMBER_SETTINGS},
         **{key: settings.switch(key) for key in SWITCH_SETTINGS},
         **{key: settings.text(key) for key in TEXT_SETTINGS},
+        **{key: settings.choice(key) for key in CHOICE_SETTINGS},
     }
 
 

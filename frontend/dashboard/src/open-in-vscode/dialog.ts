@@ -12,6 +12,7 @@ import {
   vscodeAddress,
   type VSCodeApp,
 } from "@spook/shared/vscode";
+import { isVSCodeNowhere } from "@spook/shared/websocket/command";
 import type { SpookTemplate } from "@spook/shared/websocket/editor-handoff-template";
 import type { SpookSavedDocument } from "@spook/shared/websocket/editor-saved-documents";
 import { sendSpookHandoffToStudio } from "@spook/shared/websocket/editor-studio-send";
@@ -129,10 +130,11 @@ export async function askWhereToOpen({
       text.textContent = translate(VSCODE_STRINGS + key);
       choices.append(text);
     };
+    // The home can stop taking VS Code while the dialog is open.
     const send = async (sending: Promise<unknown>, done: string) => {
       const outcome = await sending.then(
         () => done,
-        () => "error",
+        (error: unknown) => (isVSCodeNowhere(error) ? "nowhere" : "error"),
       );
       message.textContent = translate(VSCODE_STRINGS + outcome);
     };
@@ -172,7 +174,11 @@ export async function askWhereToOpen({
         () =>
           void send(sendSpookHandoff(hass, session, handoff.ticket), "sent"),
       );
-  } catch {
-    message.textContent = translate(VSCODE_STRINGS + "error");
+  } catch (error) {
+    // A home that takes VS Code from nowhere says so, and where to change it.
+    // Trying again does not help there.
+    message.textContent = translate(
+      VSCODE_STRINGS + (isVSCodeNowhere(error) ? "nowhere" : "error"),
+    );
   }
 }

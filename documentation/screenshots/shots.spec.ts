@@ -2266,6 +2266,19 @@ const shots: Shot[] = [
     padding: 0,
   },
   {
+    // The VS Code card on the Settings page of Spook's panel: where VS Code
+    // may connect from, as it is until somebody picks another.
+    name: "panel-settings-vscode",
+    path: "/spook/settings",
+    prepare: async (page) => {
+      const card = spookPanel(page).locator("[data-vscode]");
+      await expect(card.locator("[data-choice-note]")).toBeVisible();
+      await card.scrollIntoViewIfNeeded();
+    },
+    target: (page) => spookPanel(page).locator("[data-vscode]"),
+    padding: 0,
+  },
+  {
     // AI agents in Spook's panel, as the page opens: every group closed.
     name: "panel-agents",
     path: "/spook/settings/agents",

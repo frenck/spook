@@ -396,6 +396,7 @@ export const homeAssistant = (
       xray_in_sidebar: true,
       browser_tab_title: null,
       browser_tab_icon: null,
+      vscode_access: "anywhere",
     } as SpookSettings,
     /** Set to make `spook/settings/subscribe` fail with this error. */
     refuseSettings: undefined as { code: string; message: string } | undefined,

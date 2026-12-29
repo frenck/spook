@@ -9430,6 +9430,7 @@
         }
       },
       "refused": "I could not confirm that switch. The switches show how things are now.",
+      "refused_choice": "I could not confirm that choice. The page shows how it is now.",
       "outside": {
         "floor": "Outside",
         "floor_label": "{floor} is outside",
@@ -9571,6 +9572,19 @@
         },
         "refused": "I could not save that. The switch shows how it is now."
       },
+      "vscode": {
+        "title": "VS Code",
+        "access": {
+          "name": "Where VS Code may connect from",
+          "description": "With my extension, VS Code opens, edits and saves your automations, scripts, scenes, dashboards and files, and reads your logs. Pick where it may connect to this home from, for everybody who uses it. A change holds right away: a VS Code that may no longer connect is disconnected.",
+          "anywhere": "Anywhere",
+          "anywhere_note": "From wherever this home can be reached, Home Assistant Link included. Only an administrator can connect.",
+          "home_network": "Only from my home network",
+          "home_network_note": "Only from an address of your home network, like 192.168.1.20. Addresses from outside count as remote, through Home Assistant Link too, and so does a VPN like Tailscale on its usual addresses. Studio Code Server counts as your home network.",
+          "nowhere": "Nowhere",
+          "nowhere_note": "VS Code cannot connect, Studio Code Server neither, and Open in VS Code is gone from my panel and the menus. My tools for AI agents have settings of their own."
+        }
+      },
       "browser_tab": {
         "title": "Browser tab",
         "intro": "Your own name and icon for this Home Assistant, in place of its own. Handy with several of them in as many tabs, or a tablet on the wall. Open tabs show them right away. Home Assistant installed as an app picks them up the next time it checks.",
@@ -9622,6 +9636,7 @@
         "web_hint": "Connect Spook to this home in vscode.dev with the same account, then try again here.",
         "sent": "Sent to VS Code for the Web. Switch to that tab to continue.",
         "error": "Could not open this in VS Code. Check your connection and try again.",
+        "nowhere": "This home does not accept VS Code. An administrator can change that in my panel, under Settings, VS Code.",
         "close": "Close"
       },
       "states_hint": {

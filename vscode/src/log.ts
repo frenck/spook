@@ -51,6 +51,8 @@ const reasons = [
   "not_editable",
   "storage_error",
   "negotiation_required",
+  "vscode_access_nowhere",
+  "vscode_access_home_network",
   "create_conflict",
   "uncertain_delete",
   "uncertain_create",

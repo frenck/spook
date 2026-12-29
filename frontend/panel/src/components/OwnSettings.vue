@@ -5,6 +5,7 @@
  * shows it.
  */
 import PanelCard from "./PanelCard.vue";
+import SettingChoiceRow from "./SettingChoiceRow.vue";
 import SettingIconRow from "./SettingIconRow.vue";
 import SettingNumberRow from "./SettingNumberRow.vue";
 import SettingSwitchRow from "./SettingSwitchRow.vue";
@@ -126,6 +127,21 @@ const { settings, problem, update, heard } = usePageSettings();
           :saved="settings.discovery"
           :name="t('settings_page.discovery.find_devices.name')"
           :description="t('settings_page.discovery.find_devices.description')"
+          :update="update"
+        />
+      </PanelCard>
+
+      <PanelCard
+        :title="t('settings_page.vscode.title')"
+        icon="i-mdi-microsoft-visual-studio-code"
+        data-vscode
+      >
+        <SettingChoiceRow
+          setting="vscode_access"
+          :saved="settings.vscode_access"
+          :name="t('settings_page.vscode.access.name')"
+          :description="t('settings_page.vscode.access.description')"
+          strings="settings_page.vscode.access"
           :update="update"
         />
       </PanelCard>

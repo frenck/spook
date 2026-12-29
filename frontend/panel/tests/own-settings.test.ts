@@ -159,6 +159,72 @@ describe("the switch of discovery", () => {
   });
 });
 
+describe("where VS Code may connect from", () => {
+  const access = (wrapper: VueWrapper) =>
+    wrapper
+      .find('[data-setting="vscode_access"]')
+      .findComponent({ name: "Select" });
+  const note = (wrapper: VueWrapper) =>
+    wrapper.find('[data-setting="vscode_access"] [data-choice-note]').text();
+
+  it("is anywhere unless somebody picked another, with what that means", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(access(wrapper).props("modelValue")).toBe("anywhere");
+    expect(
+      (access(wrapper).props("items") as { value: string }[]).map(
+        ({ value }) => value,
+      ),
+    ).toEqual(["anywhere", "home_network", "nowhere"]);
+    expect(note(wrapper)).toBe(
+      "<component.spook.config_panel.settings_page.vscode.access.anywhere_note>",
+    );
+  });
+
+  it("saves the moment another is picked", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    access(wrapper).vm.$emit("update:modelValue", "home_network");
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", vscode_access: "home_network" },
+    ]);
+    expect(state.settings.vscode_access).toBe("home_network");
+    expect(access(wrapper).props("modelValue")).toBe("home_network");
+    expect(note(wrapper)).toBe(
+      "<component.spook.config_panel.settings_page.vscode.access.home_network_note>",
+    );
+  });
+
+  it("follows a pick from elsewhere without a reload", async () => {
+    const { hass, changeSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    changeSettings({ vscode_access: "nowhere" });
+    await flushPromises();
+
+    expect(access(wrapper).props("modelValue")).toBe("nowhere");
+  });
+
+  it("says when Home Assistant refuses, and the pick stays", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseSettingsUpdate = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    access(wrapper).vm.$emit("update:modelValue", "nowhere");
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(
+      "<component.spook.config_panel.settings_page.refused_choice>",
+    );
+    expect(access(wrapper).props("modelValue")).toBe("anywhere");
+    expect(state.settings.vscode_access).toBe("anywhere");
+  });
+});
+
 describe("the bar on top, by where the panel is", () => {
   const spookInSidebar = (hass: HomeAssistant, title: string | null) => {
     hass.panels = {

@@ -51,3 +51,15 @@ export const isNotFound = (error: unknown): boolean =>
   typeof error === "object" &&
   error !== null &&
   (error as Partial<WebSocketError>).code === ERR_NOT_FOUND;
+
+/**
+ * The error code of a command that hands something to VS Code, in a home
+ * that takes VS Code from nowhere. Spook's panel, under Settings, changes it.
+ */
+export const ERR_VSCODE_NOWHERE = "vscode_access_nowhere";
+
+/** Whether a command failed because this home takes VS Code from nowhere. */
+export const isVSCodeNowhere = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  (error as Partial<WebSocketError>).code === ERR_VSCODE_NOWHERE;

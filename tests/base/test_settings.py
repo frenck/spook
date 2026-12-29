@@ -28,6 +28,7 @@ from custom_components.spook.base.settings import (
     SIGNAL_RULES_CHANGED,
     SIGNAL_SETTINGS_CHANGED,
     STORAGE_KEY,
+    VSCODE_ACCESS,
     XRAY_IN_SIDEBAR,
     async_get_settings,
     async_remove_settings,
@@ -914,6 +915,71 @@ async def test_a_flip_that_is_no_yes_or_no_changes_nothing(
         settings.async_set(numbers={LOW_BATTERY_LEVEL: 30}, switches={DISCOVERY: flip})
 
     assert settings.switch(DISCOVERY)
+    assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
+
+
+async def test_where_vscode_connects_from_is_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test anywhere is the default and never on disk, another pick is read back."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    assert settings.choice(VSCODE_ACCESS) == "anywhere"
+
+    heard: list[None] = []
+    listen(hass, SIGNAL_SETTINGS_CHANGED, lambda: heard.append(None))
+    settings.async_set(choices={VSCODE_ACCESS: "home_network"})
+    settings.async_set(choices={VSCODE_ACCESS: "home_network"})
+    assert len(heard) == 1
+
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "rules": {},
+        "vscode_access": "home_network",
+    }
+
+    hass.data.pop(DATA_SETTINGS)
+    await async_setup_settings(hass)
+    assert async_get_settings(hass).choice(VSCODE_ACCESS) == "home_network"
+
+    async_get_settings(hass).async_set(choices={VSCODE_ACCESS: "anywhere"})
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
+
+
+@pytest.mark.parametrize("stored", ["", "home", "Nowhere", None, True, ["nowhere"]])
+async def test_where_vscode_connects_from_on_disk_that_makes_no_sense(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    stored: Any,
+) -> None:
+    """Test what is no choice on disk reads as anywhere, like before the setting."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, "vscode_access": stored},
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).choice(VSCODE_ACCESS) == "anywhere"
+
+
+@pytest.mark.parametrize("access", ["home", "", None, True])
+async def test_where_vscode_connects_from_that_is_no_choice_changes_nothing(
+    hass: HomeAssistant, access: Any
+) -> None:
+    """Test only a choice is taken, and a number set with it stays."""
+    settings = async_get_settings(hass)
+
+    with pytest.raises(ValueError, match="vscode_access is one of"):
+        settings.async_set(
+            numbers={LOW_BATTERY_LEVEL: 30}, choices={VSCODE_ACCESS: access}
+        )
+
+    assert settings.choice(VSCODE_ACCESS) == "anywhere"
     assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
 
 

@@ -268,6 +268,8 @@ export async function connectionFailure(
     case "server_too_old":
     case "timeout":
     case "negotiation_required":
+    case "vscode_access_nowhere":
+    case "vscode_access_home_network":
     case "invalid_response":
     case "error":
       return editorError(code).message;

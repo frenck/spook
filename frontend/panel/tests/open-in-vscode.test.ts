@@ -167,6 +167,21 @@ describe("on the findings", () => {
     }
   });
 
+  it("follows where the home takes VS Code from", async () => {
+    const { hass, asked, changeSettings } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs?view=urgent");
+    expect(wrapper.findAll("[data-issue-in-vscode]")).toHaveLength(3);
+
+    changeSettings({ vscode_access: "nowhere" });
+    await flushPromises();
+    expect(wrapper.findAll("[data-issue-in-vscode]")).toHaveLength(0);
+
+    changeSettings({ vscode_access: "home_network" });
+    await flushPromises();
+    expect(asked("spook/editor/saved_documents")).toHaveLength(2);
+    expect(wrapper.findAll("[data-issue-in-vscode]")).toHaveLength(3);
+  });
+
   it("has a quiet button on a row of the most urgent first", async () => {
     const { hass, asked } = house();
     const { wrapper } = await mountPanel(hass, "/repairs?view=urgent");
@@ -337,6 +352,27 @@ describe("the dialog", () => {
 
     expect(open.mock.calls[0]![0]).not.toContain(TICKET);
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("says where to change it in a home that does not take VS Code", async () => {
+    const fake = house();
+    fake.state.refuseHandoff = { code: "vscode_access_nowhere", message: "No" };
+    await opened(fake);
+
+    expect(outcome()).toContain("vscode.nowhere");
+    expect(inDialog("button")).toBeNull();
+  });
+
+  it("says so when the home stops taking VS Code while the dialog is open", async () => {
+    const fake = house();
+    fake.state.handoff = { ticket: TICKET, sessions: ["abcdef012345"] };
+    await opened(fake);
+    fake.state.refuseWebSend = { code: "vscode_access_nowhere", message: "No" };
+
+    inDialog('[data-window="abcdef012345"]')!.click();
+    await flushPromises();
+
+    expect(outcome()).toContain("vscode.nowhere");
   });
 
   it("says so when Spook gives no ticket, and asks anew the next time", async () => {
