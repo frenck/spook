@@ -3194,11 +3194,11 @@
             "title": "{automation} automatizazioaren mapak inoiz funtzionatu ezin duten zatiak ditu"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) automatizazioak ezer egiten ez duten ezarpenak ditu. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `max_exceeded` ez da inoiz erabiltzen `mode: restart` moduarekin: modu horrek ez du inoiz exekuziorik baztertzen.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\n[Editatu automatizazioa]({edit}) eta aukeratu nahi zenuen modua, eman denbora-muga bat itxaronaldiari, edo kendu ezarpena.\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) automatizazioak ezer egiten ez duten ezarpenak ditu. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\n[Editatu automatizazioa]({edit}) eta aukeratu nahi zenuen modua, eman denbora-muga bat itxaronaldiari, edo kendu ezarpena.\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
             "title": "{automation} automatizazioak ezer egiten ez duten ezarpenak ditu"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) automatizazioa `{blueprint}` mapatik sortuta dago. Mapak ezer egiten ez duten ezarpenak ditu, betetzen duzuna betetzen duzula. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `max_exceeded` ez da inoiz erabiltzen `mode: restart` moduarekin: modu horrek ez du inoiz exekuziorik baztertzen.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\nHau ez da automatizazioan bertan aldatzeko gauza bat. Bilatu maparen bertsio berriago bat, edo jakinarazi egileari. YAMLekin moldatzen bazara, zuk zeuk ere [alda dezakezu mapa](/config/blueprint/dashboard).\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) automatizazioa `{blueprint}` mapatik sortuta dago. Mapak ezer egiten ez duten ezarpenak ditu, betetzen duzuna betetzen duzula. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\nHau ez da automatizazioan bertan aldatzeko gauza bat. Bilatu maparen bertsio berriago bat, edo jakinarazi egileari. YAMLekin moldatzen bazara, zuk zeuk ere [alda dezakezu mapa](/config/blueprint/dashboard).\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
             "title": "{automation} automatizazioaren mapak ezer egiten ez duten ezarpenak ditu"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "{script} scriptaren mapak inoiz funtzionatu ezin duten zatiak ditu"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) scriptak ezer egiten ez duten ezarpenak ditu. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `max_exceeded` ez da inoiz erabiltzen `mode: restart` moduarekin: modu horrek ez du inoiz exekuziorik baztertzen.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\n[Editatu scripta]({edit}) eta aukeratu nahi zenuen modua, eman denbora-muga bat itxaronaldiari, edo kendu ezarpena.\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
+            "description": "[{script}]({edit}) (`{entity_id}`) scriptak ezer egiten ez duten ezarpenak ditu. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\n[Editatu scripta]({edit}) eta aukeratu nahi zenuen modua, eman denbora-muga bat itxaronaldiari, edo kendu ezarpena.\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
             "title": "{script} scriptak ezer egiten ez duten ezarpenak ditu"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) scripta `{blueprint}` mapatik sortuta dago. Mapak ezer egiten ez duten ezarpenak ditu, betetzen duzuna betetzen duzula. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `max_exceeded` ez da inoiz erabiltzen `mode: restart` moduarekin: modu horrek ez du inoiz exekuziorik baztertzen.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\nHau ez da scriptean bertan aldatzeko gauza bat. Bilatu maparen bertsio berriago bat, edo jakinarazi egileari. YAMLekin moldatzen bazara, zuk zeuk ere [alda dezakezu mapa](/config/blueprint/dashboard).\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
+            "description": "[{script}]({edit}) (`{entity_id}`) scripta `{blueprint}` mapatik sortuta dago. Mapak ezer egiten ez duten ezarpenak ditu, betetzen duzuna betetzen duzula. Ez da ezer hausten, baina ez dute esaten dutena egiten.\n\n{found}\n\nLerro bakoitzak zer esan nahi duen:\n\n- `max` ezarpenak `mode: queued` edo `mode: parallel` moduarekin bakarrik balio du.\n- `continue_on_timeout` ezarpenak itxaronaldiak `timeout` bat duenean bakarrik balio du. Hori gabe, itxaronaldia ez da inoiz denboraz agortzen.\n\nHau ez da scriptean bertan aldatzeko gauza bat. Bilatu maparen bertsio berriago bat, edo jakinarazi egileari. YAMLekin moldatzen bazara, zuk zeuk ere [alda dezakezu mapa](/config/blueprint/dashboard).\n\nOndo dago horrela? Itzali egiaztapen hau Egiaztapenak orrian. Inoiz funtzionatu ezin duten zatien egiaztapena piztuta geratzen da.\n\nSpook 👻 Zure laguna.",
             "title": "{script} scriptaren mapak ezer egiten ez duten ezarpenak ditu"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Egoera bati buruz erantzun: egon den, zenbat denboraz, zenbatetan eta noiz azken aldiz",
                 "value_history": "Sentsoreen handiena, txikiena, batez bestekoa eta kontsumoa eman, baita lehengoarekin alderatuta ere",
                 "weather_forecast": "Eguraldi-iragarpenak dioena irakurri, orduz ordu"
+            },
+            "ask_credit": {
+                "name": "Eskatu AA agenteei noiz lagundu dudan esateko",
+                "description": "AA agenteei ni agerian uzteko eskatzen diet, noiz lagundu dudan jakin dezazun. Hau desaktibatzen baduzu, zure agenteari ez zaio gehiago eskatuko zuri esateko."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Zoriontasuna",
                 "counts_after": {
                     "name": "Noiztik zenbatu",
-                    "description": "Bateria baxu batek, deskonektatuta dagoen Zigbee, Z-Wave edo Matter gailu batek, zain dagoen berrabiarazte batek edo behin eta berriz saiatzen ari den integrazio batek hainbeste ordu ditu nire zoriontasuna murriztu aurretik."
+                    "description": "Bateria baxu batek, deskonektatuta dagoen Zigbee, Z-Wave edo Matter gailu batek, zain dagoen berrabiarazte batek edo behin eta berriz saiatzen ari den integrazio batek hainbeste ordu ditu nire zoriontasuna murriztu aurretik. 0 balioarekin, ikusi bezain laster kontatzen du."
                 },
                 "backup_late": {
                     "name": "Babeskopia berandu",
@@ -9436,11 +9440,11 @@
                 "title": "Konponketak",
                 "unused_custom_integrations": {
                     "name": "Erabili gabeko integrazio pertsonalizatuak honen ondoren",
-                    "description": "Ezerk erabiltzen ez duen integrazio pertsonalizatu batek hainbeste egun ditu instalatu zenetik, nik adierazi aurretik."
+                    "description": "Ezerk erabiltzen ez duen integrazio pertsonalizatu batek hainbeste egun ditu instalatu zenetik, nik adierazi aurretik. 0 balioarekin, lehen begiratuan egiten dut."
                 },
                 "tidiness": {
                     "name": "Gune, solairu, etiketa eta mapa berriak honen ondoren",
-                    "description": "Gauza berri batek hainbeste egun ditu konfiguratzeko, hutsik edo erabili gabe dagoela adierazi aurretik. Mapa baten kasuan, fitxategia azkenekoz aldatu zenetik zenbatzen da."
+                    "description": "Gauza berri batek hainbeste egun ditu konfiguratzeko, hutsik edo erabili gabe dagoela adierazi aurretik. Mapa baten kasuan, fitxategia azkenekoz aldatu zenetik zenbatzen da. 0 balioarekin, lehen begiratuan egiten dut."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook ez dago kargatuta une honetan. Itzultzen denean erakutsiko ditut berriro nire ezarpenak.",
                     "failed": "Spookek ezin izan dizkio Home Assistant-i bere ezarpenak eskatu. Birkargatu orri hau berriro saiatzeko."
                 }
+            },
+            "refused_choice": "Ezin izan dut aukera hori berretsi. Orriak orain nola dagoen erakusten du.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Nondik konekta daitekeen VS Code",
+                    "description": "Nire luzapenarekin, VS Codek zure automatizazioak, scriptak, eszenak, aginte-panelak eta fitxategiak ireki, editatu eta gordetzen ditu, eta zure egunkariak irakurtzen ditu. Aukeratu nondik konekta daitekeen etxe honetara, erabiltzen duten guztientzat. Aldaketak berehala balio du: konektatzeko baimenik ez duen VS Code deskonektatu egiten da.",
+                    "anywhere": "Edonondik",
+                    "anywhere_note": "Etxe honetara iristeko modua dagoen edozein lekutatik, Home Assistant Link barne. Administratzaile bat bakarrik konekta daiteke.",
+                    "home_network": "Nire etxeko saretik bakarrik",
+                    "home_network_note": "Zure etxeko sareko helbide batetik bakarrik, 192.168.1.20 adibidez. Kanpoko helbideak urrunekotzat hartzen dira, Home Assistant Link bidez ere bai, eta berdin Tailscale bezalako VPN bat bere ohiko helbideetan. Studio Code Server zure etxeko saretzat hartzen da.",
+                    "nowhere": "Inondik ez",
+                    "nowhere_note": "VS Code ezin da konektatu, Studio Code Server ere ez, eta «Ireki VS Coden» desagertu egiten da nire paneletik eta menuetatik. AA agenteentzako nire tresnek beren ezarpenak dituzte."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Konektatu Spook etxe honetara vscode.dev gunean kontu berarekin, eta gero saiatu berriro hemen.",
                 "sent": "VS Code for the Web-era bidalita. Joan fitxa horretara jarraitzeko.",
                 "error": "Ezin izan da hau VS Coden ireki. Egiaztatu zure konexioa eta saiatu berriro.",
-                "close": "Itxi"
+                "close": "Itxi",
+                "nowhere": "Etxe honek ez du VS Code onartzen. Administratzaile batek nire panelean alda dezake, Ezarpenak, VS Code atalean."
             }
         },
         "icon_picker": {
