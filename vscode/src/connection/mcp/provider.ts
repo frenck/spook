@@ -96,12 +96,14 @@ export function registerMcp(
   let lifetime = new AbortController();
   let launch: ReturnType<NonNullable<typeof proxy>["start"]> | undefined;
   let resume: ReturnType<typeof setTimeout> | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
   function reset() {
     lifetime.abort();
     lifetime = new AbortController();
     launch = undefined;
     clearTimeout(resume);
     resume = undefined;
+    clearTimeout(retry);
   }
   // Give VS Code time to discard the old account on a same-address switch.
   function recycle() {
@@ -214,14 +216,21 @@ export function registerMcp(
       loaded !== false &&
       proxy.ready(remote);
     if (!active()) return [];
-    // Without the proxy there is no server to offer.
-    // The next question tries again.
     const pending = (launch ??= proxy
       .start(remote, signal, active)
       .catch(() => undefined));
     const result = await pending;
     if (!result && launch === pending) launch = undefined;
-    if (!result || !active()) return [];
+    if (!active()) return [];
+
+    // Without the proxy there is no server to offer. VS Code only asks again
+    // when it hears of a change.
+    if (!result) {
+      clearTimeout(retry);
+      retry = setTimeout(publish, 10_000);
+      return [];
+    }
+
     return [
       api.definition(label, Uri.parse(result.url), version, {
         Authorization: result.authorization,
@@ -236,6 +245,7 @@ export function registerMcp(
   function publish() {
     // All listeners must respect the same account-switch pause.
     if (disposed || resume !== undefined) return;
+    clearTimeout(retry);
     const next =
       registered && enabled() && workspace.isTrusted ? offered : undefined;
     if (next !== watching) {
