@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from typing import TYPE_CHECKING, Any, Final
 
@@ -82,6 +82,18 @@ class CreateResult(SaveResult):
 
     key: str
     entity_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Index:
+    """What is in an editor file, by entity. Only to look at."""
+
+    #: What opens in the editor: its key and its configuration.
+    files: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
+    #: Those that share a key. They are there, but none of them opens.
+    twins: dict[str, tuple[str, list[dict[str, Any]]]] = field(default_factory=dict)
+    #: Every key in the file, so an invalid item never looks hand-written.
+    stored_keys: set[str] = field(default_factory=set)
 
 
 def _check_ids(current: Any, file: str, key: str | None) -> None:
@@ -202,16 +214,10 @@ class ManagedEditor:
 
         Only to look at: the configurations are shared with every other reader.
         """
-        files, _ = await self.async_index(hass)
-        return files
+        return (await self.async_index(hass)).files
 
-    async def async_index(
-        self, hass: HomeAssistant
-    ) -> tuple[dict[str, tuple[str, dict[str, Any]]], set[str]]:
-        """Include all stored keys so an invalid item never looks hand-written.
-
-        Only to look at, like the files.
-        """
+    async def async_index(self, hass: HomeAssistant) -> Index:
+        """Return everything in the file, also what does not open."""
         current = await config_writing.async_current(hass, self.kind, snapshot=True)
         self._check_storage(current)
         if self.kind.domain == SCRIPT_DOMAIN:
@@ -220,13 +226,9 @@ class ManagedEditor:
         else:
             items = ((item[CONF_ID], item) for item in current if CONF_ID in item)
             ids = _ids(current)
-        keys = set()
-        files = {}
+        index = Index()
         for key, item in items:
-            keys.add(str(key))
-            # Neither of two with the same ID opens.
-            if ids[str(key)] > 1:
-                continue
+            index.stored_keys.add(str(key))
             if (
                 not isinstance(key, str)
                 or not key.strip()
@@ -235,9 +237,13 @@ class ManagedEditor:
                 continue
             if self.kind.domain == SCRIPT_DOMAIN and CONF_ID in item:
                 continue
-            if entity_id := config_writing.entity_id_of(hass, self.kind, key):
-                files[entity_id] = (key, item)
-        return files, keys
+            if not (entity_id := config_writing.entity_id_of(hass, self.kind, key)):
+                continue
+            if ids[key] > 1:
+                index.twins.setdefault(entity_id, (key, []))[1].append(item)
+            else:
+                index.files[entity_id] = (key, item)
+        return index
 
     async def async_open(self, hass: HomeAssistant, entity_id: str) -> Document:
         """Open the stored document, never a package or its running expansion."""

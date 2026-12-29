@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-    from .managed_editor import Document, ManagedEditor
+    from .managed_editor import Document, Index, ManagedEditor
 
 
 def _candidate(query: str) -> str:
@@ -109,6 +109,15 @@ def _batch(
     return matches
 
 
+def _skips_a_match(index: Index, candidate: str | None) -> bool:
+    """Return whether one that shares its key would be in the result."""
+    return any(
+        not candidate or _matches(without_id(item), candidate)
+        for _, twins in index.twins.values()
+        for item in twins
+    )
+
+
 def _dashboard(path: str, document: Document, candidate: str | None) -> _File | None:
     if candidate and not _matches(document.config, candidate):
         return None
@@ -122,15 +131,17 @@ async def _matches_in_home(
     candidate = _candidate(query) if query else None
     for editor in editors(include_scenes=include_scenes):
         try:
-            entities = await editor.async_files(hass)
+            index = await editor.async_index(hass)
         except NotEditableError, ConfigStorageError:
             yield None
             continue
-        for batch in batched(entities.items(), 32, strict=False):
+        for batch in batched(index.files.items(), 32, strict=False):
             for match in await hass.async_add_executor_job(
                 _batch, editor, candidate, batch
             ):
                 yield match
+        if await hass.async_add_executor_job(_skips_a_match, index, candidate):
+            yield None
     for path in DASHBOARDS.paths(hass):
         try:
             document = await DASHBOARDS.async_open(hass, path)

@@ -45,9 +45,9 @@ async def _ownership(
     hass: HomeAssistant, editor: ManagedEditor
 ) -> list[dict[str, str]]:
     """Match the editor index first, then include loaded hand-written entities."""
-    managed, stored_keys = await editor.async_index(hass)
+    index = await editor.async_index(hass)
     rows = []
-    for entity_id, (key, config) in managed.items():
+    for entity_id, (key, config) in index.files.items():
         blueprint = config.get(CONF_USE_BLUEPRINT)
         path = blueprint.get(CONF_PATH) if isinstance(blueprint, dict) else None
         rows.append(_row(entity_id, "managed", path, key))
@@ -55,8 +55,8 @@ async def _ownership(
     if component := hass.data.get(DATA_INSTANCES, {}).get(editor.kind.domain):
         for entity in component.entities:
             if (
-                entity.entity_id in managed
-                or entity.unique_id in stored_keys
+                entity.entity_id in index.files
+                or entity.unique_id in index.stored_keys
                 or entity.platform.platform_name != editor.kind.platform
             ):
                 continue
