@@ -202,6 +202,53 @@ async def test_what_the_automation_sets_over_a_mode_input_is_its_own(
     assert found == f"- `max: {override.get('max', 3)}`"
 
 
+@pytest.mark.parametrize(
+    ("filled_in", "expected"),
+    [({"max": 5}, "- `max: 5`"), ({}, None)],
+)
+async def test_a_max_filled_in_through_an_input_is_the_automations(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    tmp_path: Path,
+    filled_in: dict[str, Any],
+    expected: str | None,
+) -> None:
+    """Test a `max` left to an input is reported only when it was filled in."""
+    hass.config.config_dir = str(tmp_path)
+    blueprint = tmp_path / "blueprints" / "automation" / "frenck" / "dark.yaml"
+    blueprint.parent.mkdir(parents=True)
+    blueprint.write_text(MAX_INPUT, encoding="utf-8")
+
+    assert (
+        await _found(
+            hass,
+            issue_registry,
+            use_blueprint={
+                "path": "frenck/dark.yaml",
+                "input": {"mode": "restart", **filled_in},
+            },
+        )
+        == expected
+    )
+
+
+MAX_INPUT = """
+blueprint:
+  name: As many as you like
+  domain: automation
+  input:
+    mode:
+      default: queued
+    max:
+      default: 3
+triggers:
+  - trigger: event
+    event_type: haunt
+mode: !input mode
+max: !input max
+actions: []
+"""
+
 SINGLE = """
 blueprint:
   name: One at a time
