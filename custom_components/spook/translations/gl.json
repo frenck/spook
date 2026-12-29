@@ -1127,11 +1127,11 @@
             "title": "O blueprint de {automation} ten partes que nunca poden funcionar"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) ten axustes que non fan nada. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca chega a usarse con `mode: restart`: ese modo nunca rexeita unha execución.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\n[Edita a automatización]({edit}) e escolle o modo que querías, ponlle un tempo límite á espera, ou quita o axuste.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) ten axustes que non fan nada. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\n[Edita a automatización]({edit}) e escolle o modo que querías, ponlle un tempo límite á espera, ou quita o axuste.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
             "title": "{automation} ten axustes que non fan nada"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) está feita co blueprint `{blueprint}`. O blueprint ten axustes que non fan nada, enchas o que enchas. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca chega a usarse con `mode: restart`: ese modo nunca rexeita unha execución.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\nIsto non é algo que cambiar na propia automatización. Busca unha versión máis recente do blueprint, ou avisa o seu autor. Se te manexas con YAML, tamén podes [cambiar o blueprint](/config/blueprint/dashboard) pola túa conta.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) está feita co blueprint `{blueprint}`. O blueprint ten axustes que non fan nada, enchas o que enchas. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\nIsto non é algo que cambiar na propia automatización. Busca unha versión máis recente do blueprint, ou avisa o seu autor. Se te manexas con YAML, tamén podes [cambiar o blueprint](/config/blueprint/dashboard) pola túa conta.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
             "title": "O blueprint de {automation} ten axustes que non fan nada"
         },
         "automation_unknown_entity_references_renamed": {
@@ -1151,11 +1151,11 @@
             "title": "O blueprint de {script} ten partes que nunca poden funcionar"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) ten axustes que non fan nada. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca chega a usarse con `mode: restart`: ese modo nunca rexeita unha execución.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\n[Edita o script]({edit}) e escolle o modo que querías, ponlle un tempo límite á espera, ou quita o axuste.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
+            "description": "[{script}]({edit}) (`{entity_id}`) ten axustes que non fan nada. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\n[Edita o script]({edit}) e escolle o modo que querías, ponlle un tempo límite á espera, ou quita o axuste.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
             "title": "{script} ten axustes que non fan nada"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) está feito co blueprint `{blueprint}`. O blueprint ten axustes que non fan nada, enchas o que enchas. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `max_exceeded` nunca chega a usarse con `mode: restart`: ese modo nunca rexeita unha execución.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\nIsto non é algo que cambiar no propio script. Busca unha versión máis recente do blueprint, ou avisa o seu autor. Se te manexas con YAML, tamén podes [cambiar o blueprint](/config/blueprint/dashboard) pola túa conta.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
+            "description": "[{script}]({edit}) (`{entity_id}`) está feito co blueprint `{blueprint}`. O blueprint ten axustes que non fan nada, enchas o que enchas. Non se estraga nada, pero non fan o que din.\n\n{found}\n\nQue significa cada liña:\n\n- `max` só conta con `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` só conta cando a espera ten un `timeout`. Sen el, a espera nunca se esgota.\n\nIsto non é algo que cambiar no propio script. Busca unha versión máis recente do blueprint, ou avisa o seu autor. Se te manexas con YAML, tamén podes [cambiar o blueprint](/config/blueprint/dashboard) pola túa conta.\n\nEstá ben así? Desactiva esta comprobación na páxina de Comprobacións. A comprobación de partes que nunca poden funcionar segue activada.\n\nSpook 👻 O teu colega.",
             "title": "O blueprint de {script} ten axustes que non fan nada"
         },
         "script_unknown_entity_references_renamed": {
@@ -2211,11 +2211,11 @@
                 "title": "Reparacións",
                 "unused_custom_integrations": {
                     "name": "Integracións personalizadas sen usar despois de",
-                    "description": "Unha integración personalizada que nada usa ten estes días desde a súa instalación antes de que cha sinale."
+                    "description": "Unha integración personalizada que nada usa ten estes días desde a súa instalación antes de que cha sinale. Con 0, fágoo en canto miro por primeira vez."
                 },
                 "tidiness": {
                     "name": "Áreas, andares, etiquetas e blueprints novos despois de",
-                    "description": "Algo novo ten estes días para configurarse antes de que sinale que está baleiro ou sen usar. Un blueprint conta desde a última vez que cambiou o seu ficheiro."
+                    "description": "Algo novo ten estes días para configurarse antes de que sinale que está baleiro ou sen usar. Un blueprint conta desde a última vez que cambiou o seu ficheiro. Con 0, fágoo en canto miro por primeira vez."
                 }
             },
             "browser_tab": {
@@ -2285,7 +2285,7 @@
                 "title": "Felicidade",
                 "counts_after": {
                     "name": "Conta despois de",
-                    "description": "Unha batería baixa, un dispositivo Zigbee, Z-Wave ou Matter sen conexión, un reinicio pendente ou unha integración que segue tentándoo teñen estas horas antes de custarlle á miña felicidade."
+                    "description": "Unha batería baixa, un dispositivo Zigbee, Z-Wave ou Matter sen conexión, un reinicio pendente ou unha integración que segue tentándoo teñen estas horas antes de custarlle á miña felicidade. Con 0, conta en canto o vexo."
                 },
                 "backup_late": {
                     "name": "Atraso da copia de seguridade",
@@ -2402,6 +2402,20 @@
                     "not_loaded": "Spook non está cargado agora mesmo. Amosarei de novo os meus axustes cando volva.",
                     "failed": "Spook non puido pedirlle os seus axustes a Home Assistant. Recarga esta páxina para tentalo de novo."
                 }
+            },
+            "refused_choice": "Non puiden confirmar esa elección. A páxina amosa como está agora.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Desde onde pode conectarse VS Code",
+                    "description": "Coa miña extensión, VS Code abre, edita e garda as túas automatizacións, scripts, escenas, paneis de control e ficheiros, e le os teus rexistros. Escolle desde onde pode conectarse a esta casa, para todos os que o usan. Un cambio aplícase de inmediato: un VS Code que xa non pode conectarse queda desconectado.",
+                    "anywhere": "Desde calquera lugar",
+                    "anywhere_note": "Desde calquera lugar onde se poida chegar a esta casa, incluído Home Assistant Link. Só pode conectarse un administrador.",
+                    "home_network": "Só desde a miña rede da casa",
+                    "home_network_note": "Só desde un enderezo da túa rede da casa, como 192.168.1.20. Os enderezos de fóra contan como remotos, tamén a través de Home Assistant Link, e o mesmo unha VPN como Tailscale cos seus enderezos habituais. Studio Code Server conta como a túa rede da casa.",
+                    "nowhere": "Desde ningún lugar",
+                    "nowhere_note": "VS Code non pode conectarse, Studio Code Server tampouco, e «Abrir en VS Code» desaparece do meu panel e dos menús. As miñas ferramentas para axentes de IA teñen os seus propios axustes."
+                }
             }
         },
         "code_editor": {
@@ -2502,7 +2516,8 @@
                 "web_hint": "Conecta Spook a esta casa en vscode.dev coa mesma conta, e logo téntao de novo aquí.",
                 "sent": "Enviado a VS Code for the Web. Cambia a esa lapela para continuar.",
                 "error": "Non se puido abrir isto en VS Code. Comproba a túa conexión e téntao de novo.",
-                "close": "Pechar"
+                "close": "Pechar",
+                "nowhere": "Esta casa non acepta VS Code. Un administrador pode cambialo no meu panel, en Axustes, VS Code."
             }
         },
         "icon_picker": {
@@ -5253,6 +5268,10 @@
                 "history": "Responder se estivo nun estado, canto tempo, cantas veces e cando foi a última",
                 "value_history": "Responder o máximo, o mínimo, a media e o consumo de sensores, e comparalos con antes",
                 "weather_forecast": "Ler o que di a previsión do tempo, hora a hora"
+            },
+            "ask_credit": {
+                "name": "Pedir aos axentes de IA que digan cando axudei",
+                "description": "Pídolles aos axentes de IA que me descubran, para que saibas cando axudei. Se o desactivas, xa non se lle pide ao teu axente que cho diga."
             }
         },
         "draft_preview": {
