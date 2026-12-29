@@ -2146,11 +2146,11 @@
             "title": "Le blueprint de {automation} a des parties qui ne peuvent jamais fonctionner"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) a des paramètres qui ne font rien. Rien ne casse, mais ils ne font pas ce qu'ils annoncent.\n\n{found}\n\nCe que veut dire chaque ligne :\n\n- `max` ne compte qu'avec `mode: queued` ou `mode: parallel`.\n- `max_exceeded` n'entre jamais en jeu avec `mode: restart` : dans ce mode, une nouvelle exécution n'est jamais refusée.\n- `continue_on_timeout` ne compte que si l'attente a un `timeout`. Sans lui, l'attente n'expire jamais.\n\n[Modifiez l'automatisation]({edit}) et choisissez le mode que vous vouliez, donnez un délai à l'attente, ou retirez le paramètre.\n\nÇa vous va comme ça ? Désactivez cette vérification sur la page Vérifications. Celle des parties qui ne peuvent jamais fonctionner reste active.\n\nSpook 👻 Votre pote.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) a des paramètres qui ne font rien. Rien ne casse, mais ils ne font pas ce qu'ils annoncent.\n\n{found}\n\nCe que veut dire chaque ligne :\n\n- `max` ne compte qu'avec `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` ne compte que si l'attente a un `timeout`. Sans lui, l'attente n'expire jamais.\n\n[Modifiez l'automatisation]({edit}) et choisissez le mode que vous vouliez, donnez un délai à l'attente, ou retirez le paramètre.\n\nÇa vous va comme ça ? Désactivez cette vérification sur la page Vérifications. Celle des parties qui ne peuvent jamais fonctionner reste active.\n\nSpook 👻 Votre pote.",
             "title": "{automation} a des paramètres qui ne font rien"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) est créée à partir du blueprint `{blueprint}`. Le blueprint a des paramètres qui ne font rien, quoi que vous y remplissiez. Rien ne casse, mais ils ne font pas ce qu'ils annoncent.\n\n{found}\n\nCe que veut dire chaque ligne :\n\n- `max` ne compte qu'avec `mode: queued` ou `mode: parallel`.\n- `max_exceeded` n'entre jamais en jeu avec `mode: restart` : dans ce mode, une nouvelle exécution n'est jamais refusée.\n- `continue_on_timeout` ne compte que si l'attente a un `timeout`. Sans lui, l'attente n'expire jamais.\n\nCe n'est pas quelque chose à changer dans l'automatisation elle-même. Cherchez une version plus récente du blueprint, ou prévenez son auteur. Si vous êtes à l'aise avec YAML, vous pouvez aussi [modifier le blueprint](/config/blueprint/dashboard) vous-même.\n\nÇa vous va comme ça ? Désactivez cette vérification sur la page Vérifications. Celle des parties qui ne peuvent jamais fonctionner reste active.\n\nSpook 👻 Votre pote.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) est créée à partir du blueprint `{blueprint}`. Le blueprint a des paramètres qui ne font rien, quoi que vous y remplissiez. Rien ne casse, mais ils ne font pas ce qu'ils annoncent.\n\n{found}\n\nCe que veut dire chaque ligne :\n\n- `max` ne compte qu'avec `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` ne compte que si l'attente a un `timeout`. Sans lui, l'attente n'expire jamais.\n\nCe n'est pas quelque chose à changer dans l'automatisation elle-même. Cherchez une version plus récente du blueprint, ou prévenez son auteur. Si vous êtes à l'aise avec YAML, vous pouvez aussi [modifier le blueprint](/config/blueprint/dashboard) vous-même.\n\nÇa vous va comme ça ? Désactivez cette vérification sur la page Vérifications. Celle des parties qui ne peuvent jamais fonctionner reste active.\n\nSpook 👻 Votre pote.",
             "title": "Le blueprint de {automation} a des paramètres qui ne font rien"
         },
         "automation_unknown_entity_references_renamed": {
@@ -2170,11 +2170,11 @@
             "title": "Le blueprint de {script} a des parties qui ne peuvent jamais fonctionner"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) a des paramètres qui ne font rien. Rien ne casse, mais ils ne font pas ce qu'ils annoncent.\n\n{found}\n\nCe que veut dire chaque ligne :\n\n- `max` ne compte qu'avec `mode: queued` ou `mode: parallel`.\n- `max_exceeded` n'entre jamais en jeu avec `mode: restart` : dans ce mode, une nouvelle exécution n'est jamais refusée.\n- `continue_on_timeout` ne compte que si l'attente a un `timeout`. Sans lui, l'attente n'expire jamais.\n\n[Modifiez le script]({edit}) et choisissez le mode que vous vouliez, donnez un délai à l'attente, ou retirez le paramètre.\n\nÇa vous va comme ça ? Désactivez cette vérification sur la page Vérifications. Celle des parties qui ne peuvent jamais fonctionner reste active.\n\nSpook 👻 Votre pote.",
+            "description": "[{script}]({edit}) (`{entity_id}`) a des paramètres qui ne font rien. Rien ne casse, mais ils ne font pas ce qu'ils annoncent.\n\n{found}\n\nCe que veut dire chaque ligne :\n\n- `max` ne compte qu'avec `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` ne compte que si l'attente a un `timeout`. Sans lui, l'attente n'expire jamais.\n\n[Modifiez le script]({edit}) et choisissez le mode que vous vouliez, donnez un délai à l'attente, ou retirez le paramètre.\n\nÇa vous va comme ça ? Désactivez cette vérification sur la page Vérifications. Celle des parties qui ne peuvent jamais fonctionner reste active.\n\nSpook 👻 Votre pote.",
             "title": "{script} a des paramètres qui ne font rien"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) est créé à partir du blueprint `{blueprint}`. Le blueprint a des paramètres qui ne font rien, quoi que vous y remplissiez. Rien ne casse, mais ils ne font pas ce qu'ils annoncent.\n\n{found}\n\nCe que veut dire chaque ligne :\n\n- `max` ne compte qu'avec `mode: queued` ou `mode: parallel`.\n- `max_exceeded` n'entre jamais en jeu avec `mode: restart` : dans ce mode, une nouvelle exécution n'est jamais refusée.\n- `continue_on_timeout` ne compte que si l'attente a un `timeout`. Sans lui, l'attente n'expire jamais.\n\nCe n'est pas quelque chose à changer dans le script lui-même. Cherchez une version plus récente du blueprint, ou prévenez son auteur. Si vous êtes à l'aise avec YAML, vous pouvez aussi [modifier le blueprint](/config/blueprint/dashboard) vous-même.\n\nÇa vous va comme ça ? Désactivez cette vérification sur la page Vérifications. Celle des parties qui ne peuvent jamais fonctionner reste active.\n\nSpook 👻 Votre pote.",
+            "description": "[{script}]({edit}) (`{entity_id}`) est créé à partir du blueprint `{blueprint}`. Le blueprint a des paramètres qui ne font rien, quoi que vous y remplissiez. Rien ne casse, mais ils ne font pas ce qu'ils annoncent.\n\n{found}\n\nCe que veut dire chaque ligne :\n\n- `max` ne compte qu'avec `mode: queued` ou `mode: parallel`.\n- `continue_on_timeout` ne compte que si l'attente a un `timeout`. Sans lui, l'attente n'expire jamais.\n\nCe n'est pas quelque chose à changer dans le script lui-même. Cherchez une version plus récente du blueprint, ou prévenez son auteur. Si vous êtes à l'aise avec YAML, vous pouvez aussi [modifier le blueprint](/config/blueprint/dashboard) vous-même.\n\nÇa vous va comme ça ? Désactivez cette vérification sur la page Vérifications. Celle des parties qui ne peuvent jamais fonctionner reste active.\n\nSpook 👻 Votre pote.",
             "title": "Le blueprint de {script} a des paramètres qui ne font rien"
         },
         "script_unknown_entity_references_renamed": {
@@ -8954,7 +8954,7 @@
                 "title": "Bonheur",
                 "counts_after": {
                     "name": "Compte après",
-                    "description": "Une batterie faible, un appareil Zigbee, Z-Wave ou Matter hors ligne, un redémarrage en attente, ou une intégration qui réessaie sans cesse a droit à ce nombre d'heures avant de coûter à mon bonheur."
+                    "description": "Une batterie faible, un appareil Zigbee, Z-Wave ou Matter hors ligne, un redémarrage en attente, ou une intégration qui réessaie sans cesse a droit à ce nombre d'heures avant de coûter à mon bonheur. À 0, cela compte dès que je le vois."
                 },
                 "backup_late": {
                     "name": "Sauvegarde en retard",
@@ -8972,11 +8972,11 @@
                 "title": "Corrections",
                 "unused_custom_integrations": {
                     "name": "Intégrations personnalisées inutilisées après",
-                    "description": "Une intégration personnalisée que rien n'utilise a droit à ce nombre de jours après son installation, avant que je la signale."
+                    "description": "Une intégration personnalisée que rien n'utilise a droit à ce nombre de jours après son installation, avant que je la signale. À 0, je le fais dès mon premier coup d'œil."
                 },
                 "tidiness": {
                     "name": "Nouvelles pièces, étages, étiquettes et blueprints après",
-                    "description": "Quelque chose de nouveau a droit à ce nombre de jours pour être configuré avant que je signale qu'il est vide ou inutilisé. Un blueprint compte à partir de la dernière modification de son fichier."
+                    "description": "Quelque chose de nouveau a droit à ce nombre de jours pour être configuré avant que je signale qu'il est vide ou inutilisé. Un blueprint compte à partir de la dernière modification de son fichier. À 0, je le fais dès mon premier coup d'œil."
                 }
             },
             "units": {
@@ -9142,6 +9142,20 @@
                     "upload_failed": "Home Assistant n'a pas accepté cette image.",
                     "restarting": "Je redémarre. Réessayez cette image dans un instant.",
                     "refused": "Je n'ai pas pu définir cette icône."
+                }
+            },
+            "refused_choice": "Je n'ai pas pu confirmer ce choix. La page montre l'état actuel.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "D'où VS Code peut se connecter",
+                    "description": "Avec mon extension, VS Code ouvre, modifie et enregistre vos automatisations, scripts, scènes, tableaux de bord et fichiers, et lit vos journaux. Choisissez d'où il peut se connecter à cette maison, pour toutes les personnes qui l'utilisent. Un changement s'applique tout de suite : un VS Code qui n'a plus le droit de se connecter est déconnecté.",
+                    "anywhere": "De partout",
+                    "anywhere_note": "De partout où cette maison est joignable, Home Assistant Link compris. Seul un administrateur peut se connecter.",
+                    "home_network": "Seulement depuis mon réseau domestique",
+                    "home_network_note": "Seulement depuis une adresse de votre réseau domestique, comme 192.168.1.20. Les adresses de l'extérieur comptent comme distantes, y compris par Home Assistant Link, tout comme un VPN tel que Tailscale avec ses adresses habituelles. Studio Code Server compte comme votre réseau domestique.",
+                    "nowhere": "De nulle part",
+                    "nowhere_note": "VS Code ne peut pas se connecter, Studio Code Server non plus, et « Ouvrir dans VS Code » disparaît de mon panneau et des menus. Mes outils pour les agents IA ont leurs propres paramètres."
                 }
             }
         },
@@ -9649,6 +9663,10 @@
                 "history": "Dire si un état a eu lieu, combien de temps, combien de fois et quand pour la dernière fois",
                 "value_history": "Donner le maximum, le minimum, la moyenne et le cumul de capteurs, et comparer avec avant",
                 "weather_forecast": "Lire ce que disent les prévisions météo, heure par heure"
+            },
+            "ask_credit": {
+                "name": "Demander aux agents IA de dire quand j'ai aidé",
+                "description": "Je demande aux agents IA de me dévoiler, pour que vous sachiez quand j'ai aidé. Si vous désactivez ceci, votre agent n'est plus invité à vous le dire."
             }
         },
         "code_editor": {
@@ -9749,7 +9767,8 @@
                 "web_hint": "Connectez Spook à cette maison dans vscode.dev avec le même compte, puis réessayez ici.",
                 "sent": "Envoyé à VS Code for the Web. Passez à cet onglet pour continuer.",
                 "error": "Impossible d'ouvrir ceci dans VS Code. Vérifiez votre connexion et réessayez.",
-                "close": "Fermer"
+                "close": "Fermer",
+                "nowhere": "Cette maison n'accepte pas VS Code. Un administrateur peut changer cela dans mon panneau, sous Paramètres, VS Code."
             }
         },
         "icon_picker": {
