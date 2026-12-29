@@ -32,6 +32,8 @@ export interface AgentTools {
   look_only: boolean;
   /** What the people of this home tell every agent, empty for nothing. */
   instructions: string;
+  /** Spook asks agents to say when it helped. */
+  ask_credit: boolean;
 }
 
 /**

@@ -37,6 +37,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.writing import draft_checking
 from custom_components.spook.llm_tools import api as llm_api
 from custom_components.spook.llm_tools import base as llm_tools
+from custom_components.spook.base.settings import async_get_settings
 from custom_components.spook.const import DOMAIN, LLM_API_ID, SPOOK_ROOT
 from custom_components.spook.repairs import UnusedLabelFixFlow
 from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels import (
@@ -756,6 +757,55 @@ def test_a_tool_that_knows_better_keeps_its_credit() -> None:
         "credit": f"Ideas brought up by Spook. {llm_tools.CREDIT_ASK}",
     }
     assert answer == {"ideas": [], "credit": "Ideas brought up by Spook."}
+
+
+async def test_switched_off_asks_for_no_credit(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test switched off in Spook's settings, nothing asks to credit Spook.
+
+    Not in an answer, not in the prompt. Right away, for a conversation that
+    was handed its tools before, and back on again just the same.
+    """
+    put_away = await llm_tools.async_setup_spook_api(hass)
+    context = _context(hass_admin_user)
+    api = await llm.async_get_api(hass, LLM_API_ID, context)
+    list_features = next(
+        tool for tool in api.tools if tool.name == "spook__list_features"
+    )
+    tool_input = ToolInput(tool_name="spook__list_features", tool_args={})
+
+    async_get_settings(hass).async_set_agent_tools(ask_credit=False)
+
+    result = await list_features.async_call(hass, tool_input, context)
+    assert not result.error
+    assert "credit" not in result.data
+    prompt = (await llm.async_get_api(hass, LLM_API_ID, context)).api_prompt
+    assert "credit" not in prompt
+    assert "👻" not in prompt
+
+    async_get_settings(hass).async_set_agent_tools(ask_credit=True)
+
+    result = await list_features.async_call(hass, tool_input, context)
+    assert result.data["credit"] == SPOOK_CREDIT
+    prompt = (await llm.async_get_api(hass, LLM_API_ID, context)).api_prompt
+    assert "credit Spook 👻 once per reply" in prompt
+
+    put_away()
+
+
+def test_not_asking_keeps_where_an_answer_comes_from() -> None:
+    """Test not asking leaves a tool's own credit, the work of others, alone.
+
+    An idea from the community still says where it comes from: that is not
+    Spook asking for attention.
+    """
+    answer = {"ideas": [], "credit": "Ideas brought up by Spook."}
+
+    assert llm_tools.with_credit(ToolResult(data=answer), ask=False).data == answer
+    assert llm_tools.with_credit(ToolResult(data={"ideas": []}), ask=False).data == {
+        "ideas": []
+    }
 
 
 def _schema_keys(schema: Any) -> set[str]:

@@ -40,7 +40,11 @@ async def test_everything_is_on_by_default(
     await async_setup_settings(hass)
 
     assert async_get_settings(hass).agent_tools == AgentTools(
-        groups_off=frozenset(), tools_off=frozenset(), look_only=False, instructions=""
+        groups_off=frozenset(),
+        tools_off=frozenset(),
+        look_only=False,
+        instructions="",
+        ask_credit=True,
     )
 
     # Something else changes, and still nothing of the agents goes on disk.
@@ -64,6 +68,7 @@ async def test_what_is_off_is_written_down(
         tools={"spook__notes": False},
         look_only=True,
         instructions="  The porch light stays on.  ",
+        ask_credit=False,
     )
     await _write_it_down(hass, freezer)
 
@@ -72,6 +77,7 @@ async def test_what_is_off_is_written_down(
         "tools_off": ["spook__notes"],
         "look_only": True,
         "instructions": "The porch light stays on.",
+        "ask_credit": False,
     }
 
     assert settings.async_set_agent_tools(
@@ -79,6 +85,7 @@ async def test_what_is_off_is_written_down(
         tools={"spook__notes": True},
         look_only=False,
         instructions="",
+        ask_credit=True,
     )
     await _write_it_down(hass, freezer)
 
@@ -90,7 +97,7 @@ async def test_left_out_stays_as_it_is(hass: HomeAssistant) -> None:
     """Test switching one tool leaves the rest of what was set alone."""
     settings = async_get_settings(hass)
     settings.async_set_agent_tools(
-        groups={"energy": False}, look_only=True, instructions="Hi"
+        groups={"energy": False}, look_only=True, instructions="Hi", ask_credit=False
     )
 
     settings.async_set_agent_tools(tools={"spook__notes": False})
@@ -100,6 +107,7 @@ async def test_left_out_stays_as_it_is(hass: HomeAssistant) -> None:
         tools_off=frozenset({"spook__notes"}),
         look_only=True,
         instructions="Hi",
+        ask_credit=False,
     )
 
 
@@ -113,7 +121,10 @@ async def test_no_change_says_so(
     settings = async_get_settings(hass)
 
     assert not settings.async_set_agent_tools(
-        groups={"energy": True}, tools={"spook__notes": True}, look_only=False
+        groups={"energy": True},
+        tools={"spook__notes": True},
+        look_only=False,
+        ask_credit=True,
     )
     await _write_it_down(hass, freezer)
 
@@ -180,6 +191,9 @@ async def test_names_spook_does_not_know_are_kept(
         ),
         ({"look_only": "yes"}, AgentTools()),
         ({"look_only": 1}, AgentTools()),
+        ({"ask_credit": "no"}, AgentTools()),
+        ({"ask_credit": 0}, AgentTools()),
+        ({"ask_credit": False}, AgentTools(ask_credit=False)),
         ({"instructions": ["Hi"]}, AgentTools()),
         (
             {"instructions": "x" * (AGENT_INSTRUCTIONS_LONGEST + 1)},

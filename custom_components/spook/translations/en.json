@@ -9108,6 +9108,10 @@
         "name": "Only let AI agents look, never change",
         "description": "AI agents can still answer questions about your home, but cannot change or remove anything."
       },
+      "ask_credit": {
+        "name": "Ask AI agents to say when I helped",
+        "description": "I ask AI agents to reveal me, so you know when I helped out. Switch this off, and your agent is no longer asked to tell you."
+      },
       "search": "Search what AI agents can do",
       "empty": "Nothing matches that search.",
       "group_count": "{on} of {total} on",

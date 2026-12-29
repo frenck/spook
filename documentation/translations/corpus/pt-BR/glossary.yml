@@ -77,6 +77,9 @@ terms:
   string: texto
 
 labels:
+  Ask AI agents to say when I helped:
+    translation: "Pedir aos agentes de IA para dizer quando eu ajudei"
+    reason: The switch on the AI agents page of Spook's panel. Spook's string config_panel.agents_page.ask_credit.name; the generated glossary is older than it.
   Left out:
     translation: "Deixadas de fora"
     reason: The heading of what you skipped or switched off, in a lens on Spook's Happiness page. Spook's string config_panel.happiness.lenses.groups.left_out; the generated glossary is older than it.

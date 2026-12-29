@@ -344,6 +344,29 @@ describe("the AI agents page", () => {
     }
   });
 
+  it("stops asking agents to say Spook helped", async () => {
+    const { hass, callWS, state } = inEnglish();
+    const { wrapper } = await mountPanel(hass, "/settings/agents");
+
+    expect(wrapper.find("[data-ask-credit]").attributes("aria-checked")).toBe(
+      "true",
+    );
+    expect(wrapper.text()).toContain("Ask AI agents to say when I helped");
+
+    await wrapper.find("[data-ask-credit]").trigger("click");
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/agent_tools/update", ask_credit: false },
+    ]);
+    expect(state.agentTools.ask_credit).toBe(false);
+    expect(wrapper.find("[data-ask-credit]").attributes("aria-checked")).toBe(
+      "false",
+    );
+    // What agents get stays as it was: it is no switch of what they may do.
+    expect(summary(wrapper)).toBe("7 of 7 things AI agents can do are on");
+  });
+
   it("puts a switch back, and says so, when Spook refuses", async () => {
     const { hass, state } = inEnglish();
     state.refuseAgentToolsUpdate = { code: "unknown_error", message: "Nope" };
@@ -650,6 +673,7 @@ describe("the tools without the page", () => {
     groups_off: [],
     look_only: false,
     instructions: "",
+    ask_credit: true,
   };
 
   it("orders the groups like a person reads them, a new one last", () => {

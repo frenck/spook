@@ -55,6 +55,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         vol.Optional("tools"): {str: bool},
         vol.Optional("look_only"): bool,
         vol.Optional("instructions"): _instructions,
+        vol.Optional("ask_credit"): bool,
     }
 
     @override
@@ -100,5 +101,6 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             tools=tools,
             look_only=msg.get("look_only"),
             instructions=msg.get("instructions"),
+            ask_credit=msg.get("ask_credit"),
         )
         connection.send_result(msg["id"], async_describe_agent_tools(hass))

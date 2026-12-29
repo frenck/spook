@@ -79,10 +79,17 @@ async def test_the_list(hass: HomeAssistant, client: MockHAClientWebSocket) -> N
 
     assert response["success"], response
     result = response["result"]
-    assert set(result) == {"tools", "groups_off", "look_only", "instructions"}
+    assert set(result) == {
+        "tools",
+        "groups_off",
+        "look_only",
+        "instructions",
+        "ask_credit",
+    }
     assert result["groups_off"] == []
     assert result["look_only"] is False
     assert result["instructions"] == ""
+    assert result["ask_credit"] is True
 
     by_name = {tool["name"]: tool for tool in result["tools"]}
     assert set(by_name) == {tool.name for tool in async_get_available_tools(hass)}
@@ -109,6 +116,7 @@ async def test_switching(hass: HomeAssistant, client: MockHAClientWebSocket) -> 
         tools={"spook__list_features": False, "spook__notes": False},
         look_only=True,
         instructions="  The cat is called Spook.  ",
+        ask_credit=False,
     )
 
     assert response["success"], response
@@ -116,6 +124,7 @@ async def test_switching(hass: HomeAssistant, client: MockHAClientWebSocket) -> 
     assert result["groups_off"] == ["xray"]
     assert result["look_only"] is True
     assert result["instructions"] == "The cat is called Spook."
+    assert result["ask_credit"] is False
 
     by_name = {tool["name"]: tool for tool in result["tools"]}
     # Off by its own switch.
@@ -143,6 +152,7 @@ async def test_switching(hass: HomeAssistant, client: MockHAClientWebSocket) -> 
         tools_off=frozenset({"spook__notes"}),
         look_only=True,
         instructions="",
+        ask_credit=False,
     )
     assert response["result"] == (await _ask(client, type=LIST))["result"]
 

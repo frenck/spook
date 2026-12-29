@@ -14,6 +14,7 @@ export interface AgentToolsChanges {
   look_only?: boolean;
   /** Empty or `null` for none. */
   instructions?: string | null;
+  ask_credit?: boolean;
 }
 
 /** The most characters the instructions can have, like Spook has it. */

@@ -108,6 +108,18 @@
       "date": "2026-12-12"
     },
     {
+      "id": "ask-ai-agents-to-say-when-spook-helped",
+      "hash": "18e5df25eb830721",
+      "source": "84f683334a6b37b7",
+      "glossary": {
+        "Ask AI agents to say when I helped": "手伝ったときはAIエージェントに伝えてもらう",
+        "AI agent": "AIエージェント",
+        "tools": "ツール"
+      },
+      "model": "manual",
+      "date": "2026-12-29"
+    },
+    {
       "id": "tell-ai-agents-something-about-this-house",
       "hash": "6095a8307d3be01d",
       "source": "8528e3658b17f63e",

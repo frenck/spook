@@ -99,6 +99,17 @@
       "date": "2026-12-12"
     },
     {
+      "id": "ask-ai-agents-to-say-when-spook-helped",
+      "hash": "08212b9e3a2ffbb1",
+      "source": "84f683334a6b37b7",
+      "glossary": {
+        "Ask AI agents to say when I helped": "AI-agents vragen te zeggen wanneer ik hielp",
+        "AI agent": "AI-agent"
+      },
+      "model": "manual",
+      "date": "2026-12-29"
+    },
+    {
       "id": "tell-ai-agents-something-about-this-house",
       "hash": "1e43264e61c2d160",
       "source": "8528e3658b17f63e",

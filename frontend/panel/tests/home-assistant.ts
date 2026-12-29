@@ -669,6 +669,7 @@ export const homeAssistant = (
       groups_off: [],
       look_only: false,
       instructions: "",
+      ask_credit: true,
     }) as AgentTools,
     /** Set to make `spook/agent_tools/list` fail with this error. */
     refuseAgentTools: undefined as
@@ -818,6 +819,7 @@ export const homeAssistant = (
           look_only: changes.look_only ?? current.look_only,
           instructions:
             "instructions" in changes ? instructions : current.instructions,
+          ask_credit: changes.ask_credit ?? current.ask_credit,
         });
         return structuredClone(state.agentTools);
       }
