@@ -9,7 +9,11 @@ from unittest.mock import patch
 from custom_components.spook.dashboards.editor import DASHBOARDS
 from custom_components.spook.writing.config_writing import ConfigConflictError
 from custom_components.spook.writing.editor_snapshot import async_snapshot
-from custom_components.spook.writing.managed_editor import Document, ManagedEditor
+from custom_components.spook.writing.managed_editor import (
+    Document,
+    Index,
+    ManagedEditor,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -21,7 +25,9 @@ async def test_byte_budget(hass: HomeAssistant) -> None:
         "script.big": ("big", {"alias": "X" * 1000}),
         "script.small": ("small", {"alias": "💡"}),
     }
-    with patch.object(ManagedEditor, "async_files", side_effect=[{}, scripts] * 3):
+    with patch.object(
+        ManagedEditor, "async_index", side_effect=[Index(), Index(scripts)] * 3
+    ):
         result = await async_snapshot(hass, max_files=2, max_bytes=500)
         assert result["truncated"]
         assert [item["id"] for item in result["files"]] == ["script.small"]
@@ -43,7 +49,9 @@ async def test_rendered_literals(hass: HomeAssistant) -> None:
         "small": 1e-6,
     }
     with patch.object(
-        ManagedEditor, "async_files", return_value={"script.demo": ("demo", item)}
+        ManagedEditor,
+        "async_index",
+        return_value=Index({"script.demo": ("demo", item)}),
     ):
         for query in (
             "actions: []",
@@ -64,8 +72,11 @@ async def test_dashboard_conflict(hass: HomeAssistant) -> None:
     with (
         patch.object(
             ManagedEditor,
-            "async_files",
-            side_effect=[{}, {"script.demo": ("demo", {"alias": "Demo"})}],
+            "async_index",
+            side_effect=[
+                Index(),
+                Index({"script.demo": ("demo", {"alias": "Demo"})}),
+            ],
         ),
         patch.object(DASHBOARDS, "paths", return_value=["broken", "working"]),
         patch.object(
