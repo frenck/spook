@@ -152,6 +152,36 @@ def test_wrapped_defaults() -> None:
     assert "default" not in str(schema)
 
 
+def test_a_function_before_the_schema() -> None:
+    """The schema behind it doesn't tell which fields can be written."""
+
+    def unpack(value: dict[str, Any]) -> dict[str, Any]:
+        media = value.pop("media", {})
+        return value | media
+
+    fields = probatio.Schema({probatio.Required("kind"): str, "volume": int})
+    validator = probatio.All(unpack, fields)
+    assert validator({"media": {"kind": "music"}}) == {"kind": "music"}
+    schema = input_schema(validator)
+    assert schema
+    assert set(schema["properties"]) == {"kind", "volume"}
+    assert "required" not in schema
+    assert "additionalProperties" not in schema
+
+
+def test_a_check_before_the_schema() -> None:
+    """Home Assistant's check of the keys leaves the fields as they are."""
+    schema = input_schema(
+        probatio.All(
+            cv.has_at_least_one_key("kind", "volume"),
+            probatio.Schema({probatio.Required("kind"): str, "volume": int}),
+        )
+    )
+    assert schema
+    assert schema["required"] == ["kind"]
+    assert schema["additionalProperties"] is False
+
+
 def test_alternative_requirements() -> None:
     """Keep each alternative's requirements local to that branch."""
     schema = input_schema(

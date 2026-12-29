@@ -8,6 +8,8 @@ from typing import Any, Final
 
 import probatio
 
+from homeassistant.helpers import config_validation as cv
+
 _MAX_DEPTH: Final = 16
 _MAX_BYTES: Final = 64 * 1024
 _BOUNDS: Final = {
@@ -102,10 +104,26 @@ def core_validator(validator: Any) -> Any:
     return schemas[0] if len(schemas) == 1 else validator
 
 
+def _prepares_input(validator: Any) -> bool:
+    """Tell if an integration's own function gets the input before the schema does.
+
+    Such a function can move or rename fields, so the schema behind it doesn't say
+    what may be written. For example, `media_player.play_media` accepts `media` and
+    unpacks it into the two fields that its schema requires. Home Assistant's own
+    helpers in that place check which keys are there.
+    """
+    while isinstance(validator, probatio.All):
+        validator = validator.validators[0]
+    return inspect.isfunction(validator) and validator.__module__ != cv.__name__
+
+
 def input_schema(validator: Any) -> dict[str, Any] | None:
     """Export one validator off the event loop, tolerating custom integrations."""
     try:
         raw = probatio.to_json_schema(validator)
+        if _prepares_input(validator):
+            raw.pop("required", None)
+            raw.pop("additionalProperties", None)
         schema = _structure(raw, 0)
         if "allOf" in schema and (pairs := _exclusions(raw)):
             schema["allOf"] = [clause for clause in schema["allOf"] if clause]
