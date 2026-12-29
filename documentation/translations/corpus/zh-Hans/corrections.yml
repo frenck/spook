@@ -20,3 +20,8 @@ corrections:
     section: the-trust-bar
     source: "Spook suggests code it did not write, so"
     translation: "Spook 推荐的代码不是它自己写的，所以"
+  # "亮明它的身份" could read as the agent showing who it is, not Spook.
+  - page: 15.ai-agents/01.ai-agents.md
+    section: ask-ai-agents-to-say-when-spook-helped
+    source: "By default, Spook asks AI agents to reveal it, so you know when Spook helped out."
+    translation: "默认情况下，Spook 会请 AI 智能体提到 Spook，这样你就知道 Spook 什么时候帮了忙。"
