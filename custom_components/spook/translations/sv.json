@@ -2146,11 +2146,11 @@
             "title": "Blueprinten för {automation} har delar som aldrig kan fungera"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) har inställningar som inte gör något. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` blir aldrig aktuellt med `mode: restart`: då avvisas aldrig en ny körning.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\n[Redigera automatiseringen]({edit}) och välj läget du menade, ge väntan en tidsgräns, eller ta bort inställningen.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) har inställningar som inte gör något. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\n[Redigera automatiseringen]({edit}) och välj läget du menade, ge väntan en tidsgräns, eller ta bort inställningen.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
             "title": "{automation} har inställningar som inte gör något"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) är skapad från blueprinten `{blueprint}`. Blueprinten har inställningar som inte gör något, vad du än fyller i. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` blir aldrig aktuellt med `mode: restart`: då avvisas aldrig en ny körning.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\nDet här är inget att ändra i själva automatiseringen. Leta efter en nyare version av blueprinten, eller berätta för den som har gjort den. Om du är hemma i YAML kan du också [ändra blueprinten](/config/blueprint/dashboard) själv.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) är skapad från blueprinten `{blueprint}`. Blueprinten har inställningar som inte gör något, vad du än fyller i. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\nDet här är inget att ändra i själva automatiseringen. Leta efter en nyare version av blueprinten, eller berätta för den som har gjort den. Om du är hemma i YAML kan du också [ändra blueprinten](/config/blueprint/dashboard) själv.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
             "title": "Blueprinten för {automation} har inställningar som inte gör något"
         },
         "automation_unknown_entity_references_renamed": {
@@ -2170,11 +2170,11 @@
             "title": "Blueprinten för {script} har delar som aldrig kan fungera"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) har inställningar som inte gör något. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` blir aldrig aktuellt med `mode: restart`: då avvisas aldrig en ny körning.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\n[Redigera skriptet]({edit}) och välj läget du menade, ge väntan en tidsgräns, eller ta bort inställningen.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
+            "description": "[{script}]({edit}) (`{entity_id}`) har inställningar som inte gör något. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\n[Redigera skriptet]({edit}) och välj läget du menade, ge väntan en tidsgräns, eller ta bort inställningen.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
             "title": "{script} har inställningar som inte gör något"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) är skapad från blueprinten `{blueprint}`. Blueprinten har inställningar som inte gör något, vad du än fyller i. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` blir aldrig aktuellt med `mode: restart`: då avvisas aldrig en ny körning.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\nDet här är inget att ändra i själva skriptet. Leta efter en nyare version av blueprinten, eller berätta för den som har gjort den. Om du är hemma i YAML kan du också [ändra blueprinten](/config/blueprint/dashboard) själv.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
+            "description": "[{script}]({edit}) (`{entity_id}`) är skapad från blueprinten `{blueprint}`. Blueprinten har inställningar som inte gör något, vad du än fyller i. Inget går sönder, men de gör inte det de säger.\n\n{found}\n\nVad varje rad betyder:\n\n- `max` räknas bara med `mode: queued` eller `mode: parallel`.\n- `continue_on_timeout` räknas bara när väntan har en `timeout`. Utan en sådan når väntan aldrig någon tidsgräns.\n\nDet här är inget att ändra i själva skriptet. Leta efter en nyare version av blueprinten, eller berätta för den som har gjort den. Om du är hemma i YAML kan du också [ändra blueprinten](/config/blueprint/dashboard) själv.\n\nBra som det är? Stäng av den här kontrollen på sidan Kontroller. Kontrollen för delar som aldrig kan fungera förblir på.\n\nSpook 👻 Din polare.",
             "title": "Blueprinten för {script} har inställningar som inte gör något"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Svara på om det var så, hur länge, hur ofta och när senast, för ett tillstånd",
                 "value_history": "Svara med högsta, lägsta, genomsnitt och förbrukning för sensorer, även jämfört med tidigare",
                 "weather_forecast": "Läs vad väderprognosen säger, timme för timme"
+            },
+            "ask_credit": {
+                "name": "Be AI-agenter säga till när jag har hjälpt",
+                "description": "Jag ber AI-agenter att avslöja mig, så att du vet när jag har hjälpt till. Stäng av det här, så blir din agent inte längre ombedd att berätta det för dig."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Lycka",
                 "counts_after": {
                     "name": "Räknas efter",
-                    "description": "Ett lågt batteri, en Zigbee-, Z-Wave- eller Matter-enhet som är offline, en omstart som väntar, eller en integration som fortsätter att försöka igen får så här många timmar innan det kostar min lycka."
+                    "description": "Ett lågt batteri, en Zigbee-, Z-Wave- eller Matter-enhet som är offline, en omstart som väntar, eller en integration som fortsätter att försöka igen får så här många timmar innan det kostar min lycka. Vid 0 räknas det så snart jag ser det."
                 },
                 "backup_late": {
                     "name": "Säkerhetskopia sen",
@@ -9436,11 +9440,11 @@
                 "title": "Reparationer",
                 "unused_custom_integrations": {
                     "name": "Oanvända anpassade integrationer efter",
-                    "description": "En anpassad integration som inget använder får så här många dagar efter installationen innan jag påpekar den."
+                    "description": "En anpassad integration som inget använder får så här många dagar efter installationen innan jag påpekar den. Vid 0 gör jag det vid första anblicken."
                 },
                 "tidiness": {
                     "name": "Nya områden, våningar, etiketter och blueprints efter",
-                    "description": "Något nytt får så här många dagar att konfigureras innan jag påpekar att det är tomt eller oanvänt. En blueprint räknas från när dess fil senast ändrades."
+                    "description": "Något nytt får så här många dagar att konfigureras innan jag påpekar att det är tomt eller oanvänt. En blueprint räknas från när dess fil senast ändrades. Vid 0 gör jag det vid första anblicken."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook är inte inläst just nu. Jag visar mina inställningar igen när det är tillbaka.",
                     "failed": "Spook kunde inte fråga Home Assistant efter sina inställningar. Ladda om sidan för att försöka igen."
                 }
+            },
+            "refused_choice": "Jag kunde inte bekräfta det valet. Sidan visar hur det är nu.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Varifrån VS Code får ansluta",
+                    "description": "Med mitt tillägg öppnar, redigerar och sparar VS Code dina automatiseringar, skript, scener, instrumentpaneler och filer, och läser dina loggar. Välj varifrån det får ansluta till det här hemmet, för alla som använder det. En ändring gäller direkt: ett VS Code som inte längre får ansluta kopplas från.",
+                    "anywhere": "Var som helst",
+                    "anywhere_note": "Från alla platser där det här hemmet kan nås, även via Home Assistant Link. Bara en administratör kan ansluta.",
+                    "home_network": "Bara från mitt hemnätverk",
+                    "home_network_note": "Bara från en adress i ditt hemnätverk, som 192.168.1.20. Adresser utifrån räknas som fjärranslutna, även via Home Assistant Link, och det gör även en VPN som Tailscale på sina vanliga adresser. Studio Code Server räknas som ditt hemnätverk.",
+                    "nowhere": "Ingenstans",
+                    "nowhere_note": "VS Code kan inte ansluta, inte heller Studio Code Server, och ”Öppna i VS Code” är borta från min panel och menyerna. Mina verktyg för AI-agenter har egna inställningar."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Anslut Spook till det här hemmet i vscode.dev med samma konto, och försök sedan igen här.",
                 "sent": "Skickat till VS Code for the Web. Byt till den fliken för att fortsätta.",
                 "error": "Kunde inte öppna det här i VS Code. Kontrollera din anslutning och försök igen.",
-                "close": "Stäng"
+                "close": "Stäng",
+                "nowhere": "Det här hemmet tar inte emot VS Code. En administratör kan ändra det i min panel, under Inställningar, VS Code."
             }
         },
         "icon_picker": {
