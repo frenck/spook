@@ -9363,6 +9363,10 @@
                 "history": "Odpovedať, či nastal jeden stav, ako dlho, ako často a kedy naposledy",
                 "value_history": "Odpovedať, aká je najvyššia a najnižšia hodnota, priemer a spotreba snímačov, aj v porovnaní s minulosťou",
                 "weather_forecast": "Prečítať, čo hovorí predpoveď počasia, hodinu po hodine"
+            },
+            "ask_credit": {
+                "name": "Požiadať AI agentov, aby povedali, kedy som pomohol",
+                "description": "Žiadam AI agentov, aby ma prezradili, nech vieš, kedy som pomohol. Keď to vypneš, tvoj agent už nebude požiadaný, aby ti to povedal."
             }
         },
         "settings_page": {
@@ -9436,11 +9440,11 @@
                 "title": "Opravy",
                 "unused_custom_integrations": {
                     "name": "Nepoužité vlastné integrácie po",
-                    "description": "Vlastná integrácia, ktorú nič nepoužíva, dostane po svojej inštalácii toľkoto dní, kým na ňu upozorním."
+                    "description": "Vlastná integrácia, ktorú nič nepoužíva, dostane po svojej inštalácii toľkoto dní, kým na ňu upozorním. Pri hodnote 0 to urobím hneď pri prvej kontrole."
                 },
                 "tidiness": {
                     "name": "Nové oblasti, poschodia, štítky a blueprinty po",
-                    "description": "Niečo nové dostane toľkoto dní na nastavenie, kým upozorním, že je to prázdne alebo nepoužité. Blueprint sa počíta od chvíle, keď sa jeho súbor naposledy zmenil."
+                    "description": "Niečo nové dostane toľkoto dní na nastavenie, kým upozorním, že je to prázdne alebo nepoužité. Blueprint sa počíta od chvíle, keď sa jeho súbor naposledy zmenil. Pri hodnote 0 to urobím hneď pri prvej kontrole."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook práve nie je načítaný. Svoje nastavenia ukážem znova, keď bude späť.",
                     "failed": "Spook sa nedokázal opýtať Home Assistant na svoje nastavenia. Načítaj túto stránku znova a skús to ešte raz."
                 }
+            },
+            "refused_choice": "Túto voľbu som nedokázal potvrdiť. Stránka ukazuje, ako to je teraz.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Odkiaľ sa smie VS Code pripojiť",
+                    "description": "S mojím rozšírením VS Code otvára, upravuje a ukladá tvoje automatizácie, skripty, scény, ovládacie panely a súbory a číta tvoje protokoly. Vyber, odkiaľ sa smie pripojiť k tejto domácnosti, a to pre všetkých, ktorí ho používajú. Zmena platí hneď: VS Code, ktorý sa už nesmie pripojiť, sa odpojí.",
+                    "anywhere": "Odkiaľkoľvek",
+                    "anywhere_note": "Odkiaľkoľvek, odkiaľ je táto domácnosť dostupná, vrátane Home Assistant Link. Pripojiť sa môže len administrátor.",
+                    "home_network": "Len z mojej domácej siete",
+                    "home_network_note": "Len z adresy tvojej domácej siete, napríklad 192.168.1.20. Adresy zvonka sa počítajú ako vzdialené, aj cez Home Assistant Link, a rovnako aj VPN ako Tailscale na svojich obvyklých adresách. Studio Code Server sa počíta ako tvoja domáca sieť.",
+                    "nowhere": "Odnikiaľ",
+                    "nowhere_note": "VS Code sa nemôže pripojiť, Studio Code Server tiež nie, a „Otvoriť vo VS Code“ zmizne z môjho panela aj z ponúk. Moje nástroje pre AI agentov majú vlastné nastavenia."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Pripoj Spook k tejto domácnosti na vscode.dev rovnakým účtom a potom to tu skús znova.",
                 "sent": "Odoslané do VS Code for the Web. Pokračuj prepnutím na tamtú kartu.",
                 "error": "Toto sa nepodarilo otvoriť vo VS Code. Skontroluj pripojenie a skús to znova.",
-                "close": "Zavrieť"
+                "close": "Zavrieť",
+                "nowhere": "Táto domácnosť neprijíma VS Code. Administrátor to môže zmeniť v mojom paneli, v časti Nastavenia, VS Code."
             }
         },
         "icon_picker": {
