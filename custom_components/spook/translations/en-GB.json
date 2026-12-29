@@ -2146,11 +2146,11 @@
             "title": "The blueprint of {automation} has parts that can never work"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the automation]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the automation]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
             "title": "{automation} has settings that do nothing"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the automation itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the automation itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
             "title": "The blueprint of {automation} has settings that do nothing"
         },
         "automation_unknown_entity_references_renamed": {
@@ -2170,11 +2170,11 @@
             "title": "The blueprint of {script} has parts that can never work"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the script]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+            "description": "[{script}]({edit}) (`{entity_id}`) has settings that do nothing. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\n[Edit the script]({edit}) and pick the mode you meant, give the wait a timeout, or take the setting out.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
             "title": "{script} has settings that do nothing"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `max_exceeded` never comes up with `mode: restart`: a restart never turns a run away.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the script itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
+            "description": "[{script}]({edit}) (`{entity_id}`) is made from the blueprint `{blueprint}`. The blueprint has settings that do nothing, whatever you fill in. Nothing breaks, but they do not do what they say.\n\n{found}\n\nWhat each line means:\n\n- `max` only counts with `mode: queued` or `mode: parallel`.\n- `continue_on_timeout` only counts when the wait has a `timeout`. Without one, the wait never times out.\n\nThis is not something to change in the script itself. Look for a newer version of the blueprint, or tell its author. If you know your way around YAML, you can also [change the blueprint](/config/blueprint/dashboard) yourself.\n\nFine as it is? Switch this check off on the Checks page. The check for parts that can never work stays on.\n\nSpook 👻 Your homie.",
             "title": "The blueprint of {script} has settings that do nothing"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Answer was it, how long, how often and when last, for one state",
                 "value_history": "Answer the highest, lowest, average and usage of sensors, and compared to before",
                 "weather_forecast": "Read what the weather forecast says, hour by hour"
+            },
+            "ask_credit": {
+                "name": "Ask AI agents to say when I helped",
+                "description": "I ask AI agents to reveal me, so you know when I helped out. Switch this off, and your agent is no longer asked to tell you."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Happiness",
                 "counts_after": {
                     "name": "Counts after",
-                    "description": "A low battery, a Zigbee, Z-Wave or Matter device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness."
+                    "description": "A low battery, a Zigbee, Z-Wave or Matter device that is offline, a restart or reboot that waits, or an integration that keeps retrying gets this many hours before it costs my happiness. At 0, it counts as soon as I see it."
                 },
                 "backup_late": {
                     "name": "Backup late",
@@ -9436,11 +9440,11 @@
                 "title": "Repairs",
                 "unused_custom_integrations": {
                     "name": "Unused custom integrations after",
-                    "description": "A custom integration nothing uses gets this many days after its install, before I point it out."
+                    "description": "A custom integration nothing uses gets this many days after its install, before I point it out. At 0, I do at my first look."
                 },
                 "tidiness": {
                     "name": "New areas, floors, labels and blueprints after",
-                    "description": "Something new gets this many days to be set up before I point out that it is empty or unused. A blueprint counts from when its file last changed."
+                    "description": "Something new gets this many days to be set up before I point out that it is empty or unused. A blueprint counts from when its file last changed. At 0, I do at my first look."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook is not loaded right now. I show my settings again once it is back.",
                     "failed": "Spook could not ask Home Assistant for its settings. Reload this page to try again."
                 }
+            },
+            "refused_choice": "I could not confirm that choice. The page shows how it is now.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Where VS Code may connect from",
+                    "description": "With my extension, VS Code opens, edits and saves your automations, scripts, scenes, dashboards and files, and reads your logs. Pick where it may connect to this home from, for everybody who uses it. A change holds right away: a VS Code that may no longer connect is disconnected.",
+                    "anywhere": "Anywhere",
+                    "anywhere_note": "From wherever this home can be reached, Home Assistant Link included. Only an administrator can connect.",
+                    "home_network": "Only from my home network",
+                    "home_network_note": "Only from an address of your home network, like 192.168.1.20. Addresses from outside count as remote, through Home Assistant Link too, and so does a VPN like Tailscale on its usual addresses. Studio Code Server counts as your home network.",
+                    "nowhere": "Nowhere",
+                    "nowhere_note": "VS Code cannot connect, Studio Code Server neither, and Open in VS Code is gone from my panel and the menus. My tools for AI agents have settings of their own."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Connect Spook to this home in vscode.dev with the same account, then try again here.",
                 "sent": "Sent to VS Code for the Web. Switch to that tab to continue.",
                 "error": "Could not open this in VS Code. Check your connection and try again.",
-                "close": "Close"
+                "close": "Close",
+                "nowhere": "This home does not accept VS Code. An administrator can change that in my panel, under Settings, VS Code."
             }
         },
         "icon_picker": {
