@@ -3194,11 +3194,11 @@
             "title": "{automation} brėžinys turi dalių, kurios niekada negali veikti"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) turi nustatymų, kurie nieko nedaro. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `max_exceeded` niekada nepanaudojamas su `mode: restart`: šiuo režimu naujas vykdymas niekada neatmetamas.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\n[Redaguokite automatizaciją]({edit}) ir pasirinkite režimą, kurį turėjote omenyje, nustatykite laukimui laukimo laiką arba išimkite nustatymą.\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) turi nustatymų, kurie nieko nedaro. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\n[Redaguokite automatizaciją]({edit}) ir pasirinkite režimą, kurį turėjote omenyje, nustatykite laukimui laukimo laiką arba išimkite nustatymą.\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
             "title": "{automation} turi nustatymų, kurie nieko nedaro"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) sukurta pagal brėžinį `{blueprint}`. Brėžinys turi nustatymų, kurie nieko nedaro, kad ir ką įrašytumėte. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `max_exceeded` niekada nepanaudojamas su `mode: restart`: šiuo režimu naujas vykdymas niekada neatmetamas.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\nTai keisti reikia ne pačioje automatizacijoje. Paieškokite naujesnės brėžinio versijos arba praneškite jo autoriui. Jei gerai išmanote YAML, galite ir patys [pakeisti brėžinį](/config/blueprint/dashboard).\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) sukurta pagal brėžinį `{blueprint}`. Brėžinys turi nustatymų, kurie nieko nedaro, kad ir ką įrašytumėte. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\nTai keisti reikia ne pačioje automatizacijoje. Paieškokite naujesnės brėžinio versijos arba praneškite jo autoriui. Jei gerai išmanote YAML, galite ir patys [pakeisti brėžinį](/config/blueprint/dashboard).\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
             "title": "{automation} brėžinys turi nustatymų, kurie nieko nedaro"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "{script} brėžinys turi dalių, kurios niekada negali veikti"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) turi nustatymų, kurie nieko nedaro. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `max_exceeded` niekada nepanaudojamas su `mode: restart`: šiuo režimu naujas vykdymas niekada neatmetamas.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\n[Redaguokite scenarijų]({edit}) ir pasirinkite režimą, kurį turėjote omenyje, nustatykite laukimui laukimo laiką arba išimkite nustatymą.\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
+            "description": "[{script}]({edit}) (`{entity_id}`) turi nustatymų, kurie nieko nedaro. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\n[Redaguokite scenarijų]({edit}) ir pasirinkite režimą, kurį turėjote omenyje, nustatykite laukimui laukimo laiką arba išimkite nustatymą.\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
             "title": "{script} turi nustatymų, kurie nieko nedaro"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) sukurtas pagal brėžinį `{blueprint}`. Brėžinys turi nustatymų, kurie nieko nedaro, kad ir ką įrašytumėte. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `max_exceeded` niekada nepanaudojamas su `mode: restart`: šiuo režimu naujas vykdymas niekada neatmetamas.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\nTai keisti reikia ne pačiame scenarijuje. Paieškokite naujesnės brėžinio versijos arba praneškite jo autoriui. Jei gerai išmanote YAML, galite ir patys [pakeisti brėžinį](/config/blueprint/dashboard).\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
+            "description": "[{script}]({edit}) (`{entity_id}`) sukurtas pagal brėžinį `{blueprint}`. Brėžinys turi nustatymų, kurie nieko nedaro, kad ir ką įrašytumėte. Niekas nesugenda, bet jie nedaro to, ką žada.\n\n{found}\n\nKą reiškia kiekviena eilutė:\n\n- `max` galioja tik su `mode: queued` arba `mode: parallel`.\n- `continue_on_timeout` galioja tik tada, kai laukimas turi `timeout`. Be jo laukimo laikas niekada nesibaigia.\n\nTai keisti reikia ne pačiame scenarijuje. Paieškokite naujesnės brėžinio versijos arba praneškite jo autoriui. Jei gerai išmanote YAML, galite ir patys [pakeisti brėžinį](/config/blueprint/dashboard).\n\nTinka ir taip? Išjunkite šią patikrą puslapyje „Patikros“. Dalių, kurios niekada negali veikti, patikra lieka įjungta.\n\nSpook 👻 Jūsų bičiulis.",
             "title": "{script} brėžinys turi nustatymų, kurie nieko nedaro"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Atsakyti apie vieną būseną: ar buvo, kiek laiko, kaip dažnai ir kada paskutinį kartą",
                 "value_history": "Pateikti didžiausią, mažiausią jutiklių reikšmę, vidurkį ir suvartojimą, taip pat palyginti su ankstesniais",
                 "weather_forecast": "Perskaityti, ką valanda po valandos sako orų prognozė"
+            },
+            "ask_credit": {
+                "name": "Prašyti DI agentų pasakyti, kada padėjau",
+                "description": "Prašau DI agentų mane atskleisti, kad žinotumėte, kada padėjau. Jei tai išjungsite, jūsų agento nebebus prašoma jums to pasakyti."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Laimė",
                 "counts_after": {
                     "name": "Skaičiuojama po",
-                    "description": "Senkanti baterija, neprisijungęs Zigbee, Z-Wave ar Matter prietaisas, laukiantis programos ar sistemos paleidimas iš naujo arba vis iš naujo bandanti integracija gauna tiek valandų, kol ima kainuoti man laimės."
+                    "description": "Senkanti baterija, neprisijungęs Zigbee, Z-Wave ar Matter prietaisas, laukiantis programos ar sistemos paleidimas iš naujo arba vis iš naujo bandanti integracija gauna tiek valandų, kol ima kainuoti man laimės. Esant 0, tai skaičiuojama vos tik pamatau."
                 },
                 "backup_late": {
                     "name": "Atsarginė kopija vėluoja",
@@ -9436,11 +9440,11 @@
                 "title": "Remontai",
                 "unused_custom_integrations": {
                     "name": "Nenaudojamos individualios integracijos po",
-                    "description": "Individuali integracija, kurios niekas nenaudoja, po įdiegimo gauna tiek dienų, kol į ją atkreipiu dėmesį."
+                    "description": "Individuali integracija, kurios niekas nenaudoja, po įdiegimo gauna tiek dienų, kol į ją atkreipiu dėmesį. Esant 0, tai padarau iš pirmo žvilgsnio."
                 },
                 "tidiness": {
                     "name": "Naujos sritys, aukštai, etiketės ir brėžiniai po",
-                    "description": "Kas nors naujo gauna tiek dienų, kad būtų sutvarkyta, kol parodau, kad tai tuščia ar nenaudojama. Brėžiniui skaičiuojama nuo paskutinio jo failo pakeitimo."
+                    "description": "Kas nors naujo gauna tiek dienų, kad būtų sutvarkyta, kol parodau, kad tai tuščia ar nenaudojama. Brėžiniui skaičiuojama nuo paskutinio jo failo pakeitimo. Esant 0, tai padarau iš pirmo žvilgsnio."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook šiuo metu neįkeltas. Vėl parodysiu savo nustatymus, kai jis sugrįš.",
                     "failed": "Spook nepavyko paklausti Home Assistant apie savo nustatymus. Įkelkite šį puslapį iš naujo ir bandykite dar kartą."
                 }
+            },
+            "refused_choice": "Nepavyko patvirtinti to pasirinkimo. Puslapis rodo, kaip yra dabar.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Iš kur gali prisijungti VS Code",
+                    "description": "Su mano plėtiniu VS Code atidaro, redaguoja ir įrašo jūsų automatizacijas, scenarijus, scenas, skydelius ir failus bei skaito jūsų žurnalus. Pasirinkite, iš kur ji gali prisijungti prie šių namų, visiems, kas ją naudoja. Pakeitimas galioja iš karto: VS Code, kuriai prisijungti nebeleidžiama, atjungiama.",
+                    "anywhere": "Iš bet kur",
+                    "anywhere_note": "Iš bet kur, kur šie namai pasiekiami, įskaitant Home Assistant Link. Prisijungti gali tik administratorius.",
+                    "home_network": "Tik iš mano namų tinklo",
+                    "home_network_note": "Tik iš jūsų namų tinklo adreso, pavyzdžiui, 192.168.1.20. Adresai iš išorės laikomi nuotoliniais, taip pat ir per Home Assistant Link, kaip ir VPN, pavyzdžiui, Tailscale su įprastais savo adresais. Studio Code Server laikomas jūsų namų tinklu.",
+                    "nowhere": "Iš niekur",
+                    "nowhere_note": "VS Code negali prisijungti, Studio Code Server taip pat, o „Atidaryti VS Code“ dingsta iš mano skydelio ir meniu. Mano įrankiai DI agentams turi savo nustatymus."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Svetainėje vscode.dev prijunkite Spook prie šių namų ta pačia paskyra, tada bandykite čia dar kartą.",
                 "sent": "Išsiųsta į VS Code for the Web. Norėdami tęsti, pereikite į tą kortelę.",
                 "error": "Nepavyko to atidaryti VS Code. Patikrinkite ryšį ir bandykite dar kartą.",
-                "close": "Uždaryti"
+                "close": "Uždaryti",
+                "nowhere": "Šie namai nepriima VS Code. Administratorius gali tai pakeisti mano skydelyje, skiltyje Nustatymai, VS Code."
             }
         },
         "icon_picker": {
