@@ -3194,11 +3194,11 @@
             "title": "Blueprintet for {automation} har dele, der aldrig kan virke"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) har indstillinger, der ikke gør noget. Intet går i stykker, men de gør ikke det, de siger.\n\n{found}\n\nHvad hver linje betyder:\n\n- `max` tæller kun med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` kommer aldrig i spil med `mode: restart`: i den tilstand bliver en ny kørsel aldrig afvist.\n- `continue_on_timeout` tæller kun, når ventetiden har en `timeout`. Uden den udløber ventetiden aldrig.\n\n[Redigér automatiseringen]({edit}) og vælg den tilstand, du mente, giv ventetiden en timeout, eller fjern indstillingen.\n\nEr det fint, som det er? Slå dette tjek fra på siden Tjek. Tjekket for dele, der aldrig kan virke, forbliver slået til.\n\nSpook 👻 er din ven.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) har indstillinger, der ikke gør noget. Intet går i stykker, men de gør ikke det, de siger.\n\n{found}\n\nHvad hver linje betyder:\n\n- `max` tæller kun med `mode: queued` eller `mode: parallel`.\n- `continue_on_timeout` tæller kun, når ventetiden har en `timeout`. Uden den udløber ventetiden aldrig.\n\n[Redigér automatiseringen]({edit}) og vælg den tilstand, du mente, giv ventetiden en timeout, eller fjern indstillingen.\n\nEr det fint, som det er? Slå dette tjek fra på siden Tjek. Tjekket for dele, der aldrig kan virke, forbliver slået til.\n\nSpook 👻 er din ven.",
             "title": "{automation} har indstillinger, der ikke gør noget"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) er lavet ud fra blueprintet `{blueprint}`. Blueprintet har indstillinger, der ikke gør noget, uanset hvad du udfylder. Intet går i stykker, men de gør ikke det, de siger.\n\n{found}\n\nHvad hver linje betyder:\n\n- `max` tæller kun med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` kommer aldrig i spil med `mode: restart`: i den tilstand bliver en ny kørsel aldrig afvist.\n- `continue_on_timeout` tæller kun, når ventetiden har en `timeout`. Uden den udløber ventetiden aldrig.\n\nDet er ikke noget, du skal ændre i selve automatiseringen. Kig efter en nyere version af blueprintet, eller sig det til forfatteren. Hvis du er fortrolig med YAML, kan du også selv [ændre blueprintet](/config/blueprint/dashboard).\n\nEr det fint, som det er? Slå dette tjek fra på siden Tjek. Tjekket for dele, der aldrig kan virke, forbliver slået til.\n\nSpook 👻 er din ven.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) er lavet ud fra blueprintet `{blueprint}`. Blueprintet har indstillinger, der ikke gør noget, uanset hvad du udfylder. Intet går i stykker, men de gør ikke det, de siger.\n\n{found}\n\nHvad hver linje betyder:\n\n- `max` tæller kun med `mode: queued` eller `mode: parallel`.\n- `continue_on_timeout` tæller kun, når ventetiden har en `timeout`. Uden den udløber ventetiden aldrig.\n\nDet er ikke noget, du skal ændre i selve automatiseringen. Kig efter en nyere version af blueprintet, eller sig det til forfatteren. Hvis du er fortrolig med YAML, kan du også selv [ændre blueprintet](/config/blueprint/dashboard).\n\nEr det fint, som det er? Slå dette tjek fra på siden Tjek. Tjekket for dele, der aldrig kan virke, forbliver slået til.\n\nSpook 👻 er din ven.",
             "title": "Blueprintet for {automation} har indstillinger, der ikke gør noget"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "Blueprintet for {script} har dele, der aldrig kan virke"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) har indstillinger, der ikke gør noget. Intet går i stykker, men de gør ikke det, de siger.\n\n{found}\n\nHvad hver linje betyder:\n\n- `max` tæller kun med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` kommer aldrig i spil med `mode: restart`: i den tilstand bliver en ny kørsel aldrig afvist.\n- `continue_on_timeout` tæller kun, når ventetiden har en `timeout`. Uden den udløber ventetiden aldrig.\n\n[Redigér scriptet]({edit}) og vælg den tilstand, du mente, giv ventetiden en timeout, eller fjern indstillingen.\n\nEr det fint, som det er? Slå dette tjek fra på siden Tjek. Tjekket for dele, der aldrig kan virke, forbliver slået til.\n\nSpook 👻 er din ven.",
+            "description": "[{script}]({edit}) (`{entity_id}`) har indstillinger, der ikke gør noget. Intet går i stykker, men de gør ikke det, de siger.\n\n{found}\n\nHvad hver linje betyder:\n\n- `max` tæller kun med `mode: queued` eller `mode: parallel`.\n- `continue_on_timeout` tæller kun, når ventetiden har en `timeout`. Uden den udløber ventetiden aldrig.\n\n[Redigér scriptet]({edit}) og vælg den tilstand, du mente, giv ventetiden en timeout, eller fjern indstillingen.\n\nEr det fint, som det er? Slå dette tjek fra på siden Tjek. Tjekket for dele, der aldrig kan virke, forbliver slået til.\n\nSpook 👻 er din ven.",
             "title": "{script} har indstillinger, der ikke gør noget"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) er lavet ud fra blueprintet `{blueprint}`. Blueprintet har indstillinger, der ikke gør noget, uanset hvad du udfylder. Intet går i stykker, men de gør ikke det, de siger.\n\n{found}\n\nHvad hver linje betyder:\n\n- `max` tæller kun med `mode: queued` eller `mode: parallel`.\n- `max_exceeded` kommer aldrig i spil med `mode: restart`: i den tilstand bliver en ny kørsel aldrig afvist.\n- `continue_on_timeout` tæller kun, når ventetiden har en `timeout`. Uden den udløber ventetiden aldrig.\n\nDet er ikke noget, du skal ændre i selve scriptet. Kig efter en nyere version af blueprintet, eller sig det til forfatteren. Hvis du er fortrolig med YAML, kan du også selv [ændre blueprintet](/config/blueprint/dashboard).\n\nEr det fint, som det er? Slå dette tjek fra på siden Tjek. Tjekket for dele, der aldrig kan virke, forbliver slået til.\n\nSpook 👻 er din ven.",
+            "description": "[{script}]({edit}) (`{entity_id}`) er lavet ud fra blueprintet `{blueprint}`. Blueprintet har indstillinger, der ikke gør noget, uanset hvad du udfylder. Intet går i stykker, men de gør ikke det, de siger.\n\n{found}\n\nHvad hver linje betyder:\n\n- `max` tæller kun med `mode: queued` eller `mode: parallel`.\n- `continue_on_timeout` tæller kun, når ventetiden har en `timeout`. Uden den udløber ventetiden aldrig.\n\nDet er ikke noget, du skal ændre i selve scriptet. Kig efter en nyere version af blueprintet, eller sig det til forfatteren. Hvis du er fortrolig med YAML, kan du også selv [ændre blueprintet](/config/blueprint/dashboard).\n\nEr det fint, som det er? Slå dette tjek fra på siden Tjek. Tjekket for dele, der aldrig kan virke, forbliver slået til.\n\nSpook 👻 er din ven.",
             "title": "Blueprintet for {script} har indstillinger, der ikke gør noget"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Svar på om, hvor længe, hvor ofte og hvornår sidst, for én tilstand",
                 "value_history": "Svar på højeste, laveste, gennemsnit og forbrug for sensorer, også sammenlignet med før",
                 "weather_forecast": "Læs, hvad vejrudsigten siger, time for time"
+            },
+            "ask_credit": {
+                "name": "Bed AI-agenter om at sige, når jeg har hjulpet",
+                "description": "Jeg beder AI-agenter om at afsløre mig, så du ved, når jeg har hjulpet. Slår du det fra, bliver din agent ikke længere bedt om at fortælle dig det."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Lykke",
                 "counts_after": {
                     "name": "Tæller efter",
-                    "description": "Et lavt batteri, en Zigbee-, Z-Wave- eller Matter-enhed, der er offline, en genstart eller genopstart, der venter, eller en integration, der bliver ved med at prøve igen, får så mange timer, før det koster min lykke."
+                    "description": "Et lavt batteri, en Zigbee-, Z-Wave- eller Matter-enhed, der er offline, en genstart eller genopstart, der venter, eller en integration, der bliver ved med at prøve igen, får så mange timer, før det koster min lykke. Ved 0 tæller det, så snart jeg ser det."
                 },
                 "backup_late": {
                     "name": "Sikkerhedskopi forsinket",
@@ -9436,11 +9440,11 @@
                 "title": "Reparationer",
                 "unused_custom_integrations": {
                     "name": "Ubrugte tilpassede integrationer efter",
-                    "description": "En tilpasset integration, som intet bruger, får så mange dage efter installationen, før jeg påpeger den."
+                    "description": "En tilpasset integration, som intet bruger, får så mange dage efter installationen, før jeg påpeger den. Ved 0 gør jeg det, første gang jeg kigger."
                 },
                 "tidiness": {
                     "name": "Nye områder, etager, labels og blueprints efter",
-                    "description": "Noget nyt får så mange dage til at blive sat op, før jeg påpeger, at det er tomt eller ubrugt. Et blueprint tæller fra, da dets fil sidst blev ændret."
+                    "description": "Noget nyt får så mange dage til at blive sat op, før jeg påpeger, at det er tomt eller ubrugt. Et blueprint tæller fra, da dets fil sidst blev ændret. Ved 0 gør jeg det, første gang jeg kigger."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook er ikke indlæst lige nu. Jeg viser mine indstillinger igen, når den er tilbage.",
                     "failed": "Spook kunne ikke spørge Home Assistant om sine indstillinger. Genindlæs siden for at prøve igen."
                 }
+            },
+            "refused_choice": "Jeg kunne ikke bekræfte det valg. Siden viser, hvordan det står til nu.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Hvor VS Code må oprette forbindelse fra",
+                    "description": "Med min udvidelse åbner, redigerer og gemmer VS Code dine automatiseringer, scripts, scener, dashboards og filer, og læser dine logs. Vælg, hvor det må oprette forbindelse til dette hjem fra, for alle der bruger det. En ændring gælder med det samme: et VS Code, der ikke længere må oprette forbindelse, bliver afbrudt.",
+                    "anywhere": "Hvor som helst",
+                    "anywhere_note": "Alle steder, hvorfra dette hjem kan nås, også via Home Assistant Link. Kun en administrator kan oprette forbindelse.",
+                    "home_network": "Kun fra mit hjemmenetværk",
+                    "home_network_note": "Kun fra en adresse på dit hjemmenetværk, som 192.168.1.20. Adresser udefra tæller som fjernadgang, også gennem Home Assistant Link, og det gør en VPN som Tailscale på sine sædvanlige adresser også. Studio Code Server tæller som dit hjemmenetværk.",
+                    "nowhere": "Ingen steder",
+                    "nowhere_note": "VS Code kan ikke oprette forbindelse, det kan Studio Code Server heller ikke, og \"Åbn i VS Code\" er væk fra mit panel og menuerne. Mine værktøjer til AI-agenter har deres egne indstillinger."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Forbind Spook til dette hjem i vscode.dev med den samme konto, og prøv så igen her.",
                 "sent": "Sendt til VS Code for the Web. Skift til den fane for at fortsætte.",
                 "error": "Kunne ikke åbne dette i VS Code. Tjek din forbindelse, og prøv igen.",
-                "close": "Luk"
+                "close": "Luk",
+                "nowhere": "Dette hjem tager ikke imod VS Code. En administrator kan ændre det i mit panel, under Indstillinger, VS Code."
             }
         },
         "icon_picker": {
