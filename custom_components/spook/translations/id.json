@@ -3194,11 +3194,11 @@
             "title": "Blueprint {automation} memiliki bagian yang tidak akan pernah berfungsi"
         },
         "automation_settings_that_do_nothing": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) memiliki pengaturan yang tidak berpengaruh. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `max_exceeded` tidak pernah berlaku dengan `mode: restart`: dengan mode itu, eksekusi baru tidak pernah ditolak.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\n[Edit otomasi]({edit}) dan pilih mode yang Anda maksud, beri penantian itu batas waktu, atau hapus pengaturannya.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) memiliki pengaturan yang tidak berpengaruh. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\n[Edit otomasi]({edit}) dan pilih mode yang Anda maksud, beri penantian itu batas waktu, atau hapus pengaturannya.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
             "title": "{automation} memiliki pengaturan yang tidak berpengaruh"
         },
         "automation_settings_that_do_nothing_blueprint": {
-            "description": "[{automation}]({edit}) (`{entity_id}`) dibuat dari blueprint `{blueprint}`. Blueprint itu memiliki pengaturan yang tidak berpengaruh, apa pun yang Anda isi. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `max_exceeded` tidak pernah berlaku dengan `mode: restart`: dengan mode itu, eksekusi baru tidak pernah ditolak.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\nIni bukan sesuatu yang bisa diubah di otomasi itu sendiri. Cari versi blueprint yang lebih baru, atau beri tahu pembuatnya. Jika Anda paham YAML, Anda juga bisa [mengubah blueprint](/config/blueprint/dashboard) sendiri.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
+            "description": "[{automation}]({edit}) (`{entity_id}`) dibuat dari blueprint `{blueprint}`. Blueprint itu memiliki pengaturan yang tidak berpengaruh, apa pun yang Anda isi. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\nIni bukan sesuatu yang bisa diubah di otomasi itu sendiri. Cari versi blueprint yang lebih baru, atau beri tahu pembuatnya. Jika Anda paham YAML, Anda juga bisa [mengubah blueprint](/config/blueprint/dashboard) sendiri.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
             "title": "Blueprint {automation} memiliki pengaturan yang tidak berpengaruh"
         },
         "automation_unknown_entity_references_renamed": {
@@ -3218,11 +3218,11 @@
             "title": "Blueprint {script} memiliki bagian yang tidak akan pernah berfungsi"
         },
         "script_settings_that_do_nothing": {
-            "description": "[{script}]({edit}) (`{entity_id}`) memiliki pengaturan yang tidak berpengaruh. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `max_exceeded` tidak pernah berlaku dengan `mode: restart`: dengan mode itu, eksekusi baru tidak pernah ditolak.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\n[Edit skrip]({edit}) dan pilih mode yang Anda maksud, beri penantian itu batas waktu, atau hapus pengaturannya.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
+            "description": "[{script}]({edit}) (`{entity_id}`) memiliki pengaturan yang tidak berpengaruh. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\n[Edit skrip]({edit}) dan pilih mode yang Anda maksud, beri penantian itu batas waktu, atau hapus pengaturannya.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
             "title": "{script} memiliki pengaturan yang tidak berpengaruh"
         },
         "script_settings_that_do_nothing_blueprint": {
-            "description": "[{script}]({edit}) (`{entity_id}`) dibuat dari blueprint `{blueprint}`. Blueprint itu memiliki pengaturan yang tidak berpengaruh, apa pun yang Anda isi. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `max_exceeded` tidak pernah berlaku dengan `mode: restart`: dengan mode itu, eksekusi baru tidak pernah ditolak.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\nIni bukan sesuatu yang bisa diubah di skrip itu sendiri. Cari versi blueprint yang lebih baru, atau beri tahu pembuatnya. Jika Anda paham YAML, Anda juga bisa [mengubah blueprint](/config/blueprint/dashboard) sendiri.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
+            "description": "[{script}]({edit}) (`{entity_id}`) dibuat dari blueprint `{blueprint}`. Blueprint itu memiliki pengaturan yang tidak berpengaruh, apa pun yang Anda isi. Tidak ada yang rusak, tetapi pengaturan itu tidak melakukan apa yang disebutkannya.\n\n{found}\n\nArti setiap baris:\n\n- `max` hanya berlaku dengan `mode: queued` atau `mode: parallel`.\n- `continue_on_timeout` hanya berlaku jika penantiannya memiliki `timeout`. Tanpa itu, penantian tidak pernah habis waktunya.\n\nIni bukan sesuatu yang bisa diubah di skrip itu sendiri. Cari versi blueprint yang lebih baru, atau beri tahu pembuatnya. Jika Anda paham YAML, Anda juga bisa [mengubah blueprint](/config/blueprint/dashboard) sendiri.\n\nTidak masalah seperti ini? Matikan pemeriksaan ini di halaman Pemeriksaan. Pemeriksaan untuk bagian yang tidak akan pernah berfungsi tetap menyala.\n\nSpook 👻 Sobat Anda.",
             "title": "Blueprint {script} memiliki pengaturan yang tidak berpengaruh"
         },
         "script_unknown_entity_references_renamed": {
@@ -9363,6 +9363,10 @@
                 "history": "Menjawab apakah pernah, berapa lama, seberapa sering, dan kapan terakhir, untuk satu status",
                 "value_history": "Menjawab nilai tertinggi, terendah, rata-rata, dan pemakaian sensor, juga dibandingkan dengan sebelumnya",
                 "weather_forecast": "Membaca isi prakiraan cuaca, jam demi jam"
+            },
+            "ask_credit": {
+                "name": "Minta agen AI memberi tahu saat saya membantu",
+                "description": "Saya meminta agen AI mengungkap saya, supaya Anda tahu kapan saya membantu. Jika ini dimatikan, agen Anda tidak lagi diminta memberi tahu Anda."
             }
         },
         "settings_page": {
@@ -9418,7 +9422,7 @@
                 "title": "Kebahagiaan",
                 "counts_after": {
                     "name": "Dihitung setelah",
-                    "description": "Baterai lemah, perangkat Zigbee, Z-Wave, atau Matter yang luring, mulai ulang atau reboot yang menunggu, atau integrasi yang terus mencoba lagi mendapat waktu sekian jam sebelum mengurangi kebahagiaan saya."
+                    "description": "Baterai lemah, perangkat Zigbee, Z-Wave, atau Matter yang luring, mulai ulang atau reboot yang menunggu, atau integrasi yang terus mencoba lagi mendapat waktu sekian jam sebelum mengurangi kebahagiaan saya. Dengan 0, itu dihitung begitu saya melihatnya."
                 },
                 "backup_late": {
                     "name": "Pencadangan terlambat",
@@ -9436,11 +9440,11 @@
                 "title": "Perbaikan",
                 "unused_custom_integrations": {
                     "name": "Integrasi khusus tidak terpakai setelah",
-                    "description": "Integrasi khusus yang tidak digunakan oleh apa pun mendapat waktu sekian hari setelah dipasang, sebelum saya menunjukkannya."
+                    "description": "Integrasi khusus yang tidak digunakan oleh apa pun mendapat waktu sekian hari setelah dipasang, sebelum saya menunjukkannya. Dengan 0, saya melakukannya saat pertama kali melihatnya."
                 },
                 "tidiness": {
                     "name": "Area, lantai, label, dan blueprint baru setelah",
-                    "description": "Sesuatu yang baru mendapat waktu sekian hari untuk disiapkan sebelum saya menunjukkan bahwa itu kosong atau tidak terpakai. Blueprint dihitung sejak filenya terakhir berubah."
+                    "description": "Sesuatu yang baru mendapat waktu sekian hari untuk disiapkan sebelum saya menunjukkan bahwa itu kosong atau tidak terpakai. Blueprint dihitung sejak filenya terakhir berubah. Dengan 0, saya melakukannya saat pertama kali melihatnya."
                 }
             },
             "discovery": {
@@ -9568,6 +9572,20 @@
                     "not_loaded": "Spook sedang tidak dimuat. Saya tampilkan lagi pengaturan saya begitu ia kembali.",
                     "failed": "Spook tidak bisa meminta pengaturannya ke Home Assistant. Muat ulang halaman ini untuk mencoba lagi."
                 }
+            },
+            "refused_choice": "Saya tidak bisa memastikan pilihan itu. Halaman ini menunjukkan keadaan saat ini.",
+            "vscode": {
+                "title": "VS Code",
+                "access": {
+                    "name": "Dari mana VS Code boleh terhubung",
+                    "description": "Dengan ekstensi saya, VS Code membuka, mengedit, dan menyimpan otomasi, skrip, skenario, dasbor, dan file Anda, serta membaca log Anda. Pilih dari mana VS Code boleh terhubung ke rumah ini, untuk semua orang yang menggunakannya. Perubahan langsung berlaku: VS Code yang tidak lagi boleh terhubung akan diputus.",
+                    "anywhere": "Dari mana saja",
+                    "anywhere_note": "Dari mana pun rumah ini bisa dijangkau, termasuk Home Assistant Link. Hanya administrator yang bisa terhubung.",
+                    "home_network": "Hanya dari jaringan rumah saya",
+                    "home_network_note": "Hanya dari alamat di jaringan rumah Anda, seperti 192.168.1.20. Alamat dari luar dihitung sebagai jarak jauh, juga melalui Home Assistant Link, begitu pula VPN seperti Tailscale dengan alamat biasanya. Studio Code Server dihitung sebagai jaringan rumah Anda.",
+                    "nowhere": "Tidak dari mana pun",
+                    "nowhere_note": "VS Code tidak bisa terhubung, begitu pula Studio Code Server, dan \"Buka di VS Code\" hilang dari panel saya dan dari menu. Alat saya untuk agen AI punya pengaturan sendiri."
+                }
             }
         },
         "code_editor": {
@@ -9668,7 +9686,8 @@
                 "web_hint": "Hubungkan Spook ke rumah ini di vscode.dev dengan akun yang sama, lalu coba lagi di sini.",
                 "sent": "Dikirim ke VS Code for the Web. Beralihlah ke tab itu untuk melanjutkan.",
                 "error": "Tidak bisa membuka ini di VS Code. Periksa koneksi Anda dan coba lagi.",
-                "close": "Tutup"
+                "close": "Tutup",
+                "nowhere": "Rumah ini tidak menerima VS Code. Administrator bisa mengubahnya di panel saya, di Pengaturan, VS Code."
             }
         },
         "icon_picker": {
