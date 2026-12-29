@@ -135,8 +135,8 @@ async def test_what_is_the_blueprints_is_said_to_be(
 ) -> None:
     """Test a setting the blueprint has whatever is filled in is the blueprint's.
 
-    The `max` only does nothing for the mode filled in: that one is the
-    automation's.
+    The `max` only does nothing for the mode filled in. The blueprint has it
+    for the modes that read it, so it is nobody's to change. Issue #3474.
     """
     hass.config.config_dir = str(tmp_path)
     blueprint = tmp_path / "blueprints" / "automation" / "frenck" / "dark.yaml"
@@ -169,7 +169,6 @@ async def test_what_is_the_blueprints_is_said_to_be(
         if domain == DOMAIN and issue_id.startswith(ISSUE)
     }
     assert {key: placeholders["found"] for key, placeholders in issues.items()} == {
-        "automation_settings_that_do_nothing": "- `max: 3`",
         "automation_settings_that_do_nothing_blueprint": (
             "- `actions[0]`: `continue_on_timeout`"
         ),
@@ -178,6 +177,29 @@ async def test_what_is_the_blueprints_is_said_to_be(
         issues["automation_settings_that_do_nothing_blueprint"]["blueprint"]
         == "frenck/dark.yaml"
     )
+
+
+@pytest.mark.parametrize("override", [{"mode": "restart"}, {"max": 5}])
+async def test_what_the_automation_sets_over_a_mode_input_is_its_own(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    tmp_path: Path,
+    override: dict[str, Any],
+) -> None:
+    """Test a `max` or `mode` set over a blueprint with a mode input is reported."""
+    hass.config.config_dir = str(tmp_path)
+    blueprint = tmp_path / "blueprints" / "automation" / "frenck" / "dark.yaml"
+    blueprint.parent.mkdir(parents=True)
+    blueprint.write_text(BLUEPRINT, encoding="utf-8")
+
+    found = await _found(
+        hass,
+        issue_registry,
+        use_blueprint={"path": "frenck/dark.yaml", "input": {}},
+        **override,
+    )
+
+    assert found == f"- `max: {override.get('max', 3)}`"
 
 
 SINGLE = """

@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components import blueprint
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util.yaml import Input
 
 from ..references.attribute_value_checking import as_yaml
 from ..references.extraction import config_to_judge
@@ -186,6 +187,11 @@ async def async_lint_findings(
         (rule.id, hit.where, hit.found) for rule, hit in lint(hass, kind, body, rules)
     }
     overridden = _overridden_keys(entity)
+    found = [
+        (rule, hit)
+        for rule, hit in found
+        if not _is_for_another_mode(rule, hit, body, overridden)
+    ]
     blueprints = [
         (rule, hit)
         for rule, hit in found
@@ -220,6 +226,24 @@ def _keys_of(rule: Rule, hit: Hit) -> set[str]:
     if rule.id == "mode_setting_unused":
         keys.add("mode")
     return keys
+
+
+def _is_for_another_mode(
+    rule: Rule, hit: Hit, body: dict[str, Any], overridden: set[str]
+) -> bool:
+    """Return whether a blueprint has a setting for a mode that was not picked.
+
+    A blueprint that leaves its `mode` to an input writes `max` for the modes
+    that read it. With another mode picked it does nothing, and nobody can
+    act on that: the owner did not write it, and a blueprint cannot leave it
+    out for some modes only.
+    """
+    return (
+        rule.id == "mode_setting_unused"
+        and hit.where in body
+        and isinstance(body.get("mode"), Input)
+        and not _keys_of(rule, hit) & overridden
+    )
 
 
 class LintRepairMixin:  # pylint: disable=too-few-public-methods
