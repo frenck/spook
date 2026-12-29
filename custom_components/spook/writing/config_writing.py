@@ -241,9 +241,20 @@ def mutation_lock(hass: HomeAssistant, kind: Kind) -> asyncio.Lock:
 
 
 def put(hass: HomeAssistant, kind: Kind, current: Any, key: str, config: Any) -> None:
-    """Put one in the file contents, the way the editor's view does."""
+    """Put one in the file contents, the way the editor's view does.
+
+    Except for one thing: that view also gives every other one without an ID
+    an ID. Spook changes the one it was asked to change, and leaves the rest.
+    """
+    others = (
+        [item for item in current if CONF_ID not in item]
+        if kind.domain != SCRIPT_DOMAIN
+        else []
+    )
     # pylint: disable-next=protected-access
     _view(hass, kind)._write_value(hass, current, key, config)  # noqa: SLF001
+    for item in others:
+        item.pop(CONF_ID, None)
 
 
 def remove(hass: HomeAssistant, kind: Kind, current: Any, key: str) -> None:

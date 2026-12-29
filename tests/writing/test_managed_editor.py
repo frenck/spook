@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
+import json
 from pathlib import Path
 import threading
 from typing import TYPE_CHECKING, Any
@@ -494,16 +495,30 @@ async def test_edit_changed_during_reload(
     assert _stored(hass, hallway.key)["alias"] == "Their name"
 
 
-@pytest.mark.parametrize("sibling", ["- alias: No ID", '- id: "1700000000004"'])
 async def test_edit_ambiguous_file(
-    hass: HomeAssistant, hallway: managed_editor.Document, sibling: str
+    hass: HomeAssistant, hallway: managed_editor.Document
 ) -> None:
-    """A save must never silently repair another item or overwrite two items."""
-    before = _text(hass, "automations.yaml") + sibling + "\n"
+    """A save must never overwrite two items."""
+    before = _text(hass, "automations.yaml") + '- id: "1700000000004"\n'
     _write(hass, "automations.yaml", before)
     with pytest.raises(managed_editor.NotEditableError):
         await _save(hass, hallway)
     assert _text(hass, "automations.yaml") == before
+
+
+async def test_edit_next_to_one_without_id(
+    hass: HomeAssistant, hallway: managed_editor.Document
+) -> None:
+    """A save is possible, and must never silently repair another item."""
+    pasted = {"alias": "No ID", "triggers": [], "actions": []}
+    before = _text(hass, "automations.yaml") + "- " + json.dumps(pasted) + "\n"
+    _write(hass, "automations.yaml", before)
+
+    hallway.config["alias"] = "New name"
+    assert (await _save(hass, hallway)).loaded
+
+    assert _stored(hass, hallway.key)["alias"] == "New name"
+    assert load_yaml(hass.config.path("automations.yaml"))[-1] == pasted
 
 
 async def test_edit_write_failure(

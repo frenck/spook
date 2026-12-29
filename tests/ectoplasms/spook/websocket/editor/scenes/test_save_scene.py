@@ -192,14 +192,11 @@ async def test_demoted_during_validation(
     await save_while_losing_access(client, hass_admin_user, OPEN, save)
 
 
-@pytest.mark.parametrize("sibling", ["- name: Unmanaged", "- id: movie"])
-async def test_unsafe_sibling(
-    client: MockHAClientWebSocket, tmp_path: Path, sibling: str
-) -> None:
-    """Do not assign an ID to a sibling or overwrite a duplicate ID."""
+async def test_duplicate_id(client: MockHAClientWebSocket, tmp_path: Path) -> None:
+    """Do not guess which of two scenes with the same ID is meant."""
     opened = (await ask(client, OPEN))["result"]
     path = tmp_path / "scenes.yaml"
-    contents = path.read_text() + sibling + "\n"
+    contents = path.read_text() + "- id: movie\n"
     path.write_text(contents)
     response = await ask(
         client,
@@ -212,3 +209,24 @@ async def test_unsafe_sibling(
     )
     assert response["error"]["code"] == "not_editable"
     assert path.read_text() == contents
+
+
+async def test_sibling_without_id(
+    client: MockHAClientWebSocket, tmp_path: Path
+) -> None:
+    """A scene somebody pasted without an ID does not lock the others."""
+    path = tmp_path / "scenes.yaml"
+    path.write_text(path.read_text() + "- name: Pasted\n  entities: {}\n")
+
+    opened = (await ask(client, OPEN))["result"]
+    saved = await ask(
+        client,
+        {
+            "type": "spook/editor/save_scene",
+            "key": "movie",
+            "revision": opened["revision"],
+            "config": CONFIG,
+        },
+    )
+    assert saved["result"]["loaded"]
+    assert "name: Pasted" in path.read_text()

@@ -5,6 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+from homeassistant.util.yaml import load_yaml
+import pytest
+
 from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
@@ -18,6 +21,8 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
 )
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pytest_homeassistant.common import MockUser
     from pytest_homeassistant.typing import MockHAClientWebSocket
 
@@ -99,3 +104,51 @@ async def test_demoted_during_validation(
     await save_while_losing_access(
         client, hass_admin_user, OPEN_AUTOMATION, SAVE_AUTOMATION
     )
+
+
+@pytest.mark.parametrize(
+    "others",
+    [
+        "- alias: Pasted\n  triggers: []\n  actions: []\n",
+        "- id: twin\n  triggers: []\n  actions: []\n" * 2,
+    ],
+    ids=["without an ID", "with the same ID"],
+)
+async def test_others_in_the_file(
+    client: MockHAClientWebSocket, tmp_path: Path, others: str
+) -> None:
+    """What is wrong with another automation does not lock this one. Issue #3485."""
+    path = tmp_path / "automations.yaml"
+    path.write_text(path.read_text() + others)
+    before = load_yaml(path)
+
+    opened = (await ask(client, OPEN_AUTOMATION))["result"]
+    save = {
+        **SAVE_AUTOMATION,
+        "config": {**opened["config"], "description": "Changed"},
+        "revision": opened["revision"],
+    }
+    assert (await ask(client, save))["result"]["loaded"]
+
+    after = load_yaml(path)
+    assert after[0]["description"] == "Changed"
+    assert after[1:] == before[1:]
+
+
+async def test_duplicate_id(client: MockHAClientWebSocket, tmp_path: Path) -> None:
+    """Do not guess which of two automations with the same ID is meant."""
+    opened = (await ask(client, OPEN_AUTOMATION))["result"]
+    path = tmp_path / "automations.yaml"
+    contents = (
+        path.read_text() + "- id: hall\n  alias: Copy\n  triggers: []\n  actions: []\n"
+    )
+    path.write_text(contents)
+
+    assert await refusal(client, OPEN_AUTOMATION) == "not_editable"
+    save = {
+        **SAVE_AUTOMATION,
+        "config": opened["config"],
+        "revision": opened["revision"],
+    }
+    assert await refusal(client, save) == "not_editable"
+    assert path.read_text() == contents

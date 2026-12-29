@@ -146,11 +146,20 @@ async def test_unreadable_file(
 
 
 async def test_item_without_id(client: MockHAClientWebSocket, tmp_path: Path) -> None:
-    """A search that had to skip the automations does not look complete."""
+    """An automation somebody pasted without an ID does not hide the others."""
     with (tmp_path / "automations.yaml").open("a", encoding="utf-8") as file:
         file.write("- alias: Pasted\n  triggers: []\n  actions: []\n")
 
     result = await ask(client, {**SEARCH, "query": "Hallway"})
-    assert result["result"]["truncated"]
+    assert "automation.hallway" in [item["id"] for item in result["result"]["files"]]
     files = (await ask(client, FILES))["result"]
-    assert files[0] == {"kind": "automation", "unreadable": "not_editable"}
+    assert files[0] == {"kind": "automation", "id": "automation.hallway", "key": "hall"}
+
+
+async def test_duplicate_id(client: MockHAClientWebSocket, tmp_path: Path) -> None:
+    """Two automations with the same ID are not listed: neither one opens."""
+    with (tmp_path / "automations.yaml").open("a", encoding="utf-8") as file:
+        file.write("- id: hall\n  alias: Copy\n  triggers: []\n  actions: []\n")
+
+    files = (await ask(client, FILES))["result"]
+    assert "automation.hallway" not in [file.get("id") for file in files]
