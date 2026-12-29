@@ -625,6 +625,21 @@ async def test_the_grace_is_the_number_of_days_set(
     assert _reported(issue_registry, "ghost")
 
 
+async def test_no_grace_reports_at_the_first_look(
+    hass: HomeAssistant, install: Install, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test at 0 days the look that first sees an unused install reports it."""
+    async_get_settings(hass).async_set_numbers(
+        {UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: 0}
+    )
+    install("ghost")
+
+    with patch.object(unused_custom_integrations, "_change_time", return_value=None):
+        await _look(hass)
+
+    assert _reported(issue_registry, "ghost")
+
+
 async def test_another_grace_looks_again(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

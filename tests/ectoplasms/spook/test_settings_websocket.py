@@ -273,14 +273,14 @@ async def test_a_switch_that_is_no_yes_or_no_is_refused(
     assert async_get_settings(hass).switch(DISCOVERY)
 
 
-@pytest.mark.parametrize("days", [0, 366, 7.5])
+@pytest.mark.parametrize("days", [-1, 366, 7.5])
 async def test_a_grace_that_makes_no_sense_is_refused(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
     set_up_spook: Any,
     days: Any,
 ) -> None:
-    """Test a grace outside 1 to 365 days, or not whole, changes nothing."""
+    """Test a grace outside 0 to 365 days, or not whole, changes nothing."""
     await set_up_spook()
     client = await hass_ws_client(hass)
 

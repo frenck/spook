@@ -17,9 +17,9 @@ export const SETTING_LIMITS: Record<
   { lowest: number; highest: number }
 > = {
   low_battery_level: { lowest: 1, highest: 99 },
-  unused_custom_integrations_grace_days: { lowest: 1, highest: 365 },
-  tidiness_grace_days: { lowest: 1, highest: 30 },
-  happiness_counts_after_hours: { lowest: 1, highest: 168 },
+  unused_custom_integrations_grace_days: { lowest: 0, highest: 365 },
+  tidiness_grace_days: { lowest: 0, highest: 30 },
+  happiness_counts_after_hours: { lowest: 0, highest: 168 },
   failed_integrations_after_minutes: { lowest: 1, highest: 1440 },
   backup_late_days: { lowest: 1, highest: 30 },
 };

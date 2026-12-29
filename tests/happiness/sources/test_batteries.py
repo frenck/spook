@@ -388,6 +388,16 @@ async def test_low_counts_after_the_hours_somebody_set(
     assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
 
 
+async def test_low_counts_at_once_with_no_hours(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """Test at 0 hours a low battery counts at the first look."""
+    async_get_settings(hass).async_set_numbers({HAPPINESS_COUNTS_AFTER_HOURS: 0})
+    _batteries_at(hass, entry, "5", "90", "90", "90", "90")
+
+    assert _read(hass, Lasts(hass)) == Reading(CheckState.FAILED, credit=Fraction(4, 5))
+
+
 async def test_fewer_than_five_fail_on_more_than_one(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry
 ) -> None:

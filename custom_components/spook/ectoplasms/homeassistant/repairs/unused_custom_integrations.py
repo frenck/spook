@@ -172,13 +172,15 @@ class SpookRepair(AbstractSpookRepair):
 
         marketplace = _marketplace_installs(self.hass)
 
-        now = dt_util.utcnow()
         for domain, changed in change_times.items():
             self.possible_issue_ids.add(domain)
 
             # Asking notes the first sighting, used or not: an integration
             # used for a year and then no longer has been here for a year.
+            # The time is read after that: before a sighting of just now, it
+            # would be too early for a grace of no days at all.
             lasts.async_has_lasted(self.repair, domain, grace)
+            now = dt_util.utcnow()
             seen = lasts.async_first_seen(self.repair, domain) or now
             if domain in used:
                 continue

@@ -149,19 +149,21 @@ NUMBER_SETTINGS: Final[Mapping[str, NumberSetting]] = {
     # At 0 nothing would ever be low, at 100 everything always is.
     LOW_BATTERY_LEVEL: NumberSetting(default=20, lowest=1, highest=99),
     # A week to put a fresh install to use. Up to a year, for who installs
-    # things to set them up some day.
+    # things to set them up some day. At 0 there is no grace: the first look
+    # that finds it unused says so.
     UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: NumberSetting(
-        default=7, lowest=1, highest=365
+        default=7, lowest=0, highest=365
     ),
     # A day, so setting something up and filling it in after lunch earns no
     # repair in between. Up to a month, for who builds the house in stages.
-    # Days, not hours: these repairs look once a day.
-    TIDINESS_GRACE_DAYS: NumberSetting(default=1, lowest=1, highest=30),
+    # Days, not hours: these repairs look once a day. At 0 there is no grace:
+    # a new area, floor or label has them look, and that look reports it.
+    TIDINESS_GRACE_DAYS: NumberSetting(default=1, lowest=0, highest=30),
     # A day, so an evening of a low battery or a device that is off is
     # somebody who has not got to it yet. Up to a week, for a home that is
     # looked after on the weekend. Hours: the happiness reads every five
-    # minutes.
-    HAPPINESS_COUNTS_AFTER_HOURS: NumberSetting(default=24, lowest=1, highest=168),
+    # minutes. At 0 a finding counts at the first look that sees it.
+    HAPPINESS_COUNTS_AFTER_HOURS: NumberSetting(default=24, lowest=0, highest=168),
     # A quarter of an hour: Home Assistant waits ten minutes at most between
     # attempts (`config_entries.py:152`), so by then it tried and failed
     # several times, and somebody still setting one up had the time. Up to a
