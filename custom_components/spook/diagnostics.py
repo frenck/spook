@@ -17,6 +17,11 @@ if TYPE_CHECKING:
 
     from .repairs import LastLook
 
+# Home Assistant adds the repairs of Spook to the download itself, and since
+# 2027.1 redacts these keys in them. A persistent repair takes its text along,
+# and that of the action to create a repair is whatever somebody wrote.
+ISSUE_KEYS_TO_REDACT = {"title", "description"}
+
 
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant,

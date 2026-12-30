@@ -11,12 +11,16 @@ import json
 
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
+from homeassistant.components.diagnostics import REDACTED, async_redact_data
+from homeassistant.components.repairs import DOMAIN as REPAIRS_DOMAIN
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook import diagnostics
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.ectoplasms.repairs.services import create
 from custom_components.spook.repairs import (
     AbstractSpookRepair,
     LastLook,
@@ -94,6 +98,39 @@ async def test_diagnostics(
     dumped = json.dumps(result)
     assert "Grandma" not in dumped
     assert "grandma" not in dumped
+
+
+async def test_the_text_of_a_repair_somebody_made_is_redacted(
+    hass: HomeAssistant,
+) -> None:
+    """Test Home Assistant is told to leave out what somebody wrote.
+
+    It adds the repairs of Spook to the download by itself, a persistent one
+    with its text.
+    """
+    assert await async_setup_component(hass, REPAIRS_DOMAIN, {})
+    create.SpookService(hass).async_register()
+    await hass.services.async_call(
+        REPAIRS_DOMAIN,
+        "create",
+        {
+            "issue_id": "mine",
+            "title": "Call grandma",
+            "description": "Her number is 555-0123",
+            "persistent": True,
+        },
+        blocking=True,
+    )
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "user_mine")
+    assert issue is not None
+    assert issue.is_persistent
+
+    exported = async_redact_data(issue.to_json(), diagnostics.ISSUE_KEYS_TO_REDACT)
+    assert exported["translation_placeholders"] == {
+        "title": REDACTED,
+        "description": REDACTED,
+    }
 
 
 class _LookingRepair(AbstractSpookRepair):
