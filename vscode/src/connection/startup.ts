@@ -19,7 +19,7 @@ type Connecting = Promise<Remote | undefined> | undefined;
 // folder. That can take a look around first, or has to wait for trust.
 export function startupHome(
   context: ExtensionContext,
-  { desktop, studio, mayResume }: ConnectionHost,
+  { desktop, studio, mayResume, inStudio = false }: ConnectionHost,
   folder: HomeWorkspace | undefined,
   steps: {
     // There is a home already, or one on its way. Or the window is closing.
@@ -56,7 +56,7 @@ export function startupHome(
 
   function homeOfLink() {
     return workspace.workspaceFolders
-      ?.map(({ uri }) => linkedHome(context.globalState, uri.toString()))
+      ?.map((root) => linkedHome(context.globalState, root, inStudio))
       .find(Boolean);
   }
 

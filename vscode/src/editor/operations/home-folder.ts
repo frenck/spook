@@ -5,6 +5,9 @@ import type { Remote } from "../../connection/session.ts";
 
 // Where the Studio Code Server app has the configuration of its own home.
 export const studioPath = "/config";
+// VS Code hands out that folder the way it was opened, so also with a slash at
+// the end. What is kept about it counts for both.
+export const ownFolder = ["file://" + studioPath, "file://" + studioPath + "/"];
 
 // Whether this is that folder. The app can also open another one.
 export function isStudioFolder({ uri }: WorkspaceFolder, inStudio: boolean) {

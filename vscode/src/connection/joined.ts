@@ -1,13 +1,14 @@
 import type { Memento } from "vscode";
 
 import { writeDown } from "../written.ts";
-import { linkPrefix } from "./folder-link.ts";
 
 // Two homes that turned out to be one keep one key. Drafts and links can still be
 // under the other one, and find out here where those belong.
 const key = "spook.joinedHomes";
 // The home that a window of this workspace was connected to.
 export const connectedHomeKey = "spook.connectedHome";
+// The home that a folder is linked to, with the URI of that folder behind it.
+export const linkPrefix = "spook.configurationHome:";
 
 export type JoinedHomes = Readonly<Record<string, string>>;
 type State = Pick<Memento, "get" | "update">;
