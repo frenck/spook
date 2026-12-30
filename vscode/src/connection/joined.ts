@@ -46,8 +46,13 @@ export function moveLinks(
   for (const name of state.keys()) {
     if (name !== connectedHomeKey && !name.startsWith(linkPrefix)) continue;
     const home = state.get<string>(name);
-    const into = home && joined[home];
-    // What could not move is still there the next time.
-    if (into) void writeDown(state, name, () => into).catch(() => undefined);
+    if (!home || !joined[home]) continue;
+    // Somebody can link the folder again while this is being written down. What
+    // could not move is still there the next time.
+    void writeDown<string | undefined>(
+      state,
+      name,
+      (now) => now && (joined[now] ?? now),
+    ).catch(() => undefined);
   }
 }

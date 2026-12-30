@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import type { Memento } from "vscode";
 
@@ -62,6 +63,22 @@ test("a workspace finds its home under the new key, and keeps the rest", () => {
     "spook.configurationHome:file:///two": third,
     "spook.other": first,
   });
+});
+
+test("a folder that gets another home meanwhile keeps that one", async () => {
+  const link = "spook.configurationHome:file:///one";
+  for (const chosen of [third, ""]) {
+    const state = memento([[link, first]]);
+    const { update } = state;
+    // What another window wrote takes the place of the first try.
+    state.update = async (key) => {
+      state.update = update;
+      await update(key, chosen);
+    };
+    moveLinks(state, { [first]: second });
+    await setImmediate();
+    assert.equal(state.get(link), chosen);
+  }
 });
 
 test("a home keeps one address in texts, and is where it is connected", () => {
