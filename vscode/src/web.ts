@@ -3,6 +3,7 @@ import "./initialize-i18n.ts";
 import type { ExtensionContext } from "vscode";
 
 import { manualAddress } from "./connection/address.ts";
+import { shareLinks } from "./connection/folder-link.ts";
 import { register } from "./extension.ts";
 import { registerWebHandoff } from "./web/handoff.ts";
 import { pickWebHome, registerWebSignOut, renameWebHome } from "./web/homes.ts";
@@ -10,6 +11,7 @@ import { registerWebSignIn } from "./web/sign-in.ts";
 
 // VS Code in a browser starts here.
 export function activate(context: ExtensionContext) {
+  shareLinks(context);
   const { signIn, sessions } = registerWebSignIn(context);
   function access(home: string, token?: string) {
     const watch = token && sessions.repairWatch(home);

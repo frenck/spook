@@ -4,6 +4,7 @@ import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, Uri } from "vscode";
 
+import { linkPrefix } from "../../src/connection/folder-link.ts";
 import { studioHome } from "../../src/connection/home.ts";
 import type { StudioConnection } from "../../src/connection/session.ts";
 import { connectSocket } from "../../src/connection/session.ts";
@@ -35,6 +36,7 @@ function start({
   saved,
   mounted,
   beside,
+  links = {},
   trusted = true,
   roots = ["file"],
   stat = async (path) => ({ type: path.endsWith(".HA_VERSION") ? 0 : 1 }),
@@ -47,6 +49,8 @@ function start({
   saved?: string;
   mounted?: string;
   beside?: string;
+  // The homes of linked folders.
+  links?: Record<string, string>;
   trusted?: boolean;
   roots?: string[];
   read?: () => Promise<string>;
@@ -84,8 +88,11 @@ function start({
     workspaceState: { get: () => saved, update() {} },
     // The home of the configuration folder next to the others in this window.
     globalState: {
-      get: (_: string, none: unknown) =>
-        beside ? [{ home: beside, uri: "spook-config:///1" }] : none,
+      get(key: string, none: unknown) {
+        if (key.startsWith(linkPrefix))
+          return links[key.slice(linkPrefix.length)];
+        return beside ? [{ home: beside, uri: "spook-config:///1" }] : none;
+      },
     },
   } as unknown as ExtensionContext;
   const controller = connectionController(
@@ -168,6 +175,11 @@ test("saved state and mounted homes take precedence over discovery", async () =>
       { beside: home, roots: ["file", "spook-config"], saved: studioHome },
       [studioHome],
     ],
+    // A linked folder that VS Code takes for a new one.
+    [{ links: { "file:///1": home }, roots: ["file", "file"] }, [home]],
+    [{ links: { "file:///0": home }, saved: "" }, []],
+    [{ links: { "file:///0": home }, saved: studioHome }, [studioHome]],
+    [{ links: { "file:///0": home }, mounted: studioHome }, [studioHome]],
   ] as const) {
     const controller = start({ ...options } as Parameters<typeof start>[0]);
     await controller.startup();

@@ -6,6 +6,7 @@ import {
   type WorkspaceFolder,
 } from "vscode";
 
+import { keepLink, linkedHome } from "../../connection/folder-link.ts";
 import { studioHome } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -90,17 +91,16 @@ export class FolderLinks {
     );
   }
 
-  // Where the link of a folder is kept, the way it is opened now first.
-  private linkKeys(folder: WorkspaceFolder) {
+  // What the link of a folder is kept under, the way it is opened now first.
+  private linkURIs(folder: WorkspaceFolder) {
     const uri = folder.uri.toString();
-    const uris = new Set([uri, ...(this.isOwn(folder) ? ownFolder : [])]);
-    return [...uris].map((uri) => "spook.configurationHome:" + uri);
+    return [...new Set([uri, ...(this.isOwn(folder) ? ownFolder : [])])];
   }
 
   // The home that a person linked this folder to.
   private chosen(folder: WorkspaceFolder) {
-    return this.linkKeys(folder)
-      .map((key) => this.context.workspaceState.get<string>(key))
+    return this.linkURIs(folder)
+      .map((uri) => linkedHome(this.context.globalState, uri))
       .find(Boolean);
   }
 
@@ -276,10 +276,10 @@ export class FolderLinks {
   }
 
   private async save(folder: WorkspaceFolder, home: string | undefined) {
-    const { workspaceState } = this.context;
-    const [key, ...others] = this.linkKeys(folder);
-    await workspaceState.update(key, home);
-    for (const other of others) await workspaceState.update(other, undefined);
+    const { globalState } = this.context;
+    const [uri, ...others] = this.linkURIs(folder);
+    await keepLink(globalState, uri, home);
+    for (const other of others) await keepLink(globalState, other);
     this.host.changed();
   }
 }

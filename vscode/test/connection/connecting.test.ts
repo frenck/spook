@@ -7,6 +7,7 @@ import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { Address } from "../../src/connection/home.ts";
 import type { Remote } from "../../src/connection/session.ts";
 import { fakeVscode } from "../fake-vscode.ts";
+import { fakeMemento } from "../storage.ts";
 import { turns as flush } from "../wait-for.ts";
 
 const { workspace, window } = fakeVscode({
@@ -124,6 +125,7 @@ function start(
       extension: { packageJSON: { version: "1.2.3" } },
       extensionUri: {},
       subscriptions: [],
+      globalState: fakeMemento(),
       workspaceState: {
         get: () => saved,
         update: (_: string, value: string) => written.push(value),

@@ -7,6 +7,7 @@ import {
   mountedHome,
 } from "../editor/workspace/home-workspace.ts";
 import type { ConnectionHost } from "./controller.ts";
+import { linkedHome } from "./folder-link.ts";
 import { studioHome } from "./home.ts";
 import { connectedHomeKey } from "./joined.ts";
 import { allowPlainHTTP, plainHome, resumable } from "./reconnect.ts";
@@ -53,13 +54,21 @@ export function startupHome(
       );
   }
 
+  function homeOfLink() {
+    return workspace.workspaceFolders
+      ?.map(({ uri }) => linkedHome(context.globalState, uri.toString()))
+      .find(Boolean);
+  }
+
   function restore(afterTrust = false) {
     if (!canRemember()) return;
     // VS Code starts over when a second folder joins a window, and that new
-    // window was never connected. The folder of a home still says which home.
+    // window was never connected. The same goes for a folder on a network share
+    // that got another date. The folder of a home still says which home, and so
+    // does one that is linked.
     const saved =
       context.workspaceState.get<string>(connectedHomeKey) ??
-      (folder ? undefined : mountedHome(context));
+      (folder ? undefined : (mountedHome(context) ?? homeOfLink()));
     const plain = plainHome(saved ?? folder?.home);
     if (!plain || !mayResume || (folder && folder.home !== plain)) {
       void goTo(saved, afterTrust);

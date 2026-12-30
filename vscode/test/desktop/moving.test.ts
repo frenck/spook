@@ -13,6 +13,7 @@ import type { Remote } from "../../src/connection/session.ts";
 import type { ConnectionDeps } from "../../src/desktop/connections/manage.ts";
 import type { SavedHome } from "../../src/desktop/homes.ts";
 import { fakeModule, fakeVscode } from "../fake-vscode.ts";
+import { fakeMemento } from "../storage.ts";
 import { turns as flush, waitFor } from "../wait-for.ts";
 import {
   at,
@@ -135,6 +136,7 @@ function setup(
       extension: { packageJSON: { version: "1.2.3" } },
       extensionUri: {},
       subscriptions: [],
+      globalState: fakeMemento(),
       workspaceState: { get: () => last, update() {} },
     } as unknown as ExtensionContext,
     {

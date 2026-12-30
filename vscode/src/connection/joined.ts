@@ -1,13 +1,13 @@
 import type { Memento } from "vscode";
 
 import { writeDown } from "../written.ts";
+import { linkPrefix } from "./folder-link.ts";
 
-// Two homes that turned out to be one keep one key. Workspaces can still have
-// drafts and links under the other one, and find out here where those belong.
+// Two homes that turned out to be one keep one key. Drafts and links can still be
+// under the other one, and find out here where those belong.
 const key = "spook.joinedHomes";
 // The home that a window of this workspace was connected to.
 export const connectedHomeKey = "spook.connectedHome";
-const linkPrefix = "spook.configurationHome:";
 
 export type JoinedHomes = Readonly<Record<string, string>>;
 type State = Pick<Memento, "get" | "update">;
@@ -38,13 +38,15 @@ export async function forgetJoined(state: State, home: string) {
 
 // Before anything in this window reads them. A memento gives back what it was
 // told right away, also while it is still writing that down.
-export function moveWorkspaceLinks(
+export function moveLinks(
   state: Pick<Memento, "get" | "update" | "keys">,
   joined: JoinedHomes,
 ) {
   for (const name of state.keys()) {
     if (name !== connectedHomeKey && !name.startsWith(linkPrefix)) continue;
     const home = state.get<string>(name);
-    if (home && joined[home]) void state.update(name, joined[home]);
+    const into = home && joined[home];
+    // What could not move is still there the next time.
+    if (into) void writeDown(state, name, () => into).catch(() => undefined);
   }
 }

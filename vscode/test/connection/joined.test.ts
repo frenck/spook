@@ -15,7 +15,7 @@ import {
 import {
   forgetJoined,
   joinedHomes,
-  moveWorkspaceLinks,
+  moveLinks,
   rememberJoined,
 } from "../../src/connection/joined.ts";
 
@@ -55,7 +55,7 @@ test("a workspace finds its home under the new key, and keeps the rest", () => {
     ["spook.configurationHome:file:///two", third],
     ["spook.other", first],
   ]);
-  moveWorkspaceLinks(state, { [first]: second });
+  moveLinks(state, { [first]: second });
   assert.deepEqual(Object.fromEntries(state.values), {
     "spook.connectedHome": second,
     "spook.configurationHome:file:///one": second,
