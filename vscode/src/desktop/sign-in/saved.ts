@@ -86,7 +86,7 @@ export class SavedSignIn {
     const several = all.length > 1;
     // Those that need a question come last, so the person is not asked about
     // plain HTTP while HTTPS works.
-    const left = all.filter((address) => address !== except);
+    const left = all.filter((address) => !except?.includes(address));
     const order = [
       left.filter((address) => byItself(saved, address)),
       left.filter((address) => !byItself(saved, address)),
@@ -164,6 +164,7 @@ export class SavedSignIn {
     home: string,
     signal: AbortSignal,
     at?: Address,
+    except: readonly Address[] = [],
   ): Promise<Access | undefined> {
     const saved = await this.homes.get(home);
     if (!saved) return;
@@ -171,7 +172,11 @@ export class SavedSignIn {
     const several = all.length > 1;
     if (!all.length) throw noAddress(home);
     if (at && !all.includes(at)) return;
-    const mine = at ? [at] : all.filter((address) => byItself(saved, address));
+    const mine = at
+      ? [at]
+      : all.filter(
+          (address) => byItself(saved, address) && !except.includes(address),
+        );
     if (!mine.length)
       throw new HomeProblem(
         "by_hand",
@@ -214,7 +219,7 @@ export class SavedSignIn {
     }
     if (signal.aborted) return;
     // Another window changed the home since the list of addresses was made.
-    if (stale) return this.renew(home, signal, at);
+    if (stale) return this.renew(home, signal, at, except);
     throw failure ?? unreachable;
   }
 

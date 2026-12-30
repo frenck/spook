@@ -4870,7 +4870,7 @@
   "This home has no Spook panel to open.": "此家庭没有可打开的 Spook 面板。",
   "This home has {0} pinned items. Use Unpin in Home to make room.": "此家庭有 {0} 个固定项目。请使用“在家庭中取消固定”腾出空间。",
   "This home is not saved on this device any more. Connect to it by its address.": "此家庭已不再保存在此设备上。请通过地址连接。",
-  "This home only accepts VS Code from its own network. Connect from there, or ask an administrator to change that in Spook’s panel in Home Assistant, under Settings.": "此家庭只接受来自其自身网络的 VS Code。请从该网络连接，或请管理员在 Home Assistant 中 Spook 面板的“设置”下更改。",
+  "This home only accepts VS Code from its own network, or over Tailscale when that is allowed. Connect with its local address, or ask an administrator to change that in Spook’s panel in Home Assistant, under Settings.": "此家庭只接受来自其自身网络的 VS Code，在允许时也接受通过 Tailscale 的连接。请使用其本地地址连接，或请管理员在 Home Assistant 中 Spook 面板的“设置”下更改。",
   "This home requires Studio Code Server.": "此家庭需要 Studio Code Server。",
   "This home returned an empty catalog.": "此家庭的目录为空。",
   "This home returned no icons.": "此家庭未返回任何图标。",

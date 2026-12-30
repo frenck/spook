@@ -14,8 +14,8 @@ export type SignInAttempt = {
   refused?: boolean;
   // Another home lives here now, so the person signs in to that one.
   another?: Address;
-  // The address that is on its way out, also when this goes on elsewhere.
-  except?: Address;
+  // The addresses that do not count, also when this goes on elsewhere.
+  except?: readonly Address[];
 };
 
 // One attempt lives as long as the signal that can stop it.

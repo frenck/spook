@@ -271,11 +271,14 @@ class ChoiceSetting:
 #: name, and they are what is on disk.
 #:
 #: Where VS Code may connect to this home from, with Spook's extension:
-#: `anywhere`, only from the home's own network (`home_network`), or
-#: `nowhere`. Studio Code Server and the terminal of VS Code in the home
-#: connect from the home's own network. See `ectoplasms/spook/editor/access.py`.
+#: `anywhere`, from the home's own network and its Tailscale
+#: (`home_network_tailscale`), only from the home's own network
+#: (`home_network`), or `nowhere`. Studio Code Server and the terminal of VS
+#: Code in the home connect from the home's own network. See
+#: `ectoplasms/spook/editor/access.py`.
 VSCODE_ACCESS: Final = "vscode_access"
 VSCODE_ANYWHERE: Final = "anywhere"
+VSCODE_HOME_NETWORK_TAILSCALE: Final = "home_network_tailscale"
 VSCODE_HOME_NETWORK: Final = "home_network"
 VSCODE_NOWHERE: Final = "nowhere"
 
@@ -283,11 +286,15 @@ VSCODE_NOWHERE: Final = "nowhere"
 #: one here is all it takes to store it, read it back, change it over the
 #: websocket and send it along.
 CHOICE_SETTINGS: Final[Mapping[str, ChoiceSetting]] = {
-    # Anywhere: what VS Code could do before there was a choice, so an
-    # update changes nothing for who uses it.
+    # The home network: who wants to connect from elsewhere opens that up.
     VSCODE_ACCESS: ChoiceSetting(
-        default=VSCODE_ANYWHERE,
-        choices=(VSCODE_ANYWHERE, VSCODE_HOME_NETWORK, VSCODE_NOWHERE),
+        default=VSCODE_HOME_NETWORK,
+        choices=(
+            VSCODE_ANYWHERE,
+            VSCODE_HOME_NETWORK_TAILSCALE,
+            VSCODE_HOME_NETWORK,
+            VSCODE_NOWHERE,
+        ),
     ),
 }
 

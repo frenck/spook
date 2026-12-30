@@ -277,7 +277,7 @@ test("removing the address in use goes on through another one, or leaves it", as
     reaches: outside,
     saved: { allowsHTTP: [local] },
   });
-  assert.deepEqual(moved.asked, [{ home: local, except: local }]);
+  assert.deepEqual(moved.asked, [{ home: local, except: [local] }]);
   assert.deepEqual(moved.saved.addresses, [outside]);
   assert.equal(moved.saved.allowsHTTP, undefined);
 

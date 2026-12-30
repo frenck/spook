@@ -266,8 +266,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "ce175225440d9f9b",
-      "source": "baa875c0afba18c1",
+      "hash": "1b4b6802095f266c",
+      "source": "b66b23a6a4342afe",
       "glossary": {
         "Batteries": "电池",
         "Settings": "设置",
@@ -303,8 +303,8 @@
         "tools": "工具",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "what-i-skip",

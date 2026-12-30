@@ -5,54 +5,64 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "81717fae20a8db2e",
-      "source": "57556b191f33918a",
+      "hash": "ddfa5da77bc46c26",
+      "source": "052f5d0d7dc48cab",
       "glossary": {},
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "intro",
-      "hash": "4df38eb9e7b684d2",
-      "source": "127604acd82ad9de",
+      "hash": "417016e35cc073c6",
+      "source": "5db70a812a2e1edb",
       "glossary": {
         "Settings": "Paramètres"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "the-choices",
-      "hash": "76bd15bf5da4cc1a",
-      "source": "106421201385064e",
+      "hash": "cfa8c6ec5c93b0f0",
+      "source": "a9844690ec5d640c",
       "glossary": {
         "Settings": "Paramètres",
         "AI agent": "agent IA",
+        "device": "appareil",
         "logs": "journaux",
         "tools": "outils"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "what-counts-as-your-home-network",
-      "hash": "d3c33eea14fb88e2",
-      "source": "ed3d0597966a0df9",
+      "hash": "3e55f71e0b7364a1",
+      "source": "0ad61cc25274cd32",
+      "glossary": {
+        "user": "utilisateur"
+      },
+      "model": "manual",
+      "date": "2026-12-30"
+    },
+    {
+      "id": "tailscale-and-other-vpns",
+      "hash": "468b0f6fda5208ff",
+      "source": "f5d80def3f17f767",
       "glossary": {
         "device": "appareil",
-        "user": "utilisateur",
-        "list": "liste"
+        "user": "utilisateur"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "behind-a-reverse-proxy",
-      "hash": "416ba0cd0bdaf1f3",
-      "source": "22c43a3eb1c39787",
+      "hash": "c356fd27c6638103",
+      "source": "30314150c8e6ad7c",
       "glossary": {},
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "what-it-does-not-do",

@@ -41,10 +41,11 @@
     },
     {
       "id": "connecting-to-your-home",
-      "hash": "7d80de3cbd2b46bb",
-      "source": "52761e80e5ffb1b7",
+      "hash": "835e4c6f31d23dc5",
+      "source": "b03872901875d0e5",
       "glossary": {
         "Home Assistant": "Home Assistant",
+        "Settings": "設定",
         "automation": "オートメーション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
@@ -56,7 +57,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-27"
+      "date": "2026-12-30"
     },
     {
       "id": "next-time",
@@ -73,11 +74,11 @@
     },
     {
       "id": "one-home-more-than-one-address",
-      "hash": "74a82aa9d99397e4",
-      "source": "5b23046041efcc9f",
+      "hash": "2bed8a57cc7ac567",
+      "source": "cea0139b87f2f0b4",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-26"
+      "date": "2026-12-30"
     },
     {
       "id": "in-studio-code-server",
@@ -97,11 +98,11 @@
     },
     {
       "id": "in-your-browser",
-      "hash": "71cea24b3271cd2d",
-      "source": "58ec04a133b0de48",
+      "hash": "fe74366e748eba5d",
+      "source": "2ae5e0537d1d0c8d",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-25"
+      "date": "2026-12-30"
     },
     {
       "id": "opening-it-from-home-assistant",

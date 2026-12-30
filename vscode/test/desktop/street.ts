@@ -31,6 +31,10 @@ export function house({
     tokens: new Set<string>(),
     // Where it says that it can be reached.
     says: [] as string[],
+    // Where it takes no VS Code, as that is not its own network.
+    refusesAt: [] as string[],
+    // Where a sign-in still works, and the WebSocket does not.
+    hangsUpAt: [] as string[],
     restart() {
       this.starts.push(this.start);
       this.start = (++count).toString(16).padStart(32, "0");
@@ -194,6 +198,15 @@ export function line(homes: Record<string, Neighbour>, url: string) {
           success: false,
           error: { code: "unknown_command" },
         });
+      if (
+        type === "spook/editor/compatibility" &&
+        found.refusesAt.includes(address!)
+      )
+        return say({
+          type: "result",
+          success: false,
+          error: { code: "vscode_access_home_network" },
+        });
       const results: Record<string, object> = {
         "spook/editor/compatibility": {
           ...contract,
@@ -217,7 +230,7 @@ export function line(homes: Record<string, Neighbour>, url: string) {
     },
   };
   setImmediate(() =>
-    found && found !== impostor
+    found && found !== impostor && !found.hangsUpAt.includes(address!)
       ? socket.onmessage?.({ data: JSON.stringify({ type: "auth_required" }) })
       : socket.onclose?.(),
   );

@@ -5,52 +5,63 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "81717fae20a8db2e",
-      "source": "57556b191f33918a",
+      "hash": "ddfa5da77bc46c26",
+      "source": "052f5d0d7dc48cab",
       "glossary": {},
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "intro",
-      "hash": "1593cca33c811c24",
-      "source": "127604acd82ad9de",
+      "hash": "f447580c66a2553c",
+      "source": "5db70a812a2e1edb",
       "glossary": {
         "Settings": "Einstellungen"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "the-choices",
-      "hash": "b0e08b37ad43eb82",
-      "source": "106421201385064e",
+      "hash": "6206563ad3338fa4",
+      "source": "a9844690ec5d640c",
       "glossary": {
         "Settings": "Einstellungen",
         "AI agent": "KI-Agent",
+        "device": "Gerät",
         "logs": "Protokolle"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "what-counts-as-your-home-network",
-      "hash": "6a8a37ed91c47add",
-      "source": "ed3d0597966a0df9",
+      "hash": "f045d030e3aac8fa",
+      "source": "0ad61cc25274cd32",
+      "glossary": {
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-30"
+    },
+    {
+      "id": "tailscale-and-other-vpns",
+      "hash": "23fff42b53633fa3",
+      "source": "f5d80def3f17f767",
       "glossary": {
         "device": "Gerät",
         "user": "Benutzer"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "behind-a-reverse-proxy",
-      "hash": "416ba0cd0bdaf1f3",
-      "source": "22c43a3eb1c39787",
+      "hash": "c356fd27c6638103",
+      "source": "30314150c8e6ad7c",
       "glossary": {},
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "what-it-does-not-do",

@@ -23,14 +23,14 @@
     },
     {
       "id": "connecting",
-      "hash": "528719b090f6b09d",
-      "source": "d995bbf763237ee3",
+      "hash": "c65cebbbe0ee9c1d",
+      "source": "628340788b9eb51c",
       "glossary": {
         "Settings": "Instellingen",
         "restart": "herstarten"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "in-a-browser",

@@ -22,7 +22,7 @@ from ....writing.managed_editor import (
     InvalidDraftError,
     NotEditableError,
 )
-from .access import from_home_network, refusal
+from .access import Origin, origin_of, refusal
 from .capabilities import capabilities
 
 if TYPE_CHECKING:
@@ -40,9 +40,9 @@ class _Session:
     """Home Assistant removes connection subscriptions on disconnect or revocation."""
 
     commands: object
-    # Whether the editor connected from the home's own network. Known only
-    # while the handshake runs, so it is kept.
-    home_network: bool = False
+    # Where the editor connected from. Known only while the handshake runs, so
+    # it is kept.
+    origin: Origin = Origin.ELSEWHERE
     debug_stops: set[Callable[[], None]] = field(default_factory=set)
     # A log can be large. An editor reads one at a time.
     log_turn: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -94,12 +94,12 @@ def negotiate(
         return []
 
     commands = hass.data[DATA_WEBSOCKET_COMMANDS]
-    session = _Session(commands, home_network=from_home_network(connection))
+    session = _Session(commands, origin=origin_of(hass, connection))
 
     @callback
     def _async_follow_access() -> None:
         """End the session the moment where VS Code may connect from leaves it out."""
-        if refusal(hass, home_network=session.home_network) is None:
+        if refusal(hass, session.origin) is None:
             return
 
         if connection.subscriptions.get(_SESSION) is session:
@@ -126,7 +126,7 @@ def current_session(
         isinstance(session, _Session)
         and session.commands is hass.data.get(DATA_WEBSOCKET_COMMANDS)
         # Also before the connection closed: a write that waited never lands.
-        and refusal(hass, home_network=session.home_network) is None
+        and refusal(hass, session.origin) is None
     ):
         return session
     return None

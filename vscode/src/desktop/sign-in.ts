@@ -87,8 +87,7 @@ export function savedSignIn(deps: Deps) {
   return {
     place: (requested: Home) => placeOf(requested, homes, joined),
     signIn,
-    renew: (home: string, signal: AbortSignal, at?: Address) =>
-      saved.renew(home, signal, at),
+    renew: (...how: Parameters<SavedSignIn["renew"]>) => saved.renew(...how),
     recognise: (remote: Remote, how: Recognising) =>
       recognition.recognise(remote, how),
     twin: (remote: Remote, answer: Answer, signal: AbortSignal) =>

@@ -11,17 +11,26 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from dataclasses import dataclass, field
-from ipaddress import IPv4Network, ip_address
+from ipaddress import ip_address
 from typing import TYPE_CHECKING, Final
 from uuid import uuid4
 
-from homeassistant.components.network import async_get_loaded_adapters
+from yarl import URL
+
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
+from ....base.settings import (
+    VSCODE_ACCESS,
+    VSCODE_ANYWHERE,
+    VSCODE_HOME_NETWORK,
+    VSCODE_HOME_NETWORK_TAILSCALE,
+    async_get_settings,
+)
 from ....const import LOGGER
+from .tailscale import is_tailscale, own_tailscale_addresses
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -31,9 +40,6 @@ STORAGE_VERSION: Final = 1
 
 # An editor that stayed away for more starts than this asks once too often.
 KEPT_STARTS: Final = 100
-
-# Tailscale gives every machine an address out of these.
-TAILSCALE_ADDRESSES: Final = IPv4Network("100.64.0.0/10")
 
 
 @dataclass(slots=True)
@@ -87,37 +93,43 @@ async def async_starts(hass: HomeAssistant) -> _Starts:
 def _tailscale_addresses(hass: HomeAssistant) -> list[str]:
     """Return where this home is in Tailscale, when it runs on this machine.
 
-    Home Assistant turns on only the network adapter it uses itself, so this
-    looks at the others as well. A certificate is never for such an address.
+    A certificate is never for such an address.
     """
     api = hass.config.api
     if api is None or api.use_ssl:
         return []
 
-    return [
-        f"http://{ipv4['address']}:{api.port}"
-        for adapter in async_get_loaded_adapters(hass)
-        for ipv4 in adapter["ipv4"]
-        if ip_address(ipv4["address"]) in TAILSCALE_ADDRESSES
-    ]
+    return [f"http://{address}:{api.port}" for address in own_tailscale_addresses(hass)]
+
+
+def _goes_through_tailscale(url: str) -> bool:
+    """Return whether this is an address or a name of Tailscale."""
+    host = URL(url).host or ""
+    try:
+        return is_tailscale(ip_address(host))
+    except ValueError:
+        return host.endswith(".ts.net")
 
 
 def own_addresses(hass: HomeAssistant) -> list[str]:
     """Return the addresses this home knows for itself.
 
-    The nearest first, then the ones that work from elsewhere.
+    The nearest first, then the ones that work from elsewhere. Only where the
+    home takes VS Code from: an editor offers these to the person.
     """
+    access = async_get_settings(hass).choice(VSCODE_ACCESS)
+    options = [{"allow_external": False, "allow_cloud": False}]
+    if access == VSCODE_ANYWHERE:
+        options.append({"allow_internal": False, "allow_cloud": False})
+
     addresses = []
-    for options in (
-        {"allow_external": False, "allow_cloud": False},
-        {"allow_internal": False, "allow_cloud": False},
-    ):
+    for allowed in options:
         try:
-            addresses.append(get_url(hass, **options))
+            addresses.append(get_url(hass, **allowed))
         except NoURLAvailableError:
             continue
 
-    if "cloud" in hass.config.components:
+    if access == VSCODE_ANYWHERE and "cloud" in hass.config.components:
         # Its library is only there once the cloud is.
         # pylint: disable-next=import-outside-toplevel
         from homeassistant.components.cloud import (  # noqa: PLC0415
@@ -128,7 +140,12 @@ def own_addresses(hass: HomeAssistant) -> list[str]:
         with suppress(CloudNotAvailable):
             addresses.append(async_remote_ui_url(hass))
 
-    addresses.extend(_tailscale_addresses(hass))
+    if access in (VSCODE_ANYWHERE, VSCODE_HOME_NETWORK_TAILSCALE):
+        addresses.extend(_tailscale_addresses(hass))
+
+    # Somebody can have one of Tailscale as the local address of the home.
+    if access == VSCODE_HOME_NETWORK:
+        addresses = [url for url in addresses if not _goes_through_tailscale(url)]
 
     return list(dict.fromkeys(addresses))
 

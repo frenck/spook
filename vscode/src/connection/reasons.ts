@@ -56,6 +56,12 @@ export const asksSignIn = means("asksSignIn");
 export const saysGoodbye = means("goodbye");
 export const endsSignIn = means("endsSignIn");
 
+// The home takes VS Code from its own network, and this address goes around
+// that. At home, the local address still works.
+export function wantsAnotherAddress(reason: unknown) {
+  return reason === "vscode_access_home_network";
+}
+
 // While connecting, that can also be another home that has the address now. An
 // open connection is always with the home itself.
 export function mayBeAnotherHome(reason: unknown) {

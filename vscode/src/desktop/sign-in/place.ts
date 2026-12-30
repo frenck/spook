@@ -40,7 +40,9 @@ export async function placeOf(
       ...(only && { only }),
       ...(except && {
         except,
-        addresses: known.addresses?.filter((address) => address !== except),
+        addresses: known.addresses?.filter(
+          (address) => !except.includes(address),
+        ),
       }),
     };
 

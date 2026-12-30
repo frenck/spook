@@ -272,8 +272,8 @@
     },
     {
       "id": "my-settings",
-      "hash": "bf8e726dd2d1a20a",
-      "source": "baa875c0afba18c1",
+      "hash": "0bc9389a7a5cdd39",
+      "source": "b66b23a6a4342afe",
       "glossary": {
         "Batteries": "Baterías",
         "Settings": "Ajustes",
@@ -310,8 +310,8 @@
         "tools": "herramientas",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-29"
+      "model": "manual",
+      "date": "2026-12-30"
     },
     {
       "id": "what-i-skip",

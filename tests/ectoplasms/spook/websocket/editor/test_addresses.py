@@ -14,6 +14,7 @@ from homeassistant.components.network.network import async_get_loaded_network
 from homeassistant.core_config import async_process_ha_core_config
 from homeassistant.helpers import instance_id
 
+from custom_components.spook.base.settings import VSCODE_ACCESS, async_get_settings
 from custom_components.spook.ectoplasms.spook.editor.addresses import (
     DATA_STARTS,
     KEPT_STARTS,
@@ -142,6 +143,7 @@ async def test_where_the_home_is(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator
 ) -> None:
     """The local address, then the external one, then the one of the cloud."""
+    async_get_settings(hass).async_set(choices={VSCODE_ACCESS: "anywhere"})
     await async_process_ha_core_config(
         hass,
         {
@@ -166,23 +168,32 @@ async def test_where_the_home_is(
         cloud.async_remote_ui_url.side_effect = cloud.CloudNotAvailable
         assert (await _ask(hass, hass_ws_client))["addresses"] == known
 
+        # A home that takes VS Code from its own network only names no other.
+        for access in ("home_network_tailscale", "home_network"):
+            async_get_settings(hass).async_set(choices={VSCODE_ACCESS: access})
+            cloud.async_remote_ui_url.side_effect = None
+            assert (await _ask(hass, hass_ws_client))["addresses"] == known[:1]
+
 
 @pytest.mark.parametrize(
-    ("address", "use_ssl", "known"),
+    ("name", "address", "use_ssl", "known"),
     [
-        ("100.64.0.1", False, ["http://100.64.0.1:8123"]),
-        ("100.127.255.254", False, ["http://100.127.255.254:8123"]),
+        ("tailscale0", "100.64.0.1", False, ["http://100.64.0.1:8123"]),
+        ("tailscale0", "100.127.255.254", False, ["http://100.127.255.254:8123"]),
         # The certificate of Home Assistant is for another address.
-        ("100.64.0.1", True, []),
+        ("tailscale0", "100.64.0.1", True, []),
+        # Of an internet provider.
+        ("eth0", "100.64.0.1", False, []),
         # These are on the internet.
-        ("100.63.255.255", False, []),
-        ("100.128.0.1", False, []),
-        ("192.168.1.10", False, []),
+        ("tailscale0", "100.63.255.255", False, []),
+        ("tailscale0", "100.128.0.1", False, []),
+        ("tailscale0", "192.168.1.10", False, []),
     ],
 )
-async def test_address_in_tailscale(
+async def test_address_in_tailscale(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
+    name: str,
     address: str,
     use_ssl: bool,  # noqa: FBT001
     known: list[str],
@@ -192,13 +203,40 @@ async def test_address_in_tailscale(
     await ask(client, CHECK)
     hass.config.api = Mock(local_ip="127.0.0.1", port=8123, use_ssl=use_ssl)
     adapter = {
-        "name": "tailscale0",
+        "name": name,
         "enabled": False,
         "ipv4": [{"address": address, "network_prefix": 32}],
         "ipv6": [],
     }
     with patch.object(async_get_loaded_network(hass), "adapters", [adapter]):
-        assert (await ask(client, ADDRESSES))["result"]["addresses"] == known
+        for access in ("anywhere", "home_network_tailscale"):
+            async_get_settings(hass).async_set(choices={VSCODE_ACCESS: access})
+            assert (await ask(client, ADDRESSES))["result"]["addresses"] == known
+
+        async_get_settings(hass).async_set(choices={VSCODE_ACCESS: "home_network"})
+        assert (await ask(client, ADDRESSES))["result"]["addresses"] == []
+
+
+@pytest.mark.parametrize(
+    "local",
+    [
+        "http://100.64.0.1:8123",
+        "http://[fd7a:115c:a1e0::1]:8123",
+        "https://home.tail1234.ts.net",
+    ],
+)
+async def test_local_address_in_tailscale(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, local: str
+) -> None:
+    """Not named by a home that does not take VS Code from there."""
+    await async_process_ha_core_config(hass, {"internal_url": local})
+    for access, known in (
+        ("anywhere", [local]),
+        ("home_network_tailscale", [local]),
+        ("home_network", []),
+    ):
+        async_get_settings(hass).async_set(choices={VSCODE_ACCESS: access})
+        assert (await _ask(hass, hass_ws_client))["addresses"] == known
 
 
 async def test_removing_spook(

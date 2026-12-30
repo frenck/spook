@@ -923,28 +923,28 @@ async def test_where_vscode_connects_from_is_written_down(
     freezer: FrozenDateTimeFactory,
     hass_storage: dict[str, Any],
 ) -> None:
-    """Test anywhere is the default and never on disk, another pick is read back."""
+    """Test the home network is the default and never on disk, another pick is read back."""
     await async_setup_settings(hass)
     settings = async_get_settings(hass)
-    assert settings.choice(VSCODE_ACCESS) == "anywhere"
+    assert settings.choice(VSCODE_ACCESS) == "home_network"
 
     heard: list[None] = []
     listen(hass, SIGNAL_SETTINGS_CHANGED, lambda: heard.append(None))
-    settings.async_set(choices={VSCODE_ACCESS: "home_network"})
-    settings.async_set(choices={VSCODE_ACCESS: "home_network"})
+    settings.async_set(choices={VSCODE_ACCESS: "anywhere"})
+    settings.async_set(choices={VSCODE_ACCESS: "anywhere"})
     assert len(heard) == 1
 
     await _write_it_down(hass, freezer)
     assert hass_storage[STORAGE_KEY]["data"] == {
         "rules": {},
-        "vscode_access": "home_network",
+        "vscode_access": "anywhere",
     }
 
     hass.data.pop(DATA_SETTINGS)
     await async_setup_settings(hass)
-    assert async_get_settings(hass).choice(VSCODE_ACCESS) == "home_network"
+    assert async_get_settings(hass).choice(VSCODE_ACCESS) == "anywhere"
 
-    async_get_settings(hass).async_set(choices={VSCODE_ACCESS: "anywhere"})
+    async_get_settings(hass).async_set(choices={VSCODE_ACCESS: "home_network"})
     await _write_it_down(hass, freezer)
     assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
 
@@ -955,7 +955,7 @@ async def test_where_vscode_connects_from_on_disk_that_makes_no_sense(
     hass_storage: dict[str, Any],
     stored: Any,
 ) -> None:
-    """Test what is no choice on disk reads as anywhere, like before the setting."""
+    """Test what is no choice on disk reads as the home network, the default."""
     hass_storage[STORAGE_KEY] = {
         "version": 1,
         "key": STORAGE_KEY,
@@ -964,7 +964,7 @@ async def test_where_vscode_connects_from_on_disk_that_makes_no_sense(
 
     await async_setup_settings(hass)
 
-    assert async_get_settings(hass).choice(VSCODE_ACCESS) == "anywhere"
+    assert async_get_settings(hass).choice(VSCODE_ACCESS) == "home_network"
 
 
 @pytest.mark.parametrize("access", ["home", "", None, True])
@@ -979,7 +979,7 @@ async def test_where_vscode_connects_from_that_is_no_choice_changes_nothing(
             numbers={LOW_BATTERY_LEVEL: 30}, choices={VSCODE_ACCESS: access}
         )
 
-    assert settings.choice(VSCODE_ACCESS) == "anywhere"
+    assert settings.choice(VSCODE_ACCESS) == "home_network"
     assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
 
 

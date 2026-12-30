@@ -260,13 +260,14 @@ async def test_a_number_and_a_text_are_one_change(
 async def test_an_administrator_picks_where_vscode_connects_from(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
 ) -> None:
-    """Test VS Code connects from anywhere until somebody picks another."""
+    """Test VS Code connects from the home network until somebody picks another."""
     await set_up_spook()
     client = await hass_ws_client(hass)
     msg_id = await subscribe_to_events(client, SUBSCRIBE)
-    assert (await next_event(client, msg_id))["settings"][VSCODE_ACCESS] == "anywhere"
+    settings = (await next_event(client, msg_id))["settings"]
+    assert settings[VSCODE_ACCESS] == "home_network"
 
-    for access in ("home_network", "nowhere", "anywhere"):
+    for access in ("anywhere", "home_network_tailscale", "nowhere", "home_network"):
         await client.send_json_auto_id({"type": UPDATE, VSCODE_ACCESS: access})
 
         assert (await client.receive_json())["event"] == _settings(vscode_access=access)
@@ -292,7 +293,7 @@ async def test_a_place_vscode_connects_from_that_is_no_choice_is_refused(
 
     assert not response["success"]
     assert response["error"]["code"] == websocket_api.ERR_INVALID_FORMAT
-    assert async_get_settings(hass).choice(VSCODE_ACCESS) == "anywhere"
+    assert async_get_settings(hass).choice(VSCODE_ACCESS) == "home_network"
 
 
 @pytest.mark.parametrize("switch", [0, 1, "off", "false", None])
