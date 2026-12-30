@@ -4,6 +4,7 @@ import { setImmediate } from "node:timers/promises";
 
 import type { ExtensionContext, Uri, WorkspaceFolder } from "vscode";
 
+import { fakeMemento } from "../../storage.ts";
 import { linkOffer, window, workspace } from "./configuration-host.ts";
 import { workspaceFolder } from "./files.ts";
 
@@ -13,13 +14,9 @@ function host(...roots: WorkspaceFolder[]) {
   const choices: string[][] = [];
   const opened: string[] = [];
   const linked = new Set<string>();
-  const state = new Map<string, boolean>();
   const context = {
-    globalState: { get: () => undefined },
-    workspaceState: {
-      get: (key: string) => state.get(key),
-      update: (key: string, value: boolean) => state.set(key, value),
-    },
+    globalState: fakeMemento(),
+    workspaceState: fakeMemento(),
   } as unknown as ExtensionContext;
   let answer!: (value?: string) => void;
   workspace.isTrusted = true;
@@ -54,6 +51,7 @@ function host(...roots: WorkspaceFolder[]) {
     return offer;
   };
   return {
+    context,
     stats,
     prompts,
     choices,
@@ -281,6 +279,34 @@ test("Keep Offline persists for that folder and never links it", async () => {
   assert.equal(h.prompts.length, 1);
   assert.deepEqual(h.opened, []);
   second.dispose();
+});
+
+for (const [kept, other] of [
+  ["globalState", "workspaceState"],
+  // From before it counted in every workspace.
+  ["workspaceState", "globalState"],
+] as const)
+  test(`Keep Offline counts when only the ${kept} has it`, async () => {
+    const home = workspaceFolder("home");
+    const h = host(home);
+    const key = "spook.configurationOffline:" + home.uri.toString();
+    await h.context[kept].update(key, true);
+    const offer = h.start();
+    await setImmediate();
+    assert.deepEqual(h.prompts, []);
+    assert.deepEqual(h.context[other].keys(), []);
+    offer.dispose();
+  });
+
+test("Keep Offline is kept for every workspace", async () => {
+  const h = host(workspaceFolder("home"));
+  const offer = h.start();
+  await setImmediate();
+  h.choose("Keep Offline");
+  await setImmediate();
+  assert.equal(h.context.globalState.keys().length, 1);
+  assert.deepEqual(h.context.workspaceState.keys(), []);
+  offer.dispose();
 });
 
 for (const text of [

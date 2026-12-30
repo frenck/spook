@@ -6,12 +6,13 @@ import {
   type WorkspaceFolder,
 } from "vscode";
 
+import { keepLink, linkedHome } from "../../connection/folder-link.ts";
 import { studioHome } from "../../connection/home.ts";
 import { homeName } from "../../connection/home-name.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { Unready } from "../../connection/status-bar.ts";
 import { t } from "../../i18n.ts";
-import { isStudioFolder, studioPath } from "../operations/home-folder.ts";
+import { isStudioFolder, ownFolder } from "../operations/home-folder.ts";
 import {
   configurationHome,
   configurationScheme,
@@ -33,9 +34,6 @@ export type LinkHost = {
   changed: () => void;
 };
 
-// VS Code hands out the folder of the app the way it was opened, so also with a
-// slash at the end. What is kept about it counts for both.
-const ownFolder = ["file://" + studioPath, "file://" + studioPath + "/"];
 // A no to its home is kept under the first of these, and the second one can be
 // from before that.
 const ownKeys = ownFolder.map(offlineKey);
@@ -90,18 +88,9 @@ export class FolderLinks {
     );
   }
 
-  // Where the link of a folder is kept, the way it is opened now first.
-  private linkKeys(folder: WorkspaceFolder) {
-    const uri = folder.uri.toString();
-    const uris = new Set([uri, ...(this.isOwn(folder) ? ownFolder : [])]);
-    return [...uris].map((uri) => "spook.configurationHome:" + uri);
-  }
-
   // The home that a person linked this folder to.
   private chosen(folder: WorkspaceFolder) {
-    return this.linkKeys(folder)
-      .map((key) => this.context.workspaceState.get<string>(key))
-      .find(Boolean);
+    return linkedHome(this.context.globalState, folder, this.host.inStudio);
   }
 
   private isOwn(folder: WorkspaceFolder) {
@@ -276,10 +265,8 @@ export class FolderLinks {
   }
 
   private async save(folder: WorkspaceFolder, home: string | undefined) {
-    const { workspaceState } = this.context;
-    const [key, ...others] = this.linkKeys(folder);
-    await workspaceState.update(key, home);
-    for (const other of others) await workspaceState.update(other, undefined);
+    const { globalState } = this.context;
+    await keepLink(globalState, folder, this.host.inStudio, home);
     this.host.changed();
   }
 }

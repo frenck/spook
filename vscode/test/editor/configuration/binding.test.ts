@@ -166,9 +166,35 @@ test("link a selected remote folder without an active file and choose another ho
   assert.deepEqual(h.errors, []);
   assert.equal(prompts[0], "Link cabin to House?");
   assert.equal(prompts[1], "Link cabin to Cabin?");
-  assert.equal(h.state.get(key(second)), cabin.home);
-  assert.equal(h.state.has(key(first)), false);
+  assert.equal(h.global.get(key(second)), cabin.home);
+  assert.equal(h.global.has(key(first)), false);
   assert.equal(h.binding.matches(h.source(second)), true);
+});
+
+// On a network share, a folder can get another date. To VS Code that is another
+// workspace, with nothing in it.
+test("a linked folder stays linked in another workspace, until it is unlinked", async () => {
+  function open(global = new Map<string, unknown>()) {
+    const h = host();
+    for (const [key, value] of global) h.global.set(key, value);
+    window.activeTextEditor = { document: first };
+    window.showInformationMessage = async (
+      _message: string,
+      _options: unknown,
+      answer: unknown,
+    ) => answer;
+    return h;
+  }
+
+  const linking = open();
+  await linking.run("spook.linkConfiguration");
+  assert.equal(linking.state.size, 0);
+
+  const next = open(linking.global);
+  assert.ok(next.binding.linked(first));
+  await next.run("spook.unlinkConfiguration");
+  assert.equal(open(next.global).binding.linked(first), false);
+  assert.deepEqual([...linking.errors, ...next.errors], []);
 });
 
 test("linking tells what is sent, when, and which settings turn it off", async () => {
@@ -196,7 +222,7 @@ test("linking tells what is sent, when, and which settings turn it off", async (
     assert.ok(detail.includes(setting));
     assert.ok(![false, "off"].includes(settings[setting].default), setting);
   }
-  assert.equal(h.state.size, 0);
+  assert.equal(h.state.size + h.global.size, 0);
 });
 
 test("Studio folder links show the app name and retain the exact internal home", async () => {
@@ -205,7 +231,7 @@ test("Studio folder links show the app name and retain the exact internal home",
     home: studioHome,
     name: undefined,
   });
-  h.state.set(key(second), cabin.home);
+  h.global.set(key(second), cabin.home);
   window.activeTextEditor = { document: first };
   const prompts: string[] = [];
   window.showInformationMessage = async (
@@ -217,7 +243,7 @@ test("Studio folder links show the app name and retain the exact internal home",
     return prompts.length === 1 ? link : undefined;
   };
   await h.run("spook.linkConfiguration");
-  assert.equal(h.state.get(key(first)), studioHome);
+  assert.equal(h.global.get(key(first)), studioHome);
   assert.ok(h.binding.matches(h.source(first)));
   await h.binding.refresh();
   assert.match(h.status.detail, /Suggestions from Studio Code Server/);
@@ -351,10 +377,10 @@ for (const [folder, other] of [
   [slash, own],
 ])
   test(`another home for ${folder.uri} is the one of ${other.uri} as well`, async () => {
-    // The same workspace, opened in one way or the other.
-    function open(folder: typeof own, state: Map<string, unknown>) {
+    // The same folder, opened in one way or the other.
+    function open(folder: typeof own, global: Map<string, unknown>) {
       const h = inApp(folder, cabin);
-      for (const [key, value] of state) h.state.set(key, value);
+      for (const [key, value] of global) h.global.set(key, value);
       window.showInformationMessage = async (
         _message: string,
         _options: unknown,
@@ -366,14 +392,16 @@ for (const [folder, other] of [
     // The link from before for the other way does not win from the new one.
     const linking = open(folder, new Map([[key(other), house.home]]));
     await linking.run("spook.linkConfiguration");
-    const h = open(other, linking.state);
+    const h = open(other, linking.global);
     assert.ok(h.binding.linked(other));
 
-    h.state.set(key(folder), cabin.home).set(key(other), cabin.home);
+    h.global.set(key(folder), cabin.home).set(key(other), cabin.home);
     await h.run("spook.unlinkConfiguration");
     assert.deepEqual([...linking.errors, ...h.errors], []);
-    for (const opened of [own, slash])
-      assert.equal(open(opened, h.state).binding.linked(opened), false);
+    for (const opened of [own, slash]) {
+      assert.ok(!h.global.get(key(opened)));
+      assert.equal(open(opened, h.global).binding.linked(opened), false);
+    }
   });
 
 for (const kept of ["state", "global"] as const)
@@ -414,13 +442,13 @@ test("Keep Offline from before counts for the own folder too", async () => {
   h.state.set(offline, true);
   assert.equal(h.binding.linked(own), false);
 
-  h.state.set(key(own), studioHome);
+  h.global.set(key(own), studioHome);
   assert.ok(h.binding.linked(own));
 });
 
 test("a home that a person chose for the own folder stays", () => {
   const h = inApp(own, cabin);
-  h.state.set(key(own), cabin.home);
+  h.global.set(key(own), cabin.home);
   assert.ok(h.binding.linked(own));
 });
 
@@ -451,7 +479,7 @@ test("a linked folder says what keeps Spook from running, and starts the steps",
 
 test("resuming a paused Studio link displays the app name and uses its stored identity", async () => {
   const h = host();
-  h.state.set(key(first), studioHome);
+  h.global.set(key(first), studioHome);
   window.activeTextEditor = { document: first };
   await h.binding.refresh();
   assert.match(h.status.detail, /Connect to Studio Code Server/);
@@ -465,8 +493,8 @@ test("resuming a paused Studio link displays the app name and uses its stored id
 
 test("a paused folder resumes its exact URL without changing sibling links", async () => {
   const h = host();
-  h.state.set(key(first), house.home);
-  h.state.set(key(second), cabin.home);
+  h.global.set(key(first), house.home);
+  h.global.set(key(second), cabin.home);
   window.activeTextEditor = { document: second };
   await h.binding.refresh();
   assert.equal(h.status.command.command, "spook.resumeConfiguration");
@@ -477,12 +505,12 @@ test("a paused folder resumes its exact URL without changing sibling links", asy
   assert.deepEqual(h.resumed, [cabin.home]);
   assert.equal(h.binding.matches(h.source(first)), false);
   assert.equal(h.binding.matches(h.source(second)), true);
-  assert.equal(h.state.get(key(first)), house.home);
+  assert.equal(h.global.get(key(first)), house.home);
 });
 
 test("an unlinked active folder does not hide a linked sibling", async () => {
   const h = host();
-  h.state.set(key(second), cabin.home);
+  h.global.set(key(second), cabin.home);
   window.activeTextEditor = { document: first };
   window.showInformationMessage = async () => "Connect";
   await h.run("spook.resumeConfiguration");
@@ -494,20 +522,20 @@ test("confirmation expires when trust or the folder link changes", async () => {
     for (const change of ["trust", "link"]) {
       const h = host();
       window.activeTextEditor = { document: second };
-      h.state.set(key(second), cabin.home);
+      h.global.set(key(second), cabin.home);
       window.showInformationMessage = async (
         _message: string,
         _options: unknown,
         confirm: string,
       ) => {
         if (change === "trust") workspace.isTrusted = false;
-        else h.state.set(key(second), "https://changed.example/");
+        else h.global.set(key(second), "https://changed.example/");
         return confirm;
       };
       await h.run("spook." + operation + "Configuration");
       assert.deepEqual(h.resumed, []);
       assert.equal(
-        h.state.get(key(second)),
+        h.global.get(key(second)),
         change === "trust" ? cabin.home : "https://changed.example/",
       );
       assert.match(h.errors[0], /changed/);
@@ -517,8 +545,8 @@ test("confirmation expires when trust or the folder link changes", async () => {
 
 test("resume finds a paused sibling while editing the connected folder", async () => {
   const h = host();
-  h.state.set(key(first), house.home);
-  h.state.set(key(second), cabin.home);
+  h.global.set(key(first), house.home);
+  h.global.set(key(second), cabin.home);
   window.activeTextEditor = { document: first };
   window.showInformationMessage = async () => "Connect";
   await h.run("spook.resumeConfiguration");
@@ -538,7 +566,7 @@ test("language status describes local checks independently of the connection", a
     await h.binding.refresh();
     assert.ok(h.status.detail.includes(scope));
     assert.match(h.status.detail, /Link this folder/);
-    h.state.set(key(first), cabin.home);
+    h.global.set(key(first), cabin.home);
     await h.binding.refresh();
     assert.ok(h.status.detail.includes(scope));
     assert.match(h.status.detail, /Connect to/);
@@ -548,7 +576,7 @@ test("language status describes local checks independently of the connection", a
 
 test("language status reports recognized flows and incomplete checks", async () => {
   const h = host("package", true);
-  h.state.set(key(first), house.home);
+  h.global.set(key(first), house.home);
   const doc = document(first);
   window.activeTextEditor = { document: doc };
   doc.getText = () => "automation:\n  - alias: Door\n    actions: []";
@@ -575,7 +603,7 @@ test("unclassified fragments do not promise structural checks", async () => {
 
 test("linked target status follows automatic checks and the home’s registry capability", async () => {
   const h = host("package");
-  h.state.set(key(first), house.home);
+  h.global.set(key(first), house.home);
   const doc = document(first);
   doc.getText = () => "script:\n  night:\n    sequence: []";
   window.activeTextEditor = { document: doc };
@@ -594,7 +622,7 @@ test("linked target status follows automatic checks and the home’s registry ca
 
 test("advertise linked dashboard target checks only on readable views", async () => {
   const h = host("dashboard");
-  h.state.set(key(first), house.home);
+  h.global.set(key(first), house.home);
   const doc = document(first);
   window.activeTextEditor = { document: doc };
   for (const [text, expected] of [
@@ -670,7 +698,7 @@ test("checks for flows are offered on linked flows and not on blueprints", async
     ["blueprints/automation/hall.yaml", blueprint, false],
   ] as const) {
     const h = host("automation", false, house, undefined, path);
-    h.state.set(key(first), house.home);
+    h.global.set(key(first), house.home);
     const contexts = new Map<string, unknown>();
     commands.executeCommand = async (
       _command: string,

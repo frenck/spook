@@ -12,15 +12,12 @@ import {
 
 import { manualAddress } from "./connection/address.ts";
 import { explaining, noAnswer } from "./connection/diagnosis.ts";
+import { shareLinks } from "./connection/folder-link.ts";
 import { homeURL, studioHome } from "./connection/home.ts";
 import { knowJoinedHomes } from "./connection/home-name.ts";
 import { HomeProblem } from "./connection/home-problem.ts";
 import type { ConnectionHost, GetPast } from "./connection/host.ts";
-import {
-  forgetJoined,
-  joinedHomes,
-  moveWorkspaceLinks,
-} from "./connection/joined.ts";
+import { forgetJoined, joinedHomes, moveLinks } from "./connection/joined.ts";
 import { asking } from "./connection/open-questions.ts";
 import { ownContract } from "./connection/opening.ts";
 import { connectHome, type SessionWatch } from "./connection/session.ts";
@@ -106,7 +103,9 @@ export function activate(context: ExtensionContext) {
   const homes = new Homes(context.secrets);
   const joined = () => joinedHomes(context.globalState);
   knowJoinedHomes(joined());
-  moveWorkspaceLinks(context.workspaceState, joined());
+  shareLinks(context);
+  for (const state of [context.workspaceState, context.globalState])
+    moveLinks(state, joined());
   context.subscriptions.push(followNames(context, homes));
 
   function watchSaved(home: string, refreshToken: string): SessionWatch {

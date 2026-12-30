@@ -5,6 +5,7 @@ import { setImmediate } from "node:timers/promises";
 import type { ExtensionContext, Uri } from "vscode";
 
 import { studioHome } from "../../src/connection/home.ts";
+import { linkPrefix } from "../../src/connection/joined.ts";
 import type { StudioConnection } from "../../src/connection/session.ts";
 import { connectSocket } from "../../src/connection/session.ts";
 import { editorAPI } from "../../src/editor/drafts/api.ts";
@@ -35,6 +36,8 @@ function start({
   saved,
   mounted,
   beside,
+  links = {},
+  own,
   trusted = true,
   roots = ["file"],
   stat = async (path) => ({ type: path.endsWith(".HA_VERSION") ? 0 : 1 }),
@@ -47,6 +50,10 @@ function start({
   saved?: string;
   mounted?: string;
   beside?: string;
+  // The homes of linked folders.
+  links?: Record<string, string>;
+  // How the folder of the app was opened in Studio Code Server.
+  own?: string;
   trusted?: boolean;
   roots?: string[];
   read?: () => Promise<string>;
@@ -67,6 +74,10 @@ function start({
   workspace.workspaceFolders = roots.map((scheme, i) => ({
     uri: { scheme, path: "/" + i, toString: () => scheme + ":///" + i },
   }));
+  if (own)
+    workspace.workspaceFolders = [
+      { uri: { scheme: "file", path: own, toString: () => "file://" + own } },
+    ];
   workspace.fs = {
     stat(uri: Uri) {
       calls.push(uri.path);
@@ -84,14 +95,18 @@ function start({
     workspaceState: { get: () => saved, update() {} },
     // The home of the configuration folder next to the others in this window.
     globalState: {
-      get: (_: string, none: unknown) =>
-        beside ? [{ home: beside, uri: "spook-config:///1" }] : none,
+      get(key: string, none: unknown) {
+        if (key.startsWith(linkPrefix))
+          return links[key.slice(linkPrefix.length)];
+        return beside ? [{ home: beside, uri: "spook-config:///1" }] : none;
+      },
     },
   } as unknown as ExtensionContext;
   const controller = connectionController(
     context,
     {
       desktop: true,
+      inStudio: !!own,
       pick,
       mayResume,
       async signIn() {
@@ -168,6 +183,14 @@ test("saved state and mounted homes take precedence over discovery", async () =>
       { beside: home, roots: ["file", "spook-config"], saved: studioHome },
       [studioHome],
     ],
+    // A linked folder that VS Code takes for a new one.
+    [{ links: { "file:///1": home }, roots: ["file", "file"] }, [home]],
+    [{ links: { "file:///0": home }, saved: "" }, []],
+    [{ links: { "file:///0": home }, saved: studioHome }, [studioHome]],
+    [{ links: { "file:///0": home }, mounted: studioHome }, [studioHome]],
+    // The folder of the app is the same one with a slash at the end.
+    [{ links: { "file:///config": home }, own: "/config/" }, [home]],
+    [{ links: { "file:///config/": home }, own: "/config" }, [home]],
   ] as const) {
     const controller = start({ ...options } as Parameters<typeof start>[0]);
     await controller.startup();

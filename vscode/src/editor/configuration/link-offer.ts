@@ -10,6 +10,7 @@ import { isMap, isScalar, isSeq, type Pair, parseDocument } from "yaml";
 
 import { t } from "../../i18n.ts";
 import { messageOf } from "../../protocol/values.ts";
+import { writeDown } from "../../written.ts";
 import { configurationScheme } from "../workspace/home-workspace.ts";
 import { sectionDomain } from "./package-scope.ts";
 import { configuration } from "./project.ts";
@@ -161,7 +162,8 @@ async function inspectRoot(folder: WorkspaceFolder) {
 }
 
 // The person wants this folder without a home. That stays when the folder leaves
-// the workspace and comes back.
+// the workspace and comes back, and counts in every workspace. One from before is
+// only kept with its workspace.
 export function offlineKey(uri: string) {
   return "spook.configurationOffline:" + uri;
 }
@@ -172,7 +174,7 @@ export function linkOffer(
   settled: (folder: WorkspaceFolder) => boolean,
   configure: (folder: WorkspaceFolder) => Promise<void>,
 ) {
-  const { workspaceState: state } = context;
+  const { globalState, workspaceState } = context;
   // A re-added folder can have the same URI as a removed root. Keep scan
   // decisions on the folder instance, and only explicit offline choices by URI.
   const scanned = new Map<WorkspaceFolder, "retryable" | "seen">();
@@ -191,7 +193,8 @@ export function linkOffer(
       workspace.workspaceFolders?.includes(folder) &&
       current(folder) &&
       !settled(folder) &&
-      !state.get(key);
+      !globalState.get(key) &&
+      !workspaceState.get(key);
     if (!eligible()) return;
     // A create event may arrive while the first stat is still in flight.
     scanned.set(folder, "retryable");
@@ -216,7 +219,7 @@ export function linkOffer(
       !eligible()
     )
       return;
-    if (choice === offline) await state.update(key, true);
+    if (choice === offline) await writeDown(globalState, key, () => true);
     if (choice === link) await configure(folder);
   }
 
