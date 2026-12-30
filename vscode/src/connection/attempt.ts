@@ -257,7 +257,7 @@ export class ConnectionAttempt {
       if (!partsOf(access).token || signal.aborted) return;
       return await this.connect(place, access);
     } catch (error) {
-      const refused = this.refusal && noAnswer(error);
+      const refused = this.refusal && error instanceof Error && mayPass(error);
       await this.explain(refused ? this.refusal : error);
       return;
     }
@@ -363,7 +363,7 @@ export class ConnectionAttempt {
         if (lost) throw sessionChanged(home);
         const others = this.othersAfter(place, address, error);
         if (others) {
-          this.refusal = error;
+          this.refusal ??= error;
           return this.reach(others);
         }
         if (!(error instanceof SetupRequired)) throw error;
@@ -381,10 +381,14 @@ export class ConnectionAttempt {
   }
 
   // The same home without the address that it refused, when there is another one
-  // and the person did not ask for this one.
+  // and the person did not ask for this one. After that, one that does not
+  // answer is no reason to stop either.
   private othersAfter(place: Home, address: Address, error: unknown) {
     const { home, only, addresses = [], except = [] } = place;
-    if (only || !wantsAnotherAddress(errorCode(error))) return;
+    const goesOn =
+      wantsAnotherAddress(errorCode(error)) ||
+      (this.refusal && error instanceof Error && mayPass(error));
+    if (only || !goesOn) return;
     if (addresses.every((other) => other === address)) return;
     return { home, except: [...except, address] };
   }

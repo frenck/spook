@@ -8,6 +8,7 @@ import { errorCode } from "../protocol/values.ts";
 import { type Address, homeURL, studioHome } from "./home.ts";
 import type { Access, ConnectionHost } from "./host.ts";
 import { wantsAnotherAddress } from "./reasons.ts";
+import { mayPass } from "./reconnect.ts";
 import { connectHome, type Place, type Session } from "./session.ts";
 
 // What it takes to open the connection of this window.
@@ -118,24 +119,30 @@ export async function openSaved(
       watch,
     );
 
-  const refused: Address[] = [];
+  const tried: Address[] = [];
+  let refusal: unknown;
   let access = usable(await renewSignIn(host, home, signal));
   while (access && !signal.aborted)
     try {
       return await open(access);
     } catch (error) {
-      if (signal.aborted || !wantsAnotherAddress(errorCode(error))) throw error;
-      refused.push(access.address ?? homeURL(home));
+      if (signal.aborted) throw error;
+      if (wantsAnotherAddress(errorCode(error))) refusal ??= error;
+      // After a refusal, one that does not answer is no reason to stop.
+      else if (!refusal || !(error instanceof Error && mayPass(error)))
+        throw error;
+
+      tried.push(access.address ?? homeURL(home));
       // Without another address that answers, the refusal is what to tell.
       const next = await renewSignIn(
         host,
         home,
         signal,
         undefined,
-        refused,
+        tried,
       ).catch(() => undefined);
       access = usable(next);
-      if (!access || refused.includes(access.address ?? homeURL(home)))
-        throw error;
+      if (!access || tried.includes(access.address ?? homeURL(home)))
+        throw refusal;
     }
 }

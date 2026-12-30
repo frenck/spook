@@ -33,6 +33,8 @@ export function house({
     says: [] as string[],
     // Where it takes no VS Code, as that is not its own network.
     refusesAt: [] as string[],
+    // Where a sign-in still works, and the WebSocket does not.
+    hangsUpAt: [] as string[],
     restart() {
       this.starts.push(this.start);
       this.start = (++count).toString(16).padStart(32, "0");
@@ -228,7 +230,7 @@ export function line(homes: Record<string, Neighbour>, url: string) {
     },
   };
   setImmediate(() =>
-    found && found !== impostor
+    found && found !== impostor && !found.hangsUpAt.includes(address!)
       ? socket.onmessage?.({ data: JSON.stringify({ type: "auth_required" }) })
       : socket.onclose?.(),
   );

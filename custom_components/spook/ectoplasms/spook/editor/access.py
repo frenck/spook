@@ -26,7 +26,7 @@ from ....base.settings import (
     async_get_settings,
 )
 from ....const import LOGGER
-from .tailscale import is_tailscale, own_tailscale_addresses
+from .tailscale import is_on_tailscale, is_tailscale
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -98,7 +98,7 @@ def origin_of(hass: HomeAssistant, connection: ActiveConnection) -> Origin:
         return Origin.ELSEWHERE
 
     if is_tailscale(address):
-        return Origin.TAILSCALE if own_tailscale_addresses(hass) else Origin.ELSEWHERE
+        return Origin.TAILSCALE if is_on_tailscale(hass) else Origin.ELSEWHERE
 
     return Origin.HOME_NETWORK if is_local(address) else Origin.ELSEWHERE
 
@@ -116,7 +116,7 @@ async def async_look_for_tailscale(
     except ValueError:
         return
 
-    if is_tailscale(address) and not own_tailscale_addresses(hass):
+    if is_tailscale(address) and not is_on_tailscale(hass):
         await async_reload_adapters(hass)
 
 

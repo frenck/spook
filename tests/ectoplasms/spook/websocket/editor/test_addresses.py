@@ -176,21 +176,24 @@ async def test_where_the_home_is(
 
 
 @pytest.mark.parametrize(
-    ("address", "use_ssl", "known"),
+    ("name", "address", "use_ssl", "known"),
     [
-        ("100.64.0.1", False, ["http://100.64.0.1:8123"]),
-        ("100.127.255.254", False, ["http://100.127.255.254:8123"]),
+        ("tailscale0", "100.64.0.1", False, ["http://100.64.0.1:8123"]),
+        ("tailscale0", "100.127.255.254", False, ["http://100.127.255.254:8123"]),
         # The certificate of Home Assistant is for another address.
-        ("100.64.0.1", True, []),
+        ("tailscale0", "100.64.0.1", True, []),
+        # Of an internet provider.
+        ("eth0", "100.64.0.1", False, []),
         # These are on the internet.
-        ("100.63.255.255", False, []),
-        ("100.128.0.1", False, []),
-        ("192.168.1.10", False, []),
+        ("tailscale0", "100.63.255.255", False, []),
+        ("tailscale0", "100.128.0.1", False, []),
+        ("tailscale0", "192.168.1.10", False, []),
     ],
 )
-async def test_address_in_tailscale(
+async def test_address_in_tailscale(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
+    name: str,
     address: str,
     use_ssl: bool,  # noqa: FBT001
     known: list[str],
@@ -200,7 +203,7 @@ async def test_address_in_tailscale(
     await ask(client, CHECK)
     hass.config.api = Mock(local_ip="127.0.0.1", port=8123, use_ssl=use_ssl)
     adapter = {
-        "name": "tailscale0",
+        "name": name,
         "enabled": False,
         "ipv4": [{"address": address, "network_prefix": 32}],
         "ipv6": [],

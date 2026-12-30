@@ -80,13 +80,15 @@ def test_from_outside(hass: HomeAssistant, address: str | None) -> None:
     assert origin_of(hass, _connection(address)) is Origin.ELSEWHERE
 
 
-def _adapter(address: str) -> dict[str, Any]:
+def _adapter(
+    *addresses: str, name: str = "tailscale0", ipv6: str | None = None
+) -> dict[str, Any]:
     """Return a network adapter Home Assistant does not use, with this address."""
     return {
-        "name": "tailscale0",
+        "name": name,
         "enabled": False,
-        "ipv4": [{"address": address, "network_prefix": 32}],
-        "ipv6": [],
+        "ipv4": [{"address": address, "network_prefix": 32} for address in addresses],
+        "ipv6": [{"address": ipv6, "network_prefix": 128}] if ipv6 else [],
     }
 
 
@@ -97,17 +99,29 @@ def _adapter(address: str) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("own", "origin"),
     [
-        ("100.64.0.1", Origin.TAILSCALE),
-        # An internet provider can hand out such an address too.
-        ("192.168.1.10", Origin.ELSEWHERE),
+        (_adapter("100.64.0.1"), Origin.TAILSCALE),
+        (_adapter("100.64.0.1", name="Tailscale"), Origin.TAILSCALE),
+        # On macOS, the name says nothing.
+        (
+            _adapter("100.64.0.1", name="utun4", ipv6="fd7a:115c:a1e0::2"),
+            Origin.TAILSCALE,
+        ),
+        (_adapter(ipv6="fd7a:115c:a1e0::2"), Origin.TAILSCALE),
+        # An internet provider can hand out such an address too, also to the
+        # machine itself.
+        (_adapter("100.70.0.2", name="eth0"), Origin.ELSEWHERE),
+        (_adapter("100.70.0.2", name="eth0", ipv6="2001:db8::2"), Origin.ELSEWHERE),
+        (_adapter("192.168.1.10", name="eth0"), Origin.ELSEWHERE),
+        # Tailscale is there, and not connected.
+        (_adapter(), Origin.ELSEWHERE),
     ],
 )
 @pytest.mark.usefixtures("network_home")
 async def test_tailscale_only_counts_for_a_home_that_is_on_it(
-    hass: HomeAssistant, address: str, own: str, origin: Origin
+    hass: HomeAssistant, address: str, own: dict[str, Any], origin: Origin
 ) -> None:
     """Whatever Home Assistant itself says about the address."""
-    with patch.object(async_get_loaded_network(hass), "adapters", [_adapter(own)]):
+    with patch.object(async_get_loaded_network(hass), "adapters", [own]):
         assert origin_of(hass, _connection(address)) is origin
 
 
