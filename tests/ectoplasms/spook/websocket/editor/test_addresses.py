@@ -217,6 +217,28 @@ async def test_address_in_tailscale(  # noqa: PLR0913, PLR0917  # pylint: disabl
         assert (await ask(client, ADDRESSES))["result"]["addresses"] == []
 
 
+@pytest.mark.parametrize(
+    "local",
+    [
+        "http://100.64.0.1:8123",
+        "http://[fd7a:115c:a1e0::1]:8123",
+        "https://home.tail1234.ts.net",
+    ],
+)
+async def test_local_address_in_tailscale(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, local: str
+) -> None:
+    """Not named by a home that does not take VS Code from there."""
+    await async_process_ha_core_config(hass, {"internal_url": local})
+    for access, known in (
+        ("anywhere", [local]),
+        ("home_network_tailscale", [local]),
+        ("home_network", []),
+    ):
+        async_get_settings(hass).async_set(choices={VSCODE_ACCESS: access})
+        assert (await _ask(hass, hass_ws_client))["addresses"] == known
+
+
 async def test_removing_spook(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

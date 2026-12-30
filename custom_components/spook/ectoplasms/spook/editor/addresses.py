@@ -11,8 +11,11 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from dataclasses import dataclass, field
+from ipaddress import ip_address
 from typing import TYPE_CHECKING, Final
 from uuid import uuid4
+
+from yarl import URL
 
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.network import NoURLAvailableError, get_url
@@ -22,11 +25,12 @@ from homeassistant.util.hass_dict import HassKey
 from ....base.settings import (
     VSCODE_ACCESS,
     VSCODE_ANYWHERE,
+    VSCODE_HOME_NETWORK,
     VSCODE_HOME_NETWORK_TAILSCALE,
     async_get_settings,
 )
 from ....const import LOGGER
-from .tailscale import own_tailscale_addresses
+from .tailscale import is_tailscale, own_tailscale_addresses
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -98,6 +102,15 @@ def _tailscale_addresses(hass: HomeAssistant) -> list[str]:
     return [f"http://{address}:{api.port}" for address in own_tailscale_addresses(hass)]
 
 
+def _goes_through_tailscale(url: str) -> bool:
+    """Return whether this is an address or a name of Tailscale."""
+    host = URL(url).host or ""
+    try:
+        return is_tailscale(ip_address(host))
+    except ValueError:
+        return host.endswith(".ts.net")
+
+
 def own_addresses(hass: HomeAssistant) -> list[str]:
     """Return the addresses this home knows for itself.
 
@@ -129,6 +142,10 @@ def own_addresses(hass: HomeAssistant) -> list[str]:
 
     if access in (VSCODE_ANYWHERE, VSCODE_HOME_NETWORK_TAILSCALE):
         addresses.extend(_tailscale_addresses(hass))
+
+    # Somebody can have one of Tailscale as the local address of the home.
+    if access == VSCODE_HOME_NETWORK:
+        addresses = [url for url in addresses if not _goes_through_tailscale(url)]
 
     return list(dict.fromkeys(addresses))
 
