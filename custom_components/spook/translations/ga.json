@@ -9583,7 +9583,7 @@
                     "anywhere_note": "Ó áit ar bith ar féidir an teach seo a shroicheadh uaithi, Home Assistant Link san áireamh. Ní féidir ach le riarthóir ceangal.",
                     "home_network": "Ó mo líonra baile amháin",
                     "home_network_note": "Ó sheoladh de do líonra baile amháin, mar shampla 192.168.1.20. Áirítear seoltaí ón taobh amuigh mar chianrochtain, trí Home Assistant Link freisin, agus VPN ar nós Tailscale ar a ghnáthsheoltaí mar an gcéanna. Áirítear Studio Code Server mar do líonra baile.",
-                    "nowhere": "Áit ar bith ar chor ar bith",
+                    "nowhere": "Ní cheadaítear ó áit ar bith",
                     "nowhere_note": "Ní féidir le VS Code ceangal, ná le Studio Code Server, agus tá “Oscail in VS Code” imithe ó mo phainéal agus ó na roghchláir. Tá a socruithe féin ag mo chuid uirlisí do ghníomhairí AI."
                 }
             }
