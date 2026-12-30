@@ -112,7 +112,7 @@ Lieber ein Editor als eine Oberfläche? Installiere die Erweiterung von Spook, m
 
 - **Kostenlos und Open Source.** Kein Konto, kein Abo.
 - **Probleme suchen verändert nichts.** Wo Spook anbietet, etwas zu beheben, fragt er vorher.
-- **Leicht zu entfernen.** Deinstalliere Spook, und was er mitgebracht hat, ist weg. Automationen, die seine Aktionen benutzen, funktionieren dann nicht mehr, alles andere bleibt, wie es war. [Wie du Spook entfernst](https://spook.boo/de/uninstalling)
+- **Leicht zu entfernen.** Deinstalliere Spook, und was er mitgebracht hat, ist weg. Was du damit gebaut hast, funktioniert dann nicht mehr. Deine eigenen Geräte, Automationen und Dashboards bleiben. [Was du prüfen solltest, bevor du Spook entfernst](https://spook.boo/de/uninstalling)
 
 <!-- ha-marketplace:exclude-start -->
 

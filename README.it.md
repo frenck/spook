@@ -112,7 +112,7 @@ Preferisci un editor a un'interfaccia? Installa l'estensione di Spook, accedi, e
 
 - **Gratis e open source.** Nessun account, nessun abbonamento.
 - **Cercare problemi non cambia niente.** Dove Spook propone di sistemare qualcosa, prima chiede.
-- **Facile da togliere.** Disinstalla Spook, e quello che ha aggiunto sparisce. Le automazioni che usano le sue azioni smettono di funzionare, tutto il resto rimane com'era. [Come togliere Spook](https://spook.boo/it/uninstalling)
+- **Facile da togliere.** Disinstalla Spook, e quello che ha aggiunto sparisce. Quello che hai costruito usandolo smette di funzionare. I tuoi dispositivi, le tue automazioni e le tue plance restano. [Cosa controllare prima di togliere Spook](https://spook.boo/it/uninstalling)
 
 <!-- ha-marketplace:exclude-start -->
 

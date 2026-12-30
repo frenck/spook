@@ -112,7 +112,7 @@ Spook 在你的自动化、脚本、仪表盘和辅助元素里寻找已经不�
 
 - **免费且开源。** 不用账号，不用订阅。
 - **寻找问题不会改变任何东西。** 如果 Spook 提出要修什么，他会先问你。
-- **很容易移除。** 卸载 Spook，他添加的东西就没了。用到他的动作的自动化会停止工作，其他一切保持原样。[如何移除 Spook](https://spook.boo/zh-Hans/uninstalling)
+- **很容易移除。** 卸载 Spook，他添加的东西就没了。你用这些东西做的内容会停止工作。你自己的设备、自动化和仪表盘都会保留。[移除 Spook 之前要检查什么](https://spook.boo/zh-Hans/uninstalling)
 
 <!-- ha-marketplace:exclude-start -->
 

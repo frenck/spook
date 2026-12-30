@@ -47,7 +47,7 @@ Toute votre maison en une image, pièce par pièce. À quel hub parle cette lamp
 
 ## X-ray montre où part votre énergie
 
-Votre maison ne consomme jamais rien du tout. X-ray montre ce qui est toujours allumé, jour et nuit : combien ça prend, dans quelle pièce, et quel appareil est le plus gros.
+Votre maison consomme toujours quelque chose. X-ray montre ce qui est toujours allumé, jour et nuit : combien ça prend, dans quelle pièce, et quel appareil est le plus gros.
 
 ![X-ray dessine une maison avec ce qui ne s'éteint jamais dans chaque pièce. Toute la maison ne descend jamais sous 346 W, 8,3 kWh par jour, et le homelab du bureau est le plus gros avec 96 W](https://raw.githubusercontent.com/frenck/spook/main/design/readme/fr/energy.png)
 
@@ -112,7 +112,7 @@ Vous préférez un éditeur à une interface ? Installez l'extension de Spook, 
 
 - **Gratuit et open source.** Pas de compte, pas d'abonnement.
 - **Chercher des problèmes ne change rien.** Quand Spook propose de corriger quelque chose, il demande d'abord.
-- **Facile à retirer.** Désinstallez Spook, et ce qu'il a ajouté disparaît. Les automatisations qui utilisent ses actions ne marchent plus, tout le reste demeure comme avant. [Comment retirer Spook](https://spook.boo/fr/uninstalling)
+- **Facile à retirer.** Désinstallez Spook, et ce qu'il a ajouté disparaît. Ce que vous avez construit avec ne marche plus. Vos propres appareils, automatisations et tableaux de bord restent. [Ce qu'il faut vérifier avant de retirer Spook](https://spook.boo/fr/uninstalling)
 
 <!-- ha-marketplace:exclude-start -->
 
