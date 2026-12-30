@@ -364,6 +364,7 @@ export class ConnectionAttempt {
         const others = this.othersAfter(place, address, error);
         if (others) {
           this.refusal ??= error;
+          this.discardLogin();
           return this.reach(others);
         }
         if (!(error instanceof SetupRequired)) throw error;

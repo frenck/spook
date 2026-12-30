@@ -298,6 +298,22 @@ test("after a refusal, an address that hangs up is no reason to stop", async (t)
     assert.match(message, /only accepts VS Code from its own network/);
 });
 
+test("a new sign-in at an address that is refused does not stay behind", async (t) => {
+  // The saved sign-in ended, so each address asks for a new one.
+  const home = house();
+  home.refusesAt = [outside];
+  const h = setup(
+    t,
+    { [outside]: home, [further]: home },
+    { home: outside, addresses: [outside, further], allowsHTTP: undefined },
+  );
+  h.answers.push("Sign In Again", "Sign In Again");
+  assert.equal((await h.signInAgain(outside))?.address, further);
+
+  const [saved] = await h.homes.saved();
+  assert.deepEqual([...home.tokens], [saved.refreshToken]);
+});
+
 test("away from a home that only takes its own network, the person hears why", async (t) => {
   const home = house();
   home.tokens.add(token);

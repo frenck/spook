@@ -4870,7 +4870,7 @@
   "This home has no Spook panel to open.": "Questa casa non ha un pannello di Spook da aprire.",
   "This home has {0} pinned items. Use Unpin in Home to make room.": "Questa casa ha {0} elementi fissati. Usa Sblocca in Casa per fare spazio.",
   "This home is not saved on this device any more. Connect to it by its address.": "Questa casa non è più salvata su questo dispositivo. Connettiti tramite il suo indirizzo.",
-  "This home only accepts VS Code from its own network. Connect from there with its local address, or ask an administrator to change that in Spook’s panel in Home Assistant, under Settings.": "Questa casa accetta VS Code solo dalla propria rete. Connettiti da lì con il suo indirizzo locale, oppure chiedi a un amministratore di cambiarlo nel pannello di Spook in Home Assistant, in Impostazioni.",
+  "This home only accepts VS Code from its own network, or over Tailscale when that is allowed. Connect with its local address, or ask an administrator to change that in Spook’s panel in Home Assistant, under Settings.": "Questa casa accetta VS Code solo dalla propria rete, o tramite Tailscale se è consentito. Connettiti con il suo indirizzo locale, oppure chiedi a un amministratore di cambiarlo nel pannello di Spook in Home Assistant, in Impostazioni.",
   "This home requires Studio Code Server.": "Questa casa richiede Studio Code Server.",
   "This home returned an empty catalog.": "Il catalogo di questa casa è vuoto.",
   "This home returned no icons.": "Questa casa non ha restituito nessuna icona.",

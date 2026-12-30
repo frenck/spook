@@ -36,7 +36,8 @@ if TYPE_CHECKING:
 #: of what VS Code is handed from a page, when this home does not take VS
 #: Code. The extension tells the person why with it.
 ERR_VSCODE_NOWHERE: Final = "vscode_access_nowhere"
-#: Same, for a home that takes VS Code from its own network only.
+#: Same, for a home that takes VS Code from its own network only, with or
+#: without Tailscale.
 ERR_VSCODE_HOME_NETWORK: Final = "vscode_access_home_network"
 
 # What goes along with the code, for whoever reads the message instead. An
@@ -47,8 +48,9 @@ _MESSAGES: Final = {
         "in Spook's panel, under Settings"
     ),
     ERR_VSCODE_HOME_NETWORK: (
-        "This home only accepts VS Code from its own network. An "
-        "administrator can change that in Spook's panel, under Settings"
+        "This home only accepts VS Code from its own network, or over "
+        "Tailscale when that is allowed. An administrator can change that in "
+        "Spook's panel, under Settings"
     ),
 }
 

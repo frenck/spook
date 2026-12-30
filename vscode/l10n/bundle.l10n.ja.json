@@ -4870,7 +4870,7 @@
   "This home has no Spook panel to open.": "このホームには開ける Spook のパネルがありません。",
   "This home has {0} pinned items. Use Unpin in Home to make room.": "このホームには {0} 個の項目がピン留めされています。「ホームのピン留めを解除」で空きを作ってください。",
   "This home is not saved on this device any more. Connect to it by its address.": "このホームはもうこのデバイスに保存されていません。アドレスを使って接続してください。",
-  "This home only accepts VS Code from its own network. Connect from there with its local address, or ask an administrator to change that in Spook’s panel in Home Assistant, under Settings.": "このホームは自身のネットワークからの VS Code のみを受け付けます。そのネットワークからローカルアドレスで接続するか、管理者に Home Assistant の Spook のパネルの「設定」で変更するよう依頼してください。",
+  "This home only accepts VS Code from its own network, or over Tailscale when that is allowed. Connect with its local address, or ask an administrator to change that in Spook’s panel in Home Assistant, under Settings.": "このホームは自身のネットワークからの VS Code のみを受け付けます。許可されていれば Tailscale からも受け付けます。ローカルアドレスで接続するか、管理者に Home Assistant の Spook のパネルの「設定」で変更するよう依頼してください。",
   "This home requires Studio Code Server.": "このホームには Studio Code Server が必要です。",
   "This home returned an empty catalog.": "このホームのカタログは空です。",
   "This home returned no icons.": "このホームからアイコンが返されませんでした。",
