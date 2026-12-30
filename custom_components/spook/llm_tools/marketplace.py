@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, Any, override
 from homeassistant.components.marketplace.base import async_get_marketplace
 from homeassistant.components.marketplace.const import (
     DOMAIN as MARKETPLACE_DOMAIN,
-    RESTART_ISSUE_PREFIX,
     SIGNAL_REPOSITORY_INSTALLED,
 )
 from homeassistant.components.marketplace.enums import RepositoryCategory
@@ -50,6 +49,10 @@ CATEGORIES = tuple(str(category) for category in RepositoryCategory)
 # Spook, as the Marketplace knows it. Removing it is removing the code that
 # runs the tool doing the removing.
 _SPOOK_REPOSITORY = "frenck/spook"
+
+# What the restart repairs of the Marketplace start with, up to Home Assistant
+# 2026.12. Written out here: 2027.1 dropped both the repairs and its constant.
+_RESTART_ISSUE_PREFIX = "restart_required_"
 
 
 def core_message(
@@ -256,15 +259,14 @@ def restart_required(hass: HomeAssistant, repository: Repository) -> bool:
     """Return whether Home Assistant needs a restart for the change to count.
 
     An integration says so itself: code the loader already knows keeps
-    running until a restart. A dashboard resource does not, but the
-    Marketplace raises a restart repair for it when it created the folder
-    resources are served from. That repair, per repository, is how the
-    Marketplace itself remembers an install waits for a restart.
+    running until a restart. Since Home Assistant 2027.1, a dashboard
+    resource does too. Before that, the Marketplace only raised a restart
+    repair for it, when it created the folder resources are served from.
     """
     if repository.pending_restart:
         return True
 
-    prefix = f"{RESTART_ISSUE_PREFIX}{repository.data.id}_"
+    prefix = f"{_RESTART_ISSUE_PREFIX}{repository.data.id}_"
     return any(
         domain == MARKETPLACE_DOMAIN and issue_id.startswith(prefix)
         for domain, issue_id in ir.async_get(hass).issues
