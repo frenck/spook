@@ -296,16 +296,17 @@
     },
     {
       "id": "recoverable",
-      "hash": "3958724b565e4b15",
-      "source": "64b2af6404301496",
+      "hash": "bcd2a58cecfbd148",
+      "source": "835fcc0c6e3f73e8",
       "glossary": {
         "Home": "Start",
         "action": "Aktion",
         "automation": "Automation",
-        "restart": "neu starten"
+        "restart": "neu starten",
+        "state": "Zustand"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-30"
     },
     {
       "id": "secure",
