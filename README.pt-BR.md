@@ -112,7 +112,7 @@ Prefere um editor a uma interface? Instale a extensão do Spook, faça login, e 
 
 - **Grátis e de código aberto.** Sem conta, sem assinatura.
 - **Procurar problemas não muda nada.** Quando o Spook oferece resolver algo, ele pergunta antes.
-- **Fácil de remover.** Desinstale o Spook, e o que ele adicionou some. O que você criou com isso para de funcionar. Seus próprios dispositivos, automações e painéis continuam. [O que verificar antes de remover o Spook](https://spook.boo/pt-BR/uninstalling)
+- **Fácil de remover.** Desinstale o Spook, e o que ele adicionou some. O que ainda usa isso para de funcionar. Seus próprios dispositivos, automações e painéis continuam. [O que verificar antes de remover o Spook](https://spook.boo/pt-BR/uninstalling)
 
 <!-- ha-marketplace:exclude-start -->
 

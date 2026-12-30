@@ -112,7 +112,7 @@ Solo para administradores, no para Assist, y tú eliges lo que puede hacer.
 
 - **Gratis y de código abierto.** Sin cuenta, sin suscripción.
 - **Buscar problemas no cambia nada.** Cuando Spook ofrece arreglar algo, pregunta primero.
-- **Fácil de quitar.** Desinstala Spook, y lo que añadió desaparece. Lo que creaste con ello deja de funcionar. Tus propios dispositivos, automatizaciones y paneles de control se quedan. [Qué comprobar antes de quitar Spook](https://spook.boo/es/uninstalling)
+- **Fácil de quitar.** Desinstala Spook, y lo que añadió desaparece. Lo que todavía lo use deja de funcionar. Tus propios dispositivos, automatizaciones y paneles de control se quedan. [Qué comprobar antes de quitar Spook](https://spook.boo/es/uninstalling)
 
 <!-- ha-marketplace:exclude-start -->
 

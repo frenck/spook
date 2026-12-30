@@ -112,7 +112,7 @@ Vous préférez un éditeur à une interface ? Installez l'extension de Spook, 
 
 - **Gratuit et open source.** Pas de compte, pas d'abonnement.
 - **Chercher des problèmes ne change rien.** Quand Spook propose de corriger quelque chose, il demande d'abord.
-- **Facile à retirer.** Désinstallez Spook, et ce qu'il a ajouté disparaît. Ce que vous avez construit avec ne marche plus. Vos propres appareils, automatisations et tableaux de bord restent. [Ce qu'il faut vérifier avant de retirer Spook](https://spook.boo/fr/uninstalling)
+- **Facile à retirer.** Désinstallez Spook, et ce qu'il a ajouté disparaît. Ce qui l'utilise encore ne marche plus. Vos propres appareils, automatisations et tableaux de bord restent. [Ce qu'il faut vérifier avant de retirer Spook](https://spook.boo/fr/uninstalling)
 
 <!-- ha-marketplace:exclude-start -->
 

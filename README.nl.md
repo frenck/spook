@@ -112,7 +112,7 @@ Liever een editor dan een UI? Installeer de extensie van Spook, log in, en je hu
 
 - **Gratis en open source.** Geen account, geen abonnement.
 - **Problemen zoeken verandert niets.** Waar Spook aanbiedt om iets op te lossen, vraagt hij het eerst.
-- **Makkelijk te verwijderen.** Verwijder Spook, en wat hij toevoegde is weg. Wat je daarmee bouwde werkt dan niet meer. Je eigen apparaten, automatiseringen en dashboards blijven. [Wat je controleert voordat je Spook verwijdert](https://spook.boo/nl/uninstalling)
+- **Makkelijk te verwijderen.** Verwijder Spook, en wat hij toevoegde is weg. Wat dat nog gebruikt, werkt dan niet meer. Je eigen apparaten, automatiseringen en dashboards blijven. [Wat je controleert voordat je Spook verwijdert](https://spook.boo/nl/uninstalling)
 
 <!-- ha-marketplace:exclude-start -->
 

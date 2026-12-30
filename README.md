@@ -112,7 +112,7 @@ Prefer an editor over a UI? Install the Spook extension, sign in, and your home 
 
 - **Free and open source.** No account, no subscription.
 - **Finding problems changes nothing.** Where Spook offers to fix something, he asks first.
-- **Easy to remove.** Uninstall Spook and what he added is gone. What you built with it stops working. Your own devices, automations and dashboards stay. [What to check before you remove Spook](https://spook.boo/uninstalling)
+- **Easy to remove.** Uninstall Spook and what he added is gone. Anything that still uses it stops working. Your own devices, automations and dashboards stay. [What to check before you remove Spook](https://spook.boo/uninstalling)
 
 <!-- ha-marketplace:exclude-start -->
 
