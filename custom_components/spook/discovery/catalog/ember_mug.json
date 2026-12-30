@@ -6,12 +6,12 @@
   "name": "Ember Mug",
   "device": "Ember mug",
   "reviewed": {
-    "ref": "1.5.3",
-    "manifest_sha256": "6d40854312408e9bd0ee11736702f76c766274b0881a6a3068251f01d16fa880",
-    "config_flow_sha256": "8e75780555057d3a8d74641736cbeb44a8a0c512c64e2354baadb785612dd1d6",
-    "date": "2026-12-01",
+    "ref": "1.5.4",
+    "manifest_sha256": "85464b233ae137d9e89a048355b7b9618b66d824800116fac291debf461580af",
+    "config_flow_sha256": "36e23e6a8450e06877d0be60e4ef44e29eb51872af10a98b370f3029381ac3b4",
+    "date": "2026-12-30",
     "by": "frenck",
-    "evidence": "manifest.json:4-21: each matcher asks for Ember Technologies' manufacturer ID 961 with the mug's name or one of its two services. config_flow.py:48-72 tries to connect and pair, but shows the card whether that works or not (63 has no return)"
+    "evidence": "manifest.json:4-21: each matcher asks for Ember Technologies' manufacturer ID 961 with the mug's name or one of its two services. config_flow.py:49-76 tries to connect and pair, but shows the card whether that works or not (67 has no return)"
   },
   "rules": [
     {
