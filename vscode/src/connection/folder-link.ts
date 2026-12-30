@@ -13,8 +13,10 @@ export function linkedHome(state: Pick<Memento, "get">, uri: string) {
   return state.get<string>(linkPrefix + uri);
 }
 
-export async function keepLink(state: State, uri: string, home?: string) {
-  await writeDown<string | undefined>(state, linkPrefix + uri, () => home);
+// An unlinked folder leaves an empty one. Otherwise an older workspace, which
+// still has its own link, would bring that back.
+export async function keepLink(state: State, uri: string, home = "") {
+  await writeDown<string>(state, linkPrefix + uri, () => home);
 }
 
 // Links from before were only kept with their workspace. A memento gives back

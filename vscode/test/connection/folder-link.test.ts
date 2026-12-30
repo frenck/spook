@@ -43,11 +43,19 @@ test("an older link does not replace the one for every workspace", async () => {
   shareLinks(context);
   await setImmediate();
   assert.equal(linkedHome(context.globalState, one), cabin);
+});
 
-  // Unlinked, it does not come back either.
-  await keepLink(context.globalState, one);
+test("an unlinked folder does not get the link of an older workspace", async () => {
+  const context = windowWith({ [one]: house });
   shareLinks(context);
-  assert.equal(linkedHome(context.globalState, one), undefined);
+  await setImmediate();
+  await keepLink(context.globalState, one);
+
+  // Another workspace with the same folder, not opened since the update.
+  const { workspaceState } = windowWith({ [one]: house });
+  shareLinks({ ...context, workspaceState });
+  await setImmediate();
+  assert.ok(!linkedHome(context.globalState, one));
 });
 
 test("a link that could not move stays with its workspace", async () => {

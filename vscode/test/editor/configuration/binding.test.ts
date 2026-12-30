@@ -399,7 +399,7 @@ for (const [folder, other] of [
     await h.run("spook.unlinkConfiguration");
     assert.deepEqual([...linking.errors, ...h.errors], []);
     for (const opened of [own, slash]) {
-      assert.equal(h.global.get(key(opened)), undefined);
+      assert.ok(!h.global.get(key(opened)));
       assert.equal(open(opened, h.global).binding.linked(opened), false);
     }
   });
