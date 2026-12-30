@@ -231,7 +231,8 @@ def _async_drive_app_has_a_copy(hass: HomeAssistant) -> bool:
         return False
 
     allowed = _CUSTOM_DAYS_GAP + async_get_settings(hass).backup_late
-    return dt_util.utcnow() - dt_util.as_utc(uploaded) <= allowed
+    age = dt_util.utcnow() - dt_util.as_utc(uploaded)
+    return timedelta(0) <= age <= allowed
 
 
 def _is_failed_for_a_location(issue: ir.IssueEntry) -> bool:

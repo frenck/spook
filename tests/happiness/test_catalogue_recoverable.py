@@ -991,6 +991,8 @@ async def test_a_copy_leaves_the_machine(
         (timedelta(hours=1), PASSED),
         (timedelta(days=7, hours=23), PASSED),
         (timedelta(days=8, hours=1), FAILED),
+        # A date ahead of the clock says nothing about a recent upload.
+        (timedelta(hours=-1), FAILED),
     ],
 )
 async def test_the_google_drive_backup_app_takes_a_copy_off_this_machine(
