@@ -305,17 +305,18 @@
     },
     {
       "id": "recoverable",
-      "hash": "038f71ea0c230ae9",
-      "source": "64b2af6404301496",
+      "hash": "b8f719502783c58a",
+      "source": "835fcc0c6e3f73e8",
       "glossary": {
         "Home": "ホーム",
         "action": "アクション",
         "automation": "オートメーション",
         "cover": "カバー",
-        "restart": "再起動"
+        "restart": "再起動",
+        "state": "状態"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-26"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-30"
     },
     {
       "id": "secure",
