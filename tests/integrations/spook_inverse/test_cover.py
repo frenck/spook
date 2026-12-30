@@ -11,6 +11,7 @@ from pytest_homeassistant.common import (
 import pytest
 
 from homeassistant.components.cover import (
+    CoverEntityCapabilityAttribute,
     CoverEntityFeature,
     CoverEntityStateAttribute,
     CoverState,
@@ -281,3 +282,103 @@ async def test_toggling_goes_the_way_the_inverse_is_facing(
 
     assert len(calls) == 1
     assert calls[0].data == {ATTR_ENTITY_ID: _SOURCE}
+
+
+def _tilt_range(
+    open_at: int, closed_at: list[int], angles: tuple[int, int] | None = None
+) -> dict[str, Any]:
+    """Return the attributes that say where slats are open, and where closed."""
+    attributes: dict[str, Any] = {
+        CoverEntityCapabilityAttribute.OPEN_TILT_POSITION: open_at,
+        CoverEntityCapabilityAttribute.CLOSED_TILT_POSITIONS: closed_at,
+    }
+    if angles is not None:
+        start, end = angles
+        attributes[CoverEntityCapabilityAttribute.TILT_START_ANGLE] = start
+        attributes[CoverEntityCapabilityAttribute.TILT_END_ANGLE] = end
+    return attributes
+
+
+@pytest.mark.parametrize(
+    ("inverse_tilt", "source", "expected"),
+    [
+        # Left alone, it is all as the source has it.
+        (False, _tilt_range(100, [0]), _tilt_range(100, [0])),
+        (False, _tilt_range(0, [100]), _tilt_range(0, [100])),
+        (
+            False,
+            _tilt_range(50, [0, 100], (-90, 90)),
+            _tilt_range(50, [0, 100], (-90, 90)),
+        ),
+        # Open at one end: open and closed trade places, and so do the numbers.
+        (True, _tilt_range(100, [0], (90, 0)), _tilt_range(100, [0])),
+        (True, _tilt_range(0, [100]), _tilt_range(0, [100])),
+        # Open in between: only the numbers turn around.
+        (
+            True,
+            _tilt_range(50, [0, 100], (-90, 90)),
+            _tilt_range(50, [0, 100], (90, -90)),
+        ),
+        (True, _tilt_range(30, [100]), _tilt_range(70, [0])),
+    ],
+)
+async def test_where_the_slats_are_open_follows_the_source(
+    hass: HomeAssistant,
+    inverse_tilt: bool,  # noqa: FBT001
+    source: dict[str, Any],
+    expected: dict[str, Any],
+) -> None:
+    """Test the inverse says where its slats are open, closed, and their angles."""
+    _blinds(hass, CoverState.OPEN, **source)
+    inverse = await _inverse(hass, inverse_tilt=inverse_tilt)
+
+    attributes = hass.states.get(inverse).attributes
+    assert {
+        key: attributes[key]
+        for key in CoverEntityCapabilityAttribute
+        if key in attributes
+    } == expected
+
+
+@pytest.mark.parametrize(
+    ("method", "tilt", "expected_service"),
+    [
+        ("async_open_cover_tilt", 0, "open_cover_tilt"),
+        ("async_close_cover_tilt", 50, "close_cover_tilt"),
+        # Closed at either end, so toggling opens them from both.
+        ("async_toggle_tilt", 0, "open_cover_tilt"),
+        ("async_toggle_tilt", 100, "open_cover_tilt"),
+        ("async_toggle_tilt", 50, "close_cover_tilt"),
+    ],
+)
+async def test_slats_that_open_halfway_still_open(
+    hass: HomeAssistant, method: str, tilt: int, expected_service: str
+) -> None:
+    """Test tilting open does not close slats that are open in the middle."""
+    _blinds(
+        hass,
+        CoverState.OPEN,
+        **{CoverEntityStateAttribute.CURRENT_TILT_POSITION: tilt},
+        **_tilt_range(50, [0, 100]),
+    )
+    inverse = await _inverse(hass, inverse_tilt=True)
+    entity = hass.data[DATA_INSTANCES]["cover"].get_entity(inverse)
+    calls = async_mock_service(hass, "cover", expected_service)
+
+    await getattr(entity, method)()
+
+    assert len(calls) == 1
+    assert calls[0].data == {ATTR_ENTITY_ID: _SOURCE}
+
+
+async def test_slats_that_can_only_open_halfway_keep_that(hass: HomeAssistant) -> None:
+    """Test open and close are not traded for slats that open in the middle."""
+    features = CoverEntityFeature.OPEN_TILT | CoverEntityFeature.SET_TILT_POSITION
+    hass.states.async_set(
+        _SOURCE,
+        CoverState.OPEN,
+        {ATTR_SUPPORTED_FEATURES: features, **_tilt_range(50, [0, 100])},
+    )
+    inverse = await _inverse(hass, inverse_tilt=True)
+
+    assert hass.states.get(inverse).attributes[ATTR_SUPPORTED_FEATURES] == features
