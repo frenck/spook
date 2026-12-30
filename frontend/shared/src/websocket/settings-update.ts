@@ -27,7 +27,12 @@ export const SETTING_LIMITS: Record<
 
 /** What each choice can be, in the order a page shows them, like Spook has it. */
 export const SETTING_CHOICES = {
-  vscode_access: ["anywhere", "home_network", "nowhere"] as const,
+  vscode_access: [
+    "anywhere",
+    "home_network_tailscale",
+    "home_network",
+    "nowhere",
+  ] as const,
 } satisfies {
   [Key in keyof SpookChoiceSettings]: readonly SpookChoiceSettings[Key][];
 };

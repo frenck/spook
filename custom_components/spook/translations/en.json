@@ -9579,8 +9579,10 @@
           "description": "With my extension, VS Code opens, edits and saves your automations, scripts, scenes, dashboards and files, and reads your logs. Pick where it may connect to this home from, for everybody who uses it. A change holds right away: a VS Code that may no longer connect is disconnected.",
           "anywhere": "Anywhere",
           "anywhere_note": "From wherever this home can be reached, Home Assistant Link included. Only an administrator can connect.",
+          "home_network_tailscale": "From my home network and Tailscale",
+          "home_network_tailscale_note": "From an address of your home network, and from your own Tailscale network, as long as this home is on it too. Everything else counts as remote, Home Assistant Link included. Studio Code Server counts as your home network.",
           "home_network": "Only from my home network",
-          "home_network_note": "Only from an address of your home network, like 192.168.1.20. Addresses from outside count as remote, through Home Assistant Link too, and so does a VPN like Tailscale on its usual addresses. Studio Code Server counts as your home network.",
+          "home_network_note": "Only from an address of your home network, like 192.168.1.20. Everything else counts as remote, and so do Tailscale and Home Assistant Link, also when you are at home. Studio Code Server counts as your home network.",
           "nowhere": "Nowhere",
           "nowhere_note": "VS Code cannot connect, Studio Code Server neither, and Open in VS Code is gone from my panel and the menus. My tools for AI agents have settings of their own."
         }

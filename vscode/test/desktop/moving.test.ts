@@ -253,6 +253,43 @@ test("moving from home to outside is a connection that dropped and came back", a
   assert.deepEqual(moved, []);
 });
 
+const further = at("https://further.example/");
+
+test("a home that refuses the addresses from outside is there at the local one", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  home.refusesAt = [outside, further];
+  const all = { [outside]: home, [further]: home, [local]: home };
+  const h = setup(t, all, { addresses: [outside, further, local] });
+  assert.equal((await h.select(local))?.address, local);
+  assert.deepEqual([h.asked, h.told], [[], []]);
+
+  // By itself as well, after a drop.
+  h.drop();
+  await h.wait(3000);
+  assert.equal(h.current()?.address, local);
+  assert.deepEqual([h.asked, h.told], [[], []]);
+});
+
+test("away from a home that only takes its own network, the person hears why", async (t) => {
+  const home = house();
+  home.tokens.add(token);
+  home.refusesAt = [outside];
+  const h = setup(t, { [outside]: home, [local]: home });
+  await h.select(local);
+  delete h.neighbours[local];
+  h.drop();
+  await h.wait(3000);
+  assert.equal(h.current(), undefined);
+
+  await h.select(local);
+  assert.equal(h.current(), undefined);
+  const said = [...h.asked.map(({ message }) => message), ...h.told];
+  assert.equal(said.length, 2);
+  for (const message of said)
+    assert.match(message, /only accepts VS Code from its own network/);
+});
+
 test("a home with several addresses comes back after nobody answered anywhere", async (t) => {
   const home = house();
   home.tokens.add(token);

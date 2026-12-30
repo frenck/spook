@@ -76,6 +76,7 @@ export type ConnectionHost = {
     home: string,
     signal: AbortSignal,
     at?: Address,
+    except?: readonly Address[],
   ): Promise<Access | undefined>;
   studio?: StudioConnection;
   // Sets up an integration in the home of Studio Code Server, which has its

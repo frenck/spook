@@ -181,7 +181,7 @@ async function removeAddress(
   const remote = deps.current();
   const used = remote?.home === home && remote.address === address;
   if (used) {
-    const next = await deps.connect({ home, except: address });
+    const next = await deps.connect({ home, except: [address] });
     if (!next || next.address === address) {
       ui.warn(
         t(

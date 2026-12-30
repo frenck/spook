@@ -167,18 +167,23 @@ describe("where VS Code may connect from", () => {
   const note = (wrapper: VueWrapper) =>
     wrapper.find('[data-setting="vscode_access"] [data-choice-note]').text();
 
-  it("is anywhere unless somebody picked another, with what that means", async () => {
+  it("is the home network unless somebody picked another, with what that means", async () => {
     const { hass } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
 
-    expect(access(wrapper).props("modelValue")).toBe("anywhere");
+    expect(access(wrapper).props("modelValue")).toBe("home_network");
     expect(
       (access(wrapper).props("items") as { value: string }[]).map(
         ({ value }) => value,
       ),
-    ).toEqual(["anywhere", "home_network", "nowhere"]);
+    ).toEqual([
+      "anywhere",
+      "home_network_tailscale",
+      "home_network",
+      "nowhere",
+    ]);
     expect(note(wrapper)).toBe(
-      "<component.spook.config_panel.settings_page.vscode.access.anywhere_note>",
+      "<component.spook.config_panel.settings_page.vscode.access.home_network_note>",
     );
   });
 
@@ -186,16 +191,16 @@ describe("where VS Code may connect from", () => {
     const { hass, callWS, state } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
 
-    access(wrapper).vm.$emit("update:modelValue", "home_network");
+    access(wrapper).vm.$emit("update:modelValue", "anywhere");
     await flushPromises();
 
     expect(updates(callWS)).toEqual([
-      { type: "spook/settings/update", vscode_access: "home_network" },
+      { type: "spook/settings/update", vscode_access: "anywhere" },
     ]);
-    expect(state.settings.vscode_access).toBe("home_network");
-    expect(access(wrapper).props("modelValue")).toBe("home_network");
+    expect(state.settings.vscode_access).toBe("anywhere");
+    expect(access(wrapper).props("modelValue")).toBe("anywhere");
     expect(note(wrapper)).toBe(
-      "<component.spook.config_panel.settings_page.vscode.access.home_network_note>",
+      "<component.spook.config_panel.settings_page.vscode.access.anywhere_note>",
     );
   });
 
@@ -220,8 +225,8 @@ describe("where VS Code may connect from", () => {
     expect(document.body.textContent).toContain(
       "<component.spook.config_panel.settings_page.refused_choice>",
     );
-    expect(access(wrapper).props("modelValue")).toBe("anywhere");
-    expect(state.settings.vscode_access).toBe("anywhere");
+    expect(access(wrapper).props("modelValue")).toBe("home_network");
+    expect(state.settings.vscode_access).toBe("home_network");
   });
 });
 

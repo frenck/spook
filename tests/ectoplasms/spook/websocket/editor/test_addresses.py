@@ -14,6 +14,7 @@ from homeassistant.components.network.network import async_get_loaded_network
 from homeassistant.core_config import async_process_ha_core_config
 from homeassistant.helpers import instance_id
 
+from custom_components.spook.base.settings import VSCODE_ACCESS, async_get_settings
 from custom_components.spook.ectoplasms.spook.editor.addresses import (
     DATA_STARTS,
     KEPT_STARTS,
@@ -142,6 +143,7 @@ async def test_where_the_home_is(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator
 ) -> None:
     """The local address, then the external one, then the one of the cloud."""
+    async_get_settings(hass).async_set(choices={VSCODE_ACCESS: "anywhere"})
     await async_process_ha_core_config(
         hass,
         {
@@ -165,6 +167,12 @@ async def test_where_the_home_is(
         ]
         cloud.async_remote_ui_url.side_effect = cloud.CloudNotAvailable
         assert (await _ask(hass, hass_ws_client))["addresses"] == known
+
+        # A home that takes VS Code from its own network only names no other.
+        for access in ("home_network_tailscale", "home_network"):
+            async_get_settings(hass).async_set(choices={VSCODE_ACCESS: access})
+            cloud.async_remote_ui_url.side_effect = None
+            assert (await _ask(hass, hass_ws_client))["addresses"] == known[:1]
 
 
 @pytest.mark.parametrize(
@@ -198,7 +206,12 @@ async def test_address_in_tailscale(
         "ipv6": [],
     }
     with patch.object(async_get_loaded_network(hass), "adapters", [adapter]):
-        assert (await ask(client, ADDRESSES))["result"]["addresses"] == known
+        for access in ("anywhere", "home_network_tailscale"):
+            async_get_settings(hass).async_set(choices={VSCODE_ACCESS: access})
+            assert (await ask(client, ADDRESSES))["result"]["addresses"] == known
+
+        async_get_settings(hass).async_set(choices={VSCODE_ACCESS: "home_network"})
+        assert (await ask(client, ADDRESSES))["result"]["addresses"] == []
 
 
 async def test_removing_spook(

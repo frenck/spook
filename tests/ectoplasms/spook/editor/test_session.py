@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 def fixture_connection(hass: HomeAssistant) -> MagicMock:
     """Return the connection of an administrator whose editor negotiated."""
     hass.data[DATA_WEBSOCKET_COMMANDS] = {}
-    connection = MagicMock(subscriptions={})
+    connection = MagicMock(subscriptions={}, remote="192.168.1.20")
     connection.user.is_admin = True
     negotiate(hass, connection, 1)
     return connection
@@ -135,6 +135,7 @@ async def test_the_home_network_keeps_an_editor_of_the_home_network(
     hass: HomeAssistant,
 ) -> None:
     """Only an editor from outside goes, the other keeps its session."""
+    _set_access(hass, "anywhere")
     hass.data[DATA_WEBSOCKET_COMMANDS] = {}
     inside = MagicMock(subscriptions={}, remote="192.168.1.20")
     outside = MagicMock(subscriptions={}, remote="203.0.113.9")

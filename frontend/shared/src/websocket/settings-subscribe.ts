@@ -74,14 +74,15 @@ export interface SpookTextSettings {
 }
 
 /** Where VS Code may connect to this home from, with Spook's extension. */
-export type SpookVSCodeAccess = "anywhere" | "home_network" | "nowhere";
+export type SpookVSCodeAccess =
+  "anywhere" | "home_network_tailscale" | "home_network" | "nowhere";
 
 /** Spook's own settings that are one of a few choices. */
 export interface SpookChoiceSettings {
   /**
-   * Where VS Code may connect from: anywhere, only from the home's own
-   * network, or nowhere. Studio Code Server connects from the home's own
-   * network. `anywhere` unless set.
+   * Where VS Code may connect from: anywhere, the home's own network with or
+   * without Tailscale, or nowhere. Studio Code Server connects from the
+   * home's own network. `home_network` unless set.
    */
   vscode_access: SpookVSCodeAccess;
 }

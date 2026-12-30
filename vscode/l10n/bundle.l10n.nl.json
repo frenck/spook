@@ -4870,7 +4870,7 @@
   "This home has no Spook panel to open.": "Dit huis heeft geen paneel van Spook om te openen.",
   "This home has {0} pinned items. Use Unpin in Home to make room.": "Dit huis heeft {0} vastgemaakte items. Gebruik Losmaken in Huis om ruimte te maken.",
   "This home is not saved on this device any more. Connect to it by its address.": "Dit huis is niet meer opgeslagen op dit apparaat. Maak verbinding via het adres.",
-  "This home only accepts VS Code from its own network. Connect from there, or ask an administrator to change that in Spook’s panel in Home Assistant, under Settings.": "Dit huis accepteert VS Code alleen vanaf zijn eigen netwerk. Maak vanaf daar verbinding, of vraag een beheerder om dat te wijzigen in het paneel van Spook in Home Assistant, onder Instellingen.",
+  "This home only accepts VS Code from its own network. Connect from there with its local address, or ask an administrator to change that in Spook’s panel in Home Assistant, under Settings.": "Dit huis accepteert VS Code alleen vanaf zijn eigen netwerk. Maak vanaf daar verbinding met het lokale adres, of vraag een beheerder om dat te wijzigen in het paneel van Spook in Home Assistant, onder Instellingen.",
   "This home requires Studio Code Server.": "Dit huis vereist Studio Code Server.",
   "This home returned an empty catalog.": "De catalogus van dit huis is leeg.",
   "This home returned no icons.": "Dit huis gaf geen iconen terug.",

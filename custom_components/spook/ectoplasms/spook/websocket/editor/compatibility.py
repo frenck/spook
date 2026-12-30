@@ -14,7 +14,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from .....base.websocket import AbstractSpookWebSocketCommand
 from .....const import DOMAIN, SPOOK_ROOT
-from ...editor.access import from_home_network, refusal, refuse
+from ...editor.access import async_look_for_tailscale, origin_of, refusal, refuse
 from ...editor.session import negotiate
 
 if TYPE_CHECKING:
@@ -80,7 +80,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         # error, not a reason in the answer: an extension of before this
         # setting stops at an error it does not know, and says to check the
         # logs, where the reason is.
-        if refused := refusal(hass, home_network=from_home_network(connection)):
+        await async_look_for_tailscale(hass, connection)
+        if refused := refusal(hass, origin_of(hass, connection)):
             negotiate(hass, connection, None)
             refuse(connection, msg["id"], refused, log=True)
             return

@@ -162,7 +162,12 @@ async def test_the_code_editor_of_home_assistant_keeps_its_help(
 @pytest.mark.usefixtures("editor_home")
 @pytest.mark.parametrize(
     ("access", "accepted"),
-    [("anywhere", True), ("home_network", True), ("nowhere", False)],
+    [
+        ("anywhere", True),
+        ("home_network_tailscale", True),
+        ("home_network", True),
+        ("nowhere", False),
+    ],
 )
 async def test_from_the_home_network(
     hass: HomeAssistant,

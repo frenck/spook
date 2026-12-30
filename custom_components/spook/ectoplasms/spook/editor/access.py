@@ -1,17 +1,19 @@
 """Where VS Code may connect to this home from.
 
-Somebody picks it in Spook's panel, under Settings: anywhere, only from the
-home's own network, or nowhere. It is about Spook's editor commands, the
-ones VS Code uses. Home Assistant's own code editor, and Spook's panel, do
-not go through it. AI agents have settings of their own.
+Somebody picks it in Spook's panel, under Settings: anywhere, the home's own
+network with or without Tailscale, or nowhere. It is about Spook's editor
+commands, the ones VS Code uses. Home Assistant's own code editor, and Spook's
+panel, do not go through it. AI agents have settings of their own.
 """
 
 from __future__ import annotations
 
+from enum import Enum, auto
 from ipaddress import ip_address
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.components.http.const import is_supervisor_unix_socket_request
+from homeassistant.components.network import async_reload_adapters
 from homeassistant.helpers.http import current_request
 from homeassistant.util.network import is_local
 
@@ -19,10 +21,12 @@ from ....base.settings import (
     VSCODE_ACCESS,
     VSCODE_ANYWHERE,
     VSCODE_HOME_NETWORK,
+    VSCODE_HOME_NETWORK_TAILSCALE,
     VSCODE_NOWHERE,
     async_get_settings,
 )
 from ....const import LOGGER
+from .tailscale import is_tailscale, own_tailscale_addresses
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -49,16 +53,36 @@ _MESSAGES: Final = {
 }
 
 
-def from_home_network(connection: ActiveConnection) -> bool:
-    """Return whether this connection comes from the home's own network.
+class Origin(Enum):
+    """Where VS Code connects from."""
 
-    The rule Home Assistant has for a user that may only sign in from the
-    home network (`components/http/auth_util.py`), by the address alone.
+    HOME_NETWORK = auto()
+    TAILSCALE = auto()
+    ELSEWHERE = auto()
+
+
+_TAKEN: Final = {
+    VSCODE_ANYWHERE: frozenset(Origin),
+    VSCODE_HOME_NETWORK_TAILSCALE: frozenset({Origin.HOME_NETWORK, Origin.TAILSCALE}),
+    VSCODE_HOME_NETWORK: frozenset({Origin.HOME_NETWORK}),
+    VSCODE_NOWHERE: frozenset(),
+}
+
+
+def origin_of(hass: HomeAssistant, connection: ActiveConnection) -> Origin:
+    """Return where this connection comes from.
+
+    The home network is the rule Home Assistant has for a user that may only
+    sign in from there (`components/http/auth_util.py`), by the address alone.
     Home Assistant Link hands over the address of whoever connects through
     it, so that is from outside. An address that is missing, or that is no
     address, is from outside too. The Supervisor's own socket is from
     inside: only the Supervisor has it, and it is how an app like Studio
     Code Server can come in.
+
+    Home Assistant counts the IPv6 addresses of Tailscale as local, and the
+    IPv4 ones not. Here, both are Tailscale, and only when this home is on it
+    itself: an internet provider can use the same IPv4 addresses.
 
     Only right while a command of this connection runs: the request is what
     that command runs in, not what is around a setting that changes later.
@@ -66,27 +90,40 @@ def from_home_network(connection: ActiveConnection) -> bool:
     if (request := current_request.get()) is not None and (
         is_supervisor_unix_socket_request(request)
     ):
-        return True
+        return Origin.HOME_NETWORK
 
     try:
         address = ip_address(connection.remote or "")
     except ValueError:
-        return False
+        return Origin.ELSEWHERE
 
-    return is_local(address)
+    if is_tailscale(address):
+        return Origin.TAILSCALE if own_tailscale_addresses(hass) else Origin.ELSEWHERE
+
+    return Origin.HOME_NETWORK if is_local(address) else Origin.ELSEWHERE
 
 
-def refusal(hass: HomeAssistant, *, home_network: bool) -> str | None:
-    """Return why VS Code may not connect, or `None` when it may.
+async def async_look_for_tailscale(
+    hass: HomeAssistant, connection: ActiveConnection
+) -> None:
+    """Look at the network adapters again for who could be on Tailscale.
 
-    `home_network` is whether it connects from the home's own network, see
-    `from_home_network`.
+    Home Assistant looks when it starts. Somebody can install Tailscale, or
+    turn it on, after that.
     """
-    access = async_get_settings(hass).choice(VSCODE_ACCESS)
-    if access == VSCODE_ANYWHERE:
-        return None
+    try:
+        address = ip_address(connection.remote or "")
+    except ValueError:
+        return
 
-    if access == VSCODE_HOME_NETWORK and home_network:
+    if is_tailscale(address) and not own_tailscale_addresses(hass):
+        await async_reload_adapters(hass)
+
+
+def refusal(hass: HomeAssistant, origin: Origin) -> str | None:
+    """Return why VS Code may not connect from there, or `None` when it may."""
+    access = async_get_settings(hass).choice(VSCODE_ACCESS)
+    if origin in _TAKEN[access]:
         return None
 
     return ERR_VSCODE_NOWHERE if access == VSCODE_NOWHERE else ERR_VSCODE_HOME_NETWORK

@@ -34,7 +34,11 @@ import {
   renewSignIn,
   switchSession,
 } from "./opening.ts";
-import { endsSignIn, mayBeAnotherHome } from "./reasons.ts";
+import {
+  endsSignIn,
+  mayBeAnotherHome,
+  wantsAnotherAddress,
+} from "./reasons.ts";
 import { mayPass } from "./reconnect.ts";
 import type { Remote, SessionWatch } from "./session.ts";
 import { offerSetup } from "./setup.ts";
@@ -74,7 +78,9 @@ function firstAddress({ home, only, addresses }: Home) {
 // about where that is.
 function sameChoice(one: Home, two: Home) {
   return (
-    one.home === two.home && one.only === two.only && one.except === two.except
+    one.home === two.home &&
+    one.only === two.only &&
+    String(one.except) === String(two.except)
   );
 }
 
@@ -127,6 +133,9 @@ export class ConnectionAttempt {
   private login?: PendingLogin;
   // The connection this opened. The window has it from when the session does.
   private remote?: Remote;
+  // The home takes no VS Code at an address this tried. That is what to tell
+  // when no other one answers.
+  private refusal?: unknown;
 
   constructor(
     tools: ConnectionTools,
@@ -248,7 +257,8 @@ export class ConnectionAttempt {
       if (!partsOf(access).token || signal.aborted) return;
       return await this.connect(place, access);
     } catch (error) {
-      await this.explain(error);
+      const refused = this.refusal && noAnswer(error);
+      await this.explain(refused ? this.refusal : error);
       return;
     }
   }
@@ -351,6 +361,11 @@ export class ConnectionAttempt {
         const lost = watch && (await this.lostAddress(home, address));
         if (signal.aborted) return;
         if (lost) throw sessionChanged(home);
+        const others = this.othersAfter(place, address, error);
+        if (others) {
+          this.refusal = error;
+          return this.reach(others);
+        }
         if (!(error instanceof SetupRequired)) throw error;
         if (!(await this.askForSetup(home, error.issue))) return;
       }
@@ -363,6 +378,15 @@ export class ConnectionAttempt {
     const saved = await this.tools.host.savedHomes?.().catch(() => []);
     const { addresses } = saved?.find((item) => item.home === home) ?? {};
     return !!addresses && !addresses.includes(address);
+  }
+
+  // The same home without the address that it refused, when there is another one
+  // and the person did not ask for this one.
+  private othersAfter(place: Home, address: Address, error: unknown) {
+    const { home, only, addresses = [], except = [] } = place;
+    if (only || !wantsAnotherAddress(errorCode(error))) return;
+    if (addresses.every((other) => other === address)) return;
+    return { home, except: [...except, address] };
   }
 
   // Whether it makes sense to try again.
