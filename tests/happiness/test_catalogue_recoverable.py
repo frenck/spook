@@ -985,6 +985,45 @@ async def test_a_copy_leaves_the_machine(
     assert _read(hass)[BACKUP_LEAVES_MACHINE] == reading
 
 
+@pytest.mark.parametrize(
+    ("uploaded_ago", "reading"),
+    [
+        (timedelta(hours=1), PASSED),
+        (timedelta(days=7, hours=23), PASSED),
+        (timedelta(days=8, hours=1), FAILED),
+    ],
+)
+async def test_the_google_drive_backup_app_takes_a_copy_off_this_machine(
+    hass: HomeAssistant, uploaded_ago: timedelta, reading: Reading
+) -> None:
+    """Test a recent backup the app has in Drive counts as a copy elsewhere."""
+    manager = await _set_up_backup(hass)
+    _schedule(manager, agent_ids=("hassio.local",))
+    # The way the app writes it: a state without an entity behind it.
+    hass.states.async_set(
+        "sensor.backup_state",
+        "backed_up",
+        {"last_uploaded": (dt_util.utcnow() - uploaded_ago).isoformat()},
+    )
+
+    assert _read(hass)[BACKUP_LEAVES_MACHINE] == reading
+
+
+@pytest.mark.parametrize(
+    "attributes",
+    [{}, {"last_uploaded": "Never"}, {"last_uploaded": None}],
+)
+async def test_a_backup_state_without_an_upload_takes_no_copy_elsewhere(
+    hass: HomeAssistant, attributes: dict[str, Any]
+) -> None:
+    """Test the app with nothing in Drive, or a sensor of the same name."""
+    manager = await _set_up_backup(hass)
+    _schedule(manager, agent_ids=("hassio.local",))
+    hass.states.async_set("sensor.backup_state", "waiting", attributes)
+
+    assert _read(hass)[BACKUP_LEAVES_MACHINE] == FAILED
+
+
 async def test_core_names_its_local_location_this_way(hass: HomeAssistant) -> None:
     """Test the location on Core's own disk is `backup.local`."""
     manager = await _set_up_backup(hass)

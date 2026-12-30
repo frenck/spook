@@ -52,6 +52,13 @@ _CUSTOM_DAYS: Final = "custom_days"
 # (`components/hassio/backup.py:88-95`).
 ON_THIS_MACHINE: Final = frozenset({"backup.local", "hassio.local"})
 
+# The Home Assistant Google Drive Backup app uploads by itself, so Drive is
+# not a location Home Assistant knows about. It writes this state, without an
+# entity, with the date of the newest backup it has in Drive, or "Never"
+# (`backup/ha/haupdater.py` in sabeechen/hassio-google-drive-backup).
+_DRIVE_APP_STATE: Final = "sensor.backup_state"
+_DRIVE_APP_NEWEST: Final = "last_uploaded"
+
 # The failed issue says what went wrong in its translation key. These two
 # name the locations, the second with a dash when none failed
 # (`components/backup/manager.py:1587-1625`).
@@ -205,6 +212,28 @@ def _async_is_overdue(hass: HomeAssistant, manager: BackupManager) -> bool:
     )
 
 
+@callback
+def _async_drive_app_has_a_copy(hass: HomeAssistant) -> bool:
+    """Return whether the Google Drive Backup app has a recent backup in Drive.
+
+    As recent as a weekly schedule would have it, like an attempt that counts
+    as the automatic backup being on. An app that stopped, or can no longer
+    reach Drive, leaves a date that ages out.
+    """
+    if (state := hass.states.get(_DRIVE_APP_STATE)) is None:
+        return False
+
+    newest = state.attributes.get(_DRIVE_APP_NEWEST)
+    if not isinstance(newest, str):
+        return False
+
+    if (uploaded := dt_util.parse_datetime(newest)) is None:
+        return False
+
+    allowed = _CUSTOM_DAYS_GAP + async_get_settings(hass).backup_late
+    return dt_util.utcnow() - dt_util.as_utc(uploaded) <= allowed
+
+
 def _is_failed_for_a_location(issue: ir.IssueEntry) -> bool:
     """Return whether the failed issue says a location did not get the backup.
 
@@ -317,7 +346,7 @@ def async_read_backups(hass: HomeAssistant, issues: Issues) -> dict[str, Reading
 
     on_this_machine = set(manager.config.data.create_backup.agent_ids) <= (
         ON_THIS_MACHINE
-    )
+    ) and not _async_drive_app_has_a_copy(hass)
 
     return {
         AUTOMATIC_BACKUP_ON: Reading(CheckState.PASSED),
