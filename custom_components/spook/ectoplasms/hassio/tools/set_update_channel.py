@@ -77,11 +77,11 @@ class SpookTool(AbstractSpookAppTool):
     icon = "mdi:beta"
     title = "Set the update channel"
     description = (
-        "Switch the update channel of the system: stable, beta or dev, like "
+        "Switch the system's update channel to stable, beta or dev, like "
         "Join beta and Leave beta under Settings > System > Updates. Use it "
         "when someone wants to join or leave the beta, try a release early, "
         "test a release candidate, or go back to stable releases. The "
-        "channel is for the whole system: Home Assistant, the Supervisor, "
+        "channel is for everything: Home Assistant, the Supervisor, "
         "the operating system and its plugins. spook__host_info shows the "
         "channel it is on now. Back to stable switches right away. Beta and "
         "dev take two steps: without confirm it changes nothing, and returns "
