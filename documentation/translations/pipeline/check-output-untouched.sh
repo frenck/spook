@@ -79,7 +79,7 @@ fi
 
 catch_up_pattern="^${output_directory}([^/]+)/content/(.+)\.(md|lock\.json)$"
 unexplained_output=()
-english_page=""
+fingerprints_of=""
 for path in "${changed_output[@]}"; do
   # A deleted translation is not a catch-up: its readers lose the page.
   if [[ ! -f "${path}" ]] || [[ ! "${path}" =~ ${catch_up_pattern} ]]; then
@@ -133,25 +133,26 @@ for path in "${changed_output[@]}"; do
     continue
   fi
 
-  # The lock file holds a fingerprint of the English each section was made
-  # from. A page caught up when those did not match the English on the base
-  # branch, and all of them do now. An old translation put back does not match,
-  # and neither does a made up fingerprint.
-  if [[ "${page}" != "${english_page}" ]]; then
-    if ! english="$(
-      cd documentation && npm run --silent translate -- fingerprints --page "${page}.md"
+  # The lock file holds a fingerprint per section, of the English and the
+  # glossary it was made from. A page caught up when those on the base branch
+  # were not what the pipeline writes now, and all of them are here. An old
+  # translation put back does not match, and neither does a made up fingerprint.
+  if [[ "${language}/${page}" != "${fingerprints_of}" ]]; then
+    if ! fingerprints="$(
+      cd documentation && npm run --silent translate -- \
+        fingerprints --lang "${language}" --page "${page}.md"
     )"; then
       echo "Could not read ${source_path}. Run npm ci in documentation/ first." >&2
       exit 2
     fi
-    english_page="${page}"
+    fingerprints_of="${language}/${page}"
   fi
-  made_from='[.sections[] | {key: .id, value: .source}] | from_entries'
+  made_from='[.sections[] | {key: .id, value: .hash}] | from_entries'
   if jq --exit-status --null-input \
-    --argjson english "${english}" \
+    --argjson expected "${fingerprints}" \
     --argjson base "$(jq "${made_from}" <<<"${base_lock}")" \
     --argjson current "$(jq "${made_from}" "${lock_path}")" \
-    '$base != $english and $current == $english' >/dev/null; then
+    '$base != $expected and $current == $expected' >/dev/null; then
     continue
   fi
 

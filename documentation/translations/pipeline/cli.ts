@@ -9,7 +9,7 @@
  *   npm run translate -- export   --lang nl --page <path> --from-output [--section <id>]... [--work <dir>]
  *   npm run translate -- import   --lang nl --page <path> [--model <name>] [--work <dir>]
  *   npm run translate -- normalize --lang fr [--page <path>]
- *   npm run translate -- fingerprints --page <path>
+ *   npm run translate -- fingerprints --lang nl --page <path>
  *
  * `<path>` is a page under `content/`, like
  * `01.getting-started/05.updating.md`, a data file like `data/answers.yml`,
@@ -24,7 +24,7 @@
  * so a person changes the words they want and imports the rest unchanged.
  * `normalize` runs every translated section through the assembler again,
  * for a typography rule that is new.
- * `fingerprints` prints what the lock files hold for the English as it is now.
+ * `fingerprints` prints the hashes the lock file has when a page is up to date.
  */
 import { createHash } from "node:crypto";
 import {
@@ -39,13 +39,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, posix } from "node:path";
 import { parseArgs } from "node:util";
 
-import {
-  assemble,
-  fingerprints,
-  lockPath,
-  outputPath,
-  plan,
-} from "./assemble.ts";
+import { assemble, lockPath, outputPath, plan } from "./assemble.ts";
 import type { Plan, Translation } from "./assemble.ts";
 import {
   active,
@@ -725,10 +719,16 @@ function normalizeCommand(): void {
   }
 }
 
-/** For check-output-untouched.sh, which holds the lock files against it. */
+/** For check-output-untouched.sh, which holds the lock file against it. */
 function fingerprintsCommand(): void {
-  const english = readFileSync(join(CONTENT, onePage()), "utf8");
-  console.log(JSON.stringify(fingerprints(english)));
+  const { sections } = plan(oneLanguage(), onePage());
+  console.log(
+    JSON.stringify(
+      Object.fromEntries(
+        sections.map(({ section, hash }) => [section.id, hash]),
+      ),
+    ),
+  );
 }
 
 const commands: Record<string, () => void | Promise<void>> = {
