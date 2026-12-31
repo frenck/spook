@@ -45,13 +45,11 @@ categories:
     semver-increment: "major"
     when:
       labels:
-        - "major"
         - "breaking-change"
   - type: "version-resolver"
     semver-increment: "minor"
     when:
       labels:
-        - "minor"
         - "new-feature"
   - type: "version-resolver"
     semver-increment: "patch"
