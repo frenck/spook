@@ -512,6 +512,9 @@ calendar_find_events:
         datetime:
     duration:
       required: false
+      visible:
+        field: end_date_time
+        operator: not_exists
       selector:
         duration:
 
@@ -551,6 +554,9 @@ calendar_delete_event:
         datetime:
     duration:
       required: false
+      visible:
+        field: end_date_time
+        operator: not_exists
       selector:
         duration:
     whole_series:
@@ -595,6 +601,9 @@ calendar_update_event:
         datetime:
     duration:
       required: false
+      visible:
+        field: end_date_time
+        operator: not_exists
       selector:
         duration:
     new_summary:
@@ -621,6 +630,11 @@ calendar_update_event:
         datetime:
     shift:
       required: false
+      visible:
+        - field: new_start
+          operator: not_exists
+        - field: new_end
+          operator: not_exists
       selector:
         duration:
           allow_negative: true
@@ -2625,6 +2639,10 @@ homeassistant_restart:
         running. Only for when a normal restart does not work. Cannot be
         combined with safe mode.
       required: false
+      visible:
+        field: safe_mode
+        operator: not_eq
+        value: true
       selector:
         boolean:
 
@@ -3017,6 +3035,10 @@ backup_create_manual:
         The apps to include, by their slug, like core_mosquitto. Only with a
         Supervisor.
       example: "core_mosquitto"
+      visible:
+        field: include_all_apps
+        operator: not_eq
+        value: true
       selector:
         text:
           multiple: true
@@ -3521,6 +3543,9 @@ logbook_get_events:
         datetime:
     duration:
       required: false
+      visible:
+        field: end_date_time
+        operator: not_exists
       selector:
         duration:
     limit:
@@ -5518,6 +5543,9 @@ repairs_snooze:
         When the issue comes back. Give this or Duration, not both.
       required: false
       example: "2027-01-15 09:00:00"
+      visible:
+        field: duration
+        operator: not_exists
       selector:
         datetime:
 
@@ -7184,6 +7212,9 @@ todo_add_items:
         supported_features:
           - todo.TodoListEntityFeature.SET_DUE_DATETIME_ON_ITEM
       example: "2026-12-24 18:00:00"
+      visible:
+        field: due_date
+        operator: not_exists
       selector:
         datetime:
     description:
@@ -7267,6 +7298,9 @@ todo_move_item:
         text:
     position:
       required: false
+      visible:
+        field: after
+        operator: not_exists
       selector:
         select:
           translation_key: todo_move_position
