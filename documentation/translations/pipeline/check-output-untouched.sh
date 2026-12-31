@@ -142,6 +142,19 @@ for path in "${changed_output[@]}"; do
     continue
   fi
 
+  # The order of the commits misses one case: a translation made on a branch
+  # that was merged after the English changed once more. The lock knows. This
+  # branch leaves the English alone, so a section now made from other English
+  # than on the base branch was behind there.
+  english_of_each='[.sections[] | {key: .id, value: .source}] | from_entries'
+  if jq --exit-status --null-input \
+    --argjson base "$(jq "${english_of_each}" <<<"${base_lock}")" \
+    --argjson current "$(jq "${english_of_each}" "${lock_path}")" \
+    'any($base | to_entries[]; $current[.key] != null and $current[.key] != .value)' \
+    >/dev/null; then
+    continue
+  fi
+
   if git merge-base --is-ancestor "${source_commit}" "${lock_commit}"; then
     unexplained_output+=("${path}")
   fi
