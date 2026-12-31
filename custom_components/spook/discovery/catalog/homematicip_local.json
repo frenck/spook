@@ -6,12 +6,12 @@
   "name": "Homematic(IP) Local for OpenCCU",
   "device": "OpenCCU loom daemon",
   "reviewed": {
-    "ref": "2.14.0",
-    "manifest_sha256": "3e3496c31aa6fa67d7a4af1bb237dda593fbcadbb874893bcf4a6cfbac1488b0",
+    "ref": "2.15.0",
+    "manifest_sha256": "0fce5e0a89f1c83ae145375ca68c1d3adc136ffc3019ede46f6d8b6b0dbda9bc",
     "config_flow_sha256": "6f1d4a53d17e4b52aeab5464bb2a3c115cf2a7227049273beeaff3febea105c3",
-    "date": "2026-12-26",
+    "date": "2026-12-31",
     "by": "frenck",
-    "evidence": "config_flow.py:182 and 2266-2364: every announcement of _openccu-loom._tcp with a host and port gets a card, deduplicated per CCU serial (or the key anchor of a CCU that moved to new hardware) and per daemon address; a set up CCU announced at another address by its own daemon, or by one its entry cannot tell apart from it, gets a card that asks before the entry moves (2306-2321). config_flow.py:2230-2251: every SSDP announcement manifest.json:19-24 matches gets a card, deduplicated per CCU serial from the description"
+    "evidence": "config_flow.py:182 and 2266-2364: every announcement of _openccu-loom._tcp with a host and port gets a card, deduplicated per CCU serial (or the key anchor of a CCU that moved to new hardware) and per daemon address; a set up CCU announced at another address by its own daemon, or by one its entry cannot tell apart from it, gets a card that asks before the entry moves (2306-2321). config_flow.py:2230-2251: every SSDP announcement manifest.json:20-25 matches gets a card, deduplicated per CCU serial from the description"
   },
   "rules": [
     {
@@ -28,7 +28,7 @@
       },
       "class": "a",
       "device": "OpenCCU",
-      "evidence": "manifest.json:19-24, both fields exactly. OpenCCU 3.89 answers /upnp/basic_dev.cgi with manufacturer OpenCCU and manufacturerURL https://openccu.de (openccu-loom internal/north/discovery/ssdp/device_test.go:12, a real response); a classic eQ-3 CCU says eq-3 and is not this rule's"
+      "evidence": "manifest.json:20-25, both fields exactly. OpenCCU 3.89 answers /upnp/basic_dev.cgi with manufacturer OpenCCU and manufacturerURL https://openccu.de (openccu-loom internal/north/discovery/ssdp/device_test.go:12, a real response); a classic eQ-3 CCU says eq-3 and is not this rule's"
     }
   ]
 }
