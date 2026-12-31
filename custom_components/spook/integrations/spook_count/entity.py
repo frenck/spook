@@ -47,6 +47,10 @@ class CountEntity(Entity):
         self.async_on_remove(self._counter.async_add_listener(self._async_counted))
 
     @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Carry on under the new entity ID, as nothing here depends on it."""
+
+    @callback
     def _async_counted(self, context: Context | None) -> None:
         """Show the new count, as caused by what changed."""
         if context is not None:

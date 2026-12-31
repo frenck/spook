@@ -152,6 +152,10 @@ class HappinessSpookSensorEntity(HappinessSpookEntity, SensorEntity):
         )
         self._happiness = async_get_happiness(self.hass)
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Carry on under the new entity ID, as nothing here depends on it."""
+
     @property
     def native_value(self) -> int | str | None:
         """Return the score, or the mood."""

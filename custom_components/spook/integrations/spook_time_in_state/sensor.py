@@ -144,6 +144,10 @@ class TimeInStateSensor(SensorEntity, RestoreEntity):  # pylint: disable=too-man
         self.async_on_remove(async_at_start(self.hass, _async_started))
 
     @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Carry on under the new entity ID, as nothing here depends on it."""
+
+    @callback
     def _async_source_changed(self, event: Event[EventStateChangedData]) -> None:
         """Follow the source into its new state.
 

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
+from homeassistant.core import callback
 
 from ...entity import SpookEntityDescription
 from .entity import CLOUD_DOMAIN, HomeAssistantCloudSpookEntity
@@ -121,6 +122,10 @@ class HomeAssistantCloudSpookSwitchEntity(HomeAssistantCloudSpookEntity, SwitchE
         self.async_on_remove(
             self._cloud.client.prefs.async_listen_updates(_update_state),
         )
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Carry on under the new entity ID, as nothing here depends on it."""
 
     @property
     def icon(self) -> str | None:

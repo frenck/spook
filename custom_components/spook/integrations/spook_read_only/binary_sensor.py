@@ -112,6 +112,10 @@ class ReadOnlyCopy(BinarySensorEntity):  # pylint: disable=too-many-instance-att
         self._async_take(self.hass.states.get(self._source))
 
     @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Carry on under the new entity ID, as nothing here depends on it."""
+
+    @callback
     def _async_source_changed(self, event: Event[EventStateChangedData]) -> None:
         """Follow the source into its new state."""
         self.async_set_context(event.context)
