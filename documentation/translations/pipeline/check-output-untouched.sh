@@ -147,10 +147,14 @@ for path in "${changed_output[@]}"; do
   # a fingerprint of the English each section was made from. This branch leaves
   # the English alone, so a section made from other English than on the base
   # branch, or not there at all, was behind. Unless the fingerprint was in the
-  # lock before: that is an old translation put back.
+  # lock before: that is an old translation put back. The hash has to be new as
+  # well: the pipeline goes by that one, and makes a section with a made up
+  # hash again.
   new_fingerprints="$(
     jq --raw-output --argjson base "${base_sections}" \
-      '.sections[].source | select(IN($base[].source) | not)' "${lock_path}"
+      '.sections[]
+        | select((.source | IN($base[].source) | not) and (.hash | IN($base[].hash) | not))
+        | .source' "${lock_path}"
   )"
   put_back=false
   while IFS= read -r fingerprint; do
