@@ -10,7 +10,10 @@ declare global {
      * the way the frontend's own `custom-panel` entry uses it.
      */
     customPanel?: HTMLElement & {
-      navigate(path: string, options?: { replace?: boolean }): void;
+      navigate(
+        path: string,
+        options?: { replace?: boolean; data?: Record<string, unknown> },
+      ): void;
     };
   }
 }

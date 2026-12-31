@@ -5,6 +5,7 @@ import { createRouter } from "vue-router";
 import {
   createHomeAssistantHistory,
   forwardOldLink,
+  leavePanel,
   type MainWindow,
 } from "../src/history";
 
@@ -19,7 +20,10 @@ const routes = ["/", "/rules", "/repairs", "/xray", "/xray/area/:area"].map(
 /** The main window, with a URL, back and forward, the way Home Assistant navigates it. */
 const homeAssistant = (start: string) => {
   const events = new EventTarget();
-  const entries = [new URL(start, "http://ha.local")];
+  type State = Record<string, unknown> | null;
+  const entries: { url: URL; state: State }[] = [
+    { url: new URL(start, "http://ha.local"), state: null },
+  ];
   let position = 0;
 
   const go = (url: URL, event: string) => {
@@ -28,20 +32,45 @@ const homeAssistant = (start: string) => {
     events.dispatchEvent(new Event(event));
   };
   const location = { pathname: "", search: "" };
-  go(entries[0], "start");
+  go(entries[0].url, "start");
 
-  const navigate = vi.fn((path: string, options?: { replace?: boolean }) => {
-    const url = new URL(path, "http://ha.local");
-    if (options?.replace) {
-      entries[position] = url;
-    } else {
-      entries.splice(++position, Infinity, url);
-    }
-    go(url, "location-changed");
-  });
+  // Every entry keeps the path behind it in `from`, like Home Assistant's
+  // own `navigate`. Replacing one keeps the `from` it had.
+  const navigate = vi.fn(
+    (
+      path: string,
+      options?: { replace?: boolean; data?: Record<string, unknown> },
+    ) => {
+      const url = new URL(path, "http://ha.local");
+      const from = options?.replace
+        ? entries[position].state?.from
+        : location.pathname;
+      const state =
+        from === undefined
+          ? (options?.data ?? null)
+          : { ...options?.data, from };
+      if (options?.replace) {
+        entries[position] = { url, state };
+      } else {
+        entries.splice(++position, Infinity, { url, state });
+      }
+      go(url, "location-changed");
+    },
+  );
+
+  const step = (steps: number) => {
+    position += steps;
+    go(entries[position].url, "popstate");
+  };
 
   const mainWindow = {
     location,
+    history: {
+      get state() {
+        return entries[position].state;
+      },
+      go: step,
+    },
     addEventListener: events.addEventListener.bind(events),
     removeEventListener: events.removeEventListener.bind(events),
     customPanel: { navigate },
@@ -50,8 +79,13 @@ const homeAssistant = (start: string) => {
   return {
     mainWindow,
     navigate,
-    back: () => go(entries[--position], "popstate"),
-    forward: () => go(entries[++position], "popstate"),
+    back: () => step(-1),
+    forward: () => step(1),
+    /** The back arrow of Home Assistant's own pages. */
+    arrow: (fallback: string) =>
+      entries[position].state?.from === undefined
+        ? navigate(fallback, { replace: true })
+        : step(-1),
     leave: (path: string) =>
       go(new URL(path, "http://ha.local"), "location-changed"),
     url: () => location.pathname + location.search,
@@ -99,7 +133,10 @@ describe("the panel's address in the main window", () => {
     await router.push("/");
     expect(url()).toBe("/spook");
     expect(navigate).toHaveBeenCalledTimes(2);
-    expect(navigate).toHaveBeenLastCalledWith("/spook", { replace: false });
+    expect(navigate).toHaveBeenLastCalledWith(
+      "/spook",
+      expect.objectContaining({ replace: false }),
+    );
   });
 
   it("follows back and forward", async () => {
@@ -147,6 +184,59 @@ describe("the panel's address in the main window", () => {
     await flushPromises();
 
     expect(router.currentRoute.value.path).toBe("/rules");
+  });
+});
+
+describe("the way back to Spook in Devices and services", () => {
+  const DASHBOARD = "/config/integrations/dashboard";
+  const INTEGRATION = "/config/integrations/integration/spook";
+
+  /** The panel, opened from a page, after the pages before that one. */
+  const openedFrom = async (...pages: string[]) => {
+    const main = homeAssistant(pages[0]);
+    for (const path of [...pages.slice(1), "/spook"]) {
+      main.navigate(path);
+    }
+    const { history, follow } = createHomeAssistantHistory(
+      main.mainWindow,
+      "/spook",
+    );
+    const router = createRouter({ history, routes });
+    follow(router);
+    await router.push(history.location);
+    return { ...main, router };
+  };
+
+  it("does not go round with the back arrow of Home Assistant", async () => {
+    const { mainWindow, router, back, arrow, url } = await openedFrom(
+      DASHBOARD,
+      INTEGRATION,
+    );
+    await router.push("/rules");
+    await router.replace("/rules?rule=x");
+    await router.push("/repairs");
+    await router.push("/xray");
+    back();
+    await flushPromises();
+
+    leavePanel(mainWindow, INTEGRATION);
+    expect(url()).toBe(INTEGRATION);
+
+    arrow(DASHBOARD);
+    expect(url()).toBe(DASHBOARD);
+  });
+
+  it("takes the place of every page of the panel, opened from elsewhere", async () => {
+    const { mainWindow, router, arrow, url } = await openedFrom("/lovelace");
+    await router.push("/rules");
+    await router.push("/xray");
+
+    leavePanel(mainWindow, INTEGRATION);
+    await flushPromises();
+    expect(url()).toBe(INTEGRATION);
+
+    arrow(DASHBOARD);
+    expect(url()).toBe("/lovelace");
   });
 });
 
