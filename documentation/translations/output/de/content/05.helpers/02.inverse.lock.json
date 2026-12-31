@@ -71,16 +71,16 @@
     },
     {
       "id": "inverting-a-cover",
-      "hash": "c5bfdf22d4d9971e",
-      "source": "d3122de8100156bb",
+      "hash": "820544b67d30bb19",
+      "source": "35a5ec482b4efa53",
       "glossary": {
         "Invert opening, closing and position": "Öffnen, Schließen und Position umkehren",
         "Invert tilt": "Kippstellung umkehren",
         "helper": "Helfer",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-31"
     },
     {
       "id": "inverting-a-valve",

@@ -76,8 +76,8 @@
     },
     {
       "id": "inverting-a-cover",
-      "hash": "9ec35554359443e2",
-      "source": "d3122de8100156bb",
+      "hash": "00b3eb70c1e26186",
+      "source": "35a5ec482b4efa53",
       "glossary": {
         "Invert opening, closing and position": "翻转打开、关闭和位置",
         "Invert tilt": "翻转倾斜",
@@ -85,8 +85,8 @@
         "helper": "辅助元素",
         "state": "状态"
       },
-      "model": "manual",
-      "date": "2026-12-12"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-31"
     },
     {
       "id": "inverting-a-valve",
