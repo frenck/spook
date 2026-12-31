@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -20,6 +21,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import Context, State
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.integrations.spook_time_in_state.const import (
@@ -262,3 +264,33 @@ async def test_the_config_flow_creates_the_helper(hass: HomeAssistant) -> None:
         CONF_ENTITY_ID: _SOURCE,
         CONF_STATES: [STATE_ON],
     }
+
+
+async def test_a_new_entity_id_keeps_the_moment(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the sensor moves to its new entity ID without being added again."""
+    hass.states.async_set(_SOURCE, STATE_OFF)
+    await _set_up(hass)
+    freezer.tick(timedelta(minutes=5))
+    hass.states.async_set(_SOURCE, STATE_ON)
+    await hass.async_block_till_done()
+    before = hass.states.get(_SENSOR)
+
+    freezer.tick(timedelta(minutes=5))
+    entity = hass.data[DATA_INSTANCES]["sensor"].get_entity(_SENSOR)
+    with patch.object(entity, "async_added_to_hass") as added:
+        entity_registry.async_update_entity(_SENSOR, new_entity_id="sensor.moved")
+        await hass.async_block_till_done()
+
+    added.assert_not_called()
+    assert hass.states.get(_SENSOR) is None
+    after = hass.states.get("sensor.moved")
+    assert after.state == before.state
+    assert after.attributes == before.attributes
+
+    hass.states.async_set(_SOURCE, STATE_OFF)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.moved").attributes[ATTR_SOURCE_STATE] == STATE_OFF

@@ -1620,6 +1620,10 @@ class BlueprintUpdateEntity(  # pylint: disable=too-many-instance-attributes
             self._offer_restored = self._latest_from_source
 
     @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Carry on under the new entity ID, as nothing here depends on it."""
+
+    @callback
     def async_seen(self, said: _OnDisk) -> None:
         """Take in a blueprint file that has been read again.
 

@@ -69,3 +69,7 @@ class RepairsSpookEventEntity(RepairsSpookEntity, EventEntity):
                 self._handle_repairs_issue_registry_updated_event,
             ),
         )
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Carry on under the new entity ID, as nothing here depends on it."""

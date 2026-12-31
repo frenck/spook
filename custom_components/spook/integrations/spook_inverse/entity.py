@@ -98,6 +98,10 @@ class InverseEntity(Entity):  # pylint: disable=too-many-instance-attributes
         await super().async_added_to_hass()
 
     @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Carry on under the new entity ID, as nothing here depends on it."""
+
+    @callback
     def async_update_and_write_state(
         self,
         event: Event[EventStateChangedData] | None = None,

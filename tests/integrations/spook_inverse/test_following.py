@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.const import CONF_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from custom_components.spook.integrations.spook_inverse import MIGRATION_MINOR_VERSION
 from custom_components.spook.integrations.spook_inverse.const import (
@@ -224,3 +226,24 @@ async def test_a_removed_source_by_registry_id_still_sets_up(
 
     assert entry.state.recoverable
     assert hass.states.get(inverse).state == STATE_UNAVAILABLE
+
+
+async def test_an_inverse_with_a_new_entity_id_keeps_following(
+    hass: HomeAssistant,
+) -> None:
+    """Test the inverse moves to its new entity ID without being added again."""
+    source = _source(hass, "lamp", STATE_OFF)
+    _entry, inverse = await _inverse(hass, source)
+
+    entity = hass.data[DATA_INSTANCES]["switch"].get_entity(inverse)
+    with patch.object(entity, "async_added_to_hass") as added:
+        er.async_get(hass).async_update_entity(inverse, new_entity_id="switch.moved")
+        await hass.async_block_till_done()
+
+    added.assert_not_called()
+    assert hass.states.get(inverse) is None
+    assert hass.states.get("switch.moved").state == STATE_ON
+
+    hass.states.async_set(source, STATE_ON)
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.moved").state == STATE_OFF
