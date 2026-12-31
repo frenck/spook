@@ -29,6 +29,9 @@ def _entity_classes() -> set[type[Entity]]:
     for pattern in ("ectoplasms/*/*.py", "integrations/*/*.py"):
         for path in SPOOK_ROOT.glob(pattern):
             parts = path.relative_to(SPOOK_ROOT).with_suffix("").parts
+            if parts[-1] == "__init__":
+                parts = parts[:-1]
+
             module = importlib.import_module(
                 ".".join(("custom_components.spook", *parts))
             )
@@ -44,18 +47,19 @@ def _entity_classes() -> set[type[Entity]]:
 def _without_the_hook(entity_class: type[Entity]) -> set[str]:
     """Return what sets something up in this entity, and has no hook for it.
 
-    That can be a class it inherits from, a mixin included. The hook counts on
-    that class or on one that builds on it, not on a base class under it.
+    That can be a class it inherits from, a mixin included, and one from a
+    library too: Home Assistant only leaves out its own. The hook counts on that
+    class or on one that builds on it, not on a base class under it.
     """
-    ours = [
+    not_core = [
         part
         for part in entity_class.__mro__
-        if part.__module__.startswith("custom_components.spook.")
+        if not part.__module__.startswith("homeassistant.")
     ]
-    hooked = [part for part in ours if "async_entity_id_changed" in vars(part)]
+    hooked = [part for part in not_core if "async_entity_id_changed" in vars(part)]
     return {
         f"{part.__module__}.{part.__name__}"
-        for part in ours
+        for part in not_core
         if any(method in vars(part) for method in ADD_REMOVE_METHODS)
         and not any(issubclass(owner, part) for owner in hooked)
     }
