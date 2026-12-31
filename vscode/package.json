@@ -4292,7 +4292,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "knip": "6.59.0",
-    "ovsx": "1.5.0",
+    "ovsx": "1.5.1",
     "playwright": "1.66.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
