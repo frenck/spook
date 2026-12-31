@@ -1,53 +1,120 @@
-![Spook, your homie](https://raw.githubusercontent.com/frenck/spook/main/logos/logo_wordmark_catchphrase_2048x512.png)
+![A friendly cyan ghost beside the words: Your home is haunted. In a good way. Meet Spook, your homie.](https://raw.githubusercontent.com/frenck/spook/main/design/readme/header.png)
 
 # A scary powerful toolbox for Home Assistant 👻
 
-Hundreds of extras for your Home Assistant: actions, helpers, themes, icons and more. And Spook tells you when something quietly broke, like an automation that still points at a device you removed months ago.
+**Your home changes. Your automations do not notice. Spook does.**
+
+He tells you when something quietly broke, like an automation that still points at a lamp you replaced months ago. And he brings hundreds of extras: actions, helpers, themes, icons and more.
 
 Free. No YAML. Set up in a few minutes.
+
+<!-- ha-marketplace:exclude-start -->
 
 [![GitHub stars](https://img.shields.io/github/stars/frenck/spook.svg?style=flat&label=stars)](https://github.com/frenck/spook/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/frenck/spook/total.svg)](https://github.com/frenck/spook/releases)
 [![Latest release](https://img.shields.io/github/release/frenck/spook.svg)](https://github.com/frenck/spook/releases)
 [![Home Assistant 2026.12.1 or newer](https://img.shields.io/badge/Home%20Assistant-2026.12.1%2B-41bdf5.svg)](https://spook.boo/installation)
 
-![Spook's panel: the ghost, 88 percent happy, what would cheer him up most, the six lenses of his score, and what Spook found.](https://raw.githubusercontent.com/frenck/spook/main/documentation/public/images/screenshots/en/light/readme-panel.webp)
+<!-- ha-marketplace:exclude-end -->
 
-This is Spook's panel. It is in the sidebar once Spook is set up, for administrators only. [Have a look around](https://spook.boo/panel)
+## Finds issues in your Home Assistant
 
-## Sound familiar?
+Nothing crashes. Things just stop. You replaced a lamp. Three automations still point at the old one. You removed a plug last spring. Your dashboard still shows it.
 
-- You replaced a lamp. Three automations still point at the old one.
-- You removed a plug last spring. Your dashboard still shows it.
-- A battery has been low for weeks. Nobody told you.
+Spook looks through your automations, scripts, dashboards and helpers for things that are gone. What he finds is where you already look: Home Assistant's repairs. Nearly a hundred kinds of problems, and some come with a button that fixes it.
 
-Nothing crashes. Things just stop. Spook finds them.
+![The repairs of Home Assistant with what Spook found: a group with missing members, a scene, a dashboard and an automation that use things that are gone](https://raw.githubusercontent.com/frenck/spook/main/design/readme/repairs.png)
 
-## What you get
+[See what Spook finds](https://spook.boo/all-repairs)
 
-**🔦 It finds what broke.** Spook looks through your automations, scripts, dashboards and helpers for things that are gone, and puts what it finds where you already look: Home Assistant's repairs. Nearly a hundred kinds of problems. Some come with a button that fixes it. [See what it finds](https://spook.boo/all-repairs)
+## Makes the health of your setup visible
 
-**💛 It tells you how your home is doing.** One number from 0 to 100, and a ghost with a mood to match. Is Home Assistant up to date? Is there a backup that works? Are batteries running low? When the number drops, Spook tells you why, and what to fix first. [How the number works](https://spook.boo/happiness)
+Is there a backup that works? Is an update waiting? Is a battery about to die? Did an integration stop working? Spook keeps an eye on all of it, so you don't have to.
 
-**🩻 It shows how your home hangs together.** X-ray draws your home, room by room: what uses a device, and what you would lose if a hub went away. [X-ray](https://spook.boo/xray)
+You get one score, from 0 to 100, and a ghost with a mood to match. When it drops, he tells you why, and what to fix first.
 
-**📡 It knows what that new device needs.** Something new on your network that needs an integration you have not set up yet? Spook shows it as discovered. Select **Add**, and it tells you which integration is made for it. [How discovery works](https://spook.boo/discovery)
+![Spook's panel in Home Assistant. The ghost is 87 percent happy with this home. An automatic backup would cheer him up most](https://raw.githubusercontent.com/frenck/spook/main/design/readme/happiness.png)
 
-**⚡ It teaches your automations new tricks.** Turn an automation off for two hours, and it comes back on by itself. Do something when a sensor has gone quiet. Run on the last Friday of every month. Almost 300 extra actions, plus triggers and conditions, all in the automation editor you already know. Rather write YAML? Spook [reads along](https://spook.boo/code-editor). [Actions](https://spook.boo/actions), [triggers](https://spook.boo/triggers), [conditions](https://spook.boo/conditions)
+[How the score works](https://spook.boo/happiness)
 
-**🧩 It has little helpers for little annoyances.** Flip a switch that works the wrong way round. Correct a thermometer that reads a degree too high. Know since when the door has been shut. Keep track of when the filter needs changing. [Meet the helpers](https://spook.boo/helpers)
+## X-ray shows how your home is connected
 
-**🎨 It looks good.** Over 30 themes, light and dark, from high contrast and colour blind friendly to Christmas. Over 4,000 `spook:` icons, made to sit next to the ones you know. And cards and badges for what needs you, for your own dashboard or as a whole dashboard of them. [Themes](https://spook.boo/themes), [icons](https://spook.boo/icons), [cards and badges](https://spook.boo/dashboards)
+Your whole home in one picture, room by room. Which hub does that light talk to? Which device has a weak connection? And what do you lose when a hub goes away?
 
-**🤖 It works with your AI app.** Connect ChatGPT, Claude, Copilot or another AI app you already use, and ask what is broken, where a light is used, or why an automation did not run. For administrators only, not for Assist, and you choose what it may do. [Connect your AI app](https://spook.boo/connect-your-ai-app)
+![X-ray draws a home with three floors, the devices in every room, and a line for how each of them is connected](https://raw.githubusercontent.com/frenck/spook/main/design/readme/xray.png)
+
+[More about X-ray](https://spook.boo/xray)
+
+## X-ray shows where your energy goes
+
+Your home never uses nothing. X-ray shows what is always on, day and night: how much it takes, in which room, and which device is the biggest.
+
+![X-ray draws a home with what never goes off in every room. The whole home never goes below 346 W, 8.3 kWh a day, and the homelab in the office is the biggest at 96 W](https://raw.githubusercontent.com/frenck/spook/main/design/readme/energy.png)
+
+It shows what you use right now, and what today took, too. All from the meters and plugs that are on your energy dashboard already.
+
+[More about energy in X-ray](https://spook.boo/xray#energy)
+
+## Hundreds of new tricks for your automations
+
+Almost 300 extra actions, and triggers and conditions to go with them. They are right there in the automation editor you already know. No YAML needed.
+
+![The Add action dialog of Home Assistant, searched for a ghost: Fade, Announce, Restore, Forget, Snapshot and Snooze, all from Spook](https://raw.githubusercontent.com/frenck/spook/main/design/readme/automations.png)
+
+- **Do more.** Fade the lights over half an hour. Ask a question on your phone, and act on the answer. Put a room back exactly the way it was. Snooze an automation, and it comes back on by itself.
+- **React to more.** A sensor that went quiet. Something that should have happened, but did not. The last Friday of every month.
+- **Decide better.** Is rain expected? Did this run too often already?
+
+All the [actions](https://spook.boo/actions), [triggers](https://spook.boo/triggers) and [conditions](https://spook.boo/conditions)
+
+## Adds over 30 themes
+
+Light ones and dark ones, from high contrast and colour blind friendly to Halloween and, yes, King's Day.
+
+![The same dashboard in four of Spook's themes: Synthwave, King's Day, Halloween and Birthday](https://raw.githubusercontent.com/frenck/spook/main/design/readme/themes.png)
+
+[See all themes](https://spook.boo/themes)
+
+## Adds over 4,000 icons
+
+A heat pump that is off. A shutter halfway down. A dishwasher with its door open. They look like the icons you already use, and they are in the same icon picker.
+
+![A wall of icons from Spook, each with its name](https://raw.githubusercontent.com/frenck/spook/main/design/readme/icons.png)
+
+[Find an icon](https://spook.boo/icons)
+
+## Works with ChatGPT, Claude and Copilot
+
+Connect the AI app you already use to your home. It can look up what is broken, where a light is used, and why an automation did not run.
+
+![A sketch of a conversation. What's wrong with my home? Spook found two things: the Garden hub integration did not set up, and three batteries are low](https://raw.githubusercontent.com/frenck/spook/main/design/readme/conversation.png)
+
+It is for administrators only, not for Assist, and you choose what it may do.
+
+[Connect your AI app](https://spook.boo/connect-your-ai-app)
+
+## Brings Home Assistant into VS Code
+
+Prefer an editor over a UI? Install the Spook extension, sign in, and your home is there: your automations, scripts, scenes, dashboards and configuration files. All as YAML, with your real dashboard next to it. No SSH. No Samba.
+
+![A home in VS Code: its automations, scripts, dashboards and rooms on the left, the YAML of a Christmas dashboard in the middle, and the real dashboard on the right](https://raw.githubusercontent.com/frenck/spook/main/vscode/showcase/dashboard.png)
+
+[Spook in VS Code](https://spook.boo/vscode)
+
+## And there is more
+
+- **Helpers for little annoyances.** Flip a switch that works the wrong way round. Correct a thermometer that reads a degree too high. Know since when the door has been shut. [Meet the helpers](https://spook.boo/helpers)
+- **Cards and badges for what needs you.** Low batteries, devices that dropped off, integrations that failed: on your own dashboard, or as a whole dashboard of them. [See the cards and badges](https://spook.boo/dashboards)
+- **He knows what that new device needs.** Something new on your network, and no integration for it yet? Spook shows it as discovered, and tells you which one is made for it. [How discovery works](https://spook.boo/discovery)
+- **Help while you write YAML.** Spook reads along in the code editor of Home Assistant, too. [What he does there](https://spook.boo/code-editor)
 
 ## Safe to try
 
 - **Free and open source.** No account, no subscription.
-- **Finding problems changes nothing.** Where Spook offers to fix something, it asks first.
-- **Easy to remove.** Uninstall Spook and what it added is gone. Automations that use its actions stop working, everything else stays as it was. [How to remove Spook](https://spook.boo/uninstalling)
+- **Finding problems changes nothing.** Where Spook offers to fix something, he asks first.
+- **Easy to remove.** Uninstall Spook and what he added is gone. Anything that still uses it stops working. Your own devices, automations and dashboards stay. [What to check before you remove Spook](https://spook.boo/uninstalling)
 
-> **Spook is not part of the Home Assistant project.** It is a community project, not made, endorsed or supported by the Home Assistant project, and it comes as-is, without warranty.
+<!-- ha-marketplace:exclude-start -->
 
 ## Get Spook
 
@@ -55,17 +122,19 @@ You need Home Assistant 2026.12.1 or newer.
 
 [![Open Spook in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=frenck&repository=spook&category=integration)
 
-1. Find Spook in the Marketplace of your Home Assistant. Reading this in the Marketplace already? You are in the right spot.
+1. Find Spook in the Marketplace of your Home Assistant.
 2. Select **Install**.
 3. Home Assistant takes you straight into setting up Spook. Select **Submit**, then **Finish**.
 
-Done. Spook is haunting your home. [Your first ten minutes with Spook](https://spook.boo/usage) shows you where to look.
+<!-- ha-marketplace:exclude-end -->
+
+## Your first ten minutes
+
+Spook has his own place in the sidebar, for administrators. Not sure where to look first? [Start here](https://spook.boo/usage).
 
 ## Like Spook?
 
 A ⭐ on [GitHub](https://github.com/frenck/spook) helps others find Spook. [Sponsoring Frenck](https://github.com/sponsors/frenck) keeps this ghost well fed. And his free bi-weekly [newsletter](https://frenck.dev/newsletter/) keeps your inner ghost well fed.
-
-## More
 
 - **Help:** questions, bugs and ideas, the [support page](https://spook.boo/support) tells you where to go.
 - **Documentation:** everything Spook does, on [spook.boo](https://spook.boo).
@@ -74,6 +143,14 @@ A ⭐ on [GitHub](https://github.com/frenck/spook) helps others find Spook. [Spo
 - **AI coding agents:** Spook ships a [Home Assistant agent skill](https://github.com/frenck/spook/tree/main/plugins/spook/skills/home-assistant). In Claude Code: `/plugin marketplace add frenck/spook`, then `/plugin install spook@spook`.
 - **License:** [MIT](https://github.com/frenck/spook/blob/main/LICENSE.md), copyright 2023-2026 Franck Nijhof.
 
+<!-- ha-marketplace:exclude-start -->
+
 Thanks to everyone who already contributed! ❤️
 
 [![Spook's contributors](https://contrib.rocks/image?repo=frenck/spook)](https://github.com/frenck/spook/graphs/contributors)
+
+<!-- ha-marketplace:exclude-end -->
+
+![The ghost of Spook with a party hat: Happy haunting! Spook is friendly. He is just a bit dead.](https://raw.githubusercontent.com/frenck/spook/main/design/readme/goodbye.png)
+
+> **Spook is not part of the Home Assistant project.** It is a community project, not made, endorsed or supported by the Home Assistant project, and it comes as-is, without warranty.

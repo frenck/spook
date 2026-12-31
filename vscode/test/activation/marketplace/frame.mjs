@@ -30,7 +30,7 @@ const css = `
     )});
   }
   * { box-sizing: border-box; margin: 0; }
-  body { background: transparent; color: #fff; font-family: "Space Grotesk"; }
+  body { background: transparent; color: #fff; font-family: "Space Grotesk", sans-serif; }
   .card {
     position: relative;
     overflow: hidden;
@@ -140,30 +140,38 @@ const ffmpeg = (...options) =>
 // A PNG that moves: every color, and soft corners. A GIF has neither.
 const forever = ["-plays", "0", "-f", "apng"];
 
-export async function studio(temporary, output) {
+// The language picks the right letters where the font has none, like Japanese.
+export async function studio(temporary, output, language = "en") {
   const browser = await chromium.launch();
   const page = await browser.newPage({ deviceScaleFactor: 2 });
   await page.setViewportSize({ width: cardWidth, height: 1200 });
 
   async function card(html, path) {
-    await page.setContent(`<style>${css}</style>${html}`);
+    await page.setContent(
+      `<html lang="${language}"><style>${css}</style>${html}</html>`,
+    );
     await page.evaluate(() => document.fonts.ready);
     await page.locator(".card").screenshot({ path, omitBackground: true });
   }
 
-  // A window with a ghost behind it. `side` is where he looks over it.
-  const windowCard = (file, { mood, side = "right", framed }) =>
+  // A window with a ghost behind it. `side` is where he looks over it, and
+  // `wide` is for a window smaller than the card.
+  const windowCard = (file, { mood, side = "right", framed, wide = width }) =>
     `<div class="card shot">
-      <div class="ghost peeking" style="${side}: 96px">${ghost(mood)}</div>
-      <div class="window">
+      <div class="ghost peeking" style="${side}: ${(cardWidth - wide) / 2 + 40}px">${ghost(mood)}</div>
+      <div class="window" style="width: ${wide}px; margin: 0 auto">
         <img src="data:image/${/jpe?g$/.test(file) ? "jpeg" : "png"};base64,${base64(file)}" />
         ${framed ? "" : lights}
       </div>
     </div>`;
 
   async function still(name, file, options) {
+    await drawn(name, windowCard(file, options));
+  }
+
+  async function drawn(name, html) {
     const path = join(temporary, name + "-card.png");
-    await card(windowCard(file, options), path);
+    await card(html, path);
     // Fewer colors: a third of the size, and no difference to see.
     await sharp(path)
       .resize({ width: 1800 })
@@ -171,16 +179,19 @@ export async function studio(temporary, output) {
       .toFile(join(output, name + ".png"));
   }
 
-  async function banner(name) {
-    const { mood, size, height, title, text, moves, stars } = banners[name];
+  async function banner(name, words = {}) {
+    const { mood, size, height, title, text, moves, stars } = {
+      ...banners[name],
+      ...words,
+    };
     const folder = join(temporary, name);
     mkdirSync(folder);
-    await page.setContent(`<style>${css}</style>
+    await page.setContent(`<html lang="${language}"><style>${css}</style>
       <div class="card banner" style="height: ${height}px">
         <div class="ghost" style="width: ${size}px">${ghost(mood)}</div>
         <div><h1>${title}</h1><p>${text}</p></div>
         ${stars.map(star).join("")}
-      </div>`);
+      </div></html>`);
     await page.evaluate(() => document.fonts.ready);
 
     const count = 24;
@@ -245,5 +256,5 @@ export async function studio(temporary, output) {
     );
   }
 
-  return { still, banner, moving, close: () => browser.close() };
+  return { still, drawn, banner, moving, close: () => browser.close() };
 }
