@@ -120,6 +120,16 @@ function sha(...parts: unknown[]): string {
     .slice(0, 16);
 }
 
+/** The fingerprint a lock file holds for each section of an English page. */
+export function fingerprints(english: string): Record<string, string> {
+  return Object.fromEntries(
+    segment(english).sections.map((section) => [
+      section.id,
+      sha(section.source),
+    ]),
+  );
+}
+
 export function outputPath(lang: string, page: string): string {
   return join(OUTPUT, lang, "content", page);
 }

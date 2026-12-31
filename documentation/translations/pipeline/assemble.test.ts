@@ -3,7 +3,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { assemble, lockPath, notice, outputPath, plan } from "./assemble.ts";
+import {
+  assemble,
+  fingerprints,
+  lockPath,
+  notice,
+  outputPath,
+  plan,
+} from "./assemble.ts";
 import type { Lock } from "./assemble.ts";
 import { CONTENT, files, OUTPUT, settings } from "./config.ts";
 import { segment } from "./segment.ts";
@@ -66,6 +73,18 @@ for (const [lang, page] of translated) {
     assert.deepEqual(skeleton(segment(text)), skeleton(segment(english)));
   });
 }
+
+test("the fingerprints of a page are what its lock file gets", () => {
+  const [lang, page] = translated[0]!;
+  const planned = plan(lang, page);
+  const { lock } = assemble(planned, new Map(), { write: false });
+
+  // check-output-untouched.sh tells a catch-up from a hand edit by this.
+  assert.deepEqual(
+    Object.fromEntries(lock.sections.map(({ id, source }) => [id, source])),
+    fingerprints(planned.english),
+  );
+});
 
 test("a section whose English changed is the only one to translate again", () => {
   const [lang, page] = translated[0]!;
