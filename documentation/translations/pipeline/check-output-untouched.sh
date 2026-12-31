@@ -143,15 +143,23 @@ for path in "${changed_output[@]}"; do
   fi
 
   # The order of the commits misses one case: a translation made on a branch
-  # that was merged after the English changed once more. The lock knows. This
-  # branch leaves the English alone, so a section now made from other English
-  # than on the base branch was behind there.
-  english_of_each='[.sections[] | {key: .id, value: .source}] | from_entries'
-  if jq --exit-status --null-input \
-    --argjson base "$(jq "${english_of_each}" <<<"${base_lock}")" \
-    --argjson current "$(jq "${english_of_each}" "${lock_path}")" \
-    'any($base | to_entries[]; $current[.key] != null and $current[.key] != .value)' \
-    >/dev/null; then
+  # that was merged after the English changed once more. The lock knows: it has
+  # a fingerprint of the English each section was made from. This branch leaves
+  # the English alone, so a section made from other English than on the base
+  # branch, or not there at all, was behind. Unless the fingerprint was in the
+  # lock before: that is an old translation put back.
+  new_fingerprints="$(
+    jq --raw-output --argjson base "${base_sections}" \
+      '.sections[].source | select(IN($base[].source) | not)' "${lock_path}"
+  )"
+  put_back=false
+  while IFS= read -r fingerprint; do
+    if [[ -n "$(git log -1 --format=%H -S"\"source\": \"${fingerprint}\"" \
+      "${merge_base}" -- "${lock_path}")" ]]; then
+      put_back=true
+    fi
+  done <<<"${new_fingerprints}"
+  if [[ -n "${new_fingerprints}" ]] && [[ "${put_back}" == false ]]; then
     continue
   fi
 
