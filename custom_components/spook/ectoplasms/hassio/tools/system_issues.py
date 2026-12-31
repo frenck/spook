@@ -38,9 +38,9 @@ class SpookTool(AbstractSpookAppTool):
     title = "List the system's issues"
     description = (
         "List what the Supervisor's resolution center finds wrong with the "
-        "system: each issue with its type, what it is about and what it means, "
-        "the suggestions that fix it with their uuid, what applying each does "
-        "and what it restarts, and the reasons the system is unhealthy or "
+        "system. Gives each issue with its type, what it is about and what "
+        "it means, the suggestions that fix it with their uuid, what applying "
+        "each does and what it restarts, and the reasons the system is unhealthy or "
         "unsupported, each explained. Use it when someone asks why their "
         "system is unhealthy or unsupported, what the Supervisor complains "
         "about, or what is wrong with the host, disks, network storage or "
