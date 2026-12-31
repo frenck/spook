@@ -191,6 +191,26 @@ async def test_a_start_is_not_a_device_going(
     availability.async_stop()
 
 
+async def test_stopping_after_a_start_leaves_no_error(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test Spook does not stop waiting for a start that was already there.
+
+    Disabling Spook in the same run Home Assistant started in logged an error
+    about an unknown job listener.
+    """
+    hass.set_state(CoreState.starting)
+    availability = DeviceAvailability(hass, _Memory(None))
+    availability.async_start()
+    _STARTED.append(availability)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+
+    availability.async_stop()
+
+    assert "unknown job listener" not in caplog.text
+
+
 async def test_a_device_that_reported_before_spook_listened_is_seen(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

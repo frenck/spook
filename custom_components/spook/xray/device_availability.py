@@ -59,6 +59,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from ..base.listeners import async_listen_once_tracked
 from ..base.settings import SIGNAL_EXCLUSION_LABEL_CHANGED, SIGNAL_EXCLUSIONS_CHANGED
 from ..const import DOMAIN, LOGGER
 
@@ -389,8 +390,8 @@ class DeviceAvailability:  # pylint: disable=too-many-instance-attributes
 
         if self._hass.state is not CoreState.running:
             self._stop_following.append(
-                self._hass.bus.async_listen_once(
-                    EVENT_HOMEASSISTANT_STARTED, self._async_started
+                async_listen_once_tracked(
+                    self._hass, EVENT_HOMEASSISTANT_STARTED, self._async_started
                 )
             )
             return
