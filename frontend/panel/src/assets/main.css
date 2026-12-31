@@ -122,16 +122,22 @@ h3 {
   color: var(--color-ink-950);
   background:
     radial-gradient(
-      60% 120% at 12% 10%,
+      60% 120% at var(--hero-glow-x, 12%) 10%,
       rgb(255 255 255 / 0.55),
       transparent 60%
     ),
     linear-gradient(
-      135deg,
+      var(--hero-angle, 135deg),
       var(--color-spook-200) 0%,
       var(--color-spook-300) 55%,
       var(--color-spook-400) 100%
     );
+}
+
+/* The light stays on the ghost's side. */
+[dir="rtl"] .hero {
+  --hero-angle: 225deg;
+  --hero-glow-x: 88%;
 }
 
 .hero-mood {
@@ -152,7 +158,7 @@ h3 {
   border: 1px solid var(--ui-border);
   background:
     radial-gradient(
-      55% 120% at 14% 20%,
+      55% 120% at var(--hero-glow-x, 14%) 20%,
       color-mix(in oklab, var(--color-spook-400) 18%, transparent),
       transparent 65%
     ),

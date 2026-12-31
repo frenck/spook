@@ -137,6 +137,11 @@ export interface HomeAssistant {
   /** The language the frontend shows, like `en` or `pt-BR`. */
   language: string;
 
+  /** What the frontend knows about each language. Only the parts Spook reads. */
+  translationMetadata?: {
+    translations: Record<string, { isRTL?: boolean }>;
+  };
+
   /**
    * Every action who is looking can see, by domain and then by name: what
    * the frontend has from `get_services`.

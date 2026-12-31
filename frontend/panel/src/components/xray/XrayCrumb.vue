@@ -63,7 +63,7 @@ const HIDE = { sm: "max-sm:hidden", md: "max-md:hidden" } as const;
       >
         <UIcon
           name="i-mdi-chevron-right"
-          class="mx-1 inline-block size-4 align-[-3px] text-(--xray-dimmed)"
+          class="mx-1 inline-block size-4 align-[-3px] text-(--xray-dimmed) rtl:-scale-x-100"
           aria-hidden="true"
         />
         <span

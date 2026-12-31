@@ -11,6 +11,7 @@ import { useStrings, useTranslationsLoaded } from "./composables/strings";
 import { computed, inject, ref } from "vue";
 import { DOOR, followInHomeAssistant, NARROW, PORTAL, useHass } from "./hass";
 import { leavePanel } from "./history";
+import { directionOf } from "./language";
 import SpookGhost from "./components/SpookGhost.vue";
 import XraySearch from "./components/xray/XraySearch.vue";
 import { XRAY_ICON } from "./spook-icons";
@@ -140,7 +141,7 @@ const openSidebar = (event: MouseEvent) => {
 </script>
 
 <template>
-  <UApp :portal="portal">
+  <UApp :portal="portal" :dir="directionOf(hass)">
     <div
       class="bg-muted text-default"
       :class="isXray ? 'flex min-h-dvh flex-col lg:h-dvh' : 'min-h-dvh'"
@@ -218,6 +219,7 @@ const openSidebar = (event: MouseEvent) => {
           :href="INTEGRATION_PATH"
           external
           icon="i-mdi-arrow-left"
+          :ui="{ leadingIcon: 'rtl:-scale-x-100' }"
           variant="ghost"
           color="neutral"
           :aria-label="loaded ? t('shell.back') : undefined"
