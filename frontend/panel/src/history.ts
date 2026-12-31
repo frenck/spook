@@ -21,8 +21,29 @@ import {
 /** The parts of the main window the panel reads and listens to. */
 export type MainWindow = Pick<
   Window,
-  "location" | "addEventListener" | "removeEventListener" | "customPanel"
+  | "location"
+  | "history"
+  | "addEventListener"
+  | "removeEventListener"
+  | "customPanel"
 >;
+
+/**
+ * How the main window got to a page of the panel, kept in the state of its
+ * history entry, so it outlives the iframe like the URL does.
+ */
+interface Visit {
+  /** How many entries of the panel are behind this one. */
+  steps: number;
+  /** The path the panel was opened from, when Home Assistant knows it. */
+  from?: string;
+}
+
+/** Home Assistant keeps the path behind every entry it makes in `from`. */
+const visitOf = ({ history }: Pick<MainWindow, "history">): Visit => {
+  const state = history.state as { from?: string; spook?: Visit } | null;
+  return state?.spook ?? { steps: 0, from: state?.from };
+};
 
 export interface HomeAssistantHistory {
   history: RouterHistory;
@@ -71,7 +92,9 @@ export const createHomeAssistantHistory = (
     const path = ownAddress
       ? prefix + to.slice(inside.length)
       : prefix + to.replace(/^\/(?=\?|$)/, "");
-    mainWindow.customPanel?.navigate(path, { replace });
+    const { steps, from } = visitOf(mainWindow);
+    const spook: Visit = { steps: replace ? steps : steps + 1, from };
+    mainWindow.customPanel?.navigate(path, { replace, data: { spook } });
   };
 
   // An href as the main window has it, so opening a link in a new tab lands
@@ -114,6 +137,32 @@ export const createHomeAssistantHistory = (
   };
 
   return { history, follow };
+};
+
+/**
+ * Leaves the panel for `path`, the page of Home Assistant it is under. False
+ * when the panel does not run in Home Assistant.
+ *
+ * Opened from that page, it goes back to it, past every page of the panel in
+ * between. Otherwise that page takes the place of this one. Never as a new
+ * entry: the back arrow of Home Assistant goes back in the history, so it
+ * would land on the panel again, and the two arrows would go round forever.
+ */
+export const leavePanel = (
+  mainWindow: Pick<MainWindow, "history" | "customPanel">,
+  path: string,
+): boolean => {
+  if (!mainWindow.customPanel) {
+    return false;
+  }
+
+  const { steps, from } = visitOf(mainWindow);
+  if (from === path) {
+    mainWindow.history.go(-(steps + 1));
+  } else {
+    mainWindow.customPanel.navigate(path, { replace: true });
+  }
+  return true;
 };
 
 /**

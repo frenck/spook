@@ -9,7 +9,8 @@
 import { useRoute, useRouter } from "vue-router";
 import { useStrings, useTranslationsLoaded } from "./composables/strings";
 import { computed, inject, ref } from "vue";
-import { DOOR, NARROW, navigateInHomeAssistant, PORTAL, useHass } from "./hass";
+import { DOOR, followInHomeAssistant, NARROW, PORTAL, useHass } from "./hass";
+import { leavePanel } from "./history";
 import SpookGhost from "./components/SpookGhost.vue";
 import XraySearch from "./components/xray/XraySearch.vue";
 import { XRAY_ICON } from "./spook-icons";
@@ -119,18 +120,16 @@ const tab = computed({
   set: (path: string) => void router.push(path),
 });
 
-/** A link that goes to a page of Home Assistant, in the main window. */
-const goTo = (path: string) => (event: MouseEvent) => {
+const openSpook = (event: MouseEvent) => followInHomeAssistant(event, "/spook");
+
+const back = (event: MouseEvent) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
     return;
   }
-  if (navigateInHomeAssistant(path)) {
+  if (window.parent !== window && leavePanel(window.parent, INTEGRATION_PATH)) {
     event.preventDefault();
   }
 };
-
-const back = goTo(INTEGRATION_PATH);
-const openSpook = goTo("/spook");
 
 // Home Assistant listens for this event on the panel's element.
 const openSidebar = (event: MouseEvent) => {
