@@ -109,8 +109,6 @@ for path in "${changed_output[@]}"; do
     continue
   fi
 
-  # A section the pipeline could not translate stays English, with an
-  # empty fingerprint in the lock. A page with one is behind too.
   # A lock the base branch does not have, like one deleted there, has
   # nothing to catch up on.
   if ! base_lock="$(git show "${merge_base}:${lock_path}" 2>/dev/null)"; then
@@ -118,25 +116,11 @@ for path in "${changed_output[@]}"; do
     continue
   fi
 
-  # Making the page again writes new fingerprints into its sections. A lock
-  # with the same sections as on the base branch was only touched, like a
-  # bumped date next to a hand edit.
-  base_sections="$(jq --sort-keys --compact-output '.sections' <<<"${base_lock}")"
-  current_sections="$(jq --sort-keys --compact-output '.sections' "${lock_path}")"
-  if [[ "${base_sections}" == "${current_sections}" ]]; then
-    unexplained_output+=("${path}")
-    continue
-  fi
-
-  if jq --exit-status 'any(.sections[]; .hash == "")' \
-    <<<"${base_lock}" >/dev/null; then
-    continue
-  fi
-
   # The lock file holds a fingerprint per section, of the English and the
   # glossary it was made from. A page caught up when those on the base branch
   # were not what the pipeline writes now, and all of them are here. An old
-  # translation put back does not match, and neither does a made up fingerprint.
+  # translation put back does not match, and neither does a made up fingerprint,
+  # or the empty one of a section that is still English.
   if [[ "${language}/${page}" != "${fingerprints_of}" ]]; then
     if ! fingerprints="$(
       cd documentation && npm run --silent translate -- \
@@ -147,7 +131,7 @@ for path in "${changed_output[@]}"; do
     fi
     fingerprints_of="${language}/${page}"
   fi
-  made_from='[.sections[] | {key: .id, value: .hash}] | from_entries'
+  made_from='[.sections[] | {id, hash}]'
   if jq --exit-status --null-input \
     --argjson expected "${fingerprints}" \
     --argjson base "$(jq "${made_from}" <<<"${base_lock}")" \

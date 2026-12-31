@@ -724,9 +724,7 @@ function fingerprintsCommand(): void {
   const { sections } = plan(oneLanguage(), onePage());
   console.log(
     JSON.stringify(
-      Object.fromEntries(
-        sections.map(({ section, hash }) => [section.id, hash]),
-      ),
+      sections.map(({ section, hash }) => ({ id: section.id, hash })),
     ),
   );
 }
