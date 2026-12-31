@@ -67,6 +67,7 @@ workflows:
         - 'codecov/codecov-action@v7.2.0'
     '.github/workflows/translations.yaml':
         - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
     '.github/workflows/zizmor.yaml':
         - 'actions/checkout@v7.0.1'
         - 'astral-sh/setup-uv@v10.4.2'

@@ -22,6 +22,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: 🏗 Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: "documentation/.nvmrc"
+
+      - name: 🏗 Install the translation pipeline
+        working-directory: ./documentation
+        run: npm ci --ignore-scripts
+
       - name: 🚀 Check that generated translations were not edited by hand
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

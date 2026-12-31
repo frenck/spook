@@ -14,9 +14,10 @@
 #
 #   documentation/translations/pipeline/check-output-untouched.sh [base-ref]
 #
-# Needs git and jq. Compares the working tree against the point where it
-# left the base ref (default: origin/main). Untracked files are not seen,
-# so stage or commit new files first.
+# Needs git and jq, and Node.js with `npm ci` done in documentation/. Compares
+# the working tree against the point where it left the base ref (default:
+# origin/main). Untracked files are not seen, so stage or commit new files
+# first.
 set -euo pipefail
 
 base_ref="${1:-origin/main}"
@@ -78,6 +79,7 @@ fi
 
 catch_up_pattern="^${output_directory}([^/]+)/content/(.+)\.(md|lock\.json)$"
 unexplained_output=()
+fingerprints_of=""
 for path in "${changed_output[@]}"; do
   # A deleted translation is not a catch-up: its readers lose the page.
   if [[ ! -f "${path}" ]] || [[ ! "${path}" =~ ${catch_up_pattern} ]]; then
@@ -107,19 +109,6 @@ for path in "${changed_output[@]}"; do
     continue
   fi
 
-  # The lock file holds a fingerprint of the English each section was made
-  # from. Making the translation again after the English changed always
-  # changes it, also when the wording stays the same. So the last change
-  # to the lock file is when the translation was last made.
-  source_commit="$(git rev-list -1 "${merge_base}" -- "${source_path}")"
-  lock_commit="$(git rev-list -1 "${merge_base}" -- "${lock_path}")"
-  if [[ -z "${source_commit}" ]] || [[ -z "${lock_commit}" ]]; then
-    unexplained_output+=("${path}")
-    continue
-  fi
-
-  # A section the pipeline could not translate stays English, with an
-  # empty fingerprint in the lock. A page with one is behind too.
   # A lock the base branch does not have, like one deleted there, has
   # nothing to catch up on.
   if ! base_lock="$(git show "${merge_base}:${lock_path}" 2>/dev/null)"; then
@@ -127,24 +116,31 @@ for path in "${changed_output[@]}"; do
     continue
   fi
 
-  # Making the page again writes new fingerprints into its sections. A lock
-  # with the same sections as on the base branch was only touched, like a
-  # bumped date next to a hand edit.
-  base_sections="$(jq --sort-keys --compact-output '.sections' <<<"${base_lock}")"
-  current_sections="$(jq --sort-keys --compact-output '.sections' "${lock_path}")"
-  if [[ "${base_sections}" == "${current_sections}" ]]; then
-    unexplained_output+=("${path}")
+  # The lock file holds a fingerprint per section, of the English and the
+  # glossary it was made from. A page caught up when those on the base branch
+  # were not what the pipeline writes now, and all of them are here. An old
+  # translation put back does not match, and neither does a made up fingerprint,
+  # or the empty one of a section that is still English.
+  if [[ "${language}/${page}" != "${fingerprints_of}" ]]; then
+    if ! fingerprints="$(
+      cd documentation && npm run --silent translate -- \
+        fingerprints --lang "${language}" --page "${page}.md"
+    )"; then
+      echo "Could not read ${source_path}. Run npm ci in documentation/ first." >&2
+      exit 2
+    fi
+    fingerprints_of="${language}/${page}"
+  fi
+  made_from='[.sections[] | {id, hash}]'
+  if jq --exit-status --null-input \
+    --argjson expected "${fingerprints}" \
+    --argjson base "$(jq "${made_from}" <<<"${base_lock}")" \
+    --argjson current "$(jq "${made_from}" "${lock_path}")" \
+    '$base != $expected and $current == $expected' >/dev/null; then
     continue
   fi
 
-  if jq --exit-status 'any(.sections[]; .hash == "")' \
-    <<<"${base_lock}" >/dev/null; then
-    continue
-  fi
-
-  if git merge-base --is-ancestor "${source_commit}" "${lock_commit}"; then
-    unexplained_output+=("${path}")
-  fi
+  unexplained_output+=("${path}")
 done
 
 if [[ "${#unexplained_output[@]}" -eq 0 ]]; then

@@ -53,14 +53,14 @@
     },
     {
       "id": "guided-workflows",
-      "hash": "f4314872af694fe0",
-      "source": "c6e82f8d76553c83",
+      "hash": "1b7d2c9c0c4a95b5",
+      "source": "fb90aa9155931c92",
       "glossary": {
         "alert": "アラート",
         "automation": "オートメーション"
       },
-      "model": "manual",
-      "date": "2026-12-26"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-31"
     },
     {
       "id": "checks-copilot-can-run",

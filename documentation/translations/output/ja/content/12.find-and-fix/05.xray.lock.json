@@ -75,18 +75,20 @@
     },
     {
       "id": "what-the-squares-mean",
-      "hash": "ff9f65c462f13e51",
-      "source": "11c0a40361638540",
+      "hash": "70cc1a4931748420",
+      "source": "21a8a20ed680fb77",
       "glossary": {
         "A device": "デバイス",
         "A hub": "ハブ",
         "Not reachable": "接続できません",
+        "Excluded from Spook": "Spook から除外",
         "Battery low": "バッテリー残量低下",
         "Switched off": "電源オフ",
-        "device": "デバイス"
+        "device": "デバイス",
+        "label": "ラベル"
       },
-      "model": "manual",
-      "date": "2026-12-26"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-31"
     },
     {
       "id": "one-thing-drawn-once",
@@ -253,10 +255,11 @@
     },
     {
       "id": "problems",
-      "hash": "a67d24550519de56",
-      "source": "77ccf8257fe1323a",
+      "hash": "34e849a89f5d4d8b",
+      "source": "5d56bff0c345611e",
       "glossary": {
         "More": "さらに",
+        "Excluded from Spook": "Spook から除外",
         "All fine": "すべて問題なし",
         "More below": "下にさらに",
         "All": "すべて",
@@ -284,8 +287,8 @@
         "script": "スクリプト",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-26"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-31"
     },
     {
       "id": "connections",

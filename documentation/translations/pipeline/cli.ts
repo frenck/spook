@@ -9,6 +9,7 @@
  *   npm run translate -- export   --lang nl --page <path> --from-output [--section <id>]... [--work <dir>]
  *   npm run translate -- import   --lang nl --page <path> [--model <name>] [--work <dir>]
  *   npm run translate -- normalize --lang fr [--page <path>]
+ *   npm run translate -- fingerprints --lang nl --page <path>
  *
  * `<path>` is a page under `content/`, like
  * `01.getting-started/05.updating.md`, a data file like `data/answers.yml`,
@@ -23,6 +24,7 @@
  * so a person changes the words they want and imports the rest unchanged.
  * `normalize` runs every translated section through the assembler again,
  * for a typography rule that is new.
+ * `fingerprints` prints the hashes the lock file has when a page is up to date.
  */
 import { createHash } from "node:crypto";
 import {
@@ -717,6 +719,16 @@ function normalizeCommand(): void {
   }
 }
 
+/** For check-output-untouched.sh, which holds the lock file against it. */
+function fingerprintsCommand(): void {
+  const { sections } = plan(oneLanguage(), onePage());
+  console.log(
+    JSON.stringify(
+      sections.map(({ section, hash }) => ({ id: section.id, hash })),
+    ),
+  );
+}
+
 const commands: Record<string, () => void | Promise<void>> = {
   glossary: glossaryCommand,
   status: statusCommand,
@@ -725,6 +737,7 @@ const commands: Record<string, () => void | Promise<void>> = {
   export: exportCommand,
   import: importCommand,
   normalize: normalizeCommand,
+  fingerprints: fingerprintsCommand,
 };
 
 const command = commands[positionals[0] ?? ""];

@@ -73,18 +73,20 @@
     },
     {
       "id": "what-the-squares-mean",
-      "hash": "7229423fc413867a",
-      "source": "11c0a40361638540",
+      "hash": "4288bcb1fede530e",
+      "source": "21a8a20ed680fb77",
       "glossary": {
         "A device": "Un dispositivo",
         "A hub": "Un hub",
         "Not reachable": "Non raggiungibile",
+        "Excluded from Spook": "Escluso da Spook",
         "Battery low": "Batteria scarica",
         "Switched off": "Spento",
-        "device": "dispositivo"
+        "device": "dispositivo",
+        "label": "etichetta"
       },
-      "model": "manual",
-      "date": "2026-12-26"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-31"
     },
     {
       "id": "one-thing-drawn-once",
@@ -253,10 +255,11 @@
     },
     {
       "id": "problems",
-      "hash": "b25f1796e1de03a8",
-      "source": "77ccf8257fe1323a",
+      "hash": "4a6b2171a8dbab0a",
+      "source": "5d56bff0c345611e",
       "glossary": {
         "More": "Altri",
+        "Excluded from Spook": "Escluso da Spook",
         "All fine": "Tutto a posto",
         "More below": "Altri sotto",
         "All": "Tutti",
@@ -284,8 +287,8 @@
         "script": "script",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-26"
+      "model": "claude-opus-5-6",
+      "date": "2026-12-31"
     },
     {
       "id": "connections",
