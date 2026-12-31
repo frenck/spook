@@ -280,12 +280,14 @@ async def test_a_new_entity_id_keeps_the_moment(
     before = hass.states.get(_SENSOR)
 
     freezer.tick(timedelta(minutes=5))
-    entity = hass.data[DATA_INSTANCES]["sensor"].get_entity(_SENSOR)
+    sensors = hass.data[DATA_INSTANCES]["sensor"]
+    entity = sensors.get_entity(_SENSOR)
     with patch.object(entity, "async_added_to_hass") as added:
         entity_registry.async_update_entity(_SENSOR, new_entity_id="sensor.moved")
         await hass.async_block_till_done()
 
     added.assert_not_called()
+    assert sensors.get_entity("sensor.moved") is entity
     assert hass.states.get(_SENSOR) is None
     after = hass.states.get("sensor.moved")
     assert after.state == before.state

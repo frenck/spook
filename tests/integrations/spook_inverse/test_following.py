@@ -235,12 +235,14 @@ async def test_an_inverse_with_a_new_entity_id_keeps_following(
     source = _source(hass, "lamp", STATE_OFF)
     _entry, inverse = await _inverse(hass, source)
 
-    entity = hass.data[DATA_INSTANCES]["switch"].get_entity(inverse)
+    switches = hass.data[DATA_INSTANCES]["switch"]
+    entity = switches.get_entity(inverse)
     with patch.object(entity, "async_added_to_hass") as added:
         er.async_get(hass).async_update_entity(inverse, new_entity_id="switch.moved")
         await hass.async_block_till_done()
 
     added.assert_not_called()
+    assert switches.get_entity("switch.moved") is entity
     assert hass.states.get(inverse) is None
     assert hass.states.get("switch.moved").state == STATE_ON
 

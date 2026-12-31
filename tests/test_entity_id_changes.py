@@ -23,38 +23,61 @@ ADD_REMOVE_METHODS = (
 )
 
 
-def _entities_that_set_something_up() -> set[type[Entity]]:
-    """Return the entity classes of Spook with an add or remove method."""
+def _entity_classes() -> set[type[Entity]]:
+    """Return every entity class of Spook."""
     found = set()
-    for path in SPOOK_ROOT.rglob("*.py"):
-        source = path.read_text("utf-8")
-        if not any(f"def {method}" in source for method in ADD_REMOVE_METHODS):
-            continue
-
-        parts = path.relative_to(SPOOK_ROOT).with_suffix("").parts
-        module = importlib.import_module(".".join(("custom_components.spook", *parts)))
-
-        for _, entity_class in inspect.getmembers(module, inspect.isclass):
-            if (
-                entity_class.__module__ == module.__name__
+    for pattern in ("ectoplasms/*/*.py", "integrations/*/*.py"):
+        for path in SPOOK_ROOT.glob(pattern):
+            parts = path.relative_to(SPOOK_ROOT).with_suffix("").parts
+            module = importlib.import_module(
+                ".".join(("custom_components.spook", *parts))
+            )
+            found |= {
+                entity_class
+                for _, entity_class in inspect.getmembers(module, inspect.isclass)
+                if entity_class.__module__ == module.__name__
                 and issubclass(entity_class, Entity)
-                and any(method in vars(entity_class) for method in ADD_REMOVE_METHODS)
-            ):
-                found.add(entity_class)
+            }
     return found
 
 
+def _without_the_hook(entity_class: type[Entity]) -> set[str]:
+    """Return what sets something up in this entity, and has no hook for it.
+
+    That can be a class it inherits from, a mixin included. The hook counts on
+    that class or on one that builds on it, not on a base class under it.
+    """
+    ours = [
+        part
+        for part in entity_class.__mro__
+        if part.__module__.startswith("custom_components.spook.")
+    ]
+    hooked = [part for part in ours if "async_entity_id_changed" in vars(part)]
+    return {
+        f"{part.__module__}.{part.__name__}"
+        for part in ours
+        if any(method in vars(part) for method in ADD_REMOVE_METHODS)
+        and not any(issubclass(owner, part) for owner in hooked)
+    }
+
+
 def test_an_entity_that_sets_something_up_handles_a_new_entity_id() -> None:
-    """Test each of them has the method itself, a base class does not count.
+    """Test each of them has the hook.
 
     Anything it set up under its own entity ID has to move to the new one there.
     """
-    entities = _entities_that_set_something_up()
-    assert entities
+    entity_classes = _entity_classes()
+    assert entity_classes
 
-    missing = {
-        f"{entity_class.__module__}.{entity_class.__name__}"
-        for entity_class in entities
-        if "async_entity_id_changed" not in vars(entity_class)
-    }
+    missing = set().union(*map(_without_the_hook, entity_classes))
     assert not missing, f"{sorted(missing)} need an async_entity_id_changed"
+
+
+def test_the_hook_is_not_a_coroutine() -> None:
+    """Test Home Assistant can call it, as it does not await it."""
+    coroutines = {
+        f"{entity_class.__module__}.{entity_class.__name__}"
+        for entity_class in _entity_classes()
+        if inspect.iscoroutinefunction(entity_class.async_entity_id_changed)
+    }
+    assert not coroutines, f"{sorted(coroutines)} have the hook as a coroutine"
