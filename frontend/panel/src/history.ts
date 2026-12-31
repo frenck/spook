@@ -76,7 +76,10 @@ export const createHomeAssistantHistory = (
 
   /** Moves the main window to a page of the panel, if it is not there yet. */
   const tell = (to: string, replace: boolean) => {
-    if (to === current()) {
+    const now = current();
+    // Not on the panel anymore: a page that was still on its way in stays
+    // out of the main window's URL.
+    if (now === undefined || to === now) {
       return;
     }
     // A page outside this door has no address behind it.
@@ -144,23 +147,33 @@ export const createHomeAssistantHistory = (
  * when the panel does not run in Home Assistant.
  *
  * Opened from that page, it goes back to it, past every page of the panel in
- * between. Otherwise that page takes the place of this one. Never as a new
+ * between. Otherwise that page takes the place of the panel, all of its
+ * pages, so back goes to where the panel was opened from. Never as a new
  * entry: the back arrow of Home Assistant goes back in the history, so it
  * would land on the panel again, and the two arrows would go round forever.
  */
 export const leavePanel = (
-  mainWindow: Pick<MainWindow, "history" | "customPanel">,
+  mainWindow: Pick<MainWindow, "history" | "customPanel" | "addEventListener">,
   path: string,
 ): boolean => {
-  if (!mainWindow.customPanel) {
+  const { customPanel } = mainWindow;
+  if (!customPanel) {
     return false;
   }
 
   const { steps, from } = visitOf(mainWindow);
   if (from === path) {
     mainWindow.history.go(-(steps + 1));
+    return true;
+  }
+
+  const takePlace = () => customPanel.navigate(path, { replace: true });
+  if (steps === 0) {
+    takePlace();
   } else {
-    mainWindow.customPanel.navigate(path, { replace: true });
+    // Going back is not done until the main window says so.
+    mainWindow.addEventListener("popstate", takePlace, { once: true });
+    mainWindow.history.go(-steps);
   }
   return true;
 };

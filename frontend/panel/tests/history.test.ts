@@ -225,6 +225,19 @@ describe("the way back to Spook in Devices and services", () => {
     arrow(DASHBOARD);
     expect(url()).toBe(DASHBOARD);
   });
+
+  it("takes the place of every page of the panel, opened from elsewhere", async () => {
+    const { mainWindow, router, arrow, url } = await openedFrom("/lovelace");
+    await router.push("/rules");
+    await router.push("/xray");
+
+    leavePanel(mainWindow, INTEGRATION);
+    await flushPromises();
+    expect(url()).toBe(INTEGRATION);
+
+    arrow(DASHBOARD);
+    expect(url()).toBe("/lovelace");
+  });
 });
 
 describe("X-ray's own address, behind its door in the sidebar", () => {
