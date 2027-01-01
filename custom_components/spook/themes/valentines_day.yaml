@@ -132,7 +132,9 @@ Valentine's Day 👻:
       # A table set for Valentine's Day: hearts on a cord, roses in a
       # vase, candles and a letter, in pale colours, light enough for the
       # text on the page. Blush at the top, cream at the bottom.
-      lovelace-background: "url('/api/spook/themes/valentines-day-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #ffecf2 0%, #fff6f3 60%, #fffcf7 100%)"
+      # A phone only shows a strip of the picture: the one with the flowers and
+      # the candles.
+      lovelace-background: "url('/api/spook/themes/valentines-day-day.svg') 65% bottom / cover no-repeat fixed, linear-gradient(180deg, #ffecf2 0%, #fff6f3 60%, #fffcf7 100%)"
 
       ha-color-text-primary: "#3f1c2b"
       ha-color-text-secondary: "#735c64"
@@ -234,7 +236,7 @@ Valentine's Day 👻:
 
       # The same table in the evening, the candles lit, the moon in the
       # window. Dark enough for the text on the page.
-      lovelace-background: "url('/api/spook/themes/valentines-day-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #1f0811 0%, #30101e 55%, #42182a 100%)"
+      lovelace-background: "url('/api/spook/themes/valentines-day-night.svg') 65% bottom / cover no-repeat fixed, linear-gradient(180deg, #1f0811 0%, #30101e 55%, #42182a 100%)"
 
       ha-color-text-primary: "#faf2f4"
       ha-color-text-secondary: "#bfafb5"

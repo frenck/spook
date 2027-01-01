@@ -132,7 +132,8 @@ Hanukkah 👻:
 
       # The window by day: the hanukkiah on the sill, its candles not lit
       # yet, in pale colours, light enough for the text on the page.
-      lovelace-background: "url('/api/spook/themes/hanukkah-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #eaf1fc 0%, #f5f8fd 60%, #fbfcff 100%)"
+      # A phone only shows a strip of the picture: the one with the hanukkiah.
+      lovelace-background: "url('/api/spook/themes/hanukkah-day.svg') 66% bottom / cover no-repeat fixed, linear-gradient(180deg, #eaf1fc 0%, #f5f8fd 60%, #fbfcff 100%)"
 
       ha-color-text-primary: "#1d2838"
       ha-color-text-secondary: "#5b626d"
@@ -234,7 +235,7 @@ Hanukkah 👻:
 
       # The window at night: the candles lit, a few windows lit across the
       # street, stars over the roofs. Dark enough for the text on the page.
-      lovelace-background: "url('/api/spook/themes/hanukkah-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #08112a 0%, #0c1936 55%, #122244 100%)"
+      lovelace-background: "url('/api/spook/themes/hanukkah-night.svg') 66% bottom / cover no-repeat fixed, linear-gradient(180deg, #08112a 0%, #0c1936 55%, #122244 100%)"
 
       ha-color-text-primary: "#f1f4f8"
       ha-color-text-secondary: "#bfc4cc"
