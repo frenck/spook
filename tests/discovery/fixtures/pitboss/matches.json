@@ -43,5 +43,23 @@
     "connectable": false,
     "manufacturer_data": {},
     "service_uuids": []
+  },
+  {
+    "about": "A Pit Boss grill on the PBE2 board, built from the matcher (board code, dash, MAC-derived hex, config_flow.py:143-146), not captured",
+    "protocol": "bluetooth",
+    "name": "PBE2-3B22C5",
+    "address": "AA:BB:CC:3B:22:C5",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Pit Boss grill on the PBVA board, built from the matcher (board code, dash, MAC-derived hex, config_flow.py:143-146), not captured",
+    "protocol": "bluetooth",
+    "name": "PBVA-3B22C6",
+    "address": "AA:BB:CC:3B:22:C6",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
   }
 ]

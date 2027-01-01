@@ -16,5 +16,14 @@
     "connectable": false,
     "manufacturer_data": {},
     "service_uuids": []
+  },
+  {
+    "about": "A name on one of the three-letter codes that are left out",
+    "protocol": "bluetooth",
+    "name": "PBK-3B22CD",
+    "address": "AA:BB:CC:00:00:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
   }
 ]
