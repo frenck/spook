@@ -15,6 +15,9 @@ jobs:
     name: Hold the release until its files are there
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Without this the release still works, only with the gap. So whatever goes
+    # wrong here must not leave people with a release that never gets its files.
+    continue-on-error: true
     permissions:
       contents: write
     steps:
@@ -23,10 +26,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Without this the release still works, only with the gap. So a refusal
-      # must not leave people with a release that never gets its files.
       - name: Make a stable release a pre-release for now
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ github.event.release.id }}

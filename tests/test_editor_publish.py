@@ -330,6 +330,7 @@ def test_hold_before_building() -> None:
     workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
     jobs = yaml.safe_load(workflow.read_text())["jobs"]
     assert "needs" not in jobs["hold"]
+    assert jobs["hold"]["continue-on-error"] is True
     assert jobs["hold"]["steps"][-1]["run"].endswith("--hold\n")
     assert jobs["frontends"]["needs"] == "hold"
     assert set(jobs["website"]["needs"]) == {"prerelease", "release"}
