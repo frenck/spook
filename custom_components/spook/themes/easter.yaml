@@ -132,7 +132,8 @@ Easter 👻:
       # A spring day: eggs in the grass, tulips and daffodils, a hare on the
       # hill, a blossom branch, and a little house on the far hill, in pale
       # spring colours, light enough for the text on the page.
-      lovelace-background: "url('/api/spook/themes/easter-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #eef4ff 0%, #f6f8ff 60%, #fbfdf6 100%)"
+      # A phone only shows a strip of the picture: the one with the hare.
+      lovelace-background: "url('/api/spook/themes/easter-day.svg') 70% bottom / cover no-repeat fixed, linear-gradient(180deg, #eef4ff 0%, #f6f8ff 60%, #fbfdf6 100%)"
 
       ha-color-text-primary: "#1a2a29"
       ha-color-text-secondary: "#5a6463"
@@ -234,7 +235,7 @@ Easter 👻:
 
       # The same meadow at dusk, under a crescent moon and the first stars.
       # Dark enough for the text on the page.
-      lovelace-background: "url('/api/spook/themes/easter-dusk.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #0b1517 0%, #112020 55%, #1a2c2a 100%)"
+      lovelace-background: "url('/api/spook/themes/easter-dusk.svg') 70% bottom / cover no-repeat fixed, linear-gradient(180deg, #0b1517 0%, #112020 55%, #1a2c2a 100%)"
 
       ha-color-text-primary: "#f1f5f4"
       ha-color-text-secondary: "#aeb5b4"

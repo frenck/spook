@@ -131,7 +131,9 @@ Christmas 👻:
       # A snowy day: the sleigh in the sky, a tree, a snowman, and a little
       # house on the far hill, in the pale colours of snow, light enough
       # for the text on the page.
-      lovelace-background: "url('/api/spook/themes/christmas-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #e9f1fa 0%, #f3f7fc 60%, #fbfdff 100%)"
+      # A phone only shows a strip of the picture: the one with the sleigh, the
+      # snowman and the tree.
+      lovelace-background: "url('/api/spook/themes/christmas-day.svg') 88% bottom / cover no-repeat fixed, linear-gradient(180deg, #e9f1fa 0%, #f3f7fc 60%, #fbfdff 100%)"
 
       ha-color-text-primary: "#1a2839"
       ha-color-text-secondary: "#59626f"
@@ -234,7 +236,7 @@ Christmas 👻:
       # A snowy night: the sleigh crossing the moon, falling snow, the tree
       # with its lights, a snowman, and a little house on the far hill with
       # its lights on. Dark enough for the text on the page.
-      lovelace-background: "url('/api/spook/themes/christmas-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #081220 0%, #0d1a2b 55%, #13233a 100%)"
+      lovelace-background: "url('/api/spook/themes/christmas-night.svg') 88% bottom / cover no-repeat fixed, linear-gradient(180deg, #081220 0%, #0d1a2b 55%, #13233a 100%)"
 
       ha-color-text-primary: "#f0f4f8"
       ha-color-text-secondary: "#8fb8de"

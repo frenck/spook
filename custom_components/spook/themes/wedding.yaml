@@ -134,7 +134,9 @@ Wedding 👻:
       # The day: string lights across the sky, a floral arch on the lawn,
       # the cake on its table, two rings and a few petals, in pale colours,
       # light enough for the text on the page.
-      lovelace-background: "url('/api/spook/themes/wedding-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #fefbf2 0%, #fffdfa 60%, #fefcfc 100%)"
+      # A phone only shows a strip of the picture: the one with the flower
+      # arch.
+      lovelace-background: "url('/api/spook/themes/wedding-day.svg') 31% bottom / cover no-repeat fixed, linear-gradient(180deg, #fefbf2 0%, #fffdfa 60%, #fefcfc 100%)"
 
       ha-color-text-primary: "#212739"
       ha-color-text-secondary: "#5d626b"
@@ -237,7 +239,7 @@ Wedding 👻:
 
       # The party after: the same lawn in the dark, the string lights lit,
       # candles on the cake table. Dark enough for the text on the page.
-      lovelace-background: "url('/api/spook/themes/wedding-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #0a0f1f 0%, #141b2c 55%, #1f2637 100%)"
+      lovelace-background: "url('/api/spook/themes/wedding-night.svg') 31% bottom / cover no-repeat fixed, linear-gradient(180deg, #0a0f1f 0%, #141b2c 55%, #1f2637 100%)"
 
       ha-color-text-primary: "#f7f4eb"
       ha-color-text-secondary: "#aeb4be"

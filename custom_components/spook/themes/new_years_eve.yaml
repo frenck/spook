@@ -152,7 +152,9 @@ New Year's Eve 👻:
       # tower striking twelve, and the lights mirrored in the water. A
       # picture Spook serves itself, in colours dark enough for the text on
       # the page.
-      lovelace-background: "url('/api/spook/themes/new-years-eve.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #060a1a 0%, #0c1436 50%, #161f4a 100%)"
+      # A phone only shows a strip of the picture: the one with the clock and
+      # the fireworks.
+      lovelace-background: "url('/api/spook/themes/new-years-eve.svg') 60% bottom / cover no-repeat fixed, linear-gradient(180deg, #060a1a 0%, #0c1436 50%, #161f4a 100%)"
 
       ha-color-text-primary: "#f2efe7"
       ha-color-text-secondary: "#bec4d2"

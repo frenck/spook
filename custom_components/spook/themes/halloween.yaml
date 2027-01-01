@@ -152,7 +152,9 @@ Halloween 👻:
       # The scene: a full moon through the haze, bats, the ghost floating
       # by, and pumpkins on a hill with a few graves. A picture Spook
       # serves itself, in colours dark enough for the text on the page.
-      lovelace-background: "url('/api/spook/themes/halloween.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #0f0814 0%, #170c20 100%)"
+      # A phone only shows a strip of the picture: the one with the moon, the
+      # ghost and the pumpkin.
+      lovelace-background: "url('/api/spook/themes/halloween.svg') 84% bottom / cover no-repeat fixed, linear-gradient(180deg, #0f0814 0%, #170c20 100%)"
 
       ha-color-text-primary: "#f5efd8"
       ha-color-text-secondary: "#c7c2cc"
