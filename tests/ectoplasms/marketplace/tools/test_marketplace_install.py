@@ -629,7 +629,9 @@ async def test_install_needs_the_warning_read(
     result = await _install(call, other_admin, repository="someone/thing")
 
     assert result.error
-    assert "read the warning" in result.data["error"]
+    # In Home Assistant's own words, which change between versions.
+    assert "warning" in result.data["error"]
+    assert "accept" in result.data["error"]
     assert not installs
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import PropertyMock, patch
 
 import pytest
 
@@ -34,14 +35,19 @@ async def test_an_install_that_cannot_tell_about_a_restart_asks_for_one(
 
     async def _async_install_repository(_ref: str | None) -> None:
         meshtastic_repository.data.installed = True
-        del meshtastic_repository.pending_restart
 
     # pylint: disable-next=protected-access
     meshtastic_repository._async_install_repository = _async_install_repository  # noqa: SLF001
 
-    result = await marketplace.async_install(
-        hass, MESHTASTIC_REPOSITORY, lambda _: None
-    )
+    with patch.object(
+        type(meshtastic_repository),
+        "pending_restart",
+        PropertyMock(side_effect=AttributeError),
+        create=True,
+    ):
+        result = await marketplace.async_install(
+            hass, MESHTASTIC_REPOSITORY, lambda _: None
+        )
 
     assert result.restart_required
 

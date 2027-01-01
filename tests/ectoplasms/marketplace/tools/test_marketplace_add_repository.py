@@ -269,7 +269,9 @@ async def test_add_needs_the_warning_read(
     )
 
     assert result.error
-    assert "read the warning" in result.data["error"]
+    # In Home Assistant's own words, which change between versions.
+    assert "warning" in result.data["error"]
+    assert "accept" in result.data["error"]
     register.assert_not_awaited()
 
 

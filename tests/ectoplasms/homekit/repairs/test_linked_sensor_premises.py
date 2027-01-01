@@ -9,6 +9,8 @@ fail before the repair starts telling people things that are not true.
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
+from annotationlib import Format
+from inspect import signature
 import logging
 from typing import TYPE_CHECKING
 from unittest.mock import patch
@@ -37,6 +39,14 @@ def fixture_hk_driver(hass: HomeAssistant) -> Iterator[HomeDriver]:
     The accessories are real; only the parts of the HomeKit library that
     talk to the network are switched off.
     """
+    # Home Assistant Core 2027.2 takes the config entry, before that its ID.
+    entry = MockConfigEntry(domain="homekit", entry_id="mock_entry")
+    parameters = signature(
+        AccessoryIIDStorage, annotation_format=Format.STRING
+    ).parameters
+    takes_entry = "entry" in parameters
+    iid_storage = AccessoryIIDStorage(hass, entry if takes_entry else entry.entry_id)
+
     with (
         patch("pyhap.accessory_driver.AsyncZeroconf"),
         patch("pyhap.accessory_driver.AccessoryEncoder"),
@@ -50,7 +60,7 @@ def fixture_hk_driver(hass: HomeAssistant) -> Iterator[HomeDriver]:
             entry_id="mock_entry",
             bridge_name="HASS Bridge",
             entry_title="HASS Bridge",
-            iid_storage=AccessoryIIDStorage(hass, "mock_entry"),
+            iid_storage=iid_storage,
             pincode=b"123-45-678",
             address="127.0.0.1",
             loop=hass.loop,

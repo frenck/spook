@@ -729,9 +729,14 @@ def test_a_missed_run_is_caught_up_at_the_next_daily_time() -> None:
         "            # if we missed the last scheduled backup\n"
     ) in config
     assert "BACKUP_START_TIME_JITTER = 60 * 60\n" in config
+    # Home Assistant Core 2027.2 leaves out the part of the hour that passed.
+    # That moves the start of the hour, never the end.
+    in_one_line = "".join(config.split())
     assert (
-        "next_time += timedelta(seconds=random.randint(0, BACKUP_START_TIME_JITTER))"
-    ) in config
+        "random.randint(0,BACKUP_START_TIME_JITTER)" in in_one_line
+        or "random.randint(earliest,max(earliest,BACKUP_START_TIME_JITTER))"
+        in in_one_line
+    )
 
 
 # It reached every location.
