@@ -267,6 +267,34 @@ def test_hold_leaves_finished_release(release: Release) -> None:
     assert not release.changes
 
 
+def test_hold_with_interrupted_upload(release: Release) -> None:
+    """A zip that did not arrive completely cannot be installed."""
+    release.incomplete = "spook.zip"
+    release.assets["spook.zip"] = FILES["spook.zip"]
+    editor_publish.hold(123, TAG, release.github)
+    assert release.prerelease
+
+
+def test_retry_leaves_release_taken_back(tmp_path: Path, release: Release) -> None:
+    """A finished release a maintainer took back is not offered again."""
+    editor_publish.hold(123, TAG, release.github)
+    publish(123, TAG, tmp_path, release.github)
+    release.changes.clear()
+    release.prerelease = True
+    with pytest.raises(ValueError, match="pre-release"):
+        publish(123, TAG, tmp_path, release.github)
+    assert release.prerelease
+    assert not release.changes
+
+
+def test_retry_releases_held_release(tmp_path: Path, release: Release) -> None:
+    """A retry that adds the missing files still makes the release public."""
+    editor_publish.hold(123, TAG, release.github)
+    release.assets["spook.zip"] = FILES["spook.zip"]
+    publish(123, TAG, tmp_path, release.github)
+    assert not release.prerelease
+
+
 def test_hold_withdrawn_release(release: Release) -> None:
     """A release that is a draft by now is not touched."""
     release.draft = True

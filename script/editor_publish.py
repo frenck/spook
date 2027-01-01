@@ -114,7 +114,10 @@ def hold(release_id: int, tag: str, github: Callable[..., bytes]) -> None:
         return
     release = current_release(release_id, tag, github, held=True)
     # Running the whole workflow again must not take back what people have.
-    names = {asset["name"] for asset in release["assets"]}
+    # An upload that was cut off is listed too, but nobody can download it.
+    names = {
+        asset["name"] for asset in release["assets"] if asset["state"] == "uploaded"
+    }
     if release["prerelease"] or editor_package.INTEGRATION in names:
         return
     _mark(release_id, tag, github, prerelease="true")
@@ -154,6 +157,11 @@ def publish(
     """
     files = assets(tag, folder)
     existing = verified(release_id, tag, files, github)
+    if existing == files.keys():
+        # It was complete before this run. A pre-release can then be one that a
+        # maintainer took back, and only they can say it may go out again.
+        current_release(release_id, tag, github)
+
     for name, path in files.items():
         if name in existing:
             continue
