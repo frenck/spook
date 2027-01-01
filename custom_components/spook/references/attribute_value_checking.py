@@ -337,7 +337,7 @@ def _read_recorded_values(
 
     with session_scope(hass=hass, read_only=True) as session:
         metadata_ids = recorder_metadata_ids(
-            session, list(since_by_entity), instance.max_bind_vars
+            hass, session, list(since_by_entity), instance.max_bind_vars
         )
         for metadata_id, entity_id in metadata_ids.items():
             stop_reading_at_shutdown(hass)

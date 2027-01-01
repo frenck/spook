@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
 from sqlalchemy import func, select, text
@@ -29,7 +30,12 @@ from homeassistant.core import split_entity_id
 from homeassistant.helpers.recorder import get_instance, session_scope
 from homeassistant.util import dt as dt_util
 
-from .questions import RECORDER_ANSWERS_WITHIN, RecorderDidNotAnswer, async_ask_in_time
+from .questions import (
+    RECORDER_ANSWERS_WITHIN,
+    RecorderDidNotAnswer,
+    async_ask_in_time,
+    stop_reading_at_shutdown,
+)
 from .statistics_sources import async_known_to_home_assistant
 
 # Home Assistant Core 2026.12 reports what fills the database itself, with
@@ -46,6 +52,9 @@ except ImportError:
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+    from sqlalchemy import Executable, Result
+    from sqlalchemy.orm import Session
 
     from homeassistant.components.recorder import Recorder
     from homeassistant.components.recorder.statistics import ValidationIssue
@@ -171,6 +180,14 @@ def _from_core(instance: Recorder, report: Mapping[str, Any]) -> DatabaseUsage:
     )
 
 
+def _execute_unless_stopping(
+    hass: HomeAssistant, session: Session, query: Executable
+) -> Result[Any]:
+    """Ask one of several questions in a row, unless Home Assistant stops."""
+    stop_reading_at_shutdown(hass)
+    return session.execute(query)
+
+
 def _counted(instance: Recorder) -> DatabaseUsage:
     """Return the rows per entity and statistic, counted. In the recorder.
 
@@ -180,20 +197,21 @@ def _counted(instance: Recorder) -> DatabaseUsage:
     usage = DatabaseUsage(counted_by="spook", database=_database(instance))
 
     with session_scope(session=instance.get_session(), read_only=True) as session:
+        ask = partial(_execute_unless_stopping, instance.hass, session)
         states = dict(
-            session.execute(
+            ask(
                 select(States.metadata_id, func.count()).group_by(States.metadata_id)
             ).all()
         )
         entity_ids = dict(
-            session.execute(select(StatesMeta.metadata_id, StatesMeta.entity_id)).all()
+            ask(select(StatesMeta.metadata_id, StatesMeta.entity_id)).all()
         )
 
         statistics: Counter[int | None] = Counter()
         for table in (Statistics, StatisticsShortTerm):
             statistics.update(
                 dict(
-                    session.execute(
+                    ask(
                         select(table.metadata_id, func.count()).group_by(
                             table.metadata_id
                         )
@@ -201,15 +219,13 @@ def _counted(instance: Recorder) -> DatabaseUsage:
                 )
             )
         statistic_ids = dict(
-            session.execute(
-                select(StatisticsMeta.id, StatisticsMeta.statistic_id)
-            ).all()
+            ask(select(StatisticsMeta.id, StatisticsMeta.statistic_id)).all()
         )
 
         if instance.dialect_name == SupportedDialect.SQLITE:
-            page_size = session.execute(text("PRAGMA page_size")).scalar_one()
-            pages = session.execute(text("PRAGMA page_count")).scalar_one()
-            free_pages = session.execute(text("PRAGMA freelist_count")).scalar_one()
+            page_size = ask(text("PRAGMA page_size")).scalar_one()
+            pages = ask(text("PRAGMA page_count")).scalar_one()
+            free_pages = ask(text("PRAGMA freelist_count")).scalar_one()
             usage.database["bytes"] = pages * page_size
             usage.database["free_bytes"] = free_pages * page_size
 
@@ -376,7 +392,8 @@ def _held(instance: Recorder, statistic_ids: list[str]) -> dict[str, JsonObjectT
     """
     held: dict[str, JsonObjectType] = {}
     with session_scope(session=instance.get_session(), read_only=True) as session:
-        metadata = session.execute(
+        ask = partial(_execute_unless_stopping, instance.hass, session)
+        metadata = ask(
             select(
                 StatisticsMeta.statistic_id,
                 StatisticsMeta.id,
@@ -385,14 +402,14 @@ def _held(instance: Recorder, statistic_ids: list[str]) -> dict[str, JsonObjectT
         ).all()
 
         for statistic_id, metadata_id, unit in metadata:
-            rows, first, last = session.execute(
+            rows, first, last = ask(
                 select(
                     func.count(),
                     func.min(Statistics.start_ts),
                     func.max(Statistics.start_ts),
                 ).where(Statistics.metadata_id == metadata_id)
             ).one()
-            short_term = session.execute(
+            short_term = ask(
                 select(func.count()).where(
                     StatisticsShortTerm.metadata_id == metadata_id
                 )

@@ -378,11 +378,12 @@ def suggest_name(name: str, known: Iterable[str]) -> str | None:
 
 
 def recorder_metadata_ids(
-    session: Session, entity_ids: list[str], max_bind_vars: int
+    hass: HomeAssistant, session: Session, entity_ids: list[str], max_bind_vars: int
 ) -> dict[int, str]:
     """Return the recorder's metadata ID of each entity it has a history of."""
     found: dict[int, str] = {}
     for chunk in chunked_or_all(entity_ids, max_bind_vars):
+        stop_reading_at_shutdown(hass)
         rows = session.execute(
             select(StatesMeta.metadata_id, StatesMeta.entity_id).where(
                 StatesMeta.entity_id.in_(chunk)
@@ -435,7 +436,9 @@ def newest_attribute_sets(
     return attribute_ids, complete
 
 
-def _retained_an_active_state(session: Session, metadata_id: int) -> bool:
+def _retained_an_active_state(
+    hass: HomeAssistant, session: Session, metadata_id: int
+) -> bool:
     """Return whether the recorder kept a state other than an inactive one.
 
     One active row is enough. Only the newest states are looked at, through
@@ -447,6 +450,8 @@ def _retained_an_active_state(session: Session, metadata_id: int) -> bool:
     a history of only those has not shown what it carries the rest of the
     time.
     """
+    stop_reading_at_shutdown(hass)
+
     # Limit first, then filter. The other way round lets a miss scan the
     # whole history before `limit` ever applies.
     newest = (
@@ -494,7 +499,7 @@ def _read_recorded_attribute_keys(
 
     with session_scope(hass=hass, read_only=True) as session:
         for metadata_id, entity_id in recorder_metadata_ids(
-            session, list(since_by_entity), instance.max_bind_vars
+            hass, session, list(since_by_entity), instance.max_bind_vars
         ).items():
             stop_reading_at_shutdown(hass)
             since = since_by_entity[entity_id]
@@ -504,7 +509,7 @@ def _read_recorded_attribute_keys(
             if (
                 complete
                 and since is None
-                and not _retained_an_active_state(session, metadata_id)
+                and not _retained_an_active_state(hass, session, metadata_id)
             ):
                 complete = False
                 inactive_only_entities.add(entity_id)

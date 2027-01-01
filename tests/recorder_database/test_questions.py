@@ -27,14 +27,21 @@ from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.light import LightEntity
 from homeassistant.components.recorder.core import MAX_DB_EXECUTOR_WORKERS
+from homeassistant.components.recorder.models import (
+    StatisticMeanType,
+    StatisticMetaData,
+)
+from homeassistant.components.recorder.statistics import async_add_external_statistics
 from homeassistant.core import CoreState
 
 from custom_components.spook.references import attribute_checking
 from custom_components.spook.references import attribute_value_checking
+from custom_components.spook.recorder_database import database
 from custom_components.spook.recorder_database import questions as recorder_questions
 from custom_components.spook.references import state_checking
 from custom_components.spook.recorder_database import statistics_sources
@@ -62,6 +69,7 @@ from custom_components.spook.repairs import (
     LookOutcome,
     SpookRepairManager,
 )
+from custom_components.spook.runs import automations_in_window
 from custom_components.spook.references.state_checking import (
     DATA_STATE_KNOWLEDGE,
     UnknownState,
@@ -943,85 +951,96 @@ async def test_a_question_waiting_for_a_thread_as_home_assistant_stops_is_not_ru
     hass.set_state(CoreState.running)
 
 
-@pytest.mark.parametrize(
-    "stored_sets",
-    [attribute_checking._keys_of_sets, attribute_value_checking._attribute_sets],
-    ids=["attributes", "attribute values"],
-)
-@pytest.mark.usefixtures("recorder_mock")
-async def test_the_next_chunk_is_not_read_once_home_assistant_stops(
-    hass: HomeAssistant, stored_sets: Callable[..., Iterator[Any]]
-) -> None:
-    """Test reading the stored attributes ends before the query of a chunk."""
-    queries: list[Any] = []
-
-    def _execute(query: Any) -> list[tuple[int, str]]:
-        queries.append(query)
-        return [(len(queries), "{}")]
-
-    chunks = stored_sets(hass, SimpleNamespace(execute=_execute), [1, 2], 1)
-    next(chunks)
-
-    hass.set_state(CoreState.stopping)
-    with pytest.raises(RecorderDidNotAnswer, match="stopping"):
-        next(chunks)
-    assert len(queries) == 1
-    hass.set_state(CoreState.running)
+_ROOMS = [f"climate.room_{number}" for number in range(3)]
+_LONG_AGO = 0.0
+_FAR_AHEAD = 4_000_000_000.0
 
 
 @pytest.mark.parametrize(
-    ("module", "query", "read"),
+    "read",
     [
-        (
-            state_checking,
-            "_newest_states",
-            state_checking._read_recorded_states,
+        lambda hass: state_checking._read_recorded_states(hass, dict.fromkeys(_ROOMS)),
+        lambda hass: attribute_checking._read_recorded_attribute_keys(
+            hass, dict.fromkeys(_ROOMS)
         ),
-        (
-            attribute_checking,
-            "newest_attribute_sets",
-            attribute_checking._read_recorded_attribute_keys,
+        lambda hass: attribute_value_checking._read_recorded_values(
+            hass, dict.fromkeys(_ROOMS), dict.fromkeys(_ROOMS, frozenset())
         ),
-        (
-            attribute_value_checking,
-            "newest_attribute_sets",
-            lambda hass, since: attribute_value_checking._read_recorded_values(
-                hass, since, dict.fromkeys(since, frozenset())
-            ),
+        lambda hass: automations_in_window._read_window(
+            hass, _ROOMS, ["automation.warm_up"], _LONG_AGO, _FAR_AHEAD
+        ),
+        lambda hass: database._counted(recorder_questions.get_instance(hass)),
+        lambda hass: database._held(
+            recorder_questions.get_instance(hass), ["spook:one", "spook:two"]
         ),
     ],
-    ids=["states", "attributes", "attribute values"],
+    ids=[
+        "states",
+        "attributes",
+        "attribute values",
+        "window",
+        "counted",
+        "statistics held",
+    ],
 )
 @pytest.mark.usefixtures("recorder_mock")
-async def test_reading_many_entities_ends_when_home_assistant_stops(
+async def test_no_query_follows_once_home_assistant_stops(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
-    module: Any,
-    query: str,
-    read: Callable[..., Any],
+    caplog: pytest.LogCaptureFixture,
+    read: Callable[[HomeAssistant], Any],
 ) -> None:
-    """Test a read already running ends at the next entity.
+    """Test a job that is running ends, whichever of its queries is the last.
 
     The recorder closes its connections at shutdown, also the one a thread
-    reads from, and that crashed Python.
+    reads from, and that crashed Python. Ending is no failure, so nothing is
+    logged as one.
     """
-    entity_ids = [f"climate.room_{number}" for number in range(5)]
-    for entity_id in entity_ids:
-        hass.states.async_set(entity_id, "heat", {"fan_mode": "low"})
+    for number, entity_id in enumerate(_ROOMS):
+        hass.states.async_set(entity_id, "heat", {"fan_mode": f"speed {number}"})
+    for name in ("one", "two"):
+        async_add_external_statistics(
+            hass,
+            StatisticMetaData(
+                mean_type=StatisticMeanType.NONE,
+                has_sum=True,
+                name=name,
+                source="spook",
+                statistic_id=f"spook:{name}",
+                unit_class=None,
+                unit_of_measurement=None,
+            ),
+            [],
+        )
     await async_wait_recording_done(hass)
 
-    last_one = 2
-    asked_about: list[int] = []
-    real_query = getattr(module, query)
+    # One at a time, so what is read in chunks takes several queries here too.
+    monkeypatch.setattr(recorder_questions.get_instance(hass), "max_bind_vars", 1)
 
-    def _stop_during_the_second(session: Any, metadata_id: int, since: Any) -> Any:
-        asked_about.append(metadata_id)
-        if len(asked_about) == last_one:
-            hass.set_state(CoreState.stopping)
-        return real_query(session, metadata_id, since)
+    asked: list[Any] = []
+    stop_at: int | None = None
+    real_execute = Session.execute
 
-    monkeypatch.setattr(module, query, _stop_during_the_second)
-    with pytest.raises(RecorderDidNotAnswer, match="stopping"):
-        await async_ask_in_time(hass, read, hass, dict.fromkeys(entity_ids))
-    assert len(asked_about) == last_one
-    hass.set_state(CoreState.running)
+    def _execute(session: Session, query: Any, *args: Any, **options: Any) -> Any:
+        # The recorder writes in a thread of its own, which is not counted.
+        if threading.current_thread().name.startswith("DbWorker"):
+            asked.append(query)
+            if len(asked) == stop_at:
+                hass.set_state(CoreState.stopping)
+        return real_execute(session, query, *args, **options)
+
+    monkeypatch.setattr(Session, "execute", _execute)
+    await async_ask_in_time(hass, read, hass)
+    all_of_them = len(asked)
+    assert all_of_them > 1
+
+    for stop_at in range(1, all_of_them):
+        asked.clear()
+        with pytest.raises(RecorderDidNotAnswer, match="stopping"):
+            await async_ask_in_time(hass, read, hass)
+        assert len(asked) == stop_at
+        hass.set_state(CoreState.running)
+
+    assert not [
+        record for record in caplog.records if record.levelno >= logging.WARNING
+    ]
