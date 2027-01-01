@@ -51,7 +51,6 @@ from ..recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
-    stop_reading_at_shutdown,
 )
 from .attribute_checking import (
     NEWS_OVERLAP,
@@ -337,10 +336,9 @@ def _read_recorded_values(
 
     with session_scope(hass=hass, read_only=True) as session:
         metadata_ids = recorder_metadata_ids(
-            hass, session, list(since_by_entity), instance.max_bind_vars
+            session, list(since_by_entity), instance.max_bind_vars
         )
         for metadata_id, entity_id in metadata_ids.items():
-            stop_reading_at_shutdown(hass)
             attribute_ids, complete = newest_attribute_sets(
                 session, metadata_id, since_by_entity[entity_id]
             )
@@ -351,9 +349,8 @@ def _read_recorded_values(
                 entities_by_set[attributes_id].append(entity_id)
 
         for attributes_id, attributes in _attribute_sets(
-            hass, session, list(entities_by_set), instance.max_bind_vars
+            session, list(entities_by_set), instance.max_bind_vars
         ):
-            stop_reading_at_shutdown(hass)
             for entity_id in entities_by_set[attributes_id]:
                 # The recorder stores an empty set for attributes too big to
                 # keep. Whatever they were, they are not in the history.
@@ -372,14 +369,10 @@ def _read_recorded_values(
 
 
 def _attribute_sets(
-    hass: HomeAssistant,
-    session: Session,
-    attribute_ids: list[int],
-    max_bind_vars: int,
+    session: Session, attribute_ids: list[int], max_bind_vars: int
 ) -> Iterable[tuple[int, dict[str, Any]]]:
     """Yield each stored attribute set, a chunk at a time."""
     for chunk in chunked_or_all(attribute_ids, max_bind_vars):
-        stop_reading_at_shutdown(hass)
         rows = session.execute(
             select(StateAttributes.attributes_id, StateAttributes.shared_attrs).where(
                 StateAttributes.attributes_id.in_(chunk)

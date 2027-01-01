@@ -377,7 +377,7 @@ def read_change(
     old = aliased(States)
     with session_scope(hass=hass, read_only=True) as session:
         metadata_ids = recorder_metadata_ids(
-            hass, session, [entity_id], instance.max_bind_vars
+            session, [entity_id], instance.max_bind_vars
         )
         if not metadata_ids:
             return None
@@ -570,7 +570,7 @@ def read_removed_before(
     instance = get_instance(hass)
     with session_scope(hass=hass, read_only=True) as session:
         metadata_ids = recorder_metadata_ids(
-            hass, session, [entity_id], instance.max_bind_vars
+            session, [entity_id], instance.max_bind_vars
         )
         if not metadata_ids:
             return None

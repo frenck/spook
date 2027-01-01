@@ -28,7 +28,6 @@ from homeassistant.helpers.recorder import get_instance, session_scope
 from homeassistant.util import dt as dt_util
 from homeassistant.util.json import json_loads_object
 
-from ..recorder_database.questions import stop_reading_at_shutdown
 from ..references.attribute_checking import recorder_metadata_ids
 from .arguments import as_time, spoken_time
 from .calls import as_list
@@ -129,9 +128,7 @@ class _History:
         return distinct
 
 
-def _history(
-    hass: HomeAssistant, session: Session, metadata_id: int, start: float, end: float
-) -> _History:
+def _history(session: Session, metadata_id: int, start: float, end: float) -> _History:
     """Return what one entity did in a window, and its state before it."""
     before = session.execute(
         select(States.state)
@@ -139,8 +136,6 @@ def _history(
         .order_by(States.last_updated_ts.desc())
         .limit(1)
     ).scalar()
-
-    stop_reading_at_shutdown(hass)
     rows = session.execute(
         select(States.last_updated_ts, States.state)
         .where(
@@ -239,14 +234,12 @@ def _read_window(
     """
     with session_scope(hass=hass, read_only=True) as session:
         metadata_ids = recorder_metadata_ids(
-            hass, session, entity_ids, get_instance(hass).max_bind_vars
+            session, entity_ids, get_instance(hass).max_bind_vars
         )
-        histories: dict[str, _History] = {}
-        for metadata_id, entity_id in metadata_ids.items():
-            stop_reading_at_shutdown(hass)
-            histories[entity_id] = _history(hass, session, metadata_id, start, end)
-
-        stop_reading_at_shutdown(hass)
+        histories = {
+            entity_id: _history(session, metadata_id, start, end)
+            for metadata_id, entity_id in metadata_ids.items()
+        }
         return histories, _runs_in_window(session, automation_ids, start, end)
 
 

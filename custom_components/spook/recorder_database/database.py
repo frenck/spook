@@ -12,7 +12,6 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 from dataclasses import dataclass, field
-from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
 from sqlalchemy import func, select, text
@@ -34,7 +33,7 @@ from .questions import (
     RECORDER_ANSWERS_WITHIN,
     RecorderDidNotAnswer,
     async_ask_in_time,
-    stop_reading_at_shutdown,
+    refuse_while_stopping,
 )
 from .statistics_sources import async_known_to_home_assistant
 
@@ -52,9 +51,6 @@ except ImportError:
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-
-    from sqlalchemy import Executable, Result
-    from sqlalchemy.orm import Session
 
     from homeassistant.components.recorder import Recorder
     from homeassistant.components.recorder.statistics import ValidationIssue
@@ -180,14 +176,6 @@ def _from_core(instance: Recorder, report: Mapping[str, Any]) -> DatabaseUsage:
     )
 
 
-def _execute_unless_stopping(
-    hass: HomeAssistant, session: Session, query: Executable
-) -> Result[Any]:
-    """Ask one of several questions in a row, unless Home Assistant stops."""
-    stop_reading_at_shutdown(hass)
-    return session.execute(query)
-
-
 def _counted(instance: Recorder) -> DatabaseUsage:
     """Return the rows per entity and statistic, counted. In the recorder.
 
@@ -197,21 +185,20 @@ def _counted(instance: Recorder) -> DatabaseUsage:
     usage = DatabaseUsage(counted_by="spook", database=_database(instance))
 
     with session_scope(session=instance.get_session(), read_only=True) as session:
-        ask = partial(_execute_unless_stopping, instance.hass, session)
         states = dict(
-            ask(
+            session.execute(
                 select(States.metadata_id, func.count()).group_by(States.metadata_id)
             ).all()
         )
         entity_ids = dict(
-            ask(select(StatesMeta.metadata_id, StatesMeta.entity_id)).all()
+            session.execute(select(StatesMeta.metadata_id, StatesMeta.entity_id)).all()
         )
 
         statistics: Counter[int | None] = Counter()
         for table in (Statistics, StatisticsShortTerm):
             statistics.update(
                 dict(
-                    ask(
+                    session.execute(
                         select(table.metadata_id, func.count()).group_by(
                             table.metadata_id
                         )
@@ -219,13 +206,15 @@ def _counted(instance: Recorder) -> DatabaseUsage:
                 )
             )
         statistic_ids = dict(
-            ask(select(StatisticsMeta.id, StatisticsMeta.statistic_id)).all()
+            session.execute(
+                select(StatisticsMeta.id, StatisticsMeta.statistic_id)
+            ).all()
         )
 
         if instance.dialect_name == SupportedDialect.SQLITE:
-            page_size = ask(text("PRAGMA page_size")).scalar_one()
-            pages = ask(text("PRAGMA page_count")).scalar_one()
-            free_pages = ask(text("PRAGMA freelist_count")).scalar_one()
+            page_size = session.execute(text("PRAGMA page_size")).scalar_one()
+            pages = session.execute(text("PRAGMA page_count")).scalar_one()
+            free_pages = session.execute(text("PRAGMA freelist_count")).scalar_one()
             usage.database["bytes"] = pages * page_size
             usage.database["free_bytes"] = free_pages * page_size
 
@@ -255,6 +244,7 @@ async def async_database_usage(hass: HomeAssistant) -> DatabaseUsage:
     # Through Home Assistant's own cache, which runs one report at a time and
     # hands a recent one back. The run itself is shielded there, so giving up
     # on the wait leaves it to finish for whoever asks next.
+    refuse_while_stopping(hass)
     try:
         async with asyncio.timeout(RECORDER_ANSWERS_WITHIN):
             report = await cache.async_refresh(instance)
@@ -392,8 +382,7 @@ def _held(instance: Recorder, statistic_ids: list[str]) -> dict[str, JsonObjectT
     """
     held: dict[str, JsonObjectType] = {}
     with session_scope(session=instance.get_session(), read_only=True) as session:
-        ask = partial(_execute_unless_stopping, instance.hass, session)
-        metadata = ask(
+        metadata = session.execute(
             select(
                 StatisticsMeta.statistic_id,
                 StatisticsMeta.id,
@@ -402,14 +391,14 @@ def _held(instance: Recorder, statistic_ids: list[str]) -> dict[str, JsonObjectT
         ).all()
 
         for statistic_id, metadata_id, unit in metadata:
-            rows, first, last = ask(
+            rows, first, last = session.execute(
                 select(
                     func.count(),
                     func.min(Statistics.start_ts),
                     func.max(Statistics.start_ts),
                 ).where(Statistics.metadata_id == metadata_id)
             ).one()
-            short_term = ask(
+            short_term = session.execute(
                 select(func.count()).where(
                     StatisticsShortTerm.metadata_id == metadata_id
                 )

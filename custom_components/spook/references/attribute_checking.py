@@ -55,7 +55,6 @@ from ..recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
-    stop_reading_at_shutdown,
 )
 from ..templates.reading import ProbedAttribute
 
@@ -378,12 +377,11 @@ def suggest_name(name: str, known: Iterable[str]) -> str | None:
 
 
 def recorder_metadata_ids(
-    hass: HomeAssistant, session: Session, entity_ids: list[str], max_bind_vars: int
+    session: Session, entity_ids: list[str], max_bind_vars: int
 ) -> dict[int, str]:
     """Return the recorder's metadata ID of each entity it has a history of."""
     found: dict[int, str] = {}
     for chunk in chunked_or_all(entity_ids, max_bind_vars):
-        stop_reading_at_shutdown(hass)
         rows = session.execute(
             select(StatesMeta.metadata_id, StatesMeta.entity_id).where(
                 StatesMeta.entity_id.in_(chunk)
@@ -436,9 +434,7 @@ def newest_attribute_sets(
     return attribute_ids, complete
 
 
-def _retained_an_active_state(
-    hass: HomeAssistant, session: Session, metadata_id: int
-) -> bool:
+def _retained_an_active_state(session: Session, metadata_id: int) -> bool:
     """Return whether the recorder kept a state other than an inactive one.
 
     One active row is enough. Only the newest states are looked at, through
@@ -450,8 +446,6 @@ def _retained_an_active_state(
     a history of only those has not shown what it carries the rest of the
     time.
     """
-    stop_reading_at_shutdown(hass)
-
     # Limit first, then filter. The other way round lets a miss scan the
     # whole history before `limit` ever applies.
     newest = (
@@ -499,9 +493,8 @@ def _read_recorded_attribute_keys(
 
     with session_scope(hass=hass, read_only=True) as session:
         for metadata_id, entity_id in recorder_metadata_ids(
-            hass, session, list(since_by_entity), instance.max_bind_vars
+            session, list(since_by_entity), instance.max_bind_vars
         ).items():
-            stop_reading_at_shutdown(hass)
             since = since_by_entity[entity_id]
             attribute_ids, complete = newest_attribute_sets(session, metadata_id, since)
             # Only a full read can call a history nothing but inactive states.
@@ -509,7 +502,7 @@ def _read_recorded_attribute_keys(
             if (
                 complete
                 and since is None
-                and not _retained_an_active_state(hass, session, metadata_id)
+                and not _retained_an_active_state(session, metadata_id)
             ):
                 complete = False
                 inactive_only_entities.add(entity_id)
@@ -520,9 +513,8 @@ def _read_recorded_attribute_keys(
                 entities_by_set[attributes_id].append(entity_id)
 
         for attributes_id, keys in _keys_of_sets(
-            hass, session, list(entities_by_set), instance.max_bind_vars
+            session, list(entities_by_set), instance.max_bind_vars
         ):
-            stop_reading_at_shutdown(hass)
             for entity_id in entities_by_set[attributes_id]:
                 keys_by_entity[entity_id].update(keys)
                 # The recorder stores an empty set for attributes too big to
@@ -541,14 +533,10 @@ def _read_recorded_attribute_keys(
 
 
 def _keys_of_sets(
-    hass: HomeAssistant,
-    session: Session,
-    attribute_ids: list[int],
-    max_bind_vars: int,
+    session: Session, attribute_ids: list[int], max_bind_vars: int
 ) -> Iterator[tuple[int, Iterable[str]]]:
     """Yield the keys of each stored attribute set, a chunk at a time."""
     for chunk in chunked_or_all(attribute_ids, max_bind_vars):
-        stop_reading_at_shutdown(hass)
         rows = session.execute(
             select(StateAttributes.attributes_id, StateAttributes.shared_attrs).where(
                 StateAttributes.attributes_id.in_(chunk)

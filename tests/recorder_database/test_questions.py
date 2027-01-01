@@ -26,18 +26,23 @@ from pytest_homeassistant.common import async_fire_time_changed
 from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
+from sqlalchemy import event
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import Session
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.light import LightEntity
 from homeassistant.components.recorder.core import MAX_DB_EXECUTOR_WORKERS
 from homeassistant.components.recorder.models import (
+    StatisticData,
     StatisticMeanType,
     StatisticMetaData,
 )
-from homeassistant.components.recorder.statistics import async_add_external_statistics
+from homeassistant.components.recorder.statistics import (
+    async_add_external_statistics,
+    statistics_during_period,
+)
 from homeassistant.core import CoreState
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook.references import attribute_checking
 from custom_components.spook.references import attribute_value_checking
@@ -973,6 +978,15 @@ _FAR_AHEAD = 4_000_000_000.0
         lambda hass: database._held(
             recorder_questions.get_instance(hass), ["spook:one", "spook:two"]
         ),
+        lambda hass: statistics_during_period(
+            hass,
+            dt_util.utc_from_timestamp(_LONG_AGO),
+            None,
+            {"spook:one"},
+            "day",
+            None,
+            {"change"},
+        ),
     ],
     ids=[
         "states",
@@ -981,6 +995,7 @@ _FAR_AHEAD = 4_000_000_000.0
         "window",
         "counted",
         "statistics held",
+        "Home Assistant's own",
     ],
 )
 @pytest.mark.usefixtures("recorder_mock")
@@ -1010,26 +1025,26 @@ async def test_no_query_follows_once_home_assistant_stops(
                 unit_class=None,
                 unit_of_measurement=None,
             ),
-            [],
+            [StatisticData(start=dt_util.utc_from_timestamp(_LONG_AGO), sum=1.0)],
         )
     await async_wait_recording_done(hass)
 
     # One at a time, so what is read in chunks takes several queries here too.
     monkeypatch.setattr(recorder_questions.get_instance(hass), "max_bind_vars", 1)
 
-    asked: list[Any] = []
+    asked: list[str] = []
     stop_at: int | None = None
-    real_execute = Session.execute
 
-    def _execute(session: Session, query: Any, *args: Any, **options: Any) -> Any:
+    def _count(_connection: Any, _cursor: Any, query: str, *_: Any) -> None:
         # The recorder writes in a thread of its own, which is not counted.
         if threading.current_thread().name.startswith("DbWorker"):
             asked.append(query)
             if len(asked) == stop_at:
                 hass.set_state(CoreState.stopping)
-        return real_execute(session, query, *args, **options)
 
-    monkeypatch.setattr(Session, "execute", _execute)
+    # At the database itself, so nothing can get past it uncounted.
+    engine = recorder_questions.get_instance(hass).engine
+    event.listen(engine, "before_cursor_execute", _count)
     await async_ask_in_time(hass, read, hass)
     all_of_them = len(asked)
     assert all_of_them > 1
