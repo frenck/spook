@@ -56,12 +56,13 @@ def fingerprint(tag: str, folder: Path) -> str:
 
 
 def current_release(
-    release_id: int, tag: str, github: Callable[..., bytes]
+    release_id: int, tag: str, github: Callable[..., bytes], *, held: bool = False
 ) -> dict[str, Any]:
     """Return the release, unless a maintainer withdrew or changed it.
 
     The event that started the workflow says what the release was back then,
-    also on a retry days later.
+    also on a retry days later. With `held`, a stable release may still be the
+    pre-release that `hold` made of it.
     """
     release = json.loads(github(f"{RELEASES}/{release_id}"))
     if release["id"] != release_id or release["tag_name"] != tag:
@@ -70,7 +71,11 @@ def current_release(
     if release["draft"]:
         msg = f"{tag} was withdrawn: it is a draft now"
         raise ValueError(msg)
-    if release["prerelease"] and editor_package.ships_stable_extension(tag):
+    if (
+        release["prerelease"]
+        and not held
+        and editor_package.ships_stable_extension(tag)
+    ):
         msg = f"{tag} is marked as a pre-release now"
         raise ValueError(msg)
 
@@ -86,11 +91,43 @@ def current_release(
     return release
 
 
+def _mark(
+    release_id: int, tag: str, github: Callable[..., bytes], **fields: str
+) -> None:
+    """Change a release, and name its tag, so GitHub keeps that as it is."""
+    changes = {"tag_name": tag, **fields}
+    github(
+        f"{RELEASES}/{release_id}",
+        "--method",
+        "PATCH",
+        *(part for item in changes.items() for part in ("--field", "=".join(item))),
+    )
+
+
+def hold(release_id: int, tag: str, github: Callable[..., bytes]) -> None:
+    """Make a stable release a pre-release until its files are there.
+
+    Home Assistant offers a stable release the moment it is public, and then
+    fails to install it while there is no zip to download yet.
+    """
+    if not editor_package.ships_stable_extension(tag):
+        return
+    release = current_release(release_id, tag, github, held=True)
+    # Running the whole workflow again must not take back what people have.
+    # An upload that was cut off is listed too, but nobody can download it.
+    names = {
+        asset["name"] for asset in release["assets"] if asset["state"] == "uploaded"
+    }
+    if release["prerelease"] or editor_package.INTEGRATION in names:
+        return
+    _mark(release_id, tag, github, prerelease="true")
+
+
 def verified(
     release_id: int, tag: str, files: dict[str, Path], github: Callable[..., bytes]
 ) -> set[str]:
     """Download and compare existing files on the release named by the event."""
-    release = current_release(release_id, tag, github)
+    release = current_release(release_id, tag, github, held=True)
     found: set[str] = set()
     for asset in release["assets"]:
         name = asset["name"]
@@ -114,13 +151,21 @@ def verified(
 def publish(
     release_id: int, tag: str, folder: Path, github: Callable[..., bytes]
 ) -> None:
-    """Check all existing assets before uploading any missing ones, then read back."""
+    """Check all existing assets before uploading any missing ones, then read back.
+
+    Only with every file in place, a stable release stops being a pre-release.
+    """
     files = assets(tag, folder)
     existing = verified(release_id, tag, files, github)
+    if existing == files.keys():
+        # It was complete before this run. A pre-release can then be one that a
+        # maintainer took back, and only they can say it may go out again.
+        current_release(release_id, tag, github)
+
     for name, path in files.items():
         if name in existing:
             continue
-        current_release(release_id, tag, github)
+        current_release(release_id, tag, github, held=True)
         github(
             f"https://uploads.github.com/{RELEASES}/{release_id}/assets?name={name}",
             "--method",
@@ -135,6 +180,12 @@ def publish(
     if missing:
         msg = f"Missing published release assets: {', '.join(sorted(missing))}"
         raise ValueError(msg)
+
+    release = current_release(release_id, tag, github, held=True)
+    if release["prerelease"] and editor_package.ships_stable_extension(tag):
+        # With "legacy", GitHub picks the latest by version: a patch for an
+        # older version does not take that place.
+        _mark(release_id, tag, github, prerelease="false", make_latest="legacy")
     current_release(release_id, tag, github)
 
 
@@ -349,6 +400,7 @@ def main() -> None:
     parser.add_argument("--release-id", type=int)
     steps = parser.add_mutually_exclusive_group()
     steps.add_argument("--check-release", action="store_true")
+    steps.add_argument("--hold", action="store_true")
     steps.add_argument("--publish", action="store_true")
     steps.add_argument("--check-registries", action="store_true")
     steps.add_argument("--check-registry", choices=REGISTRIES)
@@ -359,6 +411,11 @@ def main() -> None:
     # Also for a release of the integration alone, which has no pair to verify.
     if args.check_release:
         current_release(*release, github_api)
+        return
+
+    # Before anything is built, so there is no pair to verify either.
+    if args.hold:
+        hold(*release, github_api)
         return
 
     editor_package.verify(args.tag)

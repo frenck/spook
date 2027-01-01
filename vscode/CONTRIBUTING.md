@@ -208,6 +208,11 @@ accident. A beta gets a version the Marketplace accepts: `6.2.0.beta1` becomes
 itself. There is no such number for a beta of a patch release, like
 `v6.2.1.beta1`: that one ships the integration only.
 
+A `v6.2.0` is a pre-release while the workflow runs, about twenty-five minutes.
+Home Assistant skips pre-releases, so nobody is offered a version without files.
+Once all files are there, the workflow makes it a normal release. When it fails
+before that, it stays a pre-release.
+
 The packages are built once. Every job after that checks that it has the same
 ones, tests them, signs them, and only then publishes.
 
@@ -224,10 +229,15 @@ in it. The **Changelog** tab is `CHANGELOG.md`, with the version filled in under
   there first.
 - A registry that does not answer does not hold up the other one. So the workflow
   cannot see other bytes there: look yourself before you try again.
+- All files are there, but it is still a pre-release? GitHub refuses the change when
+  `main` got other workflows meanwhile. Take the mark off by hand, then choose
+  **Re-run failed jobs**.
 - **Report editor distribution** at the end of the run says what got where.
 
 A release that is a draft by now, or whose tag moved, gets no more files and no
-uploads. Also not by a retry. The same goes for a `v6.2.0` that became a pre-release.
+uploads. Also not by a retry. So make it a draft to stop a release halfway: marking it
+as a pre-release does nothing while the workflow still holds it. After that, a
+`v6.2.0` that became a pre-release gets no uploads either.
 
 ### Before the first release
 

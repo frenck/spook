@@ -7,6 +7,34 @@ on:
       - published
 
 jobs:
+  # Home Assistant offers a release as soon as it is public, while its files
+  # take another twenty minutes to build, test and sign. Until they are there,
+  # installing fails. So a stable release waits as a pre-release, which Home
+  # Assistant skips, and the release job makes it a normal one again.
+  hold:
+    name: Hold the release until its files are there
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Without this the release still works, only with the gap. So whatever goes
+    # wrong here must not leave people with a release that never gets its files.
+    continue-on-error: true
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Make a stable release a pre-release for now
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 -m script.editor_publish "$RELEASE_TAG" \
+            --release-id "$RELEASE_ID" --hold
+
   # A job of its own, with nothing but read access. Building runs the code of
   # every build tool and its dependencies. The job that signs and uploads the
   # release never does, so none of that code gets near the signing identity
@@ -17,6 +45,7 @@ jobs:
   # tag ships the integration alone, as it always did.
   frontends:
     name: Build the frontends and packages
+    needs: hold
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -371,6 +400,7 @@ jobs:
           actual=$(python3 -m script.editor_publish "$RELEASE_TAG")
           test -n "$SIGNED" && test "$actual" = "$SIGNED" || exit 1
 
+      # The last thing this does is make it a normal release again.
       - name: Publish missing assets and verify the complete release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -622,12 +652,18 @@ jobs:
             exit 1
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # /whats-new is built from the releases on GitHub, so the site has to be
-  # rebuilt the moment one ships, not with the next push. The site only
-  # deploys from main (a rule of the github-pages environment) and this
-  # workflow runs on the tag, so it starts the documentation workflow on main.
+  # /whats-new is built from the releases on GitHub, without the pre-releases,
+  # so the site has to be rebuilt the moment one ships, not with the next push.
+  # The site only deploys from main (a rule of the github-pages environment)
+  # and this workflow runs on the tag, so it starts the documentation workflow
+  # on main.
   website:
     name: Rebuild the website
+    needs: [prerelease, release]
+    # Only one of the two runs, depending on the tag.
+    if: >-
+      !cancelled() &&
+      (needs.prerelease.result == 'success' || needs.release.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       actions: write
