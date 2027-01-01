@@ -732,10 +732,12 @@ def test_a_missed_run_is_caught_up_at_the_next_daily_time() -> None:
     # Home Assistant Core 2027.2 leaves out the part of the hour that passed.
     # That moves the start of the hour, never the end.
     in_one_line = "".join(config.split())
-    assert (
-        "random.randint(0,BACKUP_START_TIME_JITTER)" in in_one_line
-        or "random.randint(earliest,max(earliest,BACKUP_START_TIME_JITTER))"
-        in in_one_line
+    assert any(
+        f"next_time+=timedelta(seconds=random.randint({bounds}))" in in_one_line
+        for bounds in (
+            "0,BACKUP_START_TIME_JITTER",
+            "earliest,max(earliest,BACKUP_START_TIME_JITTER)",
+        )
     )
 
 
