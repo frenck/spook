@@ -30,6 +30,7 @@ from sqlalchemy.exc import OperationalError
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.light import LightEntity
+from homeassistant.components.recorder.core import MAX_DB_EXECUTOR_WORKERS
 from homeassistant.core import CoreState
 
 from custom_components.spook.references import attribute_checking
@@ -907,6 +908,64 @@ async def test_a_question_waiting_its_turn_as_home_assistant_stops_is_not_asked(
     with pytest.raises(RecorderDidNotAnswer, match="stopping"):
         await second
     assert not asked
+    hass.set_state(CoreState.running)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_question_waiting_for_a_thread_as_home_assistant_stops_is_not_run(
+    hass: HomeAssistant,
+) -> None:
+    """Test a question behind other readers of the recorder does not start.
+
+    The history graphs read in the same threads, so Spook's question can be
+    handed over already, and still wait for one.
+    """
+    asked: list[bool] = []
+    let_go = threading.Event()
+    instance = recorder_questions.get_instance(hass)
+    others = [
+        instance.async_add_executor_job(let_go.wait, 30)
+        for _ in range(MAX_DB_EXECUTOR_WORKERS)
+    ]
+    try:
+        question = hass.async_create_task(
+            async_ask_in_time(hass, lambda: asked.append(True))
+        )
+        await asyncio.sleep(0)
+        hass.set_state(CoreState.stopping)
+    finally:
+        let_go.set()
+
+    await asyncio.gather(*others)
+    with pytest.raises(RecorderDidNotAnswer, match="stopping"):
+        await question
+    assert not asked
+    hass.set_state(CoreState.running)
+
+
+@pytest.mark.parametrize(
+    "stored_sets",
+    [attribute_checking._keys_of_sets, attribute_value_checking._attribute_sets],
+    ids=["attributes", "attribute values"],
+)
+@pytest.mark.usefixtures("recorder_mock")
+async def test_the_next_chunk_is_not_read_once_home_assistant_stops(
+    hass: HomeAssistant, stored_sets: Callable[..., Iterator[Any]]
+) -> None:
+    """Test reading the stored attributes ends before the query of a chunk."""
+    queries: list[Any] = []
+
+    def _execute(query: Any) -> list[tuple[int, str]]:
+        queries.append(query)
+        return [(len(queries), "{}")]
+
+    chunks = stored_sets(hass, SimpleNamespace(execute=_execute), [1, 2], 1)
+    next(chunks)
+
+    hass.set_state(CoreState.stopping)
+    with pytest.raises(RecorderDidNotAnswer, match="stopping"):
+        next(chunks)
+    assert len(queries) == 1
     hass.set_state(CoreState.running)
 
 

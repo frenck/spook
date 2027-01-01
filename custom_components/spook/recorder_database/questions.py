@@ -151,7 +151,9 @@ async def async_ask_in_time[AnswerT](
         # The recorder hands back a future already, which this leaves as it
         # is. Kept under a name, as it is what says when the thread is done.
         question = asyncio.ensure_future(
-            get_instance(hass).async_add_executor_job(job, *args)
+            get_instance(hass).async_add_executor_job(
+                _run_unless_stopping, hass, job, *args
+            )
         )
 
         # Waited for rather than awaited under a time limit: running out of
@@ -186,6 +188,18 @@ async def async_ask_in_time[AnswerT](
         raise RecorderDidNotAnswer(msg)
     finally:
         one_at_a_time.release()
+
+
+def _run_unless_stopping[AnswerT](
+    hass: HomeAssistant, job: Callable[..., AnswerT], *args: Any
+) -> AnswerT:
+    """Run the job, in the recorder's thread, unless Home Assistant stops.
+
+    The recorder's threads can all be busy. A job then waits for one, and Home
+    Assistant can start to stop meanwhile.
+    """
+    stop_reading_at_shutdown(hass)
+    return job(*args)
 
 
 def _refuse_while_unanswered(hass: HomeAssistant) -> None:

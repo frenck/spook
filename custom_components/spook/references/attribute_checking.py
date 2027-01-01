@@ -515,7 +515,7 @@ def _read_recorded_attribute_keys(
                 entities_by_set[attributes_id].append(entity_id)
 
         for attributes_id, keys in _keys_of_sets(
-            session, list(entities_by_set), instance.max_bind_vars
+            hass, session, list(entities_by_set), instance.max_bind_vars
         ):
             stop_reading_at_shutdown(hass)
             for entity_id in entities_by_set[attributes_id]:
@@ -536,10 +536,14 @@ def _read_recorded_attribute_keys(
 
 
 def _keys_of_sets(
-    session: Session, attribute_ids: list[int], max_bind_vars: int
+    hass: HomeAssistant,
+    session: Session,
+    attribute_ids: list[int],
+    max_bind_vars: int,
 ) -> Iterator[tuple[int, Iterable[str]]]:
     """Yield the keys of each stored attribute set, a chunk at a time."""
     for chunk in chunked_or_all(attribute_ids, max_bind_vars):
+        stop_reading_at_shutdown(hass)
         rows = session.execute(
             select(StateAttributes.attributes_id, StateAttributes.shared_attrs).where(
                 StateAttributes.attributes_id.in_(chunk)
