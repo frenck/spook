@@ -6,7 +6,7 @@ import inspect
 from typing import Any
 
 from homeassistant.components.automation.config import PLATFORM_SCHEMA
-from homeassistant.components.script.config import SCRIPT_ENTITY_SCHEMA
+from homeassistant.components.script import config as script_config
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import SCRIPT_MODE_CHOICES
 from homeassistant.helpers.selector import SELECTORS
@@ -36,7 +36,13 @@ def _choose_fields() -> list[str]:
 
 def _script_fields() -> list[str]:
     """Read the schema shared by all user-defined script fields."""
-    schema = getattr(SCRIPT_ENTITY_SCHEMA, "schema", None)
+    # Home Assistant Core 2027.1 checks the fields with a schema of their own.
+    # Before, they are part of the schema of the script. The fallback can go
+    # once Spook requires Core 2027.1 or later.
+    validator = getattr(
+        script_config, "_SCRIPT_FIELDS_SCHEMA", script_config.SCRIPT_ENTITY_SCHEMA
+    )
+    schema = getattr(validator, "schema", None)
     if not isinstance(schema, dict):
         return []
     fields = schema.get("fields")
@@ -68,7 +74,7 @@ def editor_structure() -> dict[str, Any]:
     repeat = fields.get(cv.SCRIPT_ACTION_REPEAT, {}).get("repeat", {})
     return {
         "automation": list(automation),
-        "script": list(_properties(SCRIPT_ENTITY_SCHEMA)),
+        "script": list(_properties(script_config.SCRIPT_ENTITY_SCHEMA)),
         "field": _script_fields(),
         "selectors": {
             name: list(_properties(getattr(selector, "CONFIG_SCHEMA", None)))

@@ -55,6 +55,7 @@ config/entity_registry/get_entries
 config/entity_registry/list
 config/entity_registry/list_for_display
 config/entity_registry/settings/get
+config/entity_registry/subscribe_entries
 config/floor_registry/list
 config/label_registry/list
 config_entries/flow/progress
@@ -177,6 +178,7 @@ matter/network_topology
 matter/node_diagnostics
 matter/ping_node
 matter/subscribe_network_topology
+matter/vendor_name
 media_player/browse_media
 media_player/search_media
 media_source/browse_media
@@ -316,6 +318,7 @@ system_log/subscribe_raw
 test_condition
 thread/discover_routers
 thread/get_dataset_tlv
+thread/list_border_routers
 thread/list_datasets
 timer_list/item/list
 timer_list/item/subscribe
