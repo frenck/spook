@@ -4300,7 +4300,7 @@
   },
   "overrides": {
     "@vscode/vsce": {
-      "minimatch": "11.0.31"
+      "minimatch": "11.0.33"
     }
   },
   "license": "SEE LICENSE IN dist/LICENSE.md",
