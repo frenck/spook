@@ -57,7 +57,7 @@ export function includeCard(link: Link, data: Project) {
     body.appendText(
       link.problem ?? t("Only part of the configuration was checked."),
     );
-  } else if (!link.targets.length)
+  } else if (link.directory && !link.targets.length)
     body.appendMarkdown("\n\n").appendText(t("No YAML files found."));
   return body;
 }

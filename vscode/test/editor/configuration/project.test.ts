@@ -939,3 +939,33 @@ test("linked entity references distinguish swapped script IDs from action keys",
     [],
   );
 });
+
+test("allow valid JSON !include without warning or reading the file", async () => {
+  const reads: string[] = [];
+  const data = await fixture(
+    {
+      [configuration]: [
+        "google_assistant:",
+        "  service_account: !include SERVICE_ACCOUNT.json",
+        "  missing: !include missing.json",
+        "  hidden: !include .secret.json",
+        "  other: !include notes.txt",
+      ].join("\n"),
+      "SERVICE_ACCOUNT.json": '{"private_key": "secret"}',
+      ".secret.json": "{}",
+      "notes.txt": "plain text",
+    },
+    reads,
+  );
+  const [valid, missing, hidden, other] = data.links.get(configuration)!;
+  assert.equal(valid.problem, undefined);
+  assert.deepEqual(valid.targets, []);
+  assert.ok(!reads.includes("SERVICE_ACCOUNT.json"));
+  assert.ok(!data.links.has("SERVICE_ACCOUNT.json"));
+  assert.equal(missing.problem, "Include target not found or unavailable.");
+  assert.equal(
+    hidden.problem,
+    "Spook skips hidden, private and external paths.",
+  );
+  assert.equal(other.problem, "Spook only follows YAML files.");
+});

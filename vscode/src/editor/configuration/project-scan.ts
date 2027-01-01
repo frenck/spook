@@ -50,7 +50,9 @@ export function projectScan(
       await expand(path, link.targets);
     } else if (/\.ya?ml$/i.test(path)) {
       link.targets.push(path);
-    } else link.problem = t("Spook only follows YAML files.");
+    } else if (!/\.json$/i.test(path)) {
+      link.problem = t("Spook only follows YAML files.");
+    }
   }
 
   // On a disk, a file that changed is not in `parsed` any more. A home says in

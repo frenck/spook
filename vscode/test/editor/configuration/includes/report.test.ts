@@ -19,6 +19,8 @@ import { inMemory } from "../files.ts";
 
 const { commands, window, workspace, Position, Uri } = fakeVscode();
 
+const { includeCard } =
+  await import("../../../../src/editor/configuration/includes/card.ts");
 const { includeDiagnostics, includeSummary, registerIncludeCheck } =
   await import("../../../../src/editor/configuration/includes/report.ts");
 
@@ -321,4 +323,19 @@ test("Check Includes says when there are more problems than the list holds", asy
   const fits = await picker(undefined, broken(1000));
   assert.equal(fits.picks.length, 1000);
   assert.doesNotMatch(fits.title, /First/);
+});
+
+test("include hover card does not report missing YAML files for a valid JSON !include", async () => {
+  const { data } = await fixture({
+    [configuration]: [
+      "google_assistant:",
+      "  service_account: !include SERVICE_ACCOUNT.json",
+      "empty: !include_dir_named empty_dir",
+    ].join("\n"),
+    "SERVICE_ACCOUNT.json": "{}",
+    "empty_dir/readme.txt": "",
+  });
+  const [jsonLink, emptyDirLink] = data.links.get(configuration)!;
+  assert.doesNotMatch(includeCard(jsonLink, data).value, /No YAML files found/);
+  assert.match(includeCard(emptyDirLink, data).value, /No YAML files found/);
 });
