@@ -66,6 +66,7 @@ class Release:  # pylint: disable=too-many-instance-attributes
         self.assets: dict[str, bytes] = {}
         self.uploads: list[str] = []
         self.downloads: list[str] = []
+        self.changes: list[dict[str, str]] = []
         self.incomplete = ""
         self.corrupt = ""
 
@@ -88,9 +89,20 @@ class Release:  # pylint: disable=too-many-instance-attributes
             }
         ).encode()
 
+    def change(self, *args: str) -> None:
+        """Take a change, and lose the tag when that is not sent along."""
+        assert args[:2] == ("--method", "PATCH")
+        assert set(args[2::2]) == {"--field"}
+        fields = dict(field.split("=", 1) for field in args[3::2])
+        self.changes.append(fields)
+        self.tag = fields.get("tag_name", "")
+        self.prerelease = {"true": True, "false": False}[fields["prerelease"]]
+
     def github(self, endpoint: str, *args: str) -> bytes:
-        """Serve the four expected GitHub API calls entirely in memory."""
+        """Serve the five expected GitHub API calls entirely in memory."""
         if endpoint == RELEASE:
+            if args:
+                self.change(*args)
             return self.describe()
         if endpoint.startswith(COMMITS):
             assert args == ("--header", "Accept: application/vnd.github.sha")
@@ -200,7 +212,6 @@ def test_wrong_release(
     ("field", "value", "reason"),
     [
         ("draft", True, "withdrawn"),
-        ("prerelease", True, "pre-release"),
         ("commit", "b" * 40, "another commit"),
     ],
 )
@@ -213,6 +224,87 @@ def test_changed_release(
     with pytest.raises(ValueError, match=reason):
         publish(123, TAG, tmp_path, release.github)
     assert not release.uploads
+
+
+def test_hold(tmp_path: Path, release: Release) -> None:
+    """A stable release is only offered once every file is there."""
+    editor_publish.hold(123, TAG, release.github)
+    assert release.prerelease
+    with pytest.raises(ValueError, match="pre-release"):
+        editor_publish.current_release(123, TAG, release.github)
+
+    def github(endpoint: str, *args: str) -> bytes:
+        # Nobody gets to see it before the last file is in and read back.
+        if endpoint == RELEASE and args:
+            assert release.assets == FILES
+            assert set(release.downloads) == FILES.keys()
+        else:
+            assert release.prerelease == (len(release.changes) == 1)
+        return release.github(endpoint, *args)
+
+    publish(123, TAG, tmp_path, github)
+    assert release.changes == [
+        {"tag_name": TAG, "prerelease": "true"},
+        {"tag_name": TAG, "prerelease": "false", "make_latest": "legacy"},
+    ]
+    assert editor_publish.current_release(123, TAG, release.github)
+
+
+def test_failed_release_stays_held(tmp_path: Path, release: Release) -> None:
+    """A release without all its files is not offered to anybody."""
+    editor_publish.hold(123, TAG, release.github)
+    release.corrupt = "spook.zip"
+    with pytest.raises(ValueError, match="differs"):
+        publish(123, TAG, tmp_path, release.github)
+    assert release.prerelease
+
+
+def test_hold_leaves_finished_release(release: Release) -> None:
+    """Running the whole workflow again does not take back a release."""
+    release.assets.update(FILES)
+    editor_publish.hold(123, TAG, release.github)
+    assert not release.prerelease
+    assert not release.changes
+
+
+def test_hold_withdrawn_release(release: Release) -> None:
+    """A release that is a draft by now is not touched."""
+    release.draft = True
+    with pytest.raises(ValueError, match="withdrawn"):
+        editor_publish.hold(123, TAG, release.github)
+    assert not release.changes
+
+
+@pytest.mark.parametrize("tag", ["v6.2.0.beta1", "6.2.0", "v6.2.0.rc1"])
+def test_hold_only_stable(release: Release, tag: str) -> None:
+    """Nothing makes these a normal release again, so they are left alone."""
+    release.tag = tag
+    editor_publish.hold(123, tag, release.github)
+    assert not release.changes
+
+
+def test_beta_stays_prerelease(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, release: Release
+) -> None:
+    """Publishing the files of a beta does not offer it to everybody."""
+    release.tag = tag = "v6.2.0.beta1"
+    release.prerelease = True
+    release.assets.update(FILES)
+    files = {name: tmp_path / name for name in FILES}
+    monkeypatch.setattr(editor_publish, "assets", Mock(return_value=files))
+    publish(123, tag, tmp_path, release.github)
+    assert release.prerelease
+    assert not release.changes
+
+
+def test_hold_before_building() -> None:
+    """Hold first, and only show the release on the website once it is public."""
+    workflow = Path(__file__).parents[1] / ".github/workflows/release.yaml"
+    jobs = yaml.safe_load(workflow.read_text())["jobs"]
+    assert "needs" not in jobs["hold"]
+    assert jobs["hold"]["steps"][-1]["run"].endswith("--hold\n")
+    assert jobs["frontends"]["needs"] == "hold"
+    assert set(jobs["website"]["needs"]) == {"prerelease", "release"}
 
 
 @pytest.mark.usefixtures("release")
@@ -1150,6 +1242,7 @@ def test_registry_rejects_beta(registry: str) -> None:
     [
         ([], "fingerprint"),
         (["--check-release"], "current_release"),
+        (["--hold"], "hold"),
         (["--publish"], "publish"),
         (["--check-registries"], "check_registries"),
         (["--check-registry", "open-vsx"], "already_published"),
@@ -1165,6 +1258,7 @@ def test_command(
     for name in (
         "fingerprint",
         "current_release",
+        "hold",
         "publish",
         "check_registries",
         "already_published",
@@ -1175,8 +1269,9 @@ def test_command(
         monkeypatch.setattr(editor_publish.editor_package, name, getattr(steps, name))
     monkeypatch.setattr(sys, "argv", ["step", TAG, "--release-id", "123", *arguments])
     editor_publish.main()
-    # A release of the integration alone has no pair.
-    pair = [] if called == "current_release" else ["verify", "verify_record"]
+    # A release of the integration alone has no pair, and neither has one that
+    # still has to be built.
+    pair = [] if called in ("current_release", "hold") else ["verify", "verify_record"]
     assert [call[0] for call in steps.method_calls] == [*pair, called]
 
 
