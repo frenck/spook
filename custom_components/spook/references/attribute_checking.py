@@ -55,6 +55,7 @@ from ..recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
+    stop_reading_at_shutdown,
 )
 from ..templates.reading import ProbedAttribute
 
@@ -495,6 +496,7 @@ def _read_recorded_attribute_keys(
         for metadata_id, entity_id in recorder_metadata_ids(
             session, list(since_by_entity), instance.max_bind_vars
         ).items():
+            stop_reading_at_shutdown(hass)
             since = since_by_entity[entity_id]
             attribute_ids, complete = newest_attribute_sets(session, metadata_id, since)
             # Only a full read can call a history nothing but inactive states.
@@ -515,6 +517,7 @@ def _read_recorded_attribute_keys(
         for attributes_id, keys in _keys_of_sets(
             session, list(entities_by_set), instance.max_bind_vars
         ):
+            stop_reading_at_shutdown(hass)
             for entity_id in entities_by_set[attributes_id]:
                 keys_by_entity[entity_id].update(keys)
                 # The recorder stores an empty set for attributes too big to

@@ -51,6 +51,7 @@ from ..recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
+    stop_reading_at_shutdown,
 )
 from .attribute_checking import (
     NEWS_OVERLAP,
@@ -339,6 +340,7 @@ def _read_recorded_values(
             session, list(since_by_entity), instance.max_bind_vars
         )
         for metadata_id, entity_id in metadata_ids.items():
+            stop_reading_at_shutdown(hass)
             attribute_ids, complete = newest_attribute_sets(
                 session, metadata_id, since_by_entity[entity_id]
             )
@@ -351,6 +353,7 @@ def _read_recorded_values(
         for attributes_id, attributes in _attribute_sets(
             session, list(entities_by_set), instance.max_bind_vars
         ):
+            stop_reading_at_shutdown(hass)
             for entity_id in entities_by_set[attributes_id]:
                 # The recorder stores an empty set for attributes too big to
                 # keep. Whatever they were, they are not in the history.

@@ -10,6 +10,11 @@ logbook of the frontend read with. So Spook asks one question at a time,
 and while one it gave up on is still running, it asks nothing new: every
 one more would take another of those threads, until nobody's history graphs
 load any more.
+
+A question still running when Home Assistant stops is worse. The recorder
+closes its database connections then, also one a thread is reading from, and
+that can crash Python. So once Home Assistant stops, Spook asks nothing new,
+and a job that reads in many small steps ends at the next one.
 """
 
 from __future__ import annotations
@@ -57,8 +62,8 @@ class RecorderDidNotAnswer(Exception):  # noqa: N818
     """Raised when the recorder did not answer Spook in time.
 
     Also when an earlier question it did not answer in time is still
-    running, and Spook did not ask at all. The reason is Spook's own words
-    and never names anything a person chose.
+    running, or Home Assistant is stopping, and Spook did not ask at all. The
+    reason is Spook's own words and never names anything a person chose.
     """
 
 
@@ -89,6 +94,20 @@ def recorder_stopped(hass: HomeAssistant) -> bool:
     return getattr(get_instance(hass), "stop_requested", False)
 
 
+def stop_reading_at_shutdown(hass: HomeAssistant) -> None:
+    """Raise `RecorderDidNotAnswer` once Home Assistant stops.
+
+    For a job in the recorder's threads, before each of its queries. From the
+    start of the stop on, not only from the final write: that leaves the query
+    that is running now the time to finish, before the connections close.
+    """
+    # Not `hass.is_stopping`: that one is cached, and asked from a thread right
+    # as the state changes, it can keep the old answer for everybody.
+    if hass.state is CoreState.stopping or recorder_stopped(hass):
+        msg = "Home Assistant is stopping"
+        raise RecorderDidNotAnswer(msg)
+
+
 def recorder_can_answer(hass: HomeAssistant) -> bool:
     """Return whether there is a recorder to ask, and it is not busy migrating."""
     return DATA_INSTANCE in hass.data and not async_migration_in_progress(hass)
@@ -102,8 +121,9 @@ async def async_ask_in_time[AnswerT](
     What the job returns or raises comes back unchanged. Raises
     `RecorderDidNotAnswer` when it did not finish in time, or when it was
     not asked at all: an earlier question Spook gave up on is still running,
-    or another one took the whole time.
+    another one took the whole time, or Home Assistant is stopping.
     """
+    stop_reading_at_shutdown(hass)
     _refuse_while_unanswered(hass)
 
     # The one limit covers waiting for the turn to ask as well.
@@ -117,7 +137,9 @@ async def async_ask_in_time[AnswerT](
         raise RecorderDidNotAnswer(msg) from None
 
     try:
-        # The one before this may have been given up on just now.
+        # The one before this may have been given up on just now, or Home
+        # Assistant started to stop meanwhile.
+        stop_reading_at_shutdown(hass)
         _refuse_while_unanswered(hass)
 
         # The turn can come with the time as good as gone. Asked then, the

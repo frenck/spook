@@ -871,3 +871,98 @@ async def test_the_recorder_stops_from_the_final_write_on(hass: HomeAssistant) -
         assert recorder_questions.recorder_stopped(hass)
     finally:
         hass.set_state(before)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_nothing_is_asked_once_home_assistant_stops(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a question at shutdown never gets to the recorder."""
+    handed_over = _count_what_the_recorder_is_handed(hass, monkeypatch)
+    hass.set_state(CoreState.stopping)
+
+    with pytest.raises(RecorderDidNotAnswer, match="stopping"):
+        await async_ask_in_time(hass, _answer)
+    assert not handed_over
+
+    hass.set_state(CoreState.running)
+    assert await async_ask_in_time(hass, _answer, "again") == ("again",)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_question_waiting_its_turn_as_home_assistant_stops_is_not_asked(
+    hass: HomeAssistant, held_back: _HeldBack
+) -> None:
+    """Test the one behind a running question is turned away when it gets its turn."""
+    asked: list[bool] = []
+    first = hass.async_create_task(async_ask_in_time(hass, held_back.wrap(_answer)))
+    await held_back.async_started(hass)
+    second = hass.async_create_task(async_ask_in_time(hass, lambda: asked.append(True)))
+    await asyncio.sleep(0)
+
+    hass.set_state(CoreState.stopping)
+    held_back.let_go.set()
+
+    await first
+    with pytest.raises(RecorderDidNotAnswer, match="stopping"):
+        await second
+    assert not asked
+    hass.set_state(CoreState.running)
+
+
+@pytest.mark.parametrize(
+    ("module", "query", "read"),
+    [
+        (
+            state_checking,
+            "_newest_states",
+            state_checking._read_recorded_states,
+        ),
+        (
+            attribute_checking,
+            "newest_attribute_sets",
+            attribute_checking._read_recorded_attribute_keys,
+        ),
+        (
+            attribute_value_checking,
+            "newest_attribute_sets",
+            lambda hass, since: attribute_value_checking._read_recorded_values(
+                hass, since, dict.fromkeys(since, frozenset())
+            ),
+        ),
+    ],
+    ids=["states", "attributes", "attribute values"],
+)
+@pytest.mark.usefixtures("recorder_mock")
+async def test_reading_many_entities_ends_when_home_assistant_stops(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    module: Any,
+    query: str,
+    read: Callable[..., Any],
+) -> None:
+    """Test a read already running ends at the next entity.
+
+    The recorder closes its connections at shutdown, also the one a thread
+    reads from, and that crashed Python.
+    """
+    entity_ids = [f"climate.room_{number}" for number in range(5)]
+    for entity_id in entity_ids:
+        hass.states.async_set(entity_id, "heat", {"fan_mode": "low"})
+    await async_wait_recording_done(hass)
+
+    last_one = 2
+    asked_about: list[int] = []
+    real_query = getattr(module, query)
+
+    def _stop_during_the_second(session: Any, metadata_id: int, since: Any) -> Any:
+        asked_about.append(metadata_id)
+        if len(asked_about) == last_one:
+            hass.set_state(CoreState.stopping)
+        return real_query(session, metadata_id, since)
+
+    monkeypatch.setattr(module, query, _stop_during_the_second)
+    with pytest.raises(RecorderDidNotAnswer, match="stopping"):
+        await async_ask_in_time(hass, read, hass, dict.fromkeys(entity_ids))
+    assert len(asked_about) == last_one
+    hass.set_state(CoreState.running)

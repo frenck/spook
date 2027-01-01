@@ -49,6 +49,7 @@ from ..recorder_database.questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
+    stop_reading_at_shutdown,
 )
 from ..templates.reading import ComparedState
 from .attribute_checking import (
@@ -578,10 +579,13 @@ def _read_recorded_states(
         metadata_ids = recorder_metadata_ids(
             session, list(since_by_entity), instance.max_bind_vars
         )
-        return {
-            entity_id: _newest_states(session, metadata_id, since_by_entity[entity_id])
-            for metadata_id, entity_id in metadata_ids.items()
-        }
+        recorded: dict[str, tuple[set[str], bool]] = {}
+        for metadata_id, entity_id in metadata_ids.items():
+            stop_reading_at_shutdown(hass)
+            recorded[entity_id] = _newest_states(
+                session, metadata_id, since_by_entity[entity_id]
+            )
+        return recorded
 
 
 def _read_what_counts(
