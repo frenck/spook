@@ -486,6 +486,13 @@ describe("the parts of the code editor", () => {
     });
   });
 
+  it("reads left to right, whatever the language", async () => {
+    await withHomeAssistant(async () => {
+      const { editor } = await previewEditor();
+      expect(editor.parentElement?.dir).toBe("ltr");
+    });
+  });
+
   // Home Assistant's provider of states on the frame, as far as the preview
   // reaches it: a subscription, and its end.
   const provideStates = (frame: HTMLElement) => {
