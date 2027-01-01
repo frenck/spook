@@ -3,15 +3,15 @@
   "schema_version": 1,
   "domain": "arcadia_lumenize",
   "repository": "AmyKincaid/ha-arcadia-lumenize",
-  "name": "Arcadia Lumenize",
-  "device": "Arcadia Lumenize LED light bar",
+  "name": "Arcadia LumenIZE",
+  "device": "Arcadia LumenIZE LED light bar",
   "reviewed": {
-    "ref": "v1.1.2",
-    "manifest_sha256": "d3adec8b80e6b4bea3e0b4260f027c50377cb813cdd5a5ae011d6a9e3282903e",
-    "config_flow_sha256": "4236d121b919a4bd6ac45a45121dfd5b5300df5c16e8835f5b3640a7ecd1b07c",
-    "date": "2026-12-17",
+    "ref": "v1.3.0",
+    "manifest_sha256": "9d1ff209fbc69563f95053a4edd535b41257b831bcc22ad02a9fa9a0a26536b2",
+    "config_flow_sha256": "f64331790415a4de46cb65cced8084e763618eacaea3a8c486da512f3ea79a8d",
+    "date": "2027-01-01",
     "by": "frenck",
-    "evidence": "manifest.json:4-10 matches a connectable device whose name starts with Arcadia and that carries company ID 0x5148. config_flow.py:116-136 turns away what is not connectable (120-121) and any name without arcadia in it (128-130), which the manifest's Arcadia prefix already covers, then shows the confirm form without asking the device anything"
+    "evidence": "manifest.json:4-10 matches a connectable device whose name starts with Arcadia and that carries company ID 0x5148. config_flow.py:212-232 turns away what is not connectable (216-217) and any name without arcadia in it (224-226), which the manifest's Arcadia prefix already covers, then shows the confirm form without asking the device anything"
   },
   "rules": [
     {
@@ -22,7 +22,7 @@
         "connectable": true
       },
       "class": "a",
-      "evidence": "manifest.json:5-9. The maker's own name, Arcadia, at the start, with the bar's company ID 0x5148. Since v1.1.2 upstream matches on these two alone, without the FFF0 service or a prefix of the data (its README). config_flow.py:123-130 notes the official Lumenize app accepts only names with Arcadia. No matcher of Home Assistant's own uses this company ID"
+      "evidence": "manifest.json:5-9. The maker's own name, Arcadia, at the start, with the bar's company ID 0x5148. Since v1.1.2 upstream matches on these two alone, without the FFF0 service or a prefix of the data (its README). config_flow.py:219-226 notes the official LumenIZE app accepts only names with Arcadia. No matcher of Home Assistant's own uses this company ID"
     }
   ]
 }

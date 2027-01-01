@@ -6,10 +6,10 @@
   "name": "Unfolded Circle",
   "device": "Unfolded Circle remote",
   "reviewed": {
-    "ref": "v2.3.6",
-    "manifest_sha256": "bb8246ee0227259af2e362380914a8b1b523409a52e08135dbef12a5e9dc4b34",
-    "config_flow_sha256": "6cc7a806f64df3ae91234b75737158d3a3d89128b3f9ae1bd1355dd885d729af",
-    "date": "2026-12-10",
+    "ref": "v2.3.7",
+    "manifest_sha256": "b344e60869dcd142f48f55ff48654dc105905fe997640a0bdb2fdcdfc8da5ece",
+    "config_flow_sha256": "3d396763d950dffafead09576dd32bf159fcc27eb7dd8adfb235263adaa4d65b",
+    "date": "2027-01-01",
     "by": "frenck",
     "evidence": "manifest.json:19 announces _uc-remote._tcp. config_flow.py:174-223 takes every announcement of it, asks the remote for its MAC address (180-184) and aborts only when it gives none (204-205). Spook does not ask the device, and is stricter on what it announces instead: only the two remotes by their model"
   },
