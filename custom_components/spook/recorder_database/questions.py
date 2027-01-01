@@ -10,12 +10,19 @@ logbook of the frontend read with. So Spook asks one question at a time,
 and while one it gave up on is still running, it asks nothing new: every
 one more would take another of those threads, until nobody's history graphs
 load any more.
+
+A question still running when Home Assistant stops is worse. The recorder
+closes its database connections then, also one a thread is reading from, and
+that can crash Python. So once Home Assistant stops, Spook asks nothing new,
+and a question that takes several queries ends at the next one.
 """
 
 from __future__ import annotations
 
 import asyncio
 from typing import TYPE_CHECKING, Any, Final
+
+from sqlalchemy import event
 
 from homeassistant.components.recorder.tasks import SynchronizeTask
 from homeassistant.core import CoreState, callback
@@ -31,12 +38,17 @@ from ..const import LOGGER
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from sqlalchemy import Connection
+    from sqlalchemy.orm import Session, SessionTransaction
+
     from homeassistant.core import HomeAssistant
 
 # How long Spook waits for the recorder to answer one question. Long enough
 # for a big database on slow storage to get there, short enough that the
 # repairs waiting their turn behind it are not held up for long.
 RECORDER_ANSWERS_WITHIN: Final = 60
+
+_IS_STOPPING: Final = "Home Assistant is stopping"
 
 # Questions Spook stopped waiting for that are still running. Kept with Home
 # Assistant rather than with Spook: a reload of Spook does not free the
@@ -57,8 +69,16 @@ class RecorderDidNotAnswer(Exception):  # noqa: N818
     """Raised when the recorder did not answer Spook in time.
 
     Also when an earlier question it did not answer in time is still
-    running, and Spook did not ask at all. The reason is Spook's own words
-    and never names anything a person chose.
+    running, or Home Assistant is stopping, and Spook did not ask at all. The
+    reason is Spook's own words and never names anything a person chose.
+    """
+
+
+class _StopReadingError(BaseException):
+    """Ends a job in the recorder's threads, as Home Assistant stops.
+
+    Not an `Exception`: Home Assistant logs each of those that leaves a
+    session as a failed query, with a traceback, and nothing failed here.
     """
 
 
@@ -89,6 +109,24 @@ def recorder_stopped(hass: HomeAssistant) -> bool:
     return getattr(get_instance(hass), "stop_requested", False)
 
 
+def _stopping(hass: HomeAssistant) -> bool:
+    """Return whether Home Assistant stops.
+
+    From the start of the stop on, not only from the final write: that leaves
+    the query that is running now the time to finish, before the connections
+    close.
+    """
+    # Not `hass.is_stopping`: that one is cached, and asked from a thread right
+    # as the state changes, it can keep the old answer for everybody.
+    return hass.state is CoreState.stopping or recorder_stopped(hass)
+
+
+def refuse_while_stopping(hass: HomeAssistant) -> None:
+    """Raise `RecorderDidNotAnswer` once Home Assistant stops."""
+    if _stopping(hass):
+        raise RecorderDidNotAnswer(_IS_STOPPING)
+
+
 def recorder_can_answer(hass: HomeAssistant) -> bool:
     """Return whether there is a recorder to ask, and it is not busy migrating."""
     return DATA_INSTANCE in hass.data and not async_migration_in_progress(hass)
@@ -102,8 +140,9 @@ async def async_ask_in_time[AnswerT](
     What the job returns or raises comes back unchanged. Raises
     `RecorderDidNotAnswer` when it did not finish in time, or when it was
     not asked at all: an earlier question Spook gave up on is still running,
-    or another one took the whole time.
+    another one took the whole time, or Home Assistant is stopping.
     """
+    refuse_while_stopping(hass)
     _refuse_while_unanswered(hass)
 
     # The one limit covers waiting for the turn to ask as well.
@@ -117,7 +156,9 @@ async def async_ask_in_time[AnswerT](
         raise RecorderDidNotAnswer(msg) from None
 
     try:
-        # The one before this may have been given up on just now.
+        # The one before this may have been given up on just now, or Home
+        # Assistant started to stop meanwhile.
+        refuse_while_stopping(hass)
         _refuse_while_unanswered(hass)
 
         # The turn can come with the time as good as gone. Asked then, the
@@ -129,7 +170,9 @@ async def async_ask_in_time[AnswerT](
         # The recorder hands back a future already, which this leaves as it
         # is. Kept under a name, as it is what says when the thread is done.
         question = asyncio.ensure_future(
-            get_instance(hass).async_add_executor_job(job, *args)
+            get_instance(hass).async_add_executor_job(
+                _run_until_stopping, hass, job, *args
+            )
         )
 
         # Waited for rather than awaited under a time limit: running out of
@@ -164,6 +207,40 @@ async def async_ask_in_time[AnswerT](
         raise RecorderDidNotAnswer(msg)
     finally:
         one_at_a_time.release()
+
+
+def _run_until_stopping[AnswerT](
+    hass: HomeAssistant, job: Callable[..., AnswerT], *args: Any
+) -> AnswerT:
+    """Run the job, in the recorder's thread, until Home Assistant stops.
+
+    Looks before each query the job makes, also the ones Home Assistant's own
+    functions make for it. That works as the recorder has one session per
+    thread, and hands the same one to everything that runs here. On the
+    connections of that session, as some of those functions ask there.
+    """
+    # The recorder's threads can all be busy. The job then waited for one, and
+    # Home Assistant can have started to stop meanwhile.
+    refuse_while_stopping(hass)
+
+    def _stop_at_shutdown(*_: Any) -> None:
+        if _stopping(hass):
+            raise _StopReadingError
+
+    def _watch(
+        _session: Session, _transaction: SessionTransaction, connection: Connection
+    ) -> None:
+        event.listen(connection, "before_execute", _stop_at_shutdown)
+
+    session = get_instance(hass).get_session()
+    event.listen(session, "after_begin", _watch)
+    try:
+        return job(*args)
+    except _StopReadingError:
+        raise RecorderDidNotAnswer(_IS_STOPPING) from None
+    finally:
+        # The connections it watched are gone with the sessions of the job.
+        event.remove(session, "after_begin", _watch)
 
 
 def _refuse_while_unanswered(hass: HomeAssistant) -> None:

@@ -12,7 +12,7 @@ from pytest_homeassistant.components.recorder.common import (
 )
 
 from homeassistant.components.recorder.statistics import ValidationIssue
-from homeassistant.core import Context
+from homeassistant.core import Context, CoreState
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
@@ -197,6 +197,22 @@ async def test_database_usage_gives_up_on_a_slow_report(
 
     assert result.error
     assert "did not answer within" in result.data["error"]
+
+
+async def test_database_usage_asks_for_no_report_once_home_assistant_stops(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the walk of the whole database does not start at shutdown."""
+    cache = _Cache(None)
+    hass.set_state(CoreState.stopping)
+    with patch.object(house_recorder, "DATA_DATABASE_USAGE", _CACHE):
+        hass.data[_CACHE] = cache
+        result = await _call(hass, "spook__database_usage", hass_admin_user)
+    hass.set_state(CoreState.running)
+
+    assert result.error
+    assert "stopping" in result.data["error"]
+    assert not cache.asked
 
 
 async def test_database_usage_says_when_it_could_not_look(

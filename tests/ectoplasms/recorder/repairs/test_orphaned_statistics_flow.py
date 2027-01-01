@@ -14,6 +14,8 @@ from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
+from sqlalchemy.orm import Session
+
 from homeassistant.helpers.recorder import DATA_INSTANCE
 
 from custom_components.spook.recorder_database import questions as recorder_questions
@@ -107,6 +109,7 @@ def _install_fake_recorder(
 
     instance = SimpleNamespace(
         async_add_executor_job=_async_add_executor_job,
+        get_session=Session,
         async_clear_statistics=_async_clear_statistics,
         migration_in_progress=False,
     )

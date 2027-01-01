@@ -29,7 +29,12 @@ from homeassistant.core import split_entity_id
 from homeassistant.helpers.recorder import get_instance, session_scope
 from homeassistant.util import dt as dt_util
 
-from .questions import RECORDER_ANSWERS_WITHIN, RecorderDidNotAnswer, async_ask_in_time
+from .questions import (
+    RECORDER_ANSWERS_WITHIN,
+    RecorderDidNotAnswer,
+    async_ask_in_time,
+    refuse_while_stopping,
+)
 from .statistics_sources import async_known_to_home_assistant
 
 # Home Assistant Core 2026.12 reports what fills the database itself, with
@@ -239,6 +244,7 @@ async def async_database_usage(hass: HomeAssistant) -> DatabaseUsage:
     # Through Home Assistant's own cache, which runs one report at a time and
     # hands a recent one back. The run itself is shielded there, so giving up
     # on the wait leaves it to finish for whoever asks next.
+    refuse_while_stopping(hass)
     try:
         async with asyncio.timeout(RECORDER_ANSWERS_WITHIN):
             report = await cache.async_refresh(instance)

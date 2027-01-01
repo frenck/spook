@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import async_fire_time_changed
+from sqlalchemy.orm import Session
 
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.recorder import DATA_INSTANCE
@@ -97,6 +98,7 @@ def _install_fake_recorder(
 
     instance = SimpleNamespace(
         async_add_executor_job=_async_add_executor_job,
+        get_session=Session,
         migration_in_progress=False,
     )
     hass.data[DATA_INSTANCE] = instance
