@@ -140,7 +140,7 @@ Home Assistant 2026.12.1以降が必要です。
 - **ドキュメント：** Spookのすべてを[spook.boo](https://spook.boo/ja)で。
 - **翻訳：** ブラウザから[Weblateで](https://hosted.weblate.org/engage/spook/)、Spookが日本語を話すのを手伝えます。
 - **貢献：** [開発ガイド](https://spook.boo/ja/development)から始めてください。
-- **AIコーディングエージェント：** Spookには[Home Assistantのエージェントスキル](https://github.com/frenck/spook/tree/main/plugins/spook/skills/home-assistant)が付いています。Claude Codeでは`/plugin marketplace add frenck/spook`、次に`/plugin install spook@spook`。
+- **AIコーディングエージェント：** Spookには[Home Assistantのエージェントスキル](https://github.com/frenck/spook/tree/main/plugins/spook/skills/home-assistant)が付いています。Claude Codeでは`/plugin marketplace add frenck/spook-skill`、次に`/plugin install spook@spook`。
 - **ライセンス：** [MIT](https://github.com/frenck/spook/blob/main/LICENSE.md)、copyright 2023-2026 Franck Nijhof。
 
 <!-- ha-marketplace:exclude-start -->
