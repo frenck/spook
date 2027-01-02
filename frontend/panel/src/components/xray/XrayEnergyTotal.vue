@@ -148,7 +148,7 @@ const split = computed(() => {
         <span :style="{ width: `${split.placed * 100}%` }" />
         <span
           :style="{
-            left: `${split.placed * 100}%`,
+            insetInlineStart: `${split.placed * 100}%`,
             width: `${split.notPlaced * 100}%`,
           }"
         />

@@ -156,8 +156,10 @@ const reset = () => {
         {{ t("settings_page.code_editor.preview.reset") }}
       </UButton>
     </div>
+    <!-- Code reads left to right in every language. -->
     <div
       ref="holder"
+      dir="ltr"
       class="overflow-hidden rounded-md border border-muted"
       :style="variables"
     />

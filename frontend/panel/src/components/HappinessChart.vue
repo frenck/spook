@@ -119,6 +119,7 @@ const lastDate = computed(() => dateFormat.value.format(props.now));
   <svg
     :viewBox="`0 0 ${width} ${HEIGHT}`"
     ref="svg"
+    direction="ltr"
     class="block h-auto w-full"
     role="img"
     :aria-label="label"
@@ -152,7 +153,7 @@ const lastDate = computed(() => dateFormat.value.format(props.now));
         class="fill-current text-xs tabular-nums"
         data-chart-from
       >
-        {{ firstDate }}
+        {{ `\u2068${firstDate}\u2069` }}
       </text>
       <text
         :x="width - RIGHT"
@@ -161,7 +162,7 @@ const lastDate = computed(() => dateFormat.value.format(props.now));
         class="fill-current text-xs tabular-nums"
         data-chart-to
       >
-        {{ lastDate }}
+        {{ `\u2068${lastDate}\u2069` }}
       </text>
     </g>
     <g :transform="`translate(${LEFT} ${TOP})`" class="text-primary">

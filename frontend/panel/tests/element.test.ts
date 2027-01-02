@@ -82,6 +82,22 @@ describe("<spook-panel>", () => {
     expect(document.documentElement.lang).toBe("pt-BR");
   });
 
+  it("runs in the direction of the language", async () => {
+    const translationMetadata = {
+      translations: { he: { isRTL: true }, nl: {} },
+    };
+    const { hass } = homeAssistant();
+    const element = create();
+    element.hass = { ...hass, language: "he", translationMetadata };
+    document.body.append(element);
+    await flushPromises();
+    expect(document.documentElement.dir).toBe("rtl");
+
+    element.hass = { ...hass, language: "nl", translationMetadata };
+    await flushPromises();
+    expect(document.documentElement.dir).toBe("ltr");
+  });
+
   it("goes when it is taken off the page", async () => {
     const element = create();
     element.hass = homeAssistant().hass;

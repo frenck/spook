@@ -11,6 +11,18 @@
     );
 }
 
+/*
+ * The lines run from left to right, so these pictures keep that order in
+ * every language. The words in them follow the language.
+ */
+[dir="rtl"] :is(.xray-impact-canvas, .xray-hub-world) {
+  direction: ltr;
+}
+
+[dir="rtl"] :is(.xray-impact-canvas, .xray-hub-world) > * {
+  direction: rtl;
+}
+
 /* The room spans the first column; the places sit in the last. */
 .xray-impact-canvas > .xray-impact-room {
   grid-column: 1;
