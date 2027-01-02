@@ -140,7 +140,7 @@ Spook 在侧边栏里有自己的位置，供管理员使用。不确定先看�
 - **文档：** Spook 能做的一切，都在 [spook.boo](https://spook.boo/zh-Hans)。
 - **翻译：** 直接在浏览器里，[在 Weblate 上](https://hosted.weblate.org/engage/spook/)帮 Spook 说你的语言。
 - **贡献：** 从[开发指南](https://spook.boo/zh-Hans/development)开始。
-- **AI 编程代理：** Spook 自带一个 [Home Assistant 代理技能](https://github.com/frenck/spook/tree/main/plugins/spook/skills/home-assistant)。在 Claude Code 里：`/plugin marketplace add frenck/spook`，然后 `/plugin install spook@spook`。
+- **AI 编程代理：** Spook 自带一个 [Home Assistant 代理技能](https://github.com/frenck/spook/tree/main/plugins/spook/skills/home-assistant)。在 Claude Code 里：`/plugin marketplace add frenck/spook-skill`，然后 `/plugin install spook@spook`。
 - **许可证：** [MIT](https://github.com/frenck/spook/blob/main/LICENSE.md)，copyright 2023-2026 Franck Nijhof。
 
 <!-- ha-marketplace:exclude-start -->

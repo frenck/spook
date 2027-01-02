@@ -140,7 +140,7 @@ Una ⭐ su [GitHub](https://github.com/frenck/spook) aiuta gli altri a trovare S
 - **Documentazione:** tutto quello che fa Spook, su [spook.boo](https://spook.boo/it).
 - **Tradurre:** aiuta Spook a parlare la tua lingua [su Weblate](https://hosted.weblate.org/engage/spook/), direttamente dal browser.
 - **Contribuire:** inizia dalla [guida allo sviluppo](https://spook.boo/it/development).
-- **Agenti IA per programmare:** Spook include una [agent skill per Home Assistant](https://github.com/frenck/spook/tree/main/plugins/spook/skills/home-assistant). In Claude Code: `/plugin marketplace add frenck/spook`, poi `/plugin install spook@spook`.
+- **Agenti IA per programmare:** Spook include una [agent skill per Home Assistant](https://github.com/frenck/spook/tree/main/plugins/spook/skills/home-assistant). In Claude Code: `/plugin marketplace add frenck/spook-skill`, poi `/plugin install spook@spook`.
 - **Licenza:** [MIT](https://github.com/frenck/spook/blob/main/LICENSE.md), copyright 2023-2026 Franck Nijhof.
 
 <!-- ha-marketplace:exclude-start -->

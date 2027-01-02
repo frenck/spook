@@ -140,7 +140,7 @@ Ein ⭐ auf [GitHub](https://github.com/frenck/spook) hilft anderen, Spook zu fi
 - **Dokumentation:** alles, was Spook kann, auf [spook.boo](https://spook.boo/de).
 - **Übersetzen:** Hilf Spook, deine Sprache zu sprechen, [auf Weblate](https://hosted.weblate.org/engage/spook/), direkt im Browser.
 - **Mitmachen:** Fang mit dem [Entwicklungsleitfaden](https://spook.boo/de/development) an.
-- **KI-Agenten zum Programmieren:** Spook bringt einen [Agent Skill für Home Assistant](https://github.com/frenck/spook/tree/main/plugins/spook/skills/home-assistant) mit. In Claude Code: `/plugin marketplace add frenck/spook`, dann `/plugin install spook@spook`.
+- **KI-Agenten zum Programmieren:** Spook bringt einen [Agent Skill für Home Assistant](https://github.com/frenck/spook/tree/main/plugins/spook/skills/home-assistant) mit. In Claude Code: `/plugin marketplace add frenck/spook-skill`, dann `/plugin install spook@spook`.
 - **Lizenz:** [MIT](https://github.com/frenck/spook/blob/main/LICENSE.md), Copyright 2023-2026 Franck Nijhof.
 
 <!-- ha-marketplace:exclude-start -->
