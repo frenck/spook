@@ -193,6 +193,19 @@ describe("the timeline page", () => {
     );
   });
 
+  it("keeps the chart left to right, with each date as one piece", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = happiness({});
+    state.moves = [STARTED, move()];
+
+    const { wrapper } = await mountPanel(hass, "/timeline");
+
+    expect(wrapper.find("[data-chart]").attributes("direction")).toBe("ltr");
+    for (const date of ["[data-chart-from]", "[data-chart-to]"]) {
+      expect(wrapper.find(date).text()).toMatch(/^\u2068.+\u2069$/);
+    }
+  });
+
   it("shows the line of a new model version", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = happiness({});
