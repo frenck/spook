@@ -30,7 +30,7 @@ workflows:
         - 'hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa'
     '.github/workflows/hassfest.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'home-assistant/actions@edeabbe599813c3fe3fedaca2291cb63968e4311'
+        - 'home-assistant/actions@b379f2a9b424a9f96f6a40905d6c60cf5dae277b'
     '.github/workflows/labels.yaml':
         - 'actions/checkout@v7.0.1'
         - 'micnncim/action-label-syncer@v1.3.0'
@@ -141,9 +141,9 @@ dependencies:
         commit: 'sha1-1ebf01c408f29afcb6406bd431bc98fd8cbb15aa'
         owner_id: 56713226
         repo_id: 309086557
-    'home-assistant/actions@edeabbe599813c3fe3fedaca2291cb63968e4311':
+    'home-assistant/actions@b379f2a9b424a9f96f6a40905d6c60cf5dae277b':
         ref: 'master'
-        commit: 'sha1-edeabbe599813c3fe3fedaca2291cb63968e4311'
+        commit: 'sha1-b379f2a9b424a9f96f6a40905d6c60cf5dae277b'
         owner_id: 13844975
         repo_id: 173703505
     'ludeeus/action-require-labels@2.0.0':
